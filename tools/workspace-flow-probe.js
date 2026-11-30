@@ -476,6 +476,8 @@
     closeModal();
   } else check(false, 'Order review should offer a direct Fix back art action.');
   click('#oZip');
+  check($('#modalTitle')?.textContent === 'Place your order' && !!$('#oStepsDownload'), 'Download order should show how to place the order first.');
+  click('#oStepsDownload');
   check($('#modalTitle')?.textContent === 'Review ZIP download' && $('#modal .bd').textContent.includes('3 left out'), 'ZIP review should show how many copies will be left out.');
   closeModal();
   deck().entries.splice(-2);

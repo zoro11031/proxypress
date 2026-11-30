@@ -5583,7 +5583,7 @@ async function exportMpcZip(reviewed = false, snapshot = null) {
     const base = orderName(order.d);
     download(makeZip([{name:`${base}.xml`, data:new TextEncoder().encode(xml)}, ...files]), `${base} (print order).zip`);
     busy(false);
-    showOrderSteps(`Downloaded ${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} and ${files.length} image${files.length === 1 ? '' : 's'}.`);
+    toast(`Downloaded ${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} and ${files.length} image${files.length === 1 ? '' : 's'}.`, 8000, {label:'Order steps', fn:() => showOrderSteps('', 'How to place the order')});
     return true;
   } catch (err) { toast('Export failed: ' + err.message, 8000); }
   finally { await release(); busy(false); }
@@ -5698,7 +5698,17 @@ $('#oBackClear').onclick = async () => {
   save(); renderAll();
   toast('Shared cardback removed.');
 };
-$('#oZip').onclick = () => exportMpcZip(false,reviewedOrderSnapshots.zip);
+// The steps come before the download, so they are read while they still matter;
+// the dialog's own button downloads the ZIP.
+$('#oZip').onclick = () => {
+  const snapshot = reviewedOrderSnapshots.zip;
+  if (!snapshot?.slot) return exportMpcZip(false, snapshot);
+  openModal(`<div class="hd"><b>Place your order</b><button data-close>Cancel</button></div>
+    <div class="bd"><p class="hint">Download the order ZIP, then:</p>${orderStepsHtml()}
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="primary" id="oStepsDownload">Download order ZIP</button></div></div>`);
+  $('#modal').classList.add('narrow');
+  $('#oStepsDownload').onclick = () => { closeModal(true); exportMpcZip(false, snapshot); };
+};
 $('#oXml').onclick = () => exportMpcXml(false,reviewedOrderSnapshots.xml);
 
 function cleanOrderSettings(raw) {
