@@ -5723,6 +5723,8 @@ function activateDeck(id, settings) {
 
 /* ---------- UI: deck header ---------- */
 function renderDeckSel() {
+  // The window and tab say which deck is open.
+  document.title = deck()?.name ? `${deck().name} — Proxy Press` : 'Proxy Press';
   $('#deckSel').innerHTML = S.decks.slice().sort((a, b) => a.name.localeCompare(b.name))
     .map(d => `<option value="${esc(d.id)}" ${d.id === S.deckId ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
 }
