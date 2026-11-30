@@ -1279,26 +1279,28 @@ header .deckbar select{min-width:0}
 /* Motion: things that open ease in; nothing that redraws flashes. */
 .sec-hd button::after{transition:transform var(--motion-quick) var(--ease-out)}
 details:not(.menu)>summary::after,details:not(.menu)>summary::before{transition:transform var(--motion-quick) var(--ease-out)}
-details:not(.menu)[open]>:not(summary){animation:discloseIn var(--motion-quick) var(--ease-out)}
 @keyframes discloseIn{from{opacity:0;transform:translateY(-3px)}}
-@media(min-width:821px){
-  #printSettingsView{animation:railInRight var(--motion-panel) var(--ease-out)}
-  main>aside{animation:railInLeft var(--motion-panel) var(--ease-out)}
-}
 @keyframes railInRight{from{opacity:0;transform:translateX(12px)}}
 @keyframes railInLeft{from{opacity:0;transform:translateX(-12px)}}
-#preflightTip:not([hidden]){animation:discloseIn var(--motion-quick) var(--ease-out)}
 #btnExport,#btnPreflightToggle,.sec-hd button,#toggleSidebar,#btnShowPrintSetup{transition:background-color var(--motion-quick),color var(--motion-quick),border-color var(--motion-quick)}
 /* View Transitions: the rails and the stage keep their identity across a mode or
    tab change, so they move rather than blink. The header is left out: naming it
    would make it a stacking context and trap its menus under the panels. */
 @media(min-width:821px){
-  main>aside{view-transition-name:cards-rail}
-  #printSettingsView{view-transition-name:settings-rail}
+  html[data-vt] main>aside{view-transition-name:cards-rail}
+  html[data-vt] #printSettingsView{view-transition-name:settings-rail}
 }
-#stage{view-transition-name:stage}
+html[data-vt] #stage{view-transition-name:stage}
 ::view-transition-group(*){animation-duration:var(--motion-panel);animation-timing-function:var(--ease-out)}
 ::view-transition-old(*),::view-transition-new(*){animation-duration:200ms;animation-timing-function:var(--ease-out)}
+/* A rail that stays (settings, in both modes) swaps its text out then in: two
+   different layouts of text overlaid mid-fade read as flicker. Its own panel
+   colour sits behind the swap so the area never flashes another shade. */
+::view-transition-group(settings-rail){background:var(--panel)}
+::view-transition-old(settings-rail){animation:vtOut 90ms ease-in both}
+::view-transition-new(settings-rail){animation:vtIn 170ms var(--ease-out) 70ms both}
+@keyframes vtOut{to{opacity:0}}
+@keyframes vtIn{from{opacity:0}}
 /* A rail that leaves slides back toward its own edge; one that arrives slides in. */
 ::view-transition-old(cards-rail):only-child{animation:railOutLeft var(--motion-panel) var(--ease-out) both}
 ::view-transition-new(cards-rail):only-child{animation:railInLeft var(--motion-panel) var(--ease-out) both}
@@ -1306,14 +1308,16 @@ details:not(.menu)[open]>:not(summary){animation:discloseIn var(--motion-quick) 
 ::view-transition-new(settings-rail):only-child{animation:railInRight var(--motion-panel) var(--ease-out) both}
 @keyframes railOutLeft{to{opacity:0;transform:translateX(-16px)}}
 @keyframes railOutRight{to{opacity:0;transform:translateX(16px)}}
-/* The stage content changes completely on a mode switch: fade it through, with the
-   new content rising slightly so the change reads as a step forward. */
-html[data-vt=mode]::view-transition-new(stage){animation:vtRise 260ms var(--ease-out) both}
-html[data-vt=mode]::view-transition-old(stage){animation:vtFade 140ms ease-in both}
+/* The stage content changes completely: the new view fades in over the old one,
+   which stays fully opaque underneath, so the mat never shows through mid-fade. */
+/* The stage changes width but not height: its snapshots keep their real size,
+   pinned top-left and clipped, instead of being scaled with their aspect ratio
+   (which leaves a strip where the background shows through). */
+::view-transition-group(stage){overflow:hidden}
+::view-transition-old(stage),::view-transition-new(stage){width:100%;height:100%;object-fit:none;object-position:0 0}
+html[data-vt]::view-transition-old(stage){animation:none;opacity:1}
+html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out) both;mix-blend-mode:normal}
 @keyframes vtRise{from{opacity:0;transform:translateY(8px)}}
-@keyframes vtFade{to{opacity:0}}
-/* While a view transition runs, the rails' own entry animation would play twice. */
-html[data-vt] main>aside,html[data-vt] #printSettingsView{animation:none}
 /* The sliding selection pill of a segmented control. */
 .has-pill{position:relative;isolation:isolate}
 .has-pill>button{position:relative;z-index:1;font-weight:600}
@@ -6487,6 +6491,7 @@ function resumeModal(frame) {
   focusNavigationTarget(frame.focus, modalFocusable()[0]);
 }
 function openModal(html, backLabel = '') {
+  $$('.overlay-ghost').forEach(ghost => ghost.remove());
   if (!$('#overlay').classList.contains('on')) modalReturnFocus = document.activeElement;
   if (backLabel && $('#overlay').classList.contains('on')) {
     modalParents.push({frame:suspendModal(), backLabel});
@@ -10401,7 +10406,11 @@ async function drawPreview() {
 let sheetFrom = null;
 function railChange(change) {
   const pg = $('#pages .pg'), from = pg && !pg.style.transform && !reduceMotion() ? pg.getBoundingClientRect() : null;
+  const rails = [[$('main>aside'), -12], [$('#printSettingsView'), 12]], shownBefore = rails.map(([rail]) => !!rail.getClientRects().length);
   change();
+  if (!reduceMotion()) rails.forEach(([rail, dx], i) => {
+    if (!shownBefore[i] && rail.getClientRects().length) rail.animate([{opacity:0, transform:`translateX(${dx}px)`}, {opacity:1, transform:'none'}], {duration:240, easing:'cubic-bezier(.22,1,.36,1)'});
+  });
   if (!from || !pg.isConnected) return;
   const now = pg.getBoundingClientRect();
   pg.style.transformOrigin = '0 0';
@@ -14046,6 +14055,16 @@ $$('#modeSeg button').forEach(b => b.onclick = () => {
     await drawPreview();
   }, 'mode');
 });
+// A disclosure the person opens eases its content in. Driven by the click, not by
+// CSS on [open], so a re-render that rebuilds an open disclosure never replays it.
+document.addEventListener('click', ev => {
+  const summary = ev.target.closest('details:not(.menu)>summary'); if (!summary || reduceMotion()) return;
+  const details = summary.parentElement;
+  requestAnimationFrame(() => {
+    if (!details.open) return;
+    for (const child of details.children) if (child !== summary) child.animate([{opacity:0, transform:'translateY(-3px)'}, {opacity:1, transform:'none'}], {duration:150, easing:'cubic-bezier(.22,1,.36,1)'});
+  });
+});
 // Segmented controls draw their selection as one pill that slides to the chosen
 // button. Observers keep it in step with every code path that changes the choice.
 function segPill(group) {
@@ -14059,7 +14078,7 @@ function segPill(group) {
   };
   // The pill's own class changes are ignored, or placing it would trigger itself.
   new MutationObserver(records => { if (records.some(r => r.target !== pill)) place(); }).observe(group, {subtree:true, attributes:true, attributeFilter:['class', 'hidden']});
-  new ResizeObserver(place).observe(group);
+  new ResizeObserver(() => { pill.classList.remove('ready'); place(); }).observe(group);
   place();
 }
 segPill($('#modeSeg')); segPill($('#proofViewSeg'));
