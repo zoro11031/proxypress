@@ -1356,6 +1356,11 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
    side padding, which its negative margin pulls it into (see the top:0 note). */
 .stage-controls{left:-24px}
 @media(max-width:820px){.stage-controls{left:-8px}body[data-mode=print] .stage-controls{left:-26px}}
+/* Space+drag panning of a zoomed sheet. */
+#stage.can-pan,#stage.can-pan *{cursor:grab!important}
+#stage.panning,#stage.panning *{cursor:grabbing!important;user-select:none}
+/* With no cards the sidebar is the import panel; there is no list to hide. */
+body:not(.has-cards) #toggleSidebar{display:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -8231,6 +8236,7 @@ function openHelp() {
       <dt><kbd>G</kbd></dt><dd>Cut guides on or off</dd>
       <dt><kbd>${mod}</kbd>+<kbd>0</kbd></dt><dd>Fit the sheet</dd>
       <dt><kbd>${mod}</kbd>+scroll</dt><dd>Zoom around the pointer (or pinch)</dd>
+      <dt><kbd>Space</kbd>+drag</dt><dd>Pan a zoomed sheet</dd>
       <dt><kbd>${mod}</kbd>+<kbd>B</kbd></dt><dd>Show or hide the card list</dd>
       <dt><kbd>${mod}</kbd>+<kbd>Enter</kbd></dt><dd>Add the pasted decklist</dd>
     </dl></section>`;
@@ -10539,6 +10545,35 @@ $$('#mbar button').forEach(b => b.onclick = () => {
   }, 'tab');
 });
 addEventListener('resize', () => { syncCardSelection(); if (S.zoomMode === 'fit') renderPreview(); });
+// Hold Space and drag to pan a sheet larger than the stage. A plain drag on the
+// sheet stays free for reordering cards.
+{
+  const stage = $('#stage'); let spaceHeld = false, pan = null;
+  const typing = el => el?.closest?.('input,textarea,select,[contenteditable]');
+  addEventListener('keydown', ev => {
+    // A focused sheet card keeps Space for selecting it (its handler runs first).
+    if (ev.code !== 'Space' || ev.repeat || ev.defaultPrevented || typing(ev.target) || $('#overlay').classList.contains('on') || S.mode === 'order') return;
+    if (stage.scrollWidth <= stage.clientWidth && stage.scrollHeight <= stage.clientHeight) return;
+    if (ev.target.closest?.('button,summary,a,[role=button]') && !ev.target.closest('#pages')) return;
+    ev.preventDefault(); spaceHeld = true; stage.classList.add('can-pan');
+  });
+  addEventListener('keyup', ev => { if (ev.code !== 'Space') return; spaceHeld = false; if (!pan) stage.classList.remove('can-pan'); });
+  addEventListener('blur', () => { spaceHeld = false; pan = null; stage.classList.remove('can-pan', 'panning'); });
+  stage.addEventListener('pointerdown', ev => {
+    if (!spaceHeld || ev.button !== 0) return;
+    ev.preventDefault();
+    pan = {x:ev.clientX, y:ev.clientY, left:stage.scrollLeft, top:stage.scrollTop, id:ev.pointerId};
+    try { stage.setPointerCapture(ev.pointerId); } catch {} stage.classList.add('panning');
+  });
+  stage.addEventListener('pointermove', ev => {
+    if (!pan || ev.pointerId !== pan.id) return;
+    stage.scrollLeft = pan.left - (ev.clientX - pan.x); stage.scrollTop = pan.top - (ev.clientY - pan.y);
+  });
+  const end = ev => { if (!pan || ev.pointerId !== pan.id) return; pan = null; stage.classList.remove('panning'); if (!spaceHeld) stage.classList.remove('can-pan'); };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+  // A drag that starts while panning must not pick up a card.
+  stage.addEventListener('dragstart', ev => { if (spaceHeld || pan) ev.preventDefault(); }, true);
+}
 // Ctrl/⌘ + scroll, and a trackpad pinch (which arrives as ctrl+wheel), zoom the
 // sheet around the pointer. The sheet on screen scales at once; the redraw at the
 // new zoom then replaces it with the same point still under the pointer.
