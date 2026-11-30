@@ -11,6 +11,9 @@ The workspace is reorganised so the sheet stays on screen while you set it up an
 - **Sheet controls:** Front | Back | Both (the backs' outlines over the fronts), a separate Guides toggle, and shortcuts: [ ] for sheets, F B O for sides, G for guides, Ctrl+0 to fit, Ctrl+B for the card list. Help lists them.
 - With a mouse, hovering a card row shows its checkbox, so selecting several cards needs no separate mode.
 - Narrow desktop windows (821–1100px) show the card list or the settings beside the sheet, one at a time, instead of squeezing all three.
+- **A denser card list.** Names keep to one line, Change art shares the set line, and card issues are short links.
+- **Artwork near the cutter's marks is a tip, not a warning:** cover it with a sticky note while the cutter scans.
+- **Smoother.** Sections and issues open with a short animation, and the sheet no longer flickers when settings change or a side panel opens or closes.
 
 ## Downloads
 
