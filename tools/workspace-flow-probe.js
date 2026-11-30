@@ -46,7 +46,7 @@
   check(visible('#btnResumeImport') && $('#btnResumeImport').textContent === 'Resume order import', 'An order draft should be resumable from an empty deck.');
   delete deck().importDraft;
   syncImportDrawer();
-  check($('#proofViewSeg').getAttribute('aria-label') === 'Preview side and guides', 'Screen-reader labels should call this Preview.');
+  check($('#proofViewSeg').getAttribute('aria-label') === 'Preview side', 'Screen-reader labels should call this Preview.');
   if (innerWidth > 820) {
     click('#toggleSidebar');
     check($('#toggleSidebar').getAttribute('aria-expanded') === 'false', 'The card list toggle should announce when the list is hidden.');

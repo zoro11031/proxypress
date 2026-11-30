@@ -1204,6 +1204,16 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
   #saveStatus.is-saved{display:none}
   body[data-mode=print] .stage-controls+.preflight{margin:0 0 28px}
 }
+/* Stage controls: one row. Side is a choice, guides are a switch. */
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#btnProofGuides.toggle{min-height:var(--ctl);padding:4px 12px}
+#btnProofGuides.toggle[aria-pressed=true]{background:var(--accent-wash);color:var(--accent2);border-color:rgb(var(--accent-rgb) / .45)}
+@media(min-width:821px){
+  .stage-controls{flex-wrap:nowrap}
+  .stage-controls .stage-heading{flex-wrap:nowrap;min-width:0}
+  .stage-controls .toolbar,.stage-controls .toolbar-views{flex-wrap:nowrap}
+}
+@media(min-width:821px) and (max-width:1250px){#toggleSidebar{font-size:0;width:var(--ctl);padding:0}#toggleSidebar::before{content:'';width:16px;height:12px;border:1.5px solid currentColor;border-left-width:5px;border-radius:2px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -1646,7 +1656,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
   <section id="stage">
     <div class="stage-controls">
     <div class="stage-heading">
-      <b class="proof-kicker print-only">Sheet preview</b>
+      <h2 class="proof-kicker print-only visually-hidden">Sheet preview</h2>
       <div class="sheet-nav print-only" id="previewSheetNav" hidden>
         <button type="button" id="btnSheetPrev" class="icon" aria-label="Previous sheet"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
         <select id="sheetJumpSel" aria-label="Jump to sheet"></select>
@@ -1654,11 +1664,11 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
       </div>
       <b id="workspaceTitle" style="display:none">Untitled deck</b>
       <span id="previewSummary" style="display:none"></span>
-      <div class="seg proof-views print-only" id="proofViewSeg" role="group" aria-label="Preview side and guides" hidden>
-        <button type="button" id="btnProofFront" class="on" aria-pressed="true">Front</button>
-        <button type="button" id="btnProofBack" aria-pressed="false">Back</button>
-        <button type="button" id="btnProofGuides" aria-pressed="false">Guides</button>
+      <div class="seg proof-views print-only" id="proofViewSeg" role="group" aria-label="Preview side" hidden>
+        <button type="button" id="btnProofFront" class="on" aria-pressed="true" title="Front (F)">Front</button>
+        <button type="button" id="btnProofBack" aria-pressed="false" title="Back (B)">Back</button>
       </div>
+      <button type="button" id="btnProofGuides" class="toggle print-only" aria-pressed="false" title="Show cut guides (G)" hidden>Guides</button>
     </div>
     <div class="toolbar">
       <div class="toolbar-cluster print-only quick-paper-cluster" style="display:none">
@@ -1668,12 +1678,12 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
       <div class="toolbar-views">
         <div class="toolbar-cluster" id="previewZoomControls" hidden>
           <label><input type="range" id="zoom" min="0.1" max="5" step="0.01" value="2.4" aria-label="Zoom"> <span id="zoomValue">100%</span></label>
-          <button class="icon" id="zoomFit">Fit sheet</button>
+          <button class="icon" id="zoomFit" title="Fit sheet (Ctrl+0)">Fit</button>
         </div>
         <input type="checkbox" id="showBacks" checked style="display:none">
         <input type="checkbox" id="showCuts" style="display:none">
         <label class="row order-only"><input type="checkbox" id="orderShowBacks" style="width:auto"> Show double-faced backs</label>
-        <button id="toggleSidebar" aria-controls="tab-cards" aria-expanded="true">Hide card list</button>
+        <button id="toggleSidebar" aria-controls="tab-cards" aria-expanded="true" title="Show or hide the card list (Ctrl+B)">Hide card list</button>
         <button type="button" id="btnShowPrintSetup" class="print-only" aria-controls="printSettingsView" aria-expanded="false">Show settings</button>
       </div>
     </div>
@@ -9975,6 +9985,7 @@ $$('.paper-direction button').forEach(button=>button.onclick=()=>{
 });
 function syncProofViewButtons() {
   const f = $('#btnProofFront'), b = $('#btnProofBack'), g = $('#btnProofGuides');
+  g.hidden = $('#proofViewSeg').hidden;
   const showGuides = !S.settings.silhouette && !S.showBacks;
   g.disabled = !showGuides;
   g.title = S.settings.silhouette ? 'Trim guides are for hand cutting.' : S.showBacks ? 'Guides are front only.' : '';
@@ -10031,7 +10042,7 @@ async function drawPreview() {
   S.activeSheet = Math.max(0, Math.min(S.activeSheet ?? 0, Math.max(0, pages.length - 1)));
   const hasSheets = job.slots.length > 0;
   $('#previewSheetNav').hidden = !hasSheets;
-  $('#proofViewSeg').hidden = !hasSheets;
+  $('#proofViewSeg').hidden = $('#btnProofGuides').hidden = !hasSheets;
   $('#previewZoomControls').hidden = !hasSheets;
   const jumpSel = $('#sheetJumpSel');
   if (jumpSel) {
@@ -13208,6 +13219,20 @@ addEventListener('keydown', ev => {
       openMenu.querySelector('summary')?.focus();
     }
   }
+});
+// Sheet shortcuts. They stay out of the way of typing and of open dialogs.
+addEventListener('keydown', ev => {
+  if (ev.defaultPrevented || $('#overlay').classList.contains('on') || ev.altKey) return;
+  const t = ev.target;
+  if (t.closest?.('input,textarea,select,[contenteditable],details.menu[open]')) return;
+  const mod = ev.ctrlKey || ev.metaKey;
+  if (mod && ev.key === '0') { ev.preventDefault(); $('#zoomFit').click(); return; }
+  if (mod && (ev.key === 'b' || ev.key === 'B')) { ev.preventDefault(); $('#toggleSidebar').click(); return; }
+  if (mod || S.mode !== 'print' || !deck()?.entries.length) return;
+  const act = {'[':'#btnSheetPrev', ']':'#btnSheetNext', f:'#btnProofFront', b:'#btnProofBack', g:'#btnProofGuides'}[ev.key.length === 1 ? ev.key.toLowerCase() : ''];
+  const button = act && $(act);
+  if (!button || button.disabled || !button.getClientRects().length) return;
+  ev.preventDefault(); button.click();
 });
 $('#btnChangeLayoutTemplate').onclick = ev => {
   openPrintSettings('cutting', ev.currentTarget);
