@@ -16,13 +16,13 @@
   check('wizard removed',!$('.tabs')&&!$('.wiz-nav'));
   check('one download button in the header',visible($('#btnExport'))&&!!$('#btnExport').closest('header'));
   check('no footer export bar',!$('#workspaceBar'));
-  const opener=phone?$('[data-mview=setup]'):$('#tabNav-layout');
+  const opener=phone?$('[data-mview=setup]'):(visible($('#tabNav-layout'))?$('#tabNav-layout'):$('#btnShowPrintSetup'));
   check('settings reachable',visible(opener));
   if(phone){opener.click();await sleep(50);}else openPrintSettings('layout');
   const view=$('#printSettingsView');
   check('settings panel shown',visible(view));
   check('settings has no horizontal overflow',view.scrollWidth<=view.clientWidth+1);
-  if(!phone)check('sheet stays visible beside settings',visible($('#stage'))&&visible($('#tab-cards')));
+  if(!phone)check('sheet stays visible beside settings',visible($('#stage'))&&(innerWidth<=1100||visible($('#tab-cards'))));
   const paper=$('#paperForm [data-k=pageSize]');paper.value='a4';paper.dispatchEvent(new Event('change',{bubbles:true}));
   check('canonical setup change applied',S.settings.pageSize==='a4');
   $('#tabNav-alignment').click();

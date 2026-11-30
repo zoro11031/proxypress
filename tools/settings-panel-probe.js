@@ -30,7 +30,8 @@
       check('Sheet stays visible beside the panel', visible(proof) && visible($('#pages .pg')));
       const p = panel.getBoundingClientRect(), st = proof.getBoundingClientRect();
       check('Panel sits to the right of the sheet', p.left >= st.right - 1);
-      check('Card list stays visible too', visible($('#tab-cards')));
+      if (innerWidth > 1100) check('Card list stays visible too', visible($('#tab-cards')));
+      else check('Narrow windows give the card list\'s room to settings', !visible($('#tab-cards')));
     }
     check('Panel has no horizontal scroll', panel.scrollWidth <= panel.clientWidth + 1);
     check('Header stays put while scrolling', getComputedStyle($('.settings-panel-hdr')).position === 'sticky');

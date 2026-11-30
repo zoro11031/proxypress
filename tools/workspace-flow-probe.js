@@ -59,6 +59,7 @@
   check(visible('#btnExport') && (innerWidth <= 820 || visible('#stage')), 'Download and the sheet should stay visible with settings open.');
   backToProof();
   setWorkspaceView('cards');
+  if (innerWidth > 820 && document.body.classList.contains('preview-focus')) setPreviewFocus(false);
 
   const fixture = document.createElement('canvas');
   fixture.width = 744; fixture.height = 1039;
