@@ -30,7 +30,7 @@
   --accent-wash:rgb(var(--accent-rgb) / .12);--focus:#7bcbf6;--focus-rgb:123 203 246;
   --warning:#eed98a;--warning-rgb:238 217 138;--danger:#ff9c95;--danger-rgb:226 97 90;--ok:#a1d7aa;--desk:#1d1e20;
   --hair:#d4d6da1f;--fill:#d4d6da08;--sunk:#17181a;
-  --grid-minor:#ffffff09;--grid-major:#ffffff14;--paper:#f5f6f2;
+  --grid-minor:#ffffff05;--grid-major:#ffffff0c;--paper:#f5f6f2;
   --placeholder:#909399;--ok-rgb:161 215 170;--danger-solid:#b8372f;--scrim:rgb(10 12 13 / .72);
   /* On the sheet itself: a blank slot reads as paper waiting for ink, in graphite, not brown. */
   --paper-2:#e7e7e3;--paper-ink:#5e6065;--paper-edge:#a3a5aa;
@@ -139,9 +139,11 @@ h3+.hint{margin-top:-6px}
 .card [data-act="select"]{width:15px;height:15px;margin:0 2px 0 0}
 .pg img.selected,.tile img.selected{outline:2px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 2px var(--accent-ink)}
 .copy-selection-mark{position:absolute;z-index:3;pointer-events:none;background:var(--accent);color:var(--accent-ink);border:2px solid #fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-weight:700;box-shadow:0 1px 5px #000}
-#cardSelection{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;margin-top:var(--s2);padding:7px 9px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-md)}
-#cardSelection .row{margin-left:auto;gap:var(--s1)}
-#cardSelectionCount{margin:0;color:var(--text);font-weight:600}
+#cardSelection{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:8px;padding:6px 0;background:var(--panel);border-block:1px solid var(--hair)}
+#cardSelection button{font-size:12px;min-height:28px;padding:3px 6px}
+#cardSelection button:not(.primary){border-color:transparent;background:none;padding-inline:2px}
+#cardSelection button:not(.primary):hover:enabled{background:var(--fill)}
+.selection-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .card .nm{font-weight:600;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .meta{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .ctl{display:flex;gap:var(--s1);align-items:center}
@@ -456,7 +458,6 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
   .card{grid-template-columns:38px 1fr auto}
   .card img{width:38px;height:53px}
   #cardSelection button{min-height:44px}
-  .card [data-act="select"]{min-width:22px;min-height:22px}
   .card .more{min-width:44px;min-height:44px}
 }
 .mana-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -802,9 +803,8 @@ body:not(.has-cards) .queue-hd{display:none}
 .card{position:relative;grid-template-columns:26px minmax(0,1fr) 44px 32px;gap:6px;min-height:46px}
 .card img{width:26px;height:37px}
 .card>.copy-badge{display:none}
-.card>[data-act=select]{position:absolute;left:7px;top:7px;z-index:2;background:var(--panel)}
 .card>.ctl{display:contents}
-.card>.ctl>[data-act=art],.card>.ctl>[data-act=sf],.card .qty>button{display:none}
+.card .qty>button{display:none}
 .card .qty input{width:42px;min-height:32px;font-size:14px}
 .card .more{min-width:32px;min-height:32px}
 .card .meta{max-width:100%;flex-wrap:wrap;height:auto;white-space:normal;overflow:visible;font-size:12px}
@@ -879,9 +879,7 @@ body[data-mode=order] .gal .tile .tile-name{display:block;overflow:hidden;white-
 .order-gallery-tools select{width:auto;max-width:100%}
 .order-back-prompt{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:16px;background:var(--panel)}
 .order-back-prompt img{width:36px;height:50px;object-fit:cover;border-radius:3px}
-body[data-mode=order] #cardSelection{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:8px}
-body[data-mode=order] #cardSelection[hidden]{display:none}
-body[data-mode=order] #cardSelection button{font-size:12px;padding:5px 8px}
+body[data-mode=order] #stage > #cardSelection{top:0;margin-bottom:12px}
 body[data-mode=order] .card{grid-template-columns:30px minmax(0,1fr) 48px 36px}
 body[data-mode=order] .card .meta{overflow-wrap:anywhere;font-size:12px}
 body[data-mode=order] .card .queue-issue-badge{font-size:12px}
@@ -985,8 +983,12 @@ body.print-settings-active #printSettingsView{display:flex!important}
 .queue-card-issues button{min-height:28px;white-space:normal;font-size:12px;line-height:1.3;justify-content:flex-start;text-align:left;max-width:100%;overflow-wrap:anywhere}
 #cardList .card{border-color:transparent;background:transparent;border-bottom:1px solid var(--hair);border-radius:var(--r-md);padding-block:8px}
 #cardList .card:hover{background:var(--fill)}
-#cardList .card.selected{border-color:var(--accent);background:var(--accent-wash)}
-#cardList .card .nm{width:100%;padding:0;display:block;text-align:left}
+#cardList .card .nm{min-height:0;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#cardList .card-details{min-width:0;grid-column:4;grid-row:1}
+#cardList .card-details .row{gap:0 4px}
+#cardList .card-details .meta{margin-top:0;flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+#cardList .card-art{min-height:24px;padding:0;border:0;background:none;color:var(--accent2);font-size:12px;text-decoration:underline;text-underline-offset:2px;white-space:normal}
+#cardList .card-art:hover{color:var(--text)}
 .import-panel>label{display:block;font-size:14px;font-weight:650;margin:0 0 8px}
 .import-panel .import-go{flex-wrap:wrap}
 .import-panel .import-go button{flex:1 1 auto;white-space:normal}
@@ -1080,7 +1082,7 @@ body[data-mode=order] .gal .tile .qty{bottom:unset;top:14px;right:14px}
 @media(max-width:480px){#printSettingsView .grid2{grid-template-columns:minmax(0,1fr)}}
 /* ---------- cutting mat ---------- */
 /* Rulers measure the sheet in millimetres; they hang off the page edges and move with it. */
-.pg .ruler{position:absolute;pointer-events:none;color:var(--muted);font:11px/1 var(--mono)}
+.pg .ruler{position:absolute;pointer-events:none;color:var(--muted);opacity:.75;font:10px/1 var(--mono)}
 .pg .ruler-x{left:0;right:0;bottom:calc(100% + 2px);height:14px;
   background:linear-gradient(90deg,var(--field) 1px,transparent 1px) 0 100%/var(--tick-big) 100% repeat-x,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 100%/var(--tick-small) 5px repeat-x}
 .pg .ruler-y{top:0;bottom:0;right:calc(100% + 2px);width:14px;
@@ -1098,8 +1100,8 @@ body[data-mode=order] .gal .tile .qty{bottom:unset;top:14px;right:14px}
 .pg img.selected,.tile img.selected{outline:0;box-shadow:none}
 /* The card list reads as a decklist: count first, ruled rows, a double-ruled total. */
 #cardList{gap:0}
-#cardList .card{grid-template-columns:16px 40px 26px minmax(0,1fr) 32px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:6px 0;min-height:46px}
-#cardList .card .drag-handle{order:-2;width:16px;min-width:16px;min-height:32px;padding:0;border:0;background:none;color:var(--muted);cursor:grab;opacity:.55;display:inline-flex;align-items:center;justify-content:center}
+#cardList .card{grid-template-columns:16px 32px 26px minmax(0,1fr) 32px;gap:4px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:6px 0;min-height:46px}
+#cardList .card .drag-handle{grid-column:1;grid-row:1;width:16px;min-width:16px;min-height:32px;padding:0;border:0;background:none;color:var(--muted);cursor:grab;opacity:.55;display:inline-flex;align-items:center;justify-content:center}
 #cardList .card .drag-handle:hover,#cardList .card .drag-handle:focus-visible{opacity:1;color:var(--text)}
 #cardList .card .drag-handle:active{cursor:grabbing}
 #cardList .card .drag-handle[disabled]{visibility:hidden;pointer-events:none}
@@ -1111,20 +1113,20 @@ body[data-mode=order] .gal .tile .qty{bottom:unset;top:14px;right:14px}
 #pages img[data-uid].dragging{opacity:.42}
 #pages img[data-uid].drop-before{box-shadow:-4px 0 0 0 var(--accent)}
 #pages img[data-uid].drop-after{box-shadow:4px 0 0 0 var(--accent)}
-#cardList .card img{border:1px solid var(--hair)}
-#cardList .card .qty{order:-1;background:none;border:0}
-#cardList .card .qty input{width:34px;font:700 13px var(--mono);text-align:center;padding:0 2px;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-sm)}
+#cardList .card .card-thumb,#cardList .card .card-select{grid-column:3;grid-row:1}
+#cardList .card .card-thumb{padding:0;min-height:0;background:none;border:0}
+#cardList .card img{display:block;border:1px solid var(--hair)}
+#cardList .card .qty{grid-column:2;grid-row:1;background:none;border:0}
+#cardList .card .qty input{width:32px;font:700 13px var(--mono);text-align:center;padding:0 2px;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-sm)}
 #cardList .card .qty input:hover{border-color:var(--field)}
 #cardList .card .qty input:focus{border-color:var(--focus);background:var(--sunk)}
-#cardList .card>[data-act=select]{left:68px;top:8px}
+#cardList .card .more{grid-column:5;grid-row:1}
 #cardList .card .queue-card-issues{grid-column:4/-1}
-#cardList .card .meta{font-family:var(--mono);font-size:12px}
+#cardList .card .meta{font-family:var(--mono);font-size:11px}
 #cardList .card .meta .tag,#cardList .card .meta .meta-word{font-family:var(--display)}
 #cardList .card:hover{background:var(--fill)}
-#cardList .card.selected{background:var(--accent-wash);border-color:var(--line)}
-#cardList .card.selected::before,#cardList .card.selected::after{content:"";position:absolute;width:9px;height:9px;border:2px solid var(--accent);pointer-events:none}
-#cardList .card.selected::before{left:-6px;top:-1px;border-right:0;border-bottom:0}
-#cardList .card.selected::after{right:-6px;bottom:-1px;border-left:0;border-top:0}
+#cardList .card.selected{background:rgb(var(--accent-rgb) / .08)}
+#pages img[data-copy]:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
 .deck-total{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:baseline;padding:8px 0 4px;margin-top:-1px;border-top:3px double var(--text);font-weight:700}
 .deck-total b{font:700 14px var(--mono)}
 .deck-total span:last-child{color:var(--muted);font:12px var(--mono);font-weight:400}
@@ -1145,10 +1147,14 @@ body[data-mode=order] .gal .tile .qty{bottom:unset;top:14px;right:14px}
 #workspaceBar .bar-status{font-size:12px}
 #workspaceBar .bar-status span{white-space:nowrap}
 #zoom{height:24px;margin:0}
+#previewZoomControls,#previewZoomControls label{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+#stage .toolbar #zoom{width:64px}
+#stage .stage-heading,#stage .toolbar-views{gap:8px}
+#zoomFit[aria-pressed=true]{background:var(--accent-wash);color:var(--accent2)}
 summary{min-height:24px}
 #modeSeg button[aria-pressed=true]{background:var(--accent-wash);color:var(--accent2)}
 @media (forced-colors:active){
-  .pg,.copy-selection-mark,#cardList .card.selected::before,#cardList .card.selected::after{forced-color-adjust:none}
+  .pg,.copy-selection-mark{forced-color-adjust:none}
   #inspSides.changed,#workspaceInspector .insp-row button.changed{border:2px solid Highlight}
   .pg .lowres,.queue-issue-badge,.tag{border:1px solid CanvasText}
   button.primary{border:2px solid ButtonText}
@@ -1181,10 +1187,10 @@ body[data-mode=print] #workspaceInspector{padding-top:10px}
 body.print-settings-active #toggleInspector{display:none}
 @media(max-width:820px){#workspaceBar .bar-status{display:block;flex:1;white-space:normal;overflow:visible;text-overflow:clip}#workspaceBar{margin-bottom:calc(64px + env(safe-area-inset-bottom))}#mbar button{min-height:50px}#modeSeg button{white-space:nowrap;padding-inline:8px}}
 /* Controls band sits flush under the header, one row, rulers just below. */
-@media(min-width:821px){body[data-mode=print] #stage{padding-top:0}body[data-mode=print] .stage-controls{margin-top:0;margin-bottom:32px;flex-wrap:nowrap}.stage-controls .stage-heading,.stage-controls .toolbar-views{flex-wrap:nowrap}}
+@media(min-width:821px){body[data-mode=print] #stage{padding-top:0}body[data-mode=print] .stage-controls{margin-top:0;margin-bottom:26px}}
 /* Select mode: the checkbox takes the thumbnail's place. */
-#cardList .card>[data-act=select]{left:51px;top:50%;translate:0 -50%;width:18px;height:18px;margin:0}
-#cardList .card:has(>[data-act=select]:not([hidden]))>img{visibility:hidden}
+#cardList .card-select{display:grid;place-items:center;min-height:32px;cursor:pointer}
+#cardList .card-select input{width:18px;height:18px;margin:0}
 /* Settings is a ticket too: ruled sections flat on the mat, presets as ruled rows. */
 .settings-section,.alignment-col,.active-setup-card,.alignment-commit-bar{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0}
 .settings-section h3{border-bottom:0;padding-bottom:0}
@@ -1212,7 +1218,7 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
   #btnSettings{padding-inline:8px}
 }
 @media(max-width:480px){header h1{font-size:0;gap:0}header h1 .logo{width:24px;height:24px}#modeSeg{grid-row:1;grid-column:2}.hzone-deck{grid-row:2}}
-@media(max-width:820px){body[data-mode=print] #stage{padding-left:26px}body[data-mode=print] .stage-controls{margin-left:-26px;padding-left:12px}#cardList .card{grid-template-columns:22px 46px 30px minmax(0,1fr) 44px}#cardList .card .drag-handle{width:22px;min-width:22px;min-height:44px}#cardList .card .qty input{width:46px;min-height:44px}#cardList .card>[data-act=select]{left:74px}}
+@media(max-width:820px){body[data-mode=print] #stage{padding-left:26px}body[data-mode=print] .stage-controls{margin-left:-26px;padding-left:12px}#cardList .card{grid-template-columns:22px 46px 30px minmax(0,1fr) 44px}#cardList .card .drag-handle{width:22px;min-width:22px;min-height:44px}#cardList .card .qty input{width:46px;min-height:44px}#cardList .card-select,#cardList .card-art{min-height:44px}#cardList .card-select input{width:22px;height:22px}}
 .stage-controls{border-bottom-color:var(--line)}
 body:not(.has-cards,.print-settings-active) #btnReviewExport,
 body[data-mode=order]:not(.has-cards) #workspaceBar{display:none}
@@ -1353,7 +1359,11 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
         <span id="deckCount" hidden></span><span id="deckHealth" hidden></span>
         <input type="search" id="deckFilter" placeholder="Filter cards…" aria-label="Filter cards" hidden>
       </div>
-      <div id="cardSelection" hidden><span id="cardSelectionCount" class="hint" aria-live="polite"></span><div class="row"><button id="changeSelectedArt" class="primary">Change selected art…</button><button id="selectAllCopies">Select all copies</button><button id="clearCardSelection">Clear</button></div></div>
+      <div id="cardSelection" aria-label="Copy selection" role="group" hidden>
+        <button id="changeSelectedArt" class="primary" disabled>Change art</button>
+        <button id="selectAllCopies" title="Select every copy of the selected card names" disabled>Select matching copies</button>
+        <button id="clearCardSelection" disabled>Clear selection</button>
+      </div>
       <div class="cards" id="cardList"></div>
       <div id="deckFilterEmpty" hidden>
         <p class="hint" role="status">No cards match the current filters.</p>
@@ -1733,8 +1743,8 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
       </div>
       <div class="toolbar-views">
         <div class="toolbar-cluster" id="previewZoomControls" hidden>
-          <label><input type="range" id="zoom" min="0.5" max="5" step="0.1" value="2.4" aria-label="Zoom"> <span id="zoomValue">100%</span></label>
-          <button class="icon" id="zoomFit">Fit</button>
+          <label><input type="range" id="zoom" min="0.1" max="5" step="0.01" value="2.4" aria-label="Zoom"> <span id="zoomValue">100%</span></label>
+          <button class="icon" id="zoomFit">Fit sheet</button>
         </div>
         <input type="checkbox" id="showBacks" checked style="display:none">
         <input type="checkbox" id="showCuts" style="display:none">
@@ -1984,6 +1994,7 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
     <div id="workspaceCutSlot" style="display:none"></div>
   </aside>
 </main>
+<span id="cardSelectionCount" class="selection-status" role="status"></span>
 <div id="quickSetup" popover role="dialog" aria-labelledby="quickSetupTitle">
   <div class="quick-setup-head"><h2 id="quickSetupTitle"></h2><button type="button" id="quickSetupClose">Close</button></div>
   <div id="quickSetupFields"></div>
@@ -4524,7 +4535,10 @@ function renderQueueStatus(issues,slots) {
   const hasCardIssues = issues.some(issue => !issue.cardback);
   $('#btnMpcAuto').hidden = !hasCardIssues;
   const subRow = $('#queueSubRow'), actWrap = $('#queueIssueActions');
-  if (subRow) subRow.classList.toggle('has-issues', n > 0);
+  if (subRow) {
+    subRow.hidden = !n;
+    subRow.classList.toggle('has-issues', n > 0);
+  }
   if (actWrap) actWrap.hidden = !n;
 }
 function refreshArtworkIssues() {
@@ -5646,8 +5660,15 @@ function syncCardSelection() {
     : S.mode === 'order' || document.body.classList.contains('preview-focus') || !$('#tab-cards').classList.contains('on');
   if (stageBar) { if (bar.parentElement !== $('#stage')) $('#pages').before(bar); }
   else if (bar.parentElement !== $('#cardList').parentElement) $('#cardList').before(bar);
-  bar.hidden = !selectedCopies.size;
-  $('#cardSelectionCount').textContent = `${selectedCopies.size} cop${selectedCopies.size === 1 ? 'y' : 'ies'} selected`;
+  const count = selectedCopies.size;
+  bar.hidden = !count && (!S.multiSelect || stageBar);
+  const countLabel = `${count} cop${count === 1 ? 'y' : 'ies'}`;
+  const status = $('#cardSelectionCount');
+  const announcement = count ? `${countLabel} selected` : 'No copies selected';
+  if (status.textContent !== announcement) status.textContent = announcement;
+  const changeArt = $('#changeSelectedArt');
+  changeArt.textContent = count ? `Change art for ${countLabel}` : 'Change art';
+  changeArt.disabled = $('#selectAllCopies').disabled = $('#clearCardSelection').disabled = !count;
   $$('#pages .copy-selection-mark').forEach(mark => mark.remove());
   $$('#pages img[data-copy]').forEach(im => {
     const on = selectedCopies.has(`${im.dataset.uid}:${im.dataset.copy}`); im.classList.toggle('selected', on); im.setAttribute('aria-pressed', String(on));
@@ -5663,7 +5684,9 @@ function syncCardSelection() {
     if (!e || !box) { row.classList.remove('selected'); return; }
     const count = Array.from({length:e.qty}, (_, q) => selectedCopies.has(copyKey(e, q))).filter(Boolean).length;
     row.classList.toggle('selected', count > 0);
-    box.hidden = !S.multiSelect && !selectedCopies.size;
+    box.closest('.card-select').hidden = !S.multiSelect && !selectedCopies.size;
+    row.querySelector('.card-thumb').hidden = !box.closest('.card-select').hidden;
+    box.disabled = !e.qty;
     box.checked = !!e.qty && count === e.qty; box.indeterminate = count > 0 && count < e.qty;
   });
   updateProofCardSummary();
@@ -5732,7 +5755,13 @@ async function applyArtChoice(target, i, update) {
 }
 $('#btnProofChangeArt').onclick = () => { const target = selectedArtTarget(); if (!target) return; const slot = buildSlots().find(sl=>copyKey(sl.e,sl.copy) === [...selectedCopies][0] && (S.showBacks || sl.fi === (S.activeFace || 0))); if (!slot) return; const i = S.showBacks ? slot.bi ?? 'back' : slot.fi; openMpcPicker(i === 'back' ? {cardback:true} : {...target,i}); };
 $('#changeSelectedArt').onclick = () => { const target = selectedArtTarget(); if(target){if(S.mode==='order'&&S.orderShowBacks){if(target.e.faces.length===1)return openMpcPicker({cardback:true});target.i=1;target.copies=target.copies.filter(item=>deck().entries.find(e=>e.uid===item.uid)?.faces.length>1);}openMpcPicker(target);} };
-$('#clearCardSelection').onclick = () => { selectedCopies.clear(); syncCardSelection(); };
+$('#clearCardSelection').onclick = () => {
+  const stageBar = $('#cardSelection').parentElement === $('#stage');
+  selectedCopies.clear();
+  selectionAnchor = null;
+  syncCardSelection();
+  focusNavigationTarget(stageBar ? $('#pages [data-copy]') : $('#btnMultiSelect'), $('#zoomFit'));
+};
 $('#selectAllCopies').onclick = () => {
   const names = new Set(deck().entries.filter(e => Array.from({length:e.qty}, (_, q) => selectedCopies.has(copyKey(e, q))).some(Boolean)).map(e => normName(e.name)));
   deck().entries.filter(e => names.has(normName(e.name))).forEach(e => { for (let q = 0; q < e.qty; q++) selectedCopies.add(copyKey(e, q)); });
@@ -5800,16 +5829,18 @@ async function renderCards() {
     return `
     <div class="card" data-uid="${esc(e.uid)}"${canReorder ? ' draggable="true"' : ''}>
       <button type="button" class="icon drag-handle" data-act="drag" aria-label="Reorder ${esc(e.name)}. Drag or press Up and Down arrows." title="Drag to reorder (or press ↑ / ↓)"${canReorder ? '' : ' disabled'}><svg class="ico" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true"><circle cx="4" cy="3.5" r="1.2"/><circle cx="8" cy="3.5" r="1.2"/><circle cx="4" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="4" cy="12.5" r="1.2"/><circle cx="8" cy="12.5" r="1.2"/></svg></button>
-      <input type="checkbox" data-act="select" aria-label="Select copies of ${esc(e.name)}" hidden>
-      <img data-act="art" alt="" src="${esc(thumbSrcSync(e.faces[0]))}" tabindex="0" role="button" aria-label="Change artwork for ${esc(e.name)}" title="${e.faces[0]?.template ? 'Edit custom card' : e.custom && !e.mpc ? 'Replace image' : 'Click to change art'}">
-      <div style="min-width:0;flex:1">
+      <div class="qty"><button class="icon" data-act="dec" aria-label="Fewer">−</button><input type="number" min="0" value="${e.qty}" data-act="qty" aria-label="Quantity for ${esc(e.name)}"><button class="icon" data-act="inc" aria-label="More">+</button></div>
+      <label class="card-select" hidden><input type="checkbox" data-act="select" aria-label="Select copies of ${esc(e.name)}"${e.qty ? '' : ' disabled'}></label>
+      <button type="button" class="card-thumb" data-act="art" tabindex="-1" aria-label="Change art for ${esc(e.name)}"><img alt="" src="${esc(thumbSrcSync(e.faces[0]))}"></button>
+      <div class="card-details">
         <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
-        <div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : e.custom || (!e.set && e.faces.some(f => f.custom)) ? '<span class="meta-word">Custom image</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
+        <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : e.custom || (!e.set && e.faces.some(f => f.custom)) ? '<span class="meta-word">Custom image</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
           ${!issues.length ? (e.faces.length > 1 ? '<span class="tag">DFC</span>' : '') : ''}${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>
+          <button type="button" class="card-art" data-act="row-art" aria-label="${e.qty > 1 ? `Change art for all ${e.qty} copies of` : 'Change art for'} ${esc(e.name)}">Change art</button>
+        </div>
       </div>
       <span class="copy-badge" style="font-size:12px;color:var(--muted);padding:0 4px">×${e.qty}</span>
       <div class="ctl">
-        <div class="qty"><button class="icon" data-act="dec" aria-label="Fewer">−</button><input type="number" min="0" value="${e.qty}" data-act="qty" aria-label="Quantity for ${esc(e.name)}"><button class="icon" data-act="inc" aria-label="More">+</button></div>
         <button class="icon more" data-act="more" title="Card options" aria-label="Options for ${esc(e.name)}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></button>
       </div>
       <div class="queue-card-issues"${issues.length ? '' : ' hidden'}>${queueIssueButtons(issues)}</div>
@@ -6022,7 +6053,6 @@ $('#importDrawerSummary').addEventListener('click', ev => {
   $('#btnAddCards').focus();
 });
 $('#cardList').addEventListener('keydown', ev => {
-  if (ev.target.matches('img[data-act="art"]') && ['Enter',' '].includes(ev.key)) { ev.preventDefault(); ev.target.click(); return; }
   const row = ev.target.closest('.card');
   if (!row) return;
   const uid = row.dataset.uid;
@@ -6093,7 +6123,6 @@ async function revealQueueCard(entry) {
   if (sheet < 0) return;
   setWorkspaceView('proof', {redraw:false});
   selectCardCopy(entry.uid, 0, 0);
-  if (!order && S.zoomMode === 'fit') $('#zoomFit').click();
   if (order) {
     S.orderShowBacks = false;
     await drawPreview();
@@ -6112,7 +6141,8 @@ $('#cardList').addEventListener('click', async ev => {
   const entry = deck().entries.find(e => e.uid === row.dataset.uid);
   const control = ev.target.closest('[data-act]');
   const act = control?.dataset.act;
-  if (act === 'select' || ((ev.shiftKey || ev.ctrlKey || ev.metaKey) && !ev.target.closest('.qty'))) {
+  if (act === 'select' || ((!act || act === 'jump') && (ev.shiftKey || ev.ctrlKey || ev.metaKey))) {
+    if (!entry.qty) return;
     syncCardSelection();
     if (ev.shiftKey) { selectCopy(entry, Math.max(0, entry.qty - 1), ev); return; }
     const all = Array.from({length:entry.qty}, (_, q) => copyKey(entry, q)), remove = all.every(k => selectedCopies.has(k));
@@ -6142,7 +6172,7 @@ $('#cardList').addEventListener('click', async ev => {
     else openMpcPicker({e, i:0, defaultTab:'printings'});
     return;
   }
-  else if (act === 'art') { const target = selectedArtTarget(); if (target?.copies.some(x => x.uid === e.uid)) { openMpcPicker({...target, e, i:0}); return; } if (e.faces[0]?.template) openCardMaker({e, i:0}); else if (e.custom && !e.mpc) { faceTarget = {e, i:0}; $('#fileFace').click(); } else openMpcPicker({e, i:0}); return; }
+  else if (act === 'art' || act === 'row-art') { if (e.faces[0]?.template) openCardMaker({e, i:0}); else if (e.custom && !e.mpc) { faceTarget = {e, i:0}; $('#fileFace').click(); } else openMpcPicker({e, i:0}); return; }
   else if (act === 'upload') {
     if (e.faces.length > 1) {
       askChoice({title:'Upload art for which face?', choices:e.faces.map((f, i) => ({label:f.name || `Face ${i + 1}`, value:i}))}).then(i => {
@@ -8325,7 +8355,7 @@ function longPress(root, run) {
   });
 }
 longPress($('#cardList'), ev => {
-  const row = ev.target.closest('.card'); if (!row || ev.target.closest('.ctl')) return;
+  const row = ev.target.closest('.card'); if (!row || ev.target.closest('.ctl,.qty,.card-select,.card-art')) return;
   const e = deck().entries.find(x => x.uid === row.dataset.uid);
   if (!e) return;
   openCtx(ev.clientX, ev.clientY, e, 0);
@@ -9966,7 +9996,7 @@ function setPreviewFocus(on) {
   $('#toggleSidebar').textContent = on ? 'Show card list' : 'Hide card list';
   $('#toggleSidebar').setAttribute('aria-expanded', String(!on));
   syncCardSelection();
-  if (S.zoomMode === 'fit') $('#zoomFit').click();
+  if (S.zoomMode === 'fit') renderPreview();
 }
 $('#toggleSidebar').onclick=()=>setPreviewFocus(!document.body.classList.contains('preview-focus'));
 $('#quickPaper').onchange=ev=>{
@@ -10017,7 +10047,7 @@ function emptySheetHtml(L, z, s) {
 }
 async function drawPreview() {
   clearTimeout(previewTimer);
-  const gen = ++previewGen, job = buildPrintJob(), s = job.settings, L = job.layout, z = S.zoom;
+  const gen = ++previewGen, job = buildPrintJob(), s = job.settings, L = job.layout;
   const backButton = $('#btnProofBack');
   backButton.disabled = !job.slots.length;
   backButton.title = '';
@@ -10048,6 +10078,9 @@ async function drawPreview() {
   $('#previewSummary').textContent = !slots.length ? (S.mode === 'order' ? 'Your order workspace' : 'Your print workspace')
     : S.mode === 'order' ? `${cardCount} in this order`
     : `${cardCount} · ${pages.length} sheet${pages.length === 1 ? '' : 's'} · ${fmtMm(L.W)} × ${fmtMm(L.H)} mm`;
+  if (S.zoomMode === 'fit') fitSheetZoom(L);
+  $('#zoomFit').setAttribute('aria-pressed', String(S.zoomMode === 'fit'));
+  const z = S.zoom;
   $('#zoomValue').textContent = Math.round(z / 2.4 * 100) + '%';
   $('#stage').style.setProperty('--stage-controls-height',$('.stage-controls').offsetHeight+'px');
   updateProofCardSummary(slots,s);
@@ -10225,23 +10258,28 @@ function renderStats() {
   $('#mbarCount').textContent = slots.length ? `${pages} sheet${pages === 1 ? '' : 's'}` : '';
 }
 $$('#mbar button').forEach(b => b.onclick = () => b.dataset.mview === 'setup' ? switchTab('setup') : setWorkspaceView(b.dataset.mview));
-addEventListener('resize', () => { syncCardSelection(); if (S.zoomMode === 'fit') requestAnimationFrame(()=>{ if (S.zoomMode === 'fit') $('#zoomFit').click(); }); });
+addEventListener('resize', () => { syncCardSelection(); if (S.zoomMode === 'fit') renderPreview(); });
 $('#zoom').oninput = e => { S.zoomMode = 'manual'; S.zoom = +e.target.value; save(); renderPreview(); };
-$('#zoomFit').onclick = () => {
-  if (S.mode === 'order' || !$('#stage').getClientRects().length) return;
-  S.zoomMode = 'fit';
-  const stage = $('#stage'), L = layout(), css = getComputedStyle(stage);
+function fitSheetZoom(L) {
+  const stage = $('#stage');
+  if (S.mode === 'order' || !stage.clientWidth || !stage.clientHeight) return;
+  const css = getComputedStyle(stage), controls = $('.stage-controls');
   const availableWidth = stage.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 16;
-  const controls=$('.stage-controls'), controlStyle=getComputedStyle(controls);
-  const controlsBottom = parseFloat(css.paddingTop)+controls.offsetHeight+parseFloat(controlStyle.marginBottom);
-  const footer = $('#proofCardFooter'), selection = $('#cardSelection');
-  const reserved = footer.getClientRects().length ? footer.offsetHeight + 12 : 0;
-  const selectionHeight = selection.parentElement === stage && !selection.hidden ? selection.offsetHeight + 12 : 0;
-  const height = stage.clientHeight - controlsBottom - parseFloat(css.paddingBottom) - reserved - selectionHeight - 28;
-  const widthOnly = height < 240;
-  $('#zoomFit').textContent = widthOnly ? 'Fit width' : 'Fit';
-  const fit = widthOnly ? availableWidth/L.W : Math.min(availableWidth/L.W,Math.max(1,height)/L.H);
-  S.zoom = Math.max(0.3,Math.min(5,Math.floor(fit*100)/100)); $('#zoom').min = '0.3'; $('#zoom').value = S.zoom; renderPreview();
+  const controlsHeight = controls.offsetHeight + parseFloat(getComputedStyle(controls).marginBottom);
+  const selection = $('#cardSelection');
+  const selectionHeight = selection.parentElement === stage && !selection.hidden
+    ? selection.offsetHeight + parseFloat(getComputedStyle(selection).marginBottom) : 0;
+  const availableHeight = stage.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)
+    - controlsHeight - selectionHeight - 8;
+  const fit = Math.min(availableWidth / L.W, availableHeight / L.H);
+  S.zoom = Math.max(0.1, Math.min(5, Math.floor(fit * 100) / 100));
+  $('#zoom').value = S.zoom;
+}
+$('#zoomFit').onclick = () => {
+  S.zoomMode = 'fit';
+  $('#stage').scrollTo(0, 0);
+  save();
+  renderPreview();
 };
 $('#orderShowBacks').onchange = ev => { S.orderShowBacks = ev.target.checked; save(); renderPreview(); };
 $('#showBacks').onchange = e => { S.showBacks = e.target.checked; save(); renderPreview(); };
@@ -12997,7 +13035,7 @@ function setWorkspaceView(view, {redraw = true} = {}) {
     if (on) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
   });
   syncCardSelection();
-  if (view === 'proof' && redraw) { renderPreview(); if (S.zoomMode === 'fit') requestAnimationFrame(()=>{ if (S.zoomMode === 'fit') $('#zoomFit').click(); }); }
+  if (view === 'proof' && redraw) renderPreview();
 }
 function switchTab(name) {
   if (['setup', 'layout', 'presets', 'cutting', 'alignment', 'printer', 'color'].includes(name)) {
@@ -13043,7 +13081,7 @@ function toggleInspector(open) {
   }
   syncInspectorAccess();
   focusNavigationTarget(shouldOpen ? $('#inspPaper') : $('#btnShowPrintSetup'), $('[data-mview=setup]'), $('#toggleInspector'));
-  if (S.zoomMode === 'fit') $('#zoomFit')?.click();
+  if (S.zoomMode === 'fit') renderPreview();
 }
 
 let proofRestoreState = null, settingsReviewReturn = null;
@@ -13344,9 +13382,6 @@ function backToProof() {
   drawPreview();
   syncProofViewButtons();
   renderStats();
-  if (S.zoomMode === 'fit' && $('#stage')?.getClientRects().length) {
-    $('#zoomFit')?.click();
-  }
   if (state?.deckId === S.deckId && state.reviewFrame) { resumeModal(state.reviewFrame); return; }
   focusNavigationTarget(state?.opener, $('#toggleInspector'), $('[data-mview=setup]'), $('#btnReviewExport'));
 }
@@ -13913,7 +13948,7 @@ function scryfallFailure(e) {
 }
 $('#dfcKeep').onclick = () => { S.settings.dfcChosen = true; save(); renderAll(); };
 $('#dfcSeparate').onclick = () => { S.settings.dfcMode = 'separate'; S.settings.dfcChosen = true; save(); renderAll(); toast('Double-faced cards will print as separate cards.'); };
-function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); renderCards(); renderSuggestions(); renderSettings(); renderPresets(); renderPrinter(); renderGuideTab(); renderPreview(); renderStats(); if (S.zoomMode === 'fit') requestAnimationFrame(()=>{ if (S.zoomMode === 'fit' && $('#stage').getClientRects().length) $('#zoomFit').click(); }); }
+function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); renderCards(); renderSuggestions(); renderSettings(); renderPresets(); renderPrinter(); renderGuideTab(); renderPreview(); renderStats(); }
 
 (async () => {
   await load();

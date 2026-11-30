@@ -24,7 +24,7 @@
     eq('all local art ready', buildMpcOrder(true).slot, 3);
     eq('XML omits uploads', buildMpcOrder(false).uploads.length, 3);
     eq('XML disabled for all local images', $('#oXml').disabled, true);
-    eq('XML summary counts excluded copies', $('#xmlSummary').textContent, '0 cards included · 3 left out. Your uploaded cardback is also left out.');
+    eq('XML summary counts excluded copies', $('#xmlSummary').textContent, '0 of 3 copies. XML uses online artwork. Use ZIP to include uploads.');
     mpcCardInfo = async () => f => ({file:f.file, query:f.name});
     await exportMpcZip();
     eq('ZIP downloaded', downloads.at(-1)?.name.endsWith('.zip'), true);
@@ -39,8 +39,8 @@
     eq('ZIP deduplicates artwork', [...files.keys()].filter(n => n.startsWith('cards/')).length, 1);
     for (const id of [...xml.querySelectorAll('card > id, cardback')].map(el => el.textContent)) eq('every local XML path exists in ZIP', files.has(id), true);
     d.entries.push({uid:uid(), name:'Missing back', qty:1, faces:[{name:'Front', custom:image}, {name:'Missing'}], tokens:[]});
-    renderAll(); eq('ordinary missing art offers auto fill', $('#oAuto').textContent, 'Auto fill art');
-    d.entries.at(-1).mpc = true; renderAll(); eq('imported missing art offers image attachment', $('#oAuto').textContent, 'Attach images…');
+    renderAll(); eq('ordinary missing art offers auto fill', $('#oAuto')?.textContent, 'Fill missing art');
+    d.entries.at(-1).mpc = true; renderAll(); eq('imported missing art offers image attachment', $('#oAttach')?.textContent, 'Attach order images…');
     d.entries.at(-1).mpc = false;
     const before = downloads.length;
     await exportMpcZip();
@@ -62,7 +62,7 @@
     const previewPackage = await makePrintDeck();
     eq('shared placeholders remain marked low resolution', isPreview(previewPackage.deck.entries[0].faces[0]), true);
     window.fetch = originalFetch;
-    // Exercise the real editor, PNG rendering, persistence, and thumbnail edit path.
+    // Exercise the real editor, PNG rendering, persistence, and row edit action.
     d.entries = []; renderAll();
     await openCardMaker({});
     eq('new card cannot save without art', $('#ccSave').disabled, true);
@@ -88,9 +88,9 @@
     eq('backup retains long rules', cleaned.template.text, f.template.text);
     const options = cleanDeck({entries:[{faces:[{template:{stamp:'ub', popKey:image, artMode:'textless', cset:'tst', cnum:'42', rarity:'rare'}}]}]}).entries[0].faces[0].template;
     eq('backup retains pop-out layer', options.popKey, image); eq('backup retains textless', options.artMode, 'textless'); eq('backup retains stamp', options.stamp, 'ub');
-    $('#cardList img[data-act="art"]').click();
+    $('#cardList [data-act="row-art"]').click();
     await waitFor(() => $('#overlay').classList.contains('on') && !!$('#cc-name'));
-    eq('thumbnail reopens custom editor', $('#cc-name').value, 'Test <card> & name');
+    eq('row action reopens custom editor', $('#cc-name').value, 'Test <card> & name');
     eq('reopened nickname retained', $('#cc-skin').value, 'Nickname');
     let asked = 0; window.confirm = () => { asked++; return false; };
     $('#cc-name').value = 'Unsaved'; $('#cc-name').dispatchEvent(new Event('input', {bubbles:true}));
@@ -103,7 +103,7 @@
     eq('lookup can select back face', $('#cc-name').value, 'Back');
     eq('lookup keeps uploaded art', $('#ccSave').disabled, false);
     closeModal(true); sf = originalSf;
-    // Compact print decks restore originals when the server is available.
+    // Both workspaces download a portable deck with its artwork.
     S.mode='print';applyMode();switchTab('guide');
     $('#printDeckOut').closest('details').open=true;
     eq('share is a visible print export option',$('#printDeckOut').getClientRects().length>0,true);
@@ -138,7 +138,7 @@
     eq('imported art restores original bytes', await blobToData(await store.get('images', recipient.entries[0].faces[0].custom)) === await blobToData(await store.get('images', f.custom)), true);
     eq('shared A4 layout restored', S.settings.pageSize, 'a4');
     eq('recipient offset preserved', S.settings.offsetX, -2); eq('recipient scale preserved', S.settings.scaleX, 101); eq('recipient printer preserved', S.printer, 'mf753');
-    eq('import opens print setup', !!$('#tab-setup').closest('#workspaceInspector'), true); eq('import selects print mode', S.mode, 'print');
+    eq('import opens sheet proof', document.body.dataset.workspaceView, 'proof'); eq('import selects print mode', S.mode, 'print');
     await renderFace(recipient.entries[0].faces[0], 150, true);
     const bad = JSON.parse(JSON.stringify(parsed)); delete bad.images[f.custom];
     const count = S.decks.length;
