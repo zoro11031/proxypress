@@ -539,14 +539,16 @@
   setWorkspaceView('proof');
   await drawPreview();
   check(visible('#orderQueueToggle'), 'The empty Order gallery should offer access to the queue.');
+  const listWasHidden = document.body.classList.contains('preview-focus');
   click('#orderQueueToggle');
   if (innerWidth <= 820) {
     check(document.body.dataset.workspaceView === 'cards', 'The mobile gallery should return to Cards.');
   } else {
-    await waitFor(()=>$('#orderQueueToggle')?.textContent === 'Show card list');
-    check(visible('#orderQueueToggle'), 'Hiding the queue should leave its toggle visible.');
+    check(document.body.classList.contains('preview-focus') !== listWasHidden, 'The gallery toggle should show or hide the card list.');
+    await waitFor(()=>$('#orderQueueToggle')?.textContent === (listWasHidden ? 'Hide card list' : 'Show card list'));
+    check(visible('#orderQueueToggle'), 'The toggle should stay visible either way.');
     click('#orderQueueToggle');
-    check(!document.body.classList.contains('preview-focus'), 'The gallery toggle should restore the queue.');
+    check(document.body.classList.contains('preview-focus') === listWasHidden, 'A second click should put the card list back.');
   }
 
   if (failures.length) return {failures};

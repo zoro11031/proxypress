@@ -9957,7 +9957,15 @@ function setPreviewFocus(on) {
   syncCardSelection();
   if (S.zoomMode === 'fit') renderPreview();
 }
-$('#toggleSidebar').onclick=()=>setPreviewFocus(!document.body.classList.contains('preview-focus'));
+// The card list is remembered per mode. In Order the gallery already shows every
+// card, so the list starts hidden there.
+function listHiddenFor(mode) { return recallUi('listHidden.' + mode) ?? mode === 'order'; }
+function toggleCardList() {
+  const hide = !document.body.classList.contains('preview-focus');
+  rememberUi('listHidden.' + S.mode, hide);
+  setPreviewFocus(hide);
+}
+$('#toggleSidebar').onclick=toggleCardList;
 $('#quickPaper').onchange=ev=>{
   const input=$('#paperForm [data-k="pageSize"]');input.value=ev.target.value;input.dispatchEvent(new Event('change',{bubbles:true}));renderGuideTab();
   if (S.settings.pageSize==='custom') { openPrintSettings('layout', ev.target); requestAnimationFrame(()=>$('#setting-pageW')?.focus()); }
@@ -10194,7 +10202,7 @@ async function drawGallery(gen, wrap, z) {
       focusNavigationTarget($('#btnAddCards'), $('#listIn'), $('[data-mview=cards]'));
       return;
     }
-    setPreviewFocus(!document.body.classList.contains('preview-focus'));
+    toggleCardList();
     await drawPreview();
     focusNavigationTarget($('#orderQueueToggle'));
   };
@@ -13664,7 +13672,13 @@ $('#pages').addEventListener('click', ev => {
   else $('#btnLink').click();
 });
 function applyMode() {
+  const modeChanged = document.body.dataset.mode !== S.mode;
   document.body.dataset.mode = S.mode;
+  if (modeChanged && innerWidth > 820) {
+    document.body.classList.toggle('preview-focus', listHiddenFor(S.mode));
+    $('#toggleSidebar').textContent = listHiddenFor(S.mode) ? 'Show card list' : 'Hide card list';
+    $('#toggleSidebar').setAttribute('aria-expanded', String(!listHiddenFor(S.mode)));
+  }
   if (S.mode === 'order') {
     alignmentDrafts.clear();
   }
