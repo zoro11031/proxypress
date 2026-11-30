@@ -1320,7 +1320,8 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
 @keyframes vtRise{from{opacity:0;transform:translateY(8px)}}
 /* The sliding selection pill of a segmented control. */
 .has-pill{position:relative;isolation:isolate}
-.has-pill>button{position:relative;z-index:1;font-weight:600}
+.has-pill>button{position:relative;z-index:1;font-weight:600;flex:none}
+.has-pill{flex:none}
 /* Same weight on and off: the active label going bold would change the control's
    width, shift its neighbours and move the pill's target mid-slide. */
 #modeSeg .lbl-short{display:none}
@@ -4832,7 +4833,7 @@ async function openMpcPicker(target) {
         <button id="mpcGo">Search</button>
       </div>`}
 
-      <details class="art-search-filters"><summary>Search filters</summary><p class="hint">DPI limits and file size apply to community art.</p>
+      <details class="adv art-search-filters"><summary>Search filters</summary><p class="hint">DPI limits and file size apply to community art.</p>
         <div class="grid2">
           <label class="field">Min DPI<input type="number" data-m="minDpi" value="${S.mpc.minDpi}"></label>
           <label class="field">Preferred DPI (0 to turn off)<input type="number" data-m="preferDpi" value="${S.mpc.preferDpi}"></label>
@@ -5934,7 +5935,7 @@ async function renderCards() {
       <button type="button" class="card-thumb" data-act="art" tabindex="-1" aria-label="Change art for ${esc(e.name)}"><img alt="" src="${esc(thumbSrcSync(e.faces[0]))}"></button>
       <div class="card-details">
         <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
-        <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : e.custom || (!e.set && e.faces.some(f => f.custom)) ? '<span class="meta-word">Custom image</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
+        <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : e.custom || (!e.set && e.faces.some(f => f.custom)) ? '<span class="meta-word" title="Your own image">Custom</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
           ${!issues.length ? (e.faces.length > 1 ? '<span class="tag">DFC</span>' : '') : ''}${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>
           <button type="button" class="card-art" data-act="row-art" aria-label="${e.qty > 1 ? `Change art for all ${e.qty} copies of` : 'Change art for'} ${esc(e.name)}">Change art</button>
         </div>
@@ -8209,7 +8210,7 @@ function openHelp() {
       <p>If the backs land out of place, open <b>Print settings → Alignment</b> and use <b>Align front and back</b>.</p></section>
     <section class="help-sec"><h3>Cutting</h3>
       <p>With a trimmer or scissors, cut along the guides into strips, then into cards. A fixed stop on the trimmer keeps every card the same size.</p>
-      <p>With a Silhouette cutter, download the print &amp; cut ZIP and place the sheet on the mat as the print and cut instructions in the <b>Download</b> menu describe. Make a small test cut first.</p></section>`;
+      <p>With a Silhouette cutter, download the PDF and the Studio cut file from the <b>Download</b> menu, and place the sheet on the mat as its print and cut instructions describe. Make a small test cut first.</p></section>`;
   const ordering = `<section class="help-sec"><h3>Ordering prints</h3>
       <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Download order</b>. <b>How to place the order</b> walks through the upload.</p></section>`;
   const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
@@ -10456,7 +10457,9 @@ function sizeOrderGallery() {
   const available = gallery.clientWidth;
   const desired = S.orderDensity || 180;
   const columns = Math.max(1,Math.round((available + 14) / (desired + 14)));
-  const width = Math.min(desired,Math.floor((available - 14 * (columns - 1)) / columns));
+  // The columns fill the row: the size choice sets how many fit, not a cap that
+  // leaves a strip of empty mat on the right.
+  const width = Math.floor((available - 14 * (columns - 1)) / columns);
   gallery.style.setProperty('--order-card-width',width+'px');
 }
 new ResizeObserver(sizeOrderGallery).observe($('#pages'));
@@ -11193,7 +11196,8 @@ function renderExportButton() {
   const order = S.mode === 'order', cameo = !order && !!S.settings.silhouette, empty = !deck()?.entries.length;
   const button = $('#btnExport');
   // The file type hides on the narrowest phones so the deck name keeps some room.
-  button.innerHTML = `Download<span class="lbl-extra"> ${order ? 'order' : 'PDF'}</span>`;
+  // One flex item, so the button's gap does not open up inside the label.
+  button.innerHTML = `<span>Download<span class="lbl-extra"> ${order ? 'order' : 'PDF'}</span></span>`;
   button.title = empty ? 'Add cards first' : order ? 'Order ZIP: the order file and its images' : 'PDF of every sheet';
   button.disabled = empty;
 }
