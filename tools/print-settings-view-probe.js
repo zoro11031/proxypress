@@ -58,17 +58,16 @@
 
     // Test typing invalid value
     inputX.value = ''; inputX.dispatchEvent(new Event('input', {bubbles: true}));
-    $('#btnApplyAlignment')?.click();
+    inputX.dispatchEvent(new Event('change', {bubbles: true}));
     check('invalid input shows error message', $('#alignmentInputError').style.display !== 'none');
     check('invalid input does not mutate S.settings', S.settings.offsetX === 0);
 
-    // Test entering 1.25 mm without clicking Apply
+    // Typing alone does not apply; committing the field does
     inputX.value = '1.25'; inputX.dispatchEvent(new Event('input', {bubbles: true}));
     check('typing 1.25 does not immediately mutate S.settings', S.settings.offsetX === 0);
 
-    // Click Apply changes
-    $('#btnApplyAlignment')?.click();
-    check('apply changes updates S.settings.offsetX to 1.25', S.settings.offsetX === 1.25);
+    inputX.dispatchEvent(new Event('change', {bubbles: true}));
+    check('committing the field updates S.settings.offsetX to 1.25', S.settings.offsetX === 1.25);
     check('alignment input error is hidden', $('#alignmentInputError').style.display === 'none');
 
     // Check status on Alignment page and inspector
@@ -123,7 +122,7 @@
     // Now apply 1.25 mm
     openPrintSettings('alignment');
     $('#input-offsetX').value = '1.25'; $('#input-offsetX').dispatchEvent(new Event('input', {bubbles: true}));
-    $('#btnApplyAlignment').click();
+    $('#input-offsetX').dispatchEvent(new Event('change', {bubbles: true}));
     await exportPDF(true);
     const appliedExport = outputs[1];
     check('baseExport and appliedExport captured', !!baseExport && !!appliedExport);

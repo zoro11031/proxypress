@@ -1888,14 +1888,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
           </div>
         </div>
 
-        <div class="alignment-commit-bar">
-          <div class="row" style="gap:8px">
-            <button type="button" id="btnApplyAlignment" class="primary" disabled>Apply changes</button>
-            <button type="button" id="btnResetAlignment" disabled>Revert</button>
-          </div>
-          <span id="alignmentDraftStatus" class="hint" role="status" hidden>Apply changes to update the preview and test sheets.</span>
-          <div id="alignmentInputError" class="warn-inline" style="display:none" role="alert"></div>
-        </div>
+        <div id="alignmentInputError" class="warn-inline" style="display:none" role="alert"></div>
 
         <details class="adv" id="alignmentOverlayDetails" style="margin:8px 0">
           <summary>Compare front and back</summary>
@@ -13112,10 +13105,9 @@ function toggleInspector(open) {
 }
 const settingsScroll = new Map(), alignmentDrafts = new Map();
 const alignmentDraftKey = () => JSON.stringify([S.deckId, calibrationScope(S.settings,S.printer,true), frontAlignmentLocked() ? S.settings.scmTemplate : null]);
-function syncAlignmentDraftStatus(dirty) {
-  $('#alignmentDraftStatus').hidden = !dirty;
-  $('#btnApplyAlignment').disabled = $('#btnResetAlignment').disabled = !dirty;
-}
+// Alignment applies when a field is committed (Enter, Tab away, or the spinner),
+// like every other setting. Typing in progress is held so a re-render keeps it.
+function syncAlignmentDraftStatus() {}
 function clearBackOffsetDraft(keys = ['backOffsetX', 'backOffsetY']) {
   const key = alignmentDraftKey(), draft = alignmentDrafts.get(key);
   if (!draft) return;
@@ -13245,6 +13237,7 @@ function commitAlignmentInputs({silent = false} = {}) {
   const changed = Object.keys(parsed).filter(k => parsed[k] !== S.settings[k]);
   alignmentDrafts.delete(draftKey);
   if (!changed.length) { refreshAlignmentPage(); return true; }
+  const before = Object.fromEntries(changed.map(k => [k, S.settings[k]]));
   for (const [k, v] of Object.entries(parsed)) {
     S.settings[k] = v;
   }
@@ -13253,16 +13246,15 @@ function commitAlignmentInputs({silent = false} = {}) {
   S.activePreset = null;
   save();
   refreshCalibrationStatus();
-  if (!silent) toast(frontLocked ? 'Applied back alignment.' : 'Applied alignment changes.');
+  if (!silent) toast('Alignment updated.', 6000, {label:'Undo', fn:() => {
+    Object.assign(S.settings, before);
+    save(); refreshCalibrationStatus(); refreshAlignmentPage(); renderAll();
+  }});
   return true;
 }
-$('#btnApplyAlignment').onclick = () => commitAlignmentInputs();
-
-$('#btnResetAlignment').onclick = () => {
-  alignmentDrafts.delete(alignmentDraftKey());
-  refreshAlignmentPage();
-  toast('Reverted alignment fields to active settings.');
-};
+$('#settingsPage-alignment').addEventListener('change', ev => {
+  if (ev.target.dataset.align) commitAlignmentInputs();
+});
 
 $('#settingsPage-alignment').addEventListener('input', ev => {
   const key = ev.target.dataset.align;
@@ -13285,7 +13277,7 @@ $('#settingsPage-alignment').addEventListener('input', ev => {
 $('#settingsPage-alignment').addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.matches('input[type=number]')) {
     ev.preventDefault();
-    $('#btnApplyAlignment').click();
+    commitAlignmentInputs();
   }
 });
 

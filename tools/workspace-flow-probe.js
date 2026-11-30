@@ -355,17 +355,15 @@
     printer:review.printer,calibration:review.calibration,hasBacks:review.hasBacks});
   check(!report.warnings.some(issue=>issue.type === 'cal_estimated_front'), 'The stock layout should not warn about an unused front correction.');
   const before = makeT(layout(),false).x(25);
-  check($('#btnApplyAlignment').disabled && $('#btnResetAlignment').disabled, 'Alignment actions should wait for an edit.');
+  check(!$('#btnApplyAlignment') && !$('#btnResetAlignment'), 'Alignment applies as it is entered, with no separate Apply step.');
   $('#input-offsetX').value = '1000';
-  type('#input-backOffsetX','125');
-  click('#btnApplyAlignment');
+  select('#input-backOffsetX','125');
   check($('#input-backOffsetX').getAttribute('aria-invalid') === 'true' && $('#alignmentInputError').textContent.includes('extra back offset x'), 'An invalid alignment should identify the field and allowed range.');
   type('#input-backOffsetX','1.25');
-  check(!$('#alignmentDraftStatus').hidden && !$('#btnApplyAlignment').disabled, 'An edit should show that it needs to be applied.');
-  click('#btnApplyAlignment');
+  check(S.settings.backOffsetX !== 1.25, 'Typing alone should not apply until the field is committed.');
+  select('#input-backOffsetX','1.25');
   check(S.settings.offsetX === 2 && S.settings.backOffsetX === 1.25, 'Only back inputs should be applied in stock mode.');
   check(makeT(layout(),false).x(25) === before && makeT(layout(),true).x(25) === before + 1.25, 'Back correction should move the backs only.');
-  check($('#btnApplyAlignment').disabled, 'Applying alignment should clear the draft.');
   type('#input-backOffsetX','3.75');
   type('#input-backScaleX','101');
   click('#btnDuplexWizard');
@@ -379,8 +377,10 @@
   closeModal();
   check(+$('#input-backOffsetX').value === wizardBackX && +$('#input-backScaleX').value === 101 && S.settings.backScaleX === 100,
     'Wizard readings should replace old offset edits while preserving unrelated draft values.');
-  click('#btnResetAlignment');
-  check($('#alignmentDraftStatus').hidden && +$('#input-backScaleX').value === 100, 'Revert should restore the applied values.');
+  select('#input-backScaleX','101');
+  check(S.settings.backScaleX === 101, 'Committing a held edit should apply it.');
+  select('#input-backScaleX','100');
+  check(S.settings.backScaleX === 100 && +$('#input-backScaleX').value === 100, 'Committing the old value should restore it.');
 
   openPrintSettings('cutting');
   click('#btnCutModeRotary');

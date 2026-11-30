@@ -9,7 +9,7 @@
   window.jspdf={...window.jspdf,jsPDF:function(...args){const doc=new Real(...args),images=[],add=doc.addImage.bind(doc);doc.addImage=(data,format,x,y,...rest)=>{images.push({x,y});return add(data,format,x,y,...rest);};doc.save=()=>outputs.push({images,pdf:doc.output('datauristring')});return doc;}};
   $('#exportScope').value='all';await exportPDF(true);check('unmeasured default sides have no correction',getCalibrationStatus().front.label==='Not adjusted'&&getCalibrationStatus().back.label==='Not adjusted');
   const enter=(key,value)=>{const input=$('#input-'+key);input.value=String(value);input.dispatchEvent(new Event('input',{bubbles:true}));};
-  enter('offsetX',1.2);enter('offsetY',-.7);enter('backOffsetX',2.25);enter('backOffsetY',-3.5);$('#btnApplyAlignment').click();
+  enter('offsetX',1.2);enter('offsetY',-.7);enter('backOffsetX',2.25);enter('backOffsetY',-3.5);commitAlignmentInputs();
   let status=getCalibrationStatus();check('manual front and back confirm after explicit apply without a profile',status.front.label==='Entered by hand'&&status.back.label==='Entered by hand');
   check('all status surfaces share the same label',$('#secVal-alignment').title===status.label&&$('#calProfileStatus').textContent===status.label&&$('#guideJobSummary').textContent.includes(status.label));
   check('review uses active values',$('#guideJobSummary').textContent.includes(status.values));await exportPDF(true);
@@ -24,7 +24,7 @@
   const cleaned=cleanDeck(structuredClone(deck()));check('project cleaning preserves measured provenance',getCalibrationStatus(S.settings,cleaned).back.status==='Measured');
   closeModal(true);$('#calProfileName').value='Measured back profile';$('#calProfileSave').click();applyCalProfile(S.calibrationProfiles.find(p=>p.name==='Measured back profile'));check('saved wizard measurement remains measured when reapplied',getCalibrationStatus().back.status==='Measured');
   openDuplexWizard();$('#duplexWizardZero').click();check('wizard clear removes the back correction',getCalibrationStatus().back.label==='Not adjusted');closeModal(true);
-  openSetupGroup('calibration');enter('offsetX',1.5);enter('backOffsetX',-.5);$('#btnApplyAlignment').click();
+  openSetupGroup('calibration');enter('offsetX',1.5);enter('backOffsetX',-.5);commitAlignmentInputs();
   save();await sleep(500);await saveQueue;await load();check('durable reopen retains active manual alignment',getCalibrationStatus().front.status==='Manual'&&getCalibrationStatus().back.status==='Manual');
   deck().entries[0].faces.splice(1);status=getCalibrationStatus();check('simplex main summary omits the back',!status.label.includes('Back:')&&!status.values.includes('Back:'));
   window.__probeArtifacts={outputs};return failed.length?{failed}:true;
