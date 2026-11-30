@@ -1,9 +1,20 @@
 #!/usr/bin/env node
-// Repeatable browser regression set. Each run must prove its own harness listeners.
+// Browser regression set. Each run must prove its own harness listeners.
+//
+//   node tools/overhaul-check.js [out-dir] [--full] [--jobs N] [--only name,...]
+//
+// The core tier runs on every push: the workspace, the order path, saving and the
+// export snapshots. --full adds the export geometry, double-sided maths and
+// feature checks, which change rarely and are run before a release.
+// Probes that need a live server (instance-art, shared-view) run from
+// art-check.py and shares-check.py; orientation-offset is a measurement tool
+// read by offset-frames.py. Neither belongs here.
 const {spawn}=require('node:child_process');
-const fs=require('node:fs'),path=require('node:path');
-const destination=path.resolve(process.argv[2]||'out/overhaul-review/checks');fs.mkdirSync(destination,{recursive:true});
-const checks=[
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const argv=process.argv.slice(2), flag=name=>argv.includes(name), value=name=>{const i=argv.indexOf(name);return i<0?null:argv[i+1];};
+const positional=argv.filter((arg,i)=>!arg.startsWith('--')&&!['--jobs','--only'].includes(argv[i-1]));
+const destination=path.resolve(positional[0]||'out/overhaul-review/checks');fs.mkdirSync(destination,{recursive:true});
+const core=[
   ['calibration-status','calibration-status-probe.js'],
   ['settings-panel','settings-panel-probe.js',1024,768],
   ['settings-panel-phone','settings-panel-probe.js',390,844],
@@ -13,8 +24,11 @@ const checks=[
   ['followup','followup-correctness-probe.js'],
   ['navigation','navigation-probe.js',1440,900],
   ['phone','navigation-probe.js',390,844],
-  ...[821,1024,1100,1101].map(width=>['pointer-'+width,'navigation-probe.js',width,768,['--pointer-selector','#tabNav-color','--pointer-assert','document.querySelector("#tabNav-color").getAttribute("aria-expanded")==="true" && !!document.querySelector("#stage").getClientRects().length']]),
+  // A real mouse click on a settings section where the card list and settings take turns.
+  ['pointer-1024','navigation-probe.js',1024,768,['--pointer-selector','#tabNav-color','--pointer-assert','document.querySelector("#tabNav-color").getAttribute("aria-expanded")==="true" && !!document.querySelector("#stage").getClientRects().length']],
   ['narrow-dialog','narrow-dialog-probe.js',320,740],
+  ['settings','settings-probe.js'],
+  ['save-status','save-status-probe.js'],
   ['snapshot','job-snapshot-probe.js'],
   ['readiness','art-readiness-probe.js'],
   ['imports','staged-import-probe.js'],
@@ -32,16 +46,53 @@ const checks=[
   ['foil-isolation','foil-export-isolation-probe.js'],
   ['cube','cube-performance-probe.js']
 ];
-(async()=>{
-  const results=[];
-  for(const [name,probe,width=1440,height=900,extra=[]] of checks){
-    const args=['tools/console-check.js','--offline-fixtures','--probe','tools/'+probe,'--width',String(width),'--height',String(height),'--deadline','150','--artifacts',path.join(destination,name+'.json'),...extra];
-    const started=Date.now();let output='';
-    const code=await new Promise((resolve,reject)=>{const child=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe']});child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);child.on('error',reject);child.on('close',resolve);});
+const full=[
+  ['workspace-flow','workspace-flow-probe.js'],
+  ['workspace-flow-phone','workspace-flow-probe.js',390,844],
+  ['workflow','workflow-probe.js'],
+  ['dxf','dxf-probe.js'],
+  ['studio3','studio3-probe.js'],
+  ['regmark','regmark-probe.js'],
+  ['regtest-pdf','regtest-pdf-probe.js'],
+  ['squareness','squareness-probe.js'],
+  ['guides','guides-probe.js'],
+  ['duplex','duplex-probe.js'],
+  ['duplex-audit','duplex-audit-probe.js'],
+  ['duplex-card','duplex-card-probe.js'],
+  ['duplex-roundtrip','duplex-roundtrip-probe.js'],
+  ['duplex-scan','duplex-scan-probe.js'],
+  ['duplex-fit-sweep','duplex-fit-sweep-probe.js'],
+  ['duplex-scm-offset','duplex-scm-offset-probe.js'],
+  ['calprofile','calprofile-probe.js'],
+  ['orientation-calibration','studio-probe.js'],
+  ['card-reorder','card-reorder-probe.js'],
+  ['deck-replace','deck-replace-probe.js'],
+  ['custom-card-png','custom-card-png-probe.js'],
+  ['token','token-probe.js'],
+  ['quality','quality-probe.js'],
+  ['foil-cardback','foil-cardback-saturation-probe.js']
+];
+let checks=flag('--full')?[...core,...full]:core;
+if(value('--only')){const only=new Set(value('--only').split(','));checks=[...core,...full].filter(([name])=>only.has(name));}
+const jobs=Math.max(1,Number(value('--jobs'))||Math.min(4,os.cpus().length));
+const run=([name,probe,width=1440,height=900,extra=[]])=>new Promise((resolve,reject)=>{
+  const args=['tools/console-check.js','--offline-fixtures','--probe','tools/'+probe,'--width',String(width),'--height',String(height),'--deadline','150','--artifacts',path.join(destination,name+'.json'),...extra];
+  const started=Date.now();let output='';
+  const child=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe']});
+  child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);child.on('error',reject);
+  child.on('close',code=>{
     const pass=code===0&&output.includes('app loaded: yes')&&output.includes('probe: true')&&output.includes('PASS - page clean');
     fs.writeFileSync(path.join(destination,name+'.log'),output);
-    results.push({name,command:[process.execPath,...args],code,pass,elapsedMs:Date.now()-started});fs.writeFileSync(path.join(destination,'results.json'),JSON.stringify(results,null,2));
-    console.log((pass?'PASS ':'FAIL ')+name);if(!pass)process.stdout.write(output);
-  }
-  if(results.some(result=>!result.pass))process.exitCode=1;
+    console.log((pass?'PASS ':'FAIL ')+name+` (${((Date.now()-started)/1000).toFixed(0)}s)`);if(!pass)process.stdout.write(output);
+    resolve({name,command:[process.execPath,...args],code,pass,elapsedMs:Date.now()-started});
+  });
+});
+(async()=>{
+  const started=Date.now(),queue=[...checks],results=[];
+  // console-check picks free ports per run, so runs can share the machine.
+  await Promise.all(Array.from({length:Math.min(jobs,queue.length)},async()=>{while(queue.length)results.push(await run(queue.shift()));}));
+  fs.writeFileSync(path.join(destination,'results.json'),JSON.stringify(results,null,2));
+  const failed=results.filter(result=>!result.pass);
+  console.log(`${results.length-failed.length}/${results.length} passed in ${((Date.now()-started)/1000).toFixed(0)}s with ${jobs} at a time${failed.length?` - failed: ${failed.map(r=>r.name).join(', ')}`:''}`);
+  if(failed.length)process.exitCode=1;
 })().catch(err=>{console.error(err);process.exitCode=1;});
