@@ -64,8 +64,10 @@
   finally {
     closeModal(true);sf=originalSf; mpcApi = api; mpcSearch = search; mpcCards = cards; localIndex.splice(0, localIndex.length, ...index);
     Object.assign(S, original); selectedCopies = new Set(originalSelection); selectionDeck = originalDeck; selectionAnchor = originalAnchor;
+    applyMode(); renderAll(); await drawPreview();
+    await sleep(50);
     for (const key of created) await removeImageIfUnused(key);
-    save(); applyMode(); renderAll();
+    save();
   }
   return fails.length ? {failed:fails} : true;
 })();
