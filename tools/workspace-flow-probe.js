@@ -73,10 +73,12 @@
   check(visible('#btnClearDeckFilters'), 'A search with no results should offer Clear filters.');
   click('#btnClearDeckFilters');
   check(!visible('#deckFilterEmpty') && visible('#cardList .card') && document.activeElement === $('#deckFilter'), 'Clearing filters should restore the card list and focus search.');
-  openDeckImport();
-  $('#importDrawerSummary').focus();
-  click('#importDrawerSummary');
-  check(!$('#importDrawer').open && document.activeElement === $('#btnAddCards'), 'Closing the import drawer should keep keyboard focus on its visible entry point.');
+  $('#btnAddCards').focus();
+  click('#btnAddCards');
+  check(!!$('#importDrawer').closest('#modal') && document.activeElement === $('#listIn'), 'Add cards should open the import dialog at the decklist box.');
+  check(!$('#importDrawer').closest('#tab-cards'), 'With cards in the deck, the sidebar holds only the list.');
+  closeModal();
+  check(!$('#importDrawer').closest('#modal') && document.activeElement === $('#btnAddCards'), 'Closing the import dialog should return focus to Add cards.');
   const cardOptions = $('#cardList [data-act="more"]');
   cardOptions.focus();
   $('circle:nth-child(2)', cardOptions).dispatchEvent(new MouseEvent('click', {bubbles:true}));
@@ -158,7 +160,7 @@
   $('#listIn').value = '';
   if (typeof restoreDeckImport === 'function') restoreDeckImport();
   check($('#listIn').value === '2 Fixture', 'The saved decklist should return to the import box.');
-  click('#btnAddCards');
+  closeModal();
   check($('#btnResumeImport').textContent === 'Resume replacement' && visible('#btnResumeImport'), 'A closed replacement draft should have a clearly labeled resume action.');
   click('#btnResumeImport');
   const originalResolver = resolveDeckImport;

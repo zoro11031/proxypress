@@ -589,6 +589,10 @@ table.specs-tbl th{color:var(--muted);font-weight:500;width:42%}
 .round:hover{background:var(--panel2);border-color:var(--line);color:var(--text)}
 #dataSlot .pane{display:block;padding:0;overflow:visible}
 .modal.narrow{width:min(600px,calc(100vw - 32px))}
+.modal.import-modal{width:min(620px,calc(100vw - 32px))}
+.import-modal #importDrawer{margin:0!important}
+.import-modal #listIn,.import-modal #listIn.compact{min-height:180px;height:180px}
+.import-modal #suggestionDrawer{margin-top:16px}
 .modal .bd.ask{display:grid;gap:12px}
 .ask-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .ask-choices{display:grid;gap:8px}
@@ -1279,6 +1283,14 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
           <button id="btnUpload">Upload images…</button>
           <button id="btnMaker">Create a card…</button>
         </div>
+        <details id="suggestionDrawer">
+        <summary>Cards that go with this deck</summary>
+        <button id="suggestionExplore">Explore suggestions</button>
+        <p class="hint" id="suggestionStatus" role="status">Add cards to see suggestions for your deck.</p>
+        <button id="suggestionRetry" class="icon" hidden>Try again</button>
+        <div id="suggestionList"></div>
+        <p class="hint" id="suggestionSource" hidden>Based on your deck · <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a></p>
+      </details>
         <details class="adv" id="moreSources">
           <summary>Image folders and order files</summary>
           <div style="margin-top:8px">
@@ -1313,7 +1325,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
             <b>Cards</b><span id="queueCopyCount" class="queue-copies">0 copies</span>
           </div>
           <div class="queue-actions">
-            <button type="button" id="btnAddCards" aria-controls="importDrawer" aria-expanded="true">Add cards</button><button type="button" id="btnMultiSelect" aria-pressed="false">Select copies</button>
+            <button type="button" id="btnAddCards" aria-haspopup="dialog">Add cards</button><button type="button" id="btnMultiSelect" aria-pressed="false">Select copies</button>
           </div>
           <div class="queue-sub-row" id="queueSubRow">
             <div id="queueReadyStatus" class="queue-status">0 fronts ready</div>
@@ -1336,14 +1348,6 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
         <p class="hint" role="status">No cards match the current filters.</p>
         <button type="button" id="btnClearDeckFilters">Clear filters</button>
       </div>
-      <details id="suggestionDrawer">
-        <summary>Cards that go with this deck</summary>
-        <button id="suggestionExplore">Explore suggestions</button>
-        <p class="hint" id="suggestionStatus" role="status">Add cards to see suggestions for your deck.</p>
-        <button id="suggestionRetry" class="icon" hidden>Try again</button>
-        <div id="suggestionList"></div>
-        <p class="hint" id="suggestionSource" hidden>Based on your deck · <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a></p>
-      </details>
     </div>
 
     <div class="pane" id="tab-setup"></div>
@@ -3774,8 +3778,7 @@ function reviewReplacement(target, staged, replace = true) {
     const cancelBtn = $('#btnReviewCancel');
     if (cancelBtn) cancelBtn.onclick = () => {
       finish(false);
-      document.querySelector('#importDrawer').open = true;
-      focusNavigationTarget($('#listIn'));
+      openDeckImport();
     };
   });
 }
@@ -3874,7 +3877,7 @@ async function importList(text, replace, correction = null) {
   current.importDraft = remaining ? makeImportDraft(remaining) : null;
   $('#listIn').value = remaining;
   if (remaining) openDeckImport();
-  else $('#importDrawer').open = false;
+  else if ($('#importDrawer').closest('#modal')) closeModal(true);
   save(); renderAll();
   if (!remaining) focusNavigationTarget($('#btnAddCards'));
   if (!replace) {
@@ -5759,11 +5762,8 @@ async function renderCards() {
   $('#deckCount').textContent = tokens ? `(${total} · ${total - tokens} cards, ${tokens} token${tokens === 1 ? '' : 's'})` : `(${total})`;
   $('#listIn').classList.toggle('compact', d.entries.length > 0);
   document.body.classList.toggle('has-cards', d.entries.length > 0);
-  const drawer = $('#importDrawer');
-  if (drawer && d.entries.length > 0 && drawer.dataset.project !== d.id && !$('#listIn').value.trim()) drawer.open = false;
-  if (drawer && d.entries.length > 0) drawer.dataset.project = d.id;
   const any = d.entries.length > 0;
-  if (!any) drawer.open = true;
+  homeImportDrawer();
   syncImportDrawer();
   $('#suggestionDrawer').hidden = !any;
   $('#deckFilter').hidden = !any;
@@ -5832,7 +5832,7 @@ function restoreDeckImport() {
   const current = deck(), draft = current.importDraft, textDraft = draft?.format !== 'order-xml' ? draft : null;
   $('#listIn').value = textDraft?.text || '';
   $('#importNote').replaceChildren();
-  $('#importDrawer').open = !current.entries.length || !!textDraft?.text || !!textDraft?.replace;
+  homeImportDrawer();
 }
 $('#btnResumeImport').onclick = () => {
   const draft = deck().importDraft;
@@ -5856,10 +5856,7 @@ function updateListInSummary() {
   pill.hidden = !pill.textContent;
 }
 function syncImportDrawer() {
-  const open = $('#importDrawer').open, draft = deck()?.importDraft;
-  const button = $('#btnAddCards');
-  button.textContent = open ? 'Hide import' : 'Add cards';
-  button.setAttribute('aria-expanded', String(open));
+  const open = !!$('#importDrawer').closest('#modal') || ($('#importDrawer').open && !deck()?.entries.length), draft = deck()?.importDraft;
   const replace = !!draft?.replace;
   $('#importDrawerSummary').textContent = replace ? 'Replace from decklist' : 'Add cards…';
   const resume = $('#btnResumeImport');
@@ -5876,10 +5873,32 @@ function syncImportDrawer() {
     customPngBtn.textContent = customCount > 1 ? `Export ${customCount} custom cards (PNG zip)` : 'Export custom card (PNG)';
   }
 }
+// With an empty deck the import panel is the card list's content. Once there are
+// cards, the list stays a list and importing happens in the Add cards dialog.
+function homeImportDrawer() {
+  const drawer = $('#importDrawer');
+  if (drawer.closest('#modal')) return;
+  if (deck()?.entries.length) { if (drawer.parentElement !== $('#workspaceParking')) $('#workspaceParking').appendChild(drawer); }
+  else if (!drawer.closest('#tab-cards')) $('.deck-manage').after(drawer);
+  if (!deck()?.entries.length) drawer.open = true;
+}
 function openDeckImport() {
-  if (document.body.classList.contains('preview-focus')) setPreviewFocus(false);
-  setWorkspaceView('cards');
-  $('#importDrawer').open = true;
+  const drawer = $('#importDrawer');
+  if (!deck().entries.length) {
+    if (document.body.classList.contains('preview-focus')) setPreviewFocus(false);
+    setWorkspaceView('cards');
+    homeImportDrawer();
+    drawer.open = true;
+    syncImportDrawer();
+    $('#listIn').focus();
+    return;
+  }
+  if (!drawer.closest('#modal')) {
+    openModal(`<div class="hd"><b>${deck().importDraft?.replace ? 'Replace from decklist' : 'Add cards'}</b><button data-close>Close</button></div><div class="bd" id="importSlot"></div>`);
+    $('#modal').classList.add('import-modal');
+    $('#importSlot').appendChild(drawer);
+  }
+  drawer.open = true;
   syncImportDrawer();
   $('#listIn').focus();
 }
@@ -5984,7 +6003,7 @@ $('#btnAddInstead').onclick = () => {
   save();
   $('#listIn').focus();
 };
-$('#btnAddCards').onclick = () => { if ($('#importDrawer').open) $('#importDrawer').open = false; else openDeckImport(); syncImportDrawer(); };
+$('#btnAddCards').onclick = () => openDeckImport();
 $('#btnMultiSelect').onclick = () => { S.multiSelect = !S.multiSelect; if (!S.multiSelect) selectedCopies.clear(); $('#btnMultiSelect').textContent = S.multiSelect ? 'Done selecting' : 'Select copies'; $('#btnMultiSelect').setAttribute('aria-pressed', String(S.multiSelect)); syncCardSelection(); };
 $('#btnFilterNeedsArt').onclick = () => {
   const issues=getPrintJobIssues(),slots=buildSlots(deck(),queueSettings());
@@ -5993,14 +6012,7 @@ $('#btnFilterNeedsArt').onclick = () => {
   renderQueueStatus(issues,slots);applyDeckFilter();
 };
 $('#importDrawer').addEventListener('toggle', syncImportDrawer);
-$('#importDrawerSummary').addEventListener('click', ev => {
-  const drawer = $('#importDrawer');
-  if (!drawer.open || !deck()?.entries.length) return;
-  ev.preventDefault();
-  drawer.open = false;
-  syncImportDrawer();
-  $('#btnAddCards').focus();
-});
+$('#importDrawerSummary').addEventListener('click', ev => ev.preventDefault());
 $('#cardList').addEventListener('keydown', ev => {
   const row = ev.target.closest('.card');
   if (!row) return;
@@ -6298,7 +6310,7 @@ function labelModal() {
 }
 function suspendModal() {
   const modal = $('#modal'), body = $('.bd', modal);
-  const panels = ['tab-data','tab-guide','tab-order'].map(id => $('#' + id))
+  const panels = ['tab-data','tab-guide','tab-order','exportHelp','importDrawer'].map(id => $('#' + id))
     .filter(panel => modal.contains(panel))
     .map(panel => ({panel, host:panel.parentElement}));
   const frame = {
@@ -6332,7 +6344,7 @@ function openModal(html, backLabel = '') {
     modalBeforeClose = null;
   }
   $$('details.menu[open]').forEach(el => { el.open = false; });
-  $('#modal').innerHTML = html; $('#modal').classList.remove('narrow', 'duplex', 'ask', 'cc-modal'); $('#overlay').classList.add('on');
+  $('#modal').innerHTML = html; $('#modal').classList.remove('narrow', 'duplex', 'ask', 'cc-modal', 'import-modal'); $('#overlay').classList.add('on');
   const parent = modalParents.at(-1), back = $('#modal .hd [data-close]');
   if (parent && back) back.textContent = '← ' + parent.backLabel;
   labelModal();
@@ -8034,6 +8046,8 @@ function parkData() {
     const panel = $('#' + id);
     if (panel.closest('#modal')) { panel.classList.remove('on'); $('#workspaceParking').appendChild(panel); }
   }
+  const drawer = $('#importDrawer');
+  if (drawer?.closest('#modal')) { $('#workspaceParking').appendChild(drawer); homeImportDrawer(); syncImportDrawer(); }
 }
 
 /* ---------- right-click menu ---------- */
