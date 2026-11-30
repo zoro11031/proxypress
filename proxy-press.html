@@ -602,6 +602,9 @@ table.specs-tbl th{color:var(--muted);font-weight:500;width:42%}
 .help-sec h3{font-size:14px;font-weight:600;margin:0 0 8px}
 .help-sec p{margin:0 0 8px}
 .help-sec p:last-child{margin-bottom:0}
+.help-keys{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+.help-keys dt{white-space:nowrap}.help-keys dd{margin:0;color:var(--muted)}
+kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--field);border-bottom-width:2px;border-radius:var(--r-sm);background:var(--sunk);font:12px/1.4 var(--mono);text-align:center}
 .help-foot{margin:0;padding-top:16px;border-top:1px solid var(--hair)}
 .ask-choices button{justify-content:flex-start;text-align:left;min-height:var(--ctl)}
 .tour p{margin:0 0 10px;line-height:1.5}
@@ -8040,15 +8043,24 @@ function openHelp() {
       <p>Open the PDF in a PDF app and print at <b>Actual size / 100%</b>. “Fit to page” shrinks the cards and the cut lines no longer match.</p>
       <p>Match the paper size, direction and tray to <b>Print settings → Printer</b>.</p></section>
     <section class="help-sec"><h3>Double-sided cards</h3>
-      <p>Cards with backs print in two passes. With automatic double-sided printing, choose the flip edge shown in the print instructions in the <b>Download</b> menu. Printing by hand, turn the sheet over the way the export steps say and feed it back in.</p>
+      <p>Cards with backs print in two passes. With automatic double-sided printing, choose the flip edge shown in the print instructions in the <b>Download</b> menu. Printing by hand, turn the sheet over the way the print instructions say and feed it back in.</p>
       <p>If the backs land out of place, open <b>Print settings → Alignment</b> and use <b>Align front and back</b>.</p></section>
     <section class="help-sec"><h3>Cutting</h3>
       <p>With a trimmer or scissors, cut along the guides into strips, then into cards. A fixed stop on the trimmer keeps every card the same size.</p>
       <p>With a Silhouette cutter, download the print &amp; cut ZIP and place the sheet on the mat as the print and cut instructions in the <b>Download</b> menu describe. Make a small test cut first.</p></section>`;
   const ordering = `<section class="help-sec"><h3>Ordering prints</h3>
       <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Download order</b>. <b>How to place the order</b> walks through the upload.</p></section>`;
+  const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
+  const keys = `<section class="help-sec"><h3>Keyboard shortcuts</h3><dl class="help-keys">
+      <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next sheet</dd>
+      <dt><kbd>F</kbd> <kbd>B</kbd> <kbd>O</kbd></dt><dd>Front, back, or both sides</dd>
+      <dt><kbd>G</kbd></dt><dd>Cut guides on or off</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>0</kbd></dt><dd>Fit the sheet</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>B</kbd></dt><dd>Show or hide the card list</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>Enter</kbd></dt><dd>Add the pasted decklist</dd>
+    </dl></section>`;
   openModal(`<div class="hd"><b>Help</b><button data-close>Close</button></div>
-    <div class="bd help">${order ? ordering + print : print + ordering}
+    <div class="bd help">${order ? ordering + print : print + ordering}${keys}
       <p class="help-foot"><button type="button" id="helpTour">Replay the welcome tour</button></p></div>`);
   $('#modal').classList.add('narrow');
   $('#helpTour').onclick = () => { closeModal(true); openTour(0); };
