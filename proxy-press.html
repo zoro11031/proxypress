@@ -1370,6 +1370,8 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
 #stage.panning,#stage.panning *{cursor:grabbing!important;user-select:none}
 /* With no cards the sidebar is the import panel; there is no list to hide. */
 body:not(.has-cards) #toggleSidebar{display:none}
+/* Narrow phones: the card maker's title gets its own row instead of "Custom …". */
+@media(max-width:480px){.cc-modal .hd>b{flex:1 1 100%}.cc-modal .hd>.row{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
