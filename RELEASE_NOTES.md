@@ -1,4 +1,9 @@
-# Proxy Press v0.11.2
+# Proxy Press v0.11.3
+
+- **Animations no longer flicker or replay.** The side panels slid in a second time after switching modes, open sections in Print settings re-faded on every change, and the sheet dimmed partway through a mode switch. Each now animates once, and the new view fades in over the old one.
+- Opening a dialog straight after closing another no longer shows the old one fading over it.
+
+## From v0.11.2
 
 - **Print at home and Order prints animate.** The card list and settings slide in and out from their edges and the sheet or gallery fades through. The phone tabs do the same.
 - **Segmented controls slide** their highlight between options instead of jumping.
@@ -29,6 +34,6 @@ The workspace is reorganised so the sheet stays on screen while you set it up an
 
 ## Downloads
 
-**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.msi).
+**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.3/Proxy-Press-0.11.3.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.3/Proxy-Press-0.11.3.msi).
 
-**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/proxypress-bin-aur.tar.gz).
+**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.3/Proxy-Press-0.11.3.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.3/Proxy-Press-0.11.3.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.3/Proxy-Press-0.11.3.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.3/Proxy-Press-0.11.3.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.3/proxypress-bin-aur.tar.gz).
