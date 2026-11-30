@@ -437,6 +437,7 @@
   }
 
   click('[data-mode=order]');
+  await waitFor(()=>S.mode === 'order');
   S.orderShowBacks = true;
   const printSheet = S.activeSheet;
   click('#cardList [data-act="jump"]');

@@ -61,7 +61,7 @@
       $('#btnShowPrintSetup').click();
       check('Show settings brings it back', visible(panel) && !visible($('#btnShowPrintSetup')));
     } else {
-      $('[data-mview=proof]').click();
+      $('[data-mview=proof]').click(); await sleep(700);
       check('Phone Preview tab leaves settings', !visible(panel) && visible(proof));
     }
 

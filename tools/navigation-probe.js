@@ -30,7 +30,7 @@
   $('#btnDuplexWizard').click();
   $('#modal [data-close]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
   check('Escape closes just the duplex wizard',!$('#overlay').classList.contains('on')&&visible(view)&&!$('#settingsBody-alignment').hidden);
-  if(phone){$('[data-mview=proof]').click();check('Preview tab returns to the sheet',visible($('#stage'))&&!visible(view));}
+  if(phone){$('[data-mview=proof]').click();await sleep(700);check('Preview tab returns to the sheet',visible($('#stage'))&&!visible(view));}
 
   // Alignment carried over from another setup is Estimated, which the checks flag.
   S.calibrationProfileId=null;S.settings.offsetX=1.25;
@@ -54,16 +54,16 @@
   closeModal();
   check('instructions are parked again',!!$('#exportHelp').closest('#workspaceParking'));
 
-  $('[data-mode=order]').click();
+  $('[data-mode=order]').click();await sleep(700);
   check('order mode names the order download',$('#btnExport').textContent==='Download order');
   if(!phone)check('order settings sit beside the gallery',visible($('#oStock'))&&visible($('#stage')));
   renderExportMenu();
   check('order menu offers XML',!!$('#exportMenuList [data-export-act=xml]'));
-  $('[data-mode=print]').click();
+  $('[data-mode=print]').click();await sleep(700);
   $('#btnSettings').click();check('backup available',!!$('#backupOut').closest('#modal'));
   $('#modal [data-close]').click();
   check('backup controls restored safely',!!$('#backupOut').closest('#workspaceParking'));
-  $('[data-mview=proof]').click();await drawPreview();$('#zoomFit').click();await drawPreview();
+  $('[data-mview=proof]').click();await sleep(700);await drawPreview();$('#zoomFit').click();await drawPreview();
   check('proof visible',!!$('#pages .pg')?.getClientRects().length);
   check('no horizontal document overflow',document.documentElement.scrollWidth<=innerWidth);
   return fails.length?{failed:fails}:true;
