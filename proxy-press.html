@@ -1276,6 +1276,19 @@ header .deckbar select{min-width:0}
 #btnPreflightToggle{min-height:24px;padding:0;border:0;background:none;color:var(--accent2);font-size:12px;text-decoration:underline;text-underline-offset:2px}
 #btnPreflightToggle:hover{color:var(--text)}
 .preflight{margin-bottom:10px}
+/* Motion: things that open ease in; nothing that redraws flashes. */
+.sec-hd button::after{transition:transform var(--motion-quick) var(--ease-out)}
+details:not(.menu)>summary::after,details:not(.menu)>summary::before{transition:transform var(--motion-quick) var(--ease-out)}
+details:not(.menu)[open]>:not(summary){animation:discloseIn var(--motion-quick) var(--ease-out)}
+@keyframes discloseIn{from{opacity:0;transform:translateY(-3px)}}
+@media(min-width:821px){
+  #printSettingsView{animation:railInRight var(--motion-panel) var(--ease-out)}
+  main>aside{animation:railInLeft var(--motion-panel) var(--ease-out)}
+}
+@keyframes railInRight{from{opacity:0;transform:translateX(12px)}}
+@keyframes railInLeft{from{opacity:0;transform:translateX(-12px)}}
+#preflightTip:not([hidden]){animation:discloseIn var(--motion-quick) var(--ease-out)}
+#btnExport,#btnPreflightToggle,.sec-hd button,#toggleSidebar,#btnShowPrintSetup{transition:background-color var(--motion-quick),color var(--motion-quick),border-color var(--motion-quick)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -10078,8 +10091,10 @@ function listHiddenFor(mode) { return recallUi('listHidden.' + mode) ?? mode ===
 function toggleCardList() {
   const hide = !document.body.classList.contains('preview-focus');
   rememberUi('listHidden.' + S.mode, hide);
-  setPreviewFocus(hide);
-  if (!hide) shareNarrowDesktop('list');
+  railChange(() => {
+    setPreviewFocus(hide);
+    if (!hide) shareNarrowDesktop('list');
+  });
 }
 // Between 821 and 1100px the sheet cannot keep a useful width with both rails
 // open, so opening one closes the other (without changing what is remembered).
@@ -10276,7 +10291,41 @@ async function drawPreview() {
   });
   el.insertAdjacentHTML('beforeend', oSvg + '</svg>');
   frag.appendChild(el);
+  // A redraw keeps the sheet already on screen until the new one's artwork has
+  // decoded (or a short wait passes), so changing a setting never flashes the
+  // loading placeholders. The first draw shows them straight away.
+  if (wrap.querySelector('.pg img[src]')) {
+    const decoded = Promise.all(jobs).then(() => Promise.all([...el.querySelectorAll('img')].map(im => im.getAttribute('src') ? im.decode().catch(() => {}) : null)));
+    await Promise.race([decoded, sleep(450)]);
+    if (gen !== previewGen) return;
+  }
   wrap.replaceChildren(frag); syncCardSelection(); alignMat(el);
+  glideSheet(el);
+}
+// Showing or hiding a rail changes the stage width, and with it the fit zoom.
+// railChange() pins the sheet where it was; the redraw then glides the new sheet
+// from that spot to its new size instead of jumping.
+let sheetFrom = null;
+function railChange(change) {
+  const pg = $('#pages .pg'), from = pg && !pg.style.transform && !reduceMotion() ? pg.getBoundingClientRect() : null;
+  change();
+  if (!from || !pg.isConnected) return;
+  const now = pg.getBoundingClientRect();
+  pg.style.transformOrigin = '0 0';
+  pg.style.transform = `translate(${from.left - now.left}px,${from.top - now.top}px)`;
+  pg.dataset.pinned = '1';
+  sheetFrom = from;
+  clearTimeout(railChange.timer);
+  railChange.timer = setTimeout(() => { sheetFrom = null; }, 1500);
+}
+function glideSheet(el) {
+  const from = sheetFrom; sheetFrom = null;
+  if (!from || el.style.transform) return;
+  const to = el.getBoundingClientRect(); if (!to.width) return;
+  const k = from.width / to.width;
+  el.style.transformOrigin = '0 0';
+  el.animate([{transform:`translate(${from.left - to.left}px,${from.top - to.top}px) scale(${k})`}, {transform:'none'}],
+    {duration:240, easing:'cubic-bezier(.22,1,.36,1)'}).onfinish = () => el.style.removeProperty('transform-origin');
 }
 // The mat behind the sheet is drawn at the sheet's own scale, with its grid
 // starting on the sheet's corner, so a 10 mm square on the mat is 10 mm on paper.
@@ -10980,12 +11029,35 @@ function renderGuideTab() {
 /* ---------- export: one button, a menu for the other files, checks on the sheet ---------- */
 // The checks that used to wait inside a review dialog sit above the sheet, so a
 // problem is seen while the sheet it belongs to is still on screen.
+// Opens or closes a block by animating its height. The hidden property changes at
+// once, so state checks and assistive tech see the new state immediately; while a
+// closing block animates it keeps its display through an inline override.
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function reveal(el, open, {animate = true} = {}) {
+  el.getAnimations().forEach(a => a.cancel());
+  el.style.removeProperty('display');
+  if (!animate || reduceMotion() || !el.isConnected || !el.parentElement?.getClientRects().length) { el.hidden = !open; return; }
+  const frames = h => [{height:'0px', opacity:0}, {height:h + 'px', opacity:1}];
+  el.style.overflow = 'hidden';
+  if (open) {
+    el.hidden = false;
+    const a = el.animate(frames(el.scrollHeight), {duration:200, easing:'cubic-bezier(.22,1,.36,1)'});
+    a.onfinish = a.oncancel = () => el.style.removeProperty('overflow');
+  } else {
+    const h = el.offsetHeight, display = getComputedStyle(el).display;
+    el.hidden = true;
+    if (!h) { el.style.removeProperty('overflow'); return; }
+    el.style.setProperty('display', display, 'important');
+    const a = el.animate(frames(h).reverse(), {duration:150, easing:'cubic-bezier(.4,0,1,1)'});
+    a.onfinish = a.oncancel = () => { el.style.removeProperty('display'); el.style.removeProperty('overflow'); };
+  }
+}
 function syncPreflight(count) {
   const strip = $('#preflight'), toggle = $('#btnPreflightToggle'), body = $('#preflightBody');
   strip.hidden = !deck()?.entries.length;
   toggle.hidden = !count;
   const open = !!count && strip.dataset.open === '1';
-  body.hidden = !open;
+  if (body.hidden !== !open) reveal(body, open);
   toggle.setAttribute('aria-expanded', String(open));
   toggle.textContent = open ? 'Hide' : count === 1 ? 'Show issue' : `Show ${count} issues`;
   strip.classList.toggle('has-issues', !!count);
@@ -13249,12 +13321,12 @@ function toggleInspector(open) {
   const phone = innerWidth <= 820;
   const shouldOpen = open ?? (phone ? document.body.dataset.workspaceView !== 'setup' : document.body.classList.contains('settings-collapsed'));
   if (phone) setWorkspaceView(shouldOpen ? 'setup' : 'proof');
-  else {
+  else railChange(() => {
     document.body.classList.toggle('settings-collapsed', !shouldOpen);
     rememberUi('settingsCollapsed', !shouldOpen);
     if (shouldOpen) shareNarrowDesktop('settings');
     if (S.zoomMode === 'fit') renderPreview();
-  }
+  });
   syncInspectorAccess();
   focusNavigationTarget(shouldOpen ? $('#printSettingsView .sec-hd button') : $('#btnShowPrintSetup'), $('[data-mview=setup]'), $('[data-mview=proof]'));
 }
@@ -13285,13 +13357,15 @@ function renderSettingsSection(page) {
   else if (page === 'cutting') renderCutStatus();
   else if (page === 'order') renderOrder();
 }
-function setSectionOpen(page, open, {render = true} = {}) {
+function setSectionOpen(page, open, {render = true, animate = render} = {}) {
   const button = $('#tabNav-' + page), body = $('#settingsBody-' + page);
   if (!button || !body) return;
+  if (open === sectionOpen(page) && body.hidden === !open) { if (open && render) renderSettingsSection(page); return; }
   button.setAttribute('aria-expanded', String(open));
-  body.hidden = !open;
+  // Render before the body shows, so it never opens on stale content.
+  if (open && render) { body.hidden = false; renderSettingsSection(page); body.hidden = true; }
+  reveal(body, open, {animate});
   rememberUi('settingsOpen', SETTINGS_PAGES.filter(sectionOpen));
-  if (open && render) renderSettingsSection(page);
 }
 {
   const saved = recallUi('settingsOpen');
@@ -13307,12 +13381,13 @@ function switchSettingsPage(page) {
 function openPrintSettings(page = 'layout', opener = document.activeElement) {
   const target = modePages().includes(page) ? page : modePages()[0];
   if (innerWidth <= 820) setWorkspaceView('setup');
-  else if (document.body.classList.contains('settings-collapsed')) {
+  else if (document.body.classList.contains('settings-collapsed')) railChange(() => {
     document.body.classList.remove('settings-collapsed');
     rememberUi('settingsCollapsed', false);
+    shareNarrowDesktop('settings');
     if (S.zoomMode === 'fit') renderPreview();
-  }
-  shareNarrowDesktop('settings');
+  });
+  else shareNarrowDesktop('settings');
   switchSettingsPage(target);
   syncInspectorAccess();
   requestAnimationFrame(() => {

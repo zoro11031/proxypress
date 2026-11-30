@@ -264,6 +264,9 @@ Drawn inline SVG line icons, 16px, 1.5 stroke, round caps and joins, in currentC
 ### Import
 With an empty deck the import panel (quick add, paste a decklist, other sources) is the card list's content. Once the deck has cards, the sidebar is only the list, and **Add cards** opens the same panel in a dialog, with suggestions at the bottom.
 
+### Motion
+Motion only shows a change of state, in two tokens: `--motion-quick` (150 ms) for disclosures, chevrons and hover colour, and `--motion-panel` (240 ms) for rails, dialogs and the sheet, both on `--ease-out`. Settings sections and the check-line issues open by height (200 ms in, 150 ms out); their `hidden` state changes at once and only the picture lags. The rails slide 12 px in from their own edge. Nothing that redraws may flash: a sheet redraw keeps the old sheet until the new artwork has decoded (at most 450 ms), and showing or hiding a rail pins the sheet in place and then glides it to its new fit size. `prefers-reduced-motion` turns all of it off.
+
 ## Terminology
 
 One name per concept, everywhere it appears.
