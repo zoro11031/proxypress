@@ -19,19 +19,18 @@
     // 1. Proof toolbar check: Persistent Estimated alignment badge must not exist
     check('no persistent proofCalBadge on proof toolbar', $('#proofCalBadge') === null);
 
-    // 2. All five pages are available in the dedicated settings editor.
+    // 2. All five sections live in the docked panel beside the sheet.
     openPrintSettings('layout');
     const entrypoints = ['layout', 'printer', 'alignment', 'color', 'cutting'];
-
-    // Test tab navigation inside #printSettingsView
     for (const page of entrypoints) {
+      setSectionOpen(page, false);
       $(`#tabNav-${page}`)?.click();
-      check(`tab nav landed on ${page}`, $(`#settingsPage-${page}`).style.display !== 'none');
-      check(`tab nav button ${page} has active class`, $(`#tabNav-${page}`).classList.contains('active'));
+      check(`section ${page} expands`, !$(`#settingsBody-${page}`).hidden);
+      check(`section ${page} header reports expanded`, $(`#tabNav-${page}`).getAttribute('aria-expanded') === 'true');
+      check(`section ${page} header shows a value`, page === 'alignment' || page === 'color' || $(`#secVal-${page}`).textContent.trim().length > 0);
     }
 
-    // 3. Back to proof restores view, activeSheet, side, selection, zoom, and opener focus
-    backToProof();
+    // 3. Opening settings never hides the sheet or loses the proof state.
     const testEntry = { uid: 'c1', name: 'Test Card', qty: 1, faces: [{ name: 'Front' }] };
     deck().entries = [testEntry];
     const testCopyKey = copyKey(testEntry, 0);
@@ -40,14 +39,17 @@
     S.showBacks = false;
     S.zoom = 125;
     S.zoomMode = 'manual';
-    openPrintSettings('alignment', $('#inspCal'));
-    check('settings view open', document.body.classList.contains('print-settings-active'));
-    $('#btnBackToProof')?.click();
-    check('settings view closed by Back to proof', !document.body.classList.contains('print-settings-active'));
-    check('proof activeSheet restored', S.activeSheet === 0);
-    check('proof showBacks restored', S.showBacks === false);
-    check('proof selectedCopies restored', selectedCopies.has(testCopyKey));
-    check('proof zoom restored', S.zoom === 125);
+    openPrintSettings('alignment');
+    check('settings panel shown', settingsPanelShown());
+    check('sheet stays visible while settings are open', innerWidth <= 820 || !!$('#stage').getClientRects().length);
+    check('proof activeSheet kept', S.activeSheet === 0);
+    check('proof showBacks kept', S.showBacks === false);
+    check('proof selectedCopies kept', selectedCopies.has(testCopyKey));
+    check('proof zoom kept', S.zoom === 125);
+    toggleInspector(false);
+    check('Hide collapses the panel', !settingsPanelShown());
+    openPrintSettings('layout');
+    check('opening a section reopens the panel', settingsPanelShown());
 
     // 4. Decoupled alignment input and explicit apply
     openPrintSettings('alignment');

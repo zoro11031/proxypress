@@ -239,17 +239,8 @@ body.has-cards .import-panel textarea{min-height:0}
 #toggleSidebar{font-size:12px;color:var(--muted);background:none;border-color:transparent;padding:0 9px}
 #toggleSidebar:hover{color:var(--text);border-color:var(--line)}
 body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
-@media (min-width:821px){
-  body[data-mode=print].preview-focus main{grid-template-columns:minmax(0,1fr)}
-  body.preview-focus main>aside{display:none}
-  body.preview-focus #workspaceInspector{display:none}
-  body[data-mode=print].inspector-collapsed:not(.preview-focus,.print-settings-active) main{grid-template-columns:280px minmax(0,1fr) 0}
-  body.inspector-collapsed #workspaceInspector{display:none !important}
-}
-@media (min-width:821px) and (max-width:1100px){body:not(.order-mode) main{grid-template-columns:230px minmax(0,1fr) 240px}}
-@media (max-width:820px){.stage-controls{margin:-12px -8px var(--s5);padding:8px 12px}.stage-heading{margin-bottom:var(--s2)}.stage-heading b{font-size:14px}.stage-heading span{font-size:12px;white-space:normal}.toolbar-views{margin-left:0}.toolbar-views .toolbar-cluster+.toolbar-cluster{padding-left:0;border-left:0}#toggleSidebar{display:none}#toggleInspector{display:none}.tabs .step-index{display:none}#workspaceInspector{display:none}#workspaceBar{display:flex;height:48px;padding:0 12px}#workspaceBar .bar-status{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#workspaceBar button.primary{padding:6px 12px;font-size:12px}}
-#workspaceInspector{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;padding:var(--s3);overflow-y:auto;min-height:0;gap:var(--s2)}
-.inspector-hdr h2{margin:0;padding:0;border:0;font-size:14px;font-weight:700;color:var(--text)}
+@media (min-width:821px){body.preview-focus main>aside{display:none}}
+@media (max-width:820px){.stage-controls{margin:-12px -8px var(--s5);padding:8px 12px}.stage-heading{margin-bottom:var(--s2)}.stage-heading b{font-size:14px}.stage-heading span{font-size:12px;white-space:normal}.toolbar-views{margin-left:0}.toolbar-views .toolbar-cluster+.toolbar-cluster{padding-left:0;border-left:0}#toggleSidebar{display:none}.tabs .step-index{display:none}#workspaceBar{display:flex;height:48px;padding:0 12px}#workspaceBar .bar-status{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#workspaceBar button.primary{padding:6px 12px;font-size:12px}}
 .inspector-summary{display:flex;flex-direction:column;gap:9px;background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:10px 12px}
 .insp-field{display:flex;flex-direction:column;gap:3px}
 .insp-field label,.insp-field .insp-lbl{font-size:12px;color:var(--muted);text-transform:capitalize}
@@ -789,7 +780,7 @@ aside,.pane,.deck-manage{min-width:0}
 body.has-cards #importDrawer:not([open]){margin-bottom:8px!important}
 
 body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
-body[data-mode=order] #workspaceInspector,body[data-mode=order] [data-mview=setup]{display:none!important}
+body[data-mode=order] [data-mview=setup]{display:none!important}
 #btnPdf,#btnXml{display:none!important}
 #workspaceBar{position:relative;flex-shrink:0;padding-bottom:env(safe-area-inset-bottom);height:auto;min-height:52px;gap:12px}
 body{padding-bottom:0!important}
@@ -810,15 +801,7 @@ body:not(.has-cards) .queue-hd{display:none}
 .card .meta{max-width:100%;flex-wrap:wrap;height:auto;white-space:normal;overflow:visible;font-size:12px}
 .card .queue-issue-badge{max-width:100%;white-space:normal;min-width:0;font-size:12px;padding:3px 4px}
 .card button.nm{display:block;width:100%;min-width:0;text-align:left;padding:0;border:0;background:none;font-weight:600}
-.insp-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.insp-row b{text-align:right;min-width:0}
-@media(min-width:821px) and (max-width:1100px){
- body[data-mode=print] main{grid-template-columns:250px minmax(0,1fr)}
- #workspaceInspector{display:none}
- body.inspector-open #workspaceInspector{display:flex;position:fixed;right:0;top:var(--drawer-top,60px);bottom:var(--drawer-bottom,52px);width:min(360px,90vw);z-index:40;overflow:auto;box-shadow:var(--elevation)}
-}
 @media(max-width:820px){
- #workspaceInspector{display:none!important}
  body[data-mode=print] main,body[data-mode=order] main{grid-template-columns:minmax(0,1fr)}
  #workspaceBar{margin-bottom:calc(55px + env(safe-area-inset-bottom));padding:8px 12px;min-height:52px}
  #workspaceBar button{flex-shrink:0}
@@ -831,20 +814,12 @@ body:not(.has-cards) .queue-hd{display:none}
 body.has-cards #importDrawer:not([open]){display:none}
 .queue-title-row{flex-wrap:wrap}
 .queue-title-row button{font-size:12px;padding:4px 7px}
-.queue-tools{display:none!important}
-.inspector-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#workspaceInspector .pane{display:block;overflow:visible;padding:8px 0 12px}
-#workspaceInspector .pane>.step-hdr{display:none}
-#workspaceInspector .grid2{grid-template-columns:minmax(0,1fr)}
 #reviewPanelSlot #tab-guide>.step-hdr{display:none}
 #btnExportPdfTab.primary{position:sticky;bottom:0;z-index:2}
 #reviewPanelSlot>.pane{display:block;padding:0;overflow:visible}
-#workspaceInspector summary{font-size:14px}
 #workspaceParking{display:none!important}
 @media(max-width:820px){
  body[data-workspace-view=setup] main>aside:first-child,body[data-workspace-view=setup] #stage{display:none}
- body[data-workspace-view=setup] #workspaceInspector{display:flex!important;border-left:0}
- #workspaceInspector{padding-bottom:16px}
  #mbar button{font-size:14px;min-width:0;white-space:normal;padding-inline:6px}
 }
 
@@ -853,12 +828,6 @@ body.has-cards #importDrawer:not([open]){display:none}
  #tab-cards{padding-bottom:16px}
  #proofCalBadge{display:none!important}
  .stage-controls{margin-bottom:16px}
-}
-@media(min-width:821px){
- #toggleInspector{display:inline-flex}
-}
-@media(min-width:821px) and (max-width:1100px){
- body:not(.inspector-open) #btnShowPrintSetup{display:inline-flex}
 }
 @media(max-width:480px){
  #modeSeg{grid-row:2;grid-column:1/-1}
@@ -887,42 +856,13 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 @media(min-width:821px){body[data-mode=order].preview-focus main{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:820px){body[data-mode=order] main{grid-template-columns:minmax(0,1fr)}.order-gallery-tools{gap:8px}.order-gallery-tools button,.order-gallery-tools select{min-height:40px}}
 /* Print setup inspector quick summary */
-body[data-mode=print] #workspaceInspector{min-width:0;overflow:auto;scrollbar-gutter:stable;padding:16px;gap:12px}
-#workspaceInspector *,#workspaceSetupSlot,#calDrawer,#calProfileCards{min-width:0;max-width:100%;box-sizing:border-box}
-#workspaceInspector button,#workspaceInspector summary,#workspaceInspector label,#workspaceInspector p,#workspaceInspector b{white-space:normal;overflow-wrap:anywhere}
-#workspaceInspector button{min-height:36px;line-height:1.4}
-#workspaceInspector .inspector-hdr{position:sticky;top:-16px;z-index:4;padding:12px 0;background:var(--panel);display:flex;align-items:center;justify-content:space-between}
-#workspaceInspector .inspector-hdr h2{margin:0;font-size:14px;font-weight:700}
-#workspaceInspector .inspector-summary{border:0;background:none;padding:0;display:grid;gap:10px}
-#workspaceInspector .insp-row{display:grid;grid-template-columns:75px minmax(0,1fr);gap:8px;align-items:center}
-#workspaceInspector .insp-row button{text-align:left;padding:6px 8px;font-size:12px}
-#workspaceInspector .insp-row b{text-align:left;font-size:12px}
-#inspectorEntrypoints{display:grid;gap:8px;margin-top:4px}
-#inspectorEntrypoints button{text-align:left;padding:8px 10px;font-size:14px}
 
 /* Dedicated Print Settings view */
-#printSettingsView{display:none;flex-direction:column;flex:1;min-width:0;min-height:0;overflow:auto;background:var(--bg);padding:0 clamp(12px,4vw,48px) 36px}
-body.print-settings-active main{display:flex}
-body.print-settings-active #stage,body.print-settings-active main>aside,body.print-settings-active #workspaceInspector,body.print-settings-active #mbar{display:none!important}
-body.print-settings-active #workspaceBar{margin-bottom:0}
-body.print-settings-active #printSettingsView{display:flex!important}
 
-.settings-view-nav{position:sticky;top:0;z-index:5;flex-shrink:0;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:20px;padding-top:12px}
-.settings-view-nav,.settings-pages-wrap{width:min(100%,1120px);margin-inline:auto}
-.settings-view-hdr{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
-.settings-view-hdr h2{margin:0;color:var(--text)}
-.settings-nav-tabs{display:flex;flex-wrap:wrap;gap:4px}
-.settings-nav-tabs button{position:relative;background:none;border:0;border-radius:var(--r-sm) var(--r-sm) 0 0;padding:9px clamp(7px,2vw,14px) 11px;font-size:14px;font-weight:600;color:var(--muted);white-space:normal}
-.settings-nav-tabs button::after{content:'';position:absolute;inset:auto 8px 0;height:2px;background:var(--accent);border-radius:2px;opacity:0;transform:scaleX(.45);transition:transform var(--motion-panel) var(--ease-out),opacity var(--motion-quick)}
-.settings-nav-tabs button:hover{color:var(--text);background:var(--fill)}
-.settings-nav-tabs button.active{color:var(--accent2);background:var(--accent-wash)}
-.settings-nav-tabs button.active::after{opacity:1;transform:scaleX(1)}
 
 .settings-pages-wrap{display:flex;flex-direction:column;gap:16px}
-.settings-page{display:none;flex-direction:column;gap:16px;min-width:0}
-.settings-page.active{display:flex;animation:panel-in var(--motion-panel) var(--ease-out)}
 .settings-section{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 20px}
-.settings-section h3{margin:0;font-size:14px;font-weight:600;color:var(--text);border-bottom:1px solid var(--hair);padding-bottom:8px}
+.settings-section h4{margin:0;font-size:14px;font-weight:600;color:var(--text);border-bottom:1px solid var(--hair);padding-bottom:8px}
 #presetGrid .pick.presets{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 .custom-presets-wrap .custom-hdr{flex-wrap:wrap;gap:8px}
 
@@ -1001,28 +941,6 @@ body.print-settings-active #printSettingsView{display:flex!important}
 #stage{scroll-padding-top:calc(var(--stage-controls-height,80px) + 16px)}
 body[data-mode=order] #stage{scroll-padding-top:16px}
 #stage .empty h2,.settings-view-hdr h2,.modal .hd>b{font-family:var(--display);font-size:18px;line-height:1.15;font-weight:600}
-#workspaceInspector .insp-row{grid-template-columns:minmax(54px,.45fr) minmax(0,1fr);border-bottom:1px solid var(--hair);padding:2px 0 8px}
-#workspaceInspector .insp-row button{justify-content:flex-start;background:transparent;border-color:transparent}
-#workspaceInspector .insp-row button:hover{background:var(--fill);border-color:var(--line)}
-#workspaceInspector [data-quick-setup]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px}
-#workspaceInspector [data-quick-setup]::after{content:'';width:5px;height:5px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .16s ease}
-#workspaceInspector [data-quick-setup][aria-expanded=true]{background:var(--accent-wash);border-color:rgb(var(--accent-rgb) / .33)}
-#workspaceInspector [data-quick-setup][aria-expanded=true]::after{transform:rotate(225deg) translate(-1px,-1px)}
-#inspectorEntrypoints [data-quick-setup]{justify-content:stretch}
-#btnShowPrintSetup{display:none}
-@media(min-width:821px){body[data-mode=print]:is(.inspector-collapsed,.preview-focus) #btnShowPrintSetup{display:inline-flex}}
-@media(min-width:821px) and (max-width:1100px){body[data-mode=print]:not(.inspector-open) #btnShowPrintSetup{display:inline-flex}}
-#quickSetup{position:fixed;inset:var(--quick-top,8px) auto auto var(--quick-left,8px);margin:0;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;gap:12px;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;background:var(--panel);color:var(--text);box-shadow:var(--elevation);opacity:0;translate:0 7px;pointer-events:none;transition:opacity var(--motion-quick),translate var(--motion-panel) var(--ease-out),display var(--motion-panel) allow-discrete,overlay var(--motion-panel) allow-discrete}
-#quickSetup:popover-open{display:grid;opacity:1;translate:0;pointer-events:auto}
-@starting-style{#quickSetup:popover-open{opacity:0;translate:0 7px}}
-.quick-setup-head{position:sticky;top:-14px;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--panel);padding-block:4px}
-.quick-setup-head h2{margin:0;font:600 18px/1.2 var(--display)}
-#quickSetupFields{display:grid;gap:10px;min-width:0}
-#quickSetupFields .field{margin:0;min-width:0}
-#quickSetupFields select{min-width:0}
-#quickSetupFields .row{flex-wrap:wrap}
-#quickSetupFields button,#quickSetupMore{white-space:normal}
-#quickSetupMore{justify-self:start;background:transparent;color:var(--focus)}
 @keyframes panel-in{from{opacity:0;transform:translateY(8px)}}
 .order-gallery{max-width:1480px;margin-inline:auto}
 .order-gallery-name{display:grid;gap:1px;margin-right:auto}
@@ -1068,7 +986,7 @@ body[data-mode=order] .gal .tile .qty{bottom:unset;top:14px;right:14px}
 .review-issues{display:grid;gap:10px;margin:8px 0 0;padding-left:18px;overflow-wrap:anywhere}
 .review-issues .row{margin-top:5px}
 .review-scope select{min-width:0}
-#printSettingsView{scroll-padding-top:125px}
+#printSettingsView{scroll-padding-top:56px}
 #printSettingsView input,#printSettingsView select{max-width:100%}
 @media(max-width:700px){
   .review-layout{grid-template-columns:minmax(0,1fr)}
@@ -1131,8 +1049,6 @@ body[data-mode=order] .gal .tile .qty{bottom:unset;top:14px;right:14px}
 .deck-total b{font:700 14px var(--mono)}
 .deck-total span:last-child{color:var(--muted);font:12px var(--mono);font-weight:400}
 /* The inspector is a job ticket: labels left, values in tabular mono. */
-#workspaceInspector .insp-row button,#workspaceInspector .insp-row b{font:12px/1.4 var(--mono);font-variant-numeric:tabular-nums}
-#workspaceInspector .insp-row button.changed{color:var(--accent);border-color:var(--accent)}
 .insp-note{display:grid;gap:8px;padding:10px 0 12px;border-bottom:1px solid var(--hair);font-size:12px;color:var(--text)}
 .insp-note p{margin:0;color:var(--accent2)}
 .insp-note .row{gap:6px}
@@ -1155,7 +1071,7 @@ summary{min-height:24px}
 #modeSeg button[aria-pressed=true]{background:var(--accent-wash);color:var(--accent2)}
 @media (forced-colors:active){
   .pg,.copy-selection-mark{forced-color-adjust:none}
-  #inspSides.changed,#workspaceInspector .insp-row button.changed{border:2px solid Highlight}
+  .sec-val.changed{border:1px solid Highlight}
   .pg .lowres,.queue-issue-badge,.tag{border:1px solid CanvasText}
   button.primary{border:2px solid ButtonText}
 }
@@ -1163,7 +1079,6 @@ summary{min-height:24px}
 @media(max-width:480px){#workspaceBar{flex-wrap:wrap;row-gap:6px}#workspaceBar>div.bar-status{flex:1 0 100%}#workspaceBar .bar-actions{margin-left:auto}}
 @media(max-width:360px){#workspaceBar .bar-status .opt{display:none}}
 .bar-actions{display:flex;gap:8px;flex-shrink:0}
-#workspaceInspector #inspCal{white-space:pre;overflow-wrap:normal}
 /* A pasted deck name can be any length; the picker never pushes the header apart. */
 header .deckbar select{max-width:min(34vw,340px);text-overflow:ellipsis}
 #btnSettings .ico{display:none}
@@ -1175,16 +1090,12 @@ header .deckbar select{max-width:min(34vw,340px);text-overflow:ellipsis}
 #printSettingsView .pick button.on{background:linear-gradient(var(--accent-wash),var(--accent-wash)),var(--bg);color:var(--text)}
 #printSettingsView .pick button:hover{background:linear-gradient(var(--fill),var(--fill)),var(--bg)}
 /* Column headings share one line. */
-body[data-mode=print] #workspaceInspector{padding-top:10px}
-#workspaceInspector .inspector-hdr{padding:2px 0 10px;top:-10px}
 #btnCloseSetup{min-height:28px;padding:2px 10px}
-#workspaceInspector #inspCal{column-gap:12px}
 /* The selected-card strip lies flat on the mat. */
 .proof-card-footer{background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0}
 .proof-card-trim{font-family:var(--mono)}
 #setupSummary{background:none;border:0;padding:0;font-family:var(--mono);font-size:12px}
 #setupSummary b{font-family:system-ui,sans-serif;font-size:14px}
-body.print-settings-active #toggleInspector{display:none}
 @media(max-width:820px){#workspaceBar .bar-status{display:block;flex:1;white-space:normal;overflow:visible;text-overflow:clip}#workspaceBar{margin-bottom:calc(64px + env(safe-area-inset-bottom))}#mbar button{min-height:50px}#modeSeg button{white-space:nowrap;padding-inline:8px}}
 /* Controls band sits flush under the header, one row, rulers just below. */
 @media(min-width:821px){body[data-mode=print] #stage{padding-top:0}body[data-mode=print] .stage-controls{margin-top:0;margin-bottom:26px}}
@@ -1193,13 +1104,11 @@ body.print-settings-active #toggleInspector{display:none}
 #cardList .card-select input{width:18px;height:18px;margin:0}
 /* Settings is a ticket too: ruled sections flat on the mat, presets as ruled rows. */
 .settings-section,.alignment-col,.active-setup-card,.alignment-commit-bar{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0}
-.settings-section h3{border-bottom:0;padding-bottom:0}
+.settings-section h4{border-bottom:0;padding-bottom:0}
 #mbar #mbarCount{display:block;font:12px/1.2 var(--mono);opacity:.85}
 #mbar button{flex-direction:column;gap:0;line-height:1.2}
 .copy-selection-mark{border:0;border-radius:0;box-shadow:none;color:transparent}
 header h1 span{margin-left:-4px}
-#workspaceInspector .insp-row{grid-template-columns:68px minmax(0,1fr)}
-#workspaceInspector .insp-row button{padding:6px 6px}
 /* Flat on the mat: no box inside a box. */
 .custom-presets-wrap{border:0;border-top:1px solid var(--hair);border-radius:0;background:none;padding:12px 0 0}
 .custom-presets-empty{border:0;padding:4px 0;text-align:left}
@@ -1220,7 +1129,7 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
 @media(max-width:480px){header h1{font-size:0;gap:0}header h1 .logo{width:24px;height:24px}#modeSeg{grid-row:1;grid-column:2}.hzone-deck{grid-row:2}}
 @media(max-width:820px){body[data-mode=print] #stage{padding-left:26px}body[data-mode=print] .stage-controls{margin-left:-26px;padding-left:12px}#cardList .card{grid-template-columns:22px 46px 30px minmax(0,1fr) 44px}#cardList .card .drag-handle{width:22px;min-width:22px;min-height:44px}#cardList .card .qty input{width:46px;min-height:44px}#cardList .card-select,#cardList .card-art{min-height:44px}#cardList .card-select input{width:22px;height:22px}}
 .stage-controls{border-bottom-color:var(--line)}
-body:not(.has-cards,.print-settings-active) #btnReviewExport,
+body:not(.has-cards) #btnReviewExport,
 body[data-mode=order]:not(.has-cards) #workspaceBar{display:none}
 body:not(.has-cards) #btnPdf,
 body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);color:var(--muted)}
@@ -1231,12 +1140,55 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
 #deckFilterEmpty{padding-block:var(--s3)}
 #deckFilterEmpty p{margin:0 0 var(--s2)}
 @media(max-width:820px){
-  body:not(.has-cards,.print-settings-active) #workspaceBar{display:none}
-  body:not(.has-cards,.print-settings-active) main{margin-bottom:calc(64px + env(safe-area-inset-bottom))}
+  body:not(.has-cards) #workspaceBar{display:none}
+  body:not(.has-cards) main{margin-bottom:calc(64px + env(safe-area-inset-bottom))}
   #mbar button.on{background:var(--accent-wash);color:var(--accent2);border-color:var(--accent)}
 }
+/* ---------- Print settings: docked beside the sheet, so every change is seen as it is made ---------- */
+#printSettingsView{display:none;flex-direction:column;min-width:0;min-height:0;overflow:auto;scrollbar-gutter:stable;background:var(--panel);border-left:1px solid var(--line);padding:0 16px 24px}
+#btnShowPrintSetup{display:none}
+@media(min-width:821px){
+  body[data-mode=print] main{grid-template-columns:clamp(230px,20vw,280px) minmax(0,1fr) clamp(300px,25vw,380px)}
+  body[data-mode=print] #printSettingsView{display:flex}
+  body[data-mode=print].settings-collapsed main{grid-template-columns:clamp(230px,20vw,280px) minmax(0,1fr)}
+  body[data-mode=print].preview-focus main{grid-template-columns:minmax(0,1fr) clamp(300px,25vw,380px)}
+  body[data-mode=print].preview-focus.settings-collapsed main{grid-template-columns:minmax(0,1fr)}
+  body[data-mode=print].settings-collapsed #printSettingsView{display:none}
+  body[data-mode=print].settings-collapsed #btnShowPrintSetup{display:inline-flex}
+}
+@media(min-width:821px) and (max-width:1100px){
+  body[data-mode=print] main{grid-template-columns:200px minmax(0,1fr) 290px}
+  body[data-mode=print].settings-collapsed main{grid-template-columns:200px minmax(0,1fr)}
+}
+@media(max-width:820px){
+  body[data-mode=print][data-workspace-view=setup] #printSettingsView{display:flex;border-left:0;padding-inline:12px}
+  #btnCloseSetup{display:none}
+}
+.settings-panel-hdr{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;background:var(--panel);border-bottom:1px solid var(--line)}
+.settings-panel-hdr h2{margin:0;font-size:14px;font-weight:700;color:var(--text)}
+.settings-panel-hdr button{min-height:30px;padding:3px 10px;font-size:12px}
+#printSettingsView .insp-note{margin:12px 0 0}
+.settings-pages-wrap{display:flex;flex-direction:column;gap:0;width:100%;margin:0}
+.settings-page{display:flex;flex-direction:column;min-width:0;border-bottom:1px solid var(--line)}
+.sec-hd{margin:0;padding:0;border:0;font:inherit}
+.sec-hd button{display:grid;grid-template-columns:auto minmax(0,1fr) 10px;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 0;border:0;border-radius:0;background:none;text-align:left;color:var(--text);white-space:nowrap}
+.sec-hd button:hover{background:none;color:var(--accent2)}
+.sec-hd button:hover .sec-val{color:var(--text)}
+.sec-name{font-size:14px;font-weight:600}
+.sec-val{min-width:0;font:12px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis}
+.sec-val.changed{color:var(--warning)}
+.sec-hd button::after{content:'';width:6px;height:6px;justify-self:end;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);opacity:.7}
+.sec-hd button[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px)}
+.sec-body{display:flex;flex-direction:column;gap:14px;padding:0 0 16px;min-width:0}
+.sec-body[hidden]{display:none}
+#printSettingsView .settings-section{gap:10px;padding:12px 0 0;border-top:1px solid var(--hair)}
+#printSettingsView .sec-body>.settings-section:first-child,#printSettingsView .sec-body>.active-setup-card:first-child{border-top:0;padding-top:0}
+#printSettingsView .settings-section h4,#printSettingsView .alignment-col h4{margin:0;font-size:12px;font-weight:600;letter-spacing:.01em;color:var(--muted)}
+#printSettingsView .alignment-split-grid,#printSettingsView .active-setup-grid{grid-template-columns:minmax(0,1fr)}
+#printSettingsView .alignment-col{padding:12px 0 0}
+#printSettingsView .grid2,#printSettingsView .align-fields-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#printSettingsView .grid2>.full,#printSettingsView .align-fields-grid>.full{grid-column:1/-1}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-
 </style>
 </head>
 <body>
@@ -1278,8 +1230,6 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
 </header>
 <main>
   <aside>
-    <div class="queue-tools"><button type="button" id="btnWorkspaceSetup">Setup</button></div>
-
     <div class="pane on" id="tab-cards">
       <details class="adv" id="importDrawer" open style="margin-top:0;margin-bottom:var(--s3)">
         <summary id="importDrawerSummary" style="font-weight:600">Add cards…</summary>
@@ -1750,7 +1700,7 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
         <input type="checkbox" id="showCuts" style="display:none">
         <label class="row order-only"><input type="checkbox" id="orderShowBacks" style="width:auto"> Show double-faced backs</label>
         <button id="toggleSidebar" aria-controls="tab-cards" aria-expanded="true">Hide card list</button>
-        <button type="button" id="btnShowPrintSetup" class="print-only" aria-controls="workspaceInspector">Show print summary</button>
+        <button type="button" id="btnShowPrintSetup" class="print-only" aria-controls="printSettingsView" aria-expanded="false">Show settings</button>
       </div>
     </div>
     </div>
@@ -1764,33 +1714,24 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
     </div>
   </section>
 
-  <section id="printSettingsView" class="print-only" style="display:none">
-    <div class="settings-view-nav">
-    <div class="settings-view-hdr">
-      <button type="button" id="btnBackToProof" class="icon"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m4-4L3 8l4 4"/></svg><span>Back to preview</span></button>
-      <div class="settings-view-title-wrap">
-        <h2 id="settingsViewTitle">Print settings</h2>
-      </div>
+  <section id="printSettingsView" class="print-only" aria-labelledby="settingsViewTitle">
+    <div class="settings-panel-hdr">
+      <h2 id="settingsViewTitle">Print settings</h2>
+      <button type="button" id="btnCloseSetup" aria-controls="printSettingsView" aria-expanded="true">Hide</button>
     </div>
-    <nav class="settings-nav-tabs" role="tablist" aria-label="Print settings tabs">
-      <button type="button" role="tab" id="tabNav-layout" data-settings-page="layout" aria-controls="settingsPage-layout" class="active" aria-selected="true">Layout</button>
-      <button type="button" role="tab" id="tabNav-printer" data-settings-page="printer" aria-controls="settingsPage-printer" aria-selected="false">Printer</button>
-      <button type="button" role="tab" id="tabNav-alignment" data-settings-page="alignment" aria-controls="settingsPage-alignment" aria-selected="false">Alignment</button>
-      <button type="button" role="tab" id="tabNav-color" data-settings-page="color" aria-controls="settingsPage-color" aria-selected="false">Color</button>
-      <button type="button" role="tab" id="tabNav-cutting" data-settings-page="cutting" aria-controls="settingsPage-cutting" aria-selected="false">Cutting</button>
-    </nav>
-    </div>
-
+    <div class="insp-note" id="inspSidesNote" role="status" hidden><p>A double-faced card made this job double-sided.</p><div class="row"><button type="button" id="dfcKeep">Keep double-sided</button><button type="button" id="dfcSeparate">Print backs as separate cards</button></div></div>
     <div class="settings-pages-wrap">
       <!-- Layout Page -->
-      <div class="settings-page active" id="settingsPage-layout" role="tabpanel" aria-labelledby="tabNav-layout">
+      <section class="settings-page" id="settingsPage-layout" data-section="layout">
+        <h3 class="sec-hd"><button type="button" id="tabNav-layout" data-settings-page="layout" aria-expanded="false" aria-controls="settingsBody-layout"><span class="sec-name">Layout</span><span class="sec-val" id="secVal-layout"></span></button></h3>
+        <div class="sec-body" id="settingsBody-layout" hidden>
         <div class="settings-section">
-          <h3>Sheet layout</h3>
+          <h4>Sheet layout</h4>
           <div class="setup-hero-pill" id="setupSummary"></div>
           <div id="presetGrid"></div>
         </div>
         <div class="settings-section" id="setupGroup-paper">
-          <h3>Paper size &amp; direction</h3>
+          <h4>Paper size &amp; direction</h4>
           <div class="row" id="layoutTemplateNote" hidden>
             <span class="hint">Silhouette Card Maker sets the sheet direction and card positions.</span>
             <button type="button" id="btnChangeLayoutTemplate">Change template</button>
@@ -1798,26 +1739,43 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
           <div class="grid2" id="paperForm"></div>
         </div>
         <div class="settings-section">
-          <h3>Card size &amp; sides</h3>
+          <h4>Card size &amp; sides</h4>
           <div id="settingsForm"></div>
         </div>
         <div id="advSettings"></div>
-      </div>
+        </div>
+      </section>
+
+      <!-- Cutting Page -->
+      <section class="settings-page" id="settingsPage-cutting" data-section="cutting">
+        <h3 class="sec-hd"><button type="button" id="tabNav-cutting" data-settings-page="cutting" aria-expanded="false" aria-controls="settingsBody-cutting"><span class="sec-name">Cutting</span><span class="sec-val" id="secVal-cutting"></span></button></h3>
+        <div class="sec-body" id="settingsBody-cutting" hidden>
+        <div class="settings-section" id="workspaceCutDetails">
+          <h4>Choose cutting tool</h4>
+          <div id="cutOptionsMount"></div>
+        </div>
+        </div>
+      </section>
 
       <!-- Printer & paper Page -->
-      <div class="settings-page" id="settingsPage-printer" role="tabpanel" aria-labelledby="tabNav-printer" style="display:none">
+      <section class="settings-page" id="settingsPage-printer" data-section="printer">
+        <h3 class="sec-hd"><button type="button" id="tabNav-printer" data-settings-page="printer" aria-expanded="false" aria-controls="settingsBody-printer"><span class="sec-name">Printer</span><span class="sec-val" id="secVal-printer"></span></button></h3>
+        <div class="sec-body" id="settingsBody-printer" hidden>
         <div class="settings-section" id="setupGroup-printer">
-          <h3>Printer</h3>
+          <h4>Printer</h4>
           <div class="field full">
             <label for="printerSel">Printer type</label>
             <select id="printerSel"></select>
           </div>
           <div id="printerGuide"></div>
         </div>
-      </div>
+        </div>
+      </section>
 
       <!-- Alignment Page -->
-      <div class="settings-page" id="settingsPage-alignment" role="tabpanel" aria-labelledby="tabNav-alignment" style="display:none">
+      <section class="settings-page" id="settingsPage-alignment" data-section="alignment">
+        <h3 class="sec-hd"><button type="button" id="tabNav-alignment" data-settings-page="alignment" aria-expanded="false" aria-controls="settingsBody-alignment"><span class="sec-name">Alignment</span><span class="sec-val" id="secVal-alignment"></span></button></h3>
+        <div class="sec-body" id="settingsBody-alignment" hidden>
         <div class="active-setup-card" id="alignmentActiveCard">
           <div class="active-setup-grid">
             <div class="setup-item">
@@ -1838,7 +1796,7 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
         <div class="alignment-split-grid" id="setupGroup-calibration">
           <div class="alignment-col" id="alignFrontCol">
             <div class="col-hdr">
-              <h3>Front alignment</h3>
+              <h4>Front alignment</h4>
               <span id="alignFrontSourceBadge" class="src-badge">Not adjusted</span>
             </div>
             <p id="alignFrontValuesText" class="hint" hidden></p>
@@ -1874,7 +1832,7 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
 
           <div class="alignment-col" id="alignBackCol">
             <div class="col-hdr">
-              <h3>Back alignment</h3>
+              <h4>Back alignment</h4>
               <span id="alignBackSourceBadge" class="src-badge">Not adjusted</span>
             </div>
             <div class="align-fields-grid">
@@ -1928,7 +1886,7 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
         </details>
 
         <div class="saved-profiles-section settings-section">
-          <h3>Saved alignment profiles</h3>
+          <h4>Saved alignment profiles</h4>
           <p class="hint">Save alignment for a printer and paper size.</p>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">
             <input id="calProfileName" type="text" placeholder="Profile name (e.g. Canon cardstock)" style="flex:1;min-width:200px" aria-label="Profile name">
@@ -1942,16 +1900,19 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
         </div>
 
         <div class="grid2" id="calForm" style="display:none"></div>
-      </div>
+        </div>
+      </section>
 
       <!-- Color Page -->
-      <div class="settings-page" id="settingsPage-color" role="tabpanel" aria-labelledby="tabNav-color" style="display:none">
+      <section class="settings-page" id="settingsPage-color" data-section="color">
+        <h3 class="sec-hd"><button type="button" id="tabNav-color" data-settings-page="color" aria-expanded="false" aria-controls="settingsBody-color"><span class="sec-name">Color &amp; stock</span><span class="sec-val" id="secVal-color"></span></button></h3>
+        <div class="sec-body" id="settingsBody-color" hidden>
         <div class="settings-section" id="setupGroup-color">
-          <h3>Foil paper layouts</h3>
+          <h4>Foil paper layouts</h4>
           <div id="stockPresetGrid"></div>
         </div>
         <div class="settings-section">
-          <h3>Color adjustments</h3>
+          <h4>Color adjustments</h4>
           <p class="hint">Foil prints darker. Increase brightness or saturation, then test print.</p>
           <div id="colorSliders"></div>
           <div class="row" style="gap:8px;margin-top:12px">
@@ -1961,48 +1922,17 @@ body:not(.has-cards) #btnXml{background:var(--panel2);border-color:var(--line);c
             <button type="button" id="resetFoilColors" hidden>Reset foil default</button>
           </div>
         </div>
-      </div>
-
-      <!-- Cutting Page -->
-      <div class="settings-page" id="settingsPage-cutting" role="tabpanel" aria-labelledby="tabNav-cutting" style="display:none">
-        <div class="settings-section" id="workspaceCutDetails">
-          <h3>Choose cutting tool</h3>
-          <div id="cutOptionsMount"></div>
         </div>
-      </div>
+      </section>
+
     </div>
   </section>
 
-  <aside id="workspaceInspector" class="print-only">
-    <div class="inspector-hdr">
-      <h2>Print summary</h2>
-      <button type="button" id="btnCloseSetup" aria-label="Hide print summary">Hide</button>
-    </div>
-    <div class="inspector-summary">
-      <div class="insp-row"><span id="inspPaperLabel" class="insp-lbl">Paper</span><button type="button" id="inspPaper" data-quick-setup="paper" aria-labelledby="inspPaperLabel inspPaper">Letter · Landscape</button></div>
-      <div class="insp-row"><span id="inspLayoutLabel" class="insp-lbl">Layout</span><button type="button" id="inspLayout" data-quick-setup="layout" aria-labelledby="inspLayoutLabel inspLayout">4 × 2 · 8 cards</button></div>
-      <div class="insp-row"><span id="inspSidesLabel" class="insp-lbl">Sides</span><button type="button" id="inspSides" data-quick-setup="sides" aria-labelledby="inspSidesLabel inspSides">Single-sided</button></div>
-      <div class="insp-note" id="inspSidesNote" role="status" hidden><p>A double-faced card made this job double-sided.</p><div class="row"><button type="button" id="dfcKeep">Keep double-sided</button><button type="button" id="dfcSeparate">Print backs as separate cards</button></div></div>
-      <div class="insp-row"><span id="inspCutLabel" class="insp-lbl">Cut</span><button type="button" id="inspCut" data-quick-setup="cutting" aria-labelledby="inspCutLabel inspCut">Cut by hand</button></div>
-      <div class="insp-row"><span id="inspGuidesLabel" class="insp-lbl">Guides</span><button type="button" id="inspGuides" data-quick-setup="cutting" aria-labelledby="inspGuidesLabel inspGuides">Sheet cut lines</button></div>
-      <div class="insp-row"><span id="inspCalLabel" class="insp-lbl">Alignment</span><button type="button" id="inspCal" data-quick-setup="alignment" aria-labelledby="inspCalLabel inspCal">Front: X 0, Y 0 mm</button></div>
-    </div>
-    <div id="inspectorEntrypoints">
-      <button type="button" data-quick-setup="color">Color &amp; stock</button>
-    </div>
-    <div id="workspaceSetupDetails" style="display:none"><div id="workspaceSetupSlot"></div></div>
-    <div id="workspaceCutSlot" style="display:none"></div>
-  </aside>
 </main>
 <span id="cardSelectionCount" class="selection-status" role="status"></span>
-<div id="quickSetup" popover role="dialog" aria-labelledby="quickSetupTitle">
-  <div class="quick-setup-head"><h2 id="quickSetupTitle"></h2><button type="button" id="quickSetupClose">Close</button></div>
-  <div id="quickSetupFields"></div>
-  <button type="button" id="quickSetupMore">More settings</button>
-</div>
 <footer id="workspaceBar">
   <div class="bar-status" id="barStatus"></div>
-  <div class="bar-actions"><button type="button" id="toggleInspector" class="print-only" aria-controls="printSettingsView">Print settings</button><button type="button" id="btnReviewExport" class="primary">Review export</button></div>
+  <div class="bar-actions"><button type="button" id="btnReviewExport" class="primary">Review export</button></div>
 </footer>
 
 <div id="workspaceParking" hidden></div>
@@ -6453,7 +6383,7 @@ function closeModal(force = false) {
   const after = modalAfterClose; modalAfterClose = null; if (after) after();
   if (parent) { resumeModal(parent.frame); return true; }
   $('#overlay').classList.remove('on');
-  focusNavigationTarget(modalReturnFocus, $('#btnBackToProof'), $('#btnReviewExport'));
+  focusNavigationTarget(modalReturnFocus, $('#btnReviewExport'));
   modalReturnFocus = null;
   return true;
 }
@@ -9023,7 +8953,7 @@ $('#resetFoilColors').onclick = () => {
   }});
 };
 function renderSettings() {
-  const panel=$('#workspaceInspector'),scroll=panel.scrollTop,focused=panel.contains(document.activeElement)?document.activeElement.dataset.k:null;
+  const panel=$('#printSettingsView'),scroll=panel.scrollTop,focused=panel.contains(document.activeElement)?document.activeElement.dataset.k:null;
   const s = S.settings, L = layout();
   let html = '';
   if (!L.fits) html += `<div class="warn">${L.cols} × ${L.rows} cards won’t fit. Try fewer rows or columns.</div>`;
@@ -9089,7 +9019,7 @@ function renderSettings() {
   if (scrollParent) scrollParent.scrollTop = st;
   const bf = s.backImage ? {custom:s.backImage} : deck().cardback;
   if (bf) thumbSrc(bf).then(u => { const t = $('#backThumb'); if (t && u) t.src = u; });
-  if (document.body.classList.contains('print-settings-active') && $('#printSettingsView').dataset.page === 'alignment') refreshAlignmentPage();
+  if (sectionOpen('alignment')) refreshAlignmentPage();
   else renderCalibrationProfiles();
   renderColorSliders();
   updateInspectorSummary();
@@ -9229,30 +9159,24 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
   const paper = (FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
   const hasBacks = slots.some(slot => slot.back);
 
-  const inspPaper = $('#inspPaper');
-  if (inspPaper) inspPaper.textContent = `${paper} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`;
-
-  const inspLayout = $('#inspLayout');
-  if (inspLayout) inspLayout.textContent = `${L.cols} × ${L.rows} · ${L.per} card${L.per === 1 ? '' : 's'}`;
-
-  const inspSides = $('#inspSides');
+  const L2 = `${L.cols} × ${L.rows}`;
   const dfcNote = dfcMadeDuplex(s, slots);
-  if (inspSides) { inspSides.textContent = sidesLabel(s, hasBacks); inspSides.classList.toggle('changed', dfcNote); }
+  const set = (page, text, {title = text, cls = ''} = {}) => {
+    const el = $('#secVal-' + page); if (!el) return;
+    el.textContent = text; el.title = title; el.className = 'sec-val' + (cls ? ' ' + cls : '');
+  };
+  set('layout', `${paper} ${s.orientation === 'landscape' ? 'landscape' : 'portrait'} · ${L2}${hasBacks ? ' · 2-sided' : ''}`,
+    {title:`${paper} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${L2}, ${L.per} card${L.per === 1 ? '' : 's'} · ${sidesLabel(s, hasBacks)}`, cls: dfcNote ? 'changed' : ''});
+  set('cutting', s.silhouette ? 'Cutting machine' : guidesLabel(s), {title:`${cutLabel(s)} · ${s.silhouette ? 'Registration marks' : guidesLabel(s)}`});
+  set('printer', printerOf(S.printer).name.replace(/ \(.*\)$/, ''));
+  const calStat = getCalibrationStatus(s);
+  const n = v => { const x = Number(v) || 0; return (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1); };
+  set('alignment', calStat.frontLocked ? (calStat.hasBacks ? `Back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : 'Template')
+    : `X${n(calStat.front.x)} Y${n(calStat.front.y)}` + (calStat.hasBacks ? ` · back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : ''),
+    {title:calStat.label});
+  const foil = matchesPrintColors(foilColors()), standard = !foil && matchesPrintColors(DEFAULTS);
+  set('color', foil ? 'Foil colors' : standard ? 'Standard' : 'Adjusted');
   const sidesNote = $('#inspSidesNote'); if (sidesNote) sidesNote.hidden = !dfcNote;
-  const inspGuides = $('#inspGuides');
-  if (inspGuides) inspGuides.textContent = s.silhouette ? 'Registration marks' : guidesLabel(s);
-
-  const inspCut = $('#inspCut');
-  if (inspCut) inspCut.textContent = cutLabel(s);
-
-  const inspCal = $('#inspCal');
-  if (inspCal) {
-    const calStat = getCalibrationStatus(s);
-    const n = v => { const x = Number(v) || 0; return (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1); };
-    inspCal.textContent = (calStat.frontLocked ? 'Front template' : `Front X${n(calStat.front.x)} Y${n(calStat.front.y)}`) + (calStat.hasBacks ? `\nBack  X${n(calStat.back.x)} Y${n(calStat.back.y)}` : '');
-    inspCal.title = calStat.label;
-    inspCal.style.color = ({Measured:'var(--ok)', Saved:'var(--ok)', Estimated:'var(--warning)', Manual:'var(--focus)'})[calStat.status] || '';
-  }
 }
 function refreshAlignmentPage() {
   const s = S.settings;
@@ -9315,7 +9239,7 @@ function refreshAlignmentPage() {
 function refreshCalibrationStatus(){
   updateInspectorSummary();
   renderCalibrationProfiles();syncPreviewControls();renderAlignmentOverlay();renderGuideTab();renderPreview();
-  if (document.body.classList.contains('print-settings-active')) refreshAlignmentPage();
+  if (sectionOpen('alignment')) refreshAlignmentPage();
 }
 
 function renderAlignmentOverlay() {
@@ -11699,7 +11623,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
   const choice = ([mode, name]) => `<button type="button" class="duplex-choice${s.duplexFlip === mode ? ' on' : ''}" data-flip="${mode}" role="radio" aria-checked="${s.duplexFlip === mode}">
     <span class="duplex-choice-hd">${name}${s.duplexFlip === mode ? '<span class="tag">selected</span>' : ''}</span>
     ${duplexFlipDiagram(L, mode, frontEdge)}</button>`;
-  const closeLabel = document.body.classList.contains('print-settings-active') ? '← Back to alignment' : 'Close';
+  const closeLabel = 'Close';
   openModal(`<div class="hd"><b>Align front and back</b><button data-close>${closeLabel}</button></div><div class="bd">
     <div class="duplex-pass-bar" id="duplexWizardPassBar" aria-label="Calibration pass">
       <span class="duplex-pass-pill" id="duplexPass1Pill">Pass 1 · Initial scan</span>
@@ -13049,7 +12973,6 @@ function switchTab(name) {
     if (review && $('#tab-' + name).closest('#modal')) { if (name === 'guide') renderGuideTab(); return; }
     closeModal(); if ($('#overlay').classList.contains('on')) return;
   }
-  if (name === 'guide' && (settingsReviewReturn || proofRestoreState?.reviewFrame)) return backToProof();
   if (review) {
     openModal(`<div class="hd"><b>${name === 'order' ? 'Review order' : 'Review export'}</b><button data-close>Close</button></div><div class="bd" id="reviewPanelSlot"></div>`);
     const panel = $('#tab-' + name); panel.classList.add('on'); $('#reviewPanelSlot').appendChild(panel);
@@ -13060,31 +12983,29 @@ function switchTab(name) {
   setWorkspaceView('cards');
   syncCardSelection();
 }
-function syncInspectorAccess(){$('#btnShowPrintSetup').setAttribute('aria-expanded',String(!!$('#workspaceInspector').getClientRects().length));}
-function measureInspector() { document.body.style.setProperty('--drawer-top',document.querySelector('header').getBoundingClientRect().bottom+'px');document.body.style.setProperty('--drawer-bottom',(innerHeight-$('#workspaceBar').getBoundingClientRect().top)+'px'); }
-addEventListener('resize',()=>{measureInspector();syncInspectorAccess();});
+/* The print settings panel sits beside the sheet. On a phone it is the third view. */
+function settingsPanelShown() { return S.mode === 'print' && !!$('#printSettingsView').getClientRects().length; }
+function syncInspectorAccess() {
+  const shown = settingsPanelShown();
+  $('#btnShowPrintSetup').setAttribute('aria-expanded', String(shown));
+  $('#btnCloseSetup').setAttribute('aria-expanded', String(shown));
+}
+addEventListener('resize', syncInspectorAccess);
+function rememberUi(key, value) { try { localStorage.setItem('pp.' + key, JSON.stringify(value)); } catch {} }
+function recallUi(key) { try { return JSON.parse(localStorage.getItem('pp.' + key) ?? 'null'); } catch { return null; } }
+if (recallUi('settingsCollapsed') === true) document.body.classList.add('settings-collapsed');
 function toggleInspector(open) {
-  closeQuickSetup();
-  measureInspector();
-  const shouldOpen = open !== undefined ? open : document.body.classList.contains('inspector-collapsed');
-  if (innerWidth <= 820) {
-    if (shouldOpen) setWorkspaceView('setup');
-    else { document.body.classList.remove('inspector-open'); setWorkspaceView('cards'); }
-  } else {
-    document.body.classList.toggle('inspector-collapsed', !shouldOpen);
-    if (document.body.classList.contains('preview-focus')) setPreviewFocus(false);
-    if (shouldOpen) {
-      document.body.classList.add('inspector-open');
-    } else {
-      document.body.classList.remove('inspector-open'); setWorkspaceView('cards');
-    }
+  const phone = innerWidth <= 820;
+  const shouldOpen = open ?? (phone ? document.body.dataset.workspaceView !== 'setup' : document.body.classList.contains('settings-collapsed'));
+  if (phone) setWorkspaceView(shouldOpen ? 'setup' : 'proof');
+  else {
+    document.body.classList.toggle('settings-collapsed', !shouldOpen);
+    rememberUi('settingsCollapsed', !shouldOpen);
+    if (S.zoomMode === 'fit') renderPreview();
   }
   syncInspectorAccess();
-  focusNavigationTarget(shouldOpen ? $('#inspPaper') : $('#btnShowPrintSetup'), $('[data-mview=setup]'), $('#toggleInspector'));
-  if (S.zoomMode === 'fit') renderPreview();
+  focusNavigationTarget(shouldOpen ? $('#printSettingsView .sec-hd button') : $('#btnShowPrintSetup'), $('[data-mview=setup]'), $('[data-mview=proof]'));
 }
-
-let proofRestoreState = null, settingsReviewReturn = null;
 const settingsScroll = new Map(), alignmentDrafts = new Map();
 const alignmentDraftKey = () => JSON.stringify([S.deckId, calibrationScope(S.settings,S.printer,true), frontAlignmentLocked() ? S.settings.scmTemplate : null]);
 function syncAlignmentDraftStatus(dirty) {
@@ -13097,321 +13018,68 @@ function clearBackOffsetDraft(keys = ['backOffsetX', 'backOffsetY']) {
   for (const k of keys) delete draft[k];
   if (!Object.keys(draft).length) alignmentDrafts.delete(key);
 }
-const SETTINGS_PAGE_TITLES = {
-  layout: 'Layout',
-  printer: 'Printer',
-  alignment: 'Alignment & test sheets',
-  color: 'Color & stock',
-  cutting: 'Cutting & registration'
-};
-
-const quickSetup = $('#quickSetup');
-const quickSettings = {
-  paper: {title:'Paper', page:'layout', keys:['pageSize','orientation','pageW','pageH']},
-  layout: {title:'Layout', page:'layout', keys:['cardPreset','cardW','cardH','cols','rows','cardRotation']},
-  sides: {title:'Sides', page:'layout', keys:['backs','dfcMode','duplexMethod','duplexFlip']},
-  cutting: {title:'Cutting', page:'cutting'},
-  alignment: {title:'Alignment', page:'alignment'},
-  color: {title:'Color & stock', page:'color', keys:['brightness','saturation','contrast','foilTint']}
-};
-let quickSetupOpener = null;
-
-function quickSettingControl(key) {
-  return document.getElementById(`num-${key}`) || $(`#printSettingsView [data-k="${key}"]`);
-}
-
-function renderQuickSetup() {
-  if (!quickSetupOpener) return;
-  const menu = quickSettings[quickSetupOpener.dataset.quickSetup];
-  const body = $('#quickSetupFields');
-  const focused = body.contains(document.activeElement) ? document.activeElement : null;
-  body.replaceChildren();
-  for (const key of menu.keys || []) {
-    const source = quickSettingControl(key);
-    if (!source || source.disabled || FIELDS.find(field=>field.k === key)?.show?.(S.settings) === false) continue;
-    const control = source.cloneNode(true);
-    control.id = `quickSetting-${key}`;
-    control.dataset.quickSetting = key;
-    control.removeAttribute('data-k');
-    control.value = source.value;
-    control.checked = source.checked;
-    if (control.type === 'number') control.required = true;
-    const label = document.createElement('label');
-    label.htmlFor = control.id;
-    label.textContent = source.labels?.[0]?.textContent.trim() || key;
-    if (PRESET_IMAGE_KEYS.includes(key)) label.textContent = $(`label[for="setting-${key}"]`, $('#colorSliders')).textContent + ' (%)';
-    const field = document.createElement('div');
-    field.className = 'field';
-    if (control.type === 'checkbox') {
-      label.className = 'check';
-      label.prepend(control, ' ');
-      field.append(label);
-    } else field.append(label, control);
-    body.append(field);
-  }
-  const action = (id, label) => `<button type="button" data-quick-action="${id}">${label}</button>`;
-  if (menu.page === 'cutting') {
-    body.insertAdjacentHTML('beforeend', `<div class="field"><label for="quickCutTool">Cutting tool</label><select id="quickCutTool"><option value="rotary">Cut by hand</option><option value="cameo">Silhouette cutter</option></select></div>`);
-    $('#quickCutTool').value = S.settings.silhouette ? 'cameo' : 'rotary';
-  } else if (menu.page === 'alignment') {
-    const profiles = calProfiles().filter(p => Object.keys(calSlots(p)).length);
-    const {frontLocked,hasBacks} = getCalibrationStatus();
-    body.insertAdjacentHTML('beforeend', `<div class="field"><label for="quickAlignmentProfile">Alignment profile</label><select id="quickAlignmentProfile"><option value="" disabled>Choose a profile</option>${profiles.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div><div class="row">${frontLocked ? '' : action('btnCal','Print alignment sheet')}${hasBacks ? action('btnDuplexTest','Print double-sided test') : ''}</div>`);
-    $('#quickAlignmentProfile').value = profiles.some(p => p.id === S.calibrationProfileId) ? S.calibrationProfileId : '';
-  } else if (menu.page === 'color') {
-    body.insertAdjacentHTML('beforeend', `<div class="row">${action('standardColor','Standard paper')}${action('foilColor','Foil stock')}${action('btnInspFoilPreview','Preview foil…')}</div>`);
-  }
-  if (!body.childElementCount) body.textContent = 'Open settings to see the available options.';
-  const next = focused?.id ? document.getElementById(focused.id)
-    : focused?.dataset.quickAction ? $(`[data-quick-action="${focused.dataset.quickAction}"]`,body) : null;
-  next?.focus({preventScroll:true});
-}
-
-function positionQuickSetup() {
-  if (!quickSetupOpener) return;
-  if (!quickSetupOpener.getClientRects().length) return closeQuickSetup();
-  const bounds = $('#workspaceInspector').getBoundingClientRect(), anchor = quickSetupOpener.getBoundingClientRect();
-  const width = quickSetup.offsetWidth;
-  const left = bounds.left - width - 10;
-  quickSetup.style.setProperty('--quick-left', `${left >= 8 ? left : Math.max(8, Math.min(anchor.left, innerWidth - width - 8))}px`);
-  quickSetup.style.setProperty('--quick-top', `${Math.max(8, Math.min(anchor.top, innerHeight - quickSetup.offsetHeight - 8))}px`);
-}
-
-function closeQuickSetup() {
-  if (quickSetup.matches(':popover-open')) quickSetup.hidePopover();
-}
-quickSetup.addEventListener('beforetoggle', ev => {
-  if (ev.newState !== 'closed' || !quickSetupOpener) return;
-  quickSetupOpener.setAttribute('aria-expanded','false');
-  quickSetupOpener = null;
-});
-quickSetup.addEventListener('change', ev => {
-  const control = ev.target;
-  const source = control.dataset.quickSetting && quickSettingControl(control.dataset.quickSetting);
-  if (source) {
-    if (!control.reportValidity()) return;
-    if (source.type === 'checkbox') source.checked = control.checked;
-    else source.value = control.value;
-    source.dispatchEvent(new Event('change',{bubbles:true}));
-  } else if (control.id === 'quickCutTool') $(`#${control.value === 'cameo' ? 'btnCutModeCameo' : 'btnCutModeRotary'}`).click();
-  else if (control.id === 'quickAlignmentProfile') {
-    const profile = calProfiles().find(p => p.id === control.value);
-    if (profile) applyCalProfile(profile);
-  }
-  renderQuickSetup();
-  positionQuickSetup();
-});
-quickSetup.addEventListener('click', ev => {
-  const action = ev.target.closest('[data-quick-action]')?.dataset.quickAction;
-  if (!action) return;
-  if (action === 'standardColor' || action === 'foilColor') {
-    $(`#colorSliders [data-color-profile="${action === 'foilColor' ? 'foil' : 'standard'}"]`).click();
-    renderQuickSetup();
-  } else {
-    closeQuickSetup();
-    document.getElementById(action)?.click();
-  }
-});
-$('#quickSetupClose').onclick = () => {
-  const opener = quickSetupOpener;
-  closeQuickSetup();
-  opener?.focus({preventScroll:true});
-};
-$('#quickSetupMore').onclick = () => {
-  const opener = quickSetupOpener;
-  if (opener) openPrintSettings(quickSettings[opener.dataset.quickSetup].page, opener);
-};
-$$('[data-quick-setup]').forEach(button => {
-  button.setAttribute('popovertarget','quickSetup');
-  button.setAttribute('aria-haspopup','dialog');
-  button.setAttribute('aria-controls','quickSetup');
-  button.setAttribute('aria-expanded','false');
-  button.onclick = () => {
-    if (quickSetupOpener === button) return;
-    closeQuickSetup();
-    quickSetupOpener = button;
-    const menu = quickSettings[button.dataset.quickSetup];
-    $('#quickSetupTitle').textContent = menu.title;
-    $('#quickSetupMore').textContent = `Open ${SETTINGS_PAGE_TITLES[menu.page]} settings`;
-    renderQuickSetup();
-    button.focus({preventScroll:true});
-    button.setAttribute('aria-expanded','true');
-    requestAnimationFrame(() => {
-      if (quickSetupOpener !== button || !quickSetup.matches(':popover-open')) return;
-      positionQuickSetup();
-      ($('#quickSetupFields input, #quickSetupFields select') || $('#quickSetupClose')).focus({preventScroll:true});
-    });
-  };
-});
-addEventListener('resize', positionQuickSetup);
-$('#workspaceInspector').addEventListener('scroll', positionQuickSetup);
-
-function switchSettingsPage(page) {
-  const pages = Object.keys(SETTINGS_PAGE_TITLES);
-  const target = pages.includes(page) ? page : 'layout';
-  const view = $('#printSettingsView');
-  const previous = view.dataset.page;
-  if (previous && previous !== target) settingsScroll.set(previous, view.scrollTop);
-  view.dataset.page = target;
-  pages.forEach(p => {
-    const el = $('#settingsPage-' + p);
-    if (el) el.style.display = p === target ? 'flex' : 'none';
-    const tabBtn = $('#tabNav-' + p);
-    if (tabBtn) {
-      const active = p === target;
-      tabBtn.classList.toggle('active', active);
-      tabBtn.setAttribute('aria-selected', String(active));
-      tabBtn.setAttribute('aria-controls', 'settingsPage-' + p);
-      tabBtn.tabIndex = active ? 0 : -1;
-    }
-  });
-  if (target === 'alignment') {
+const SETTINGS_PAGES = ['layout', 'cutting', 'printer', 'alignment', 'color'];
+// Open sections are read from the DOM, so render code that runs before this
+// point can ask without touching an uninitialised binding.
+function sectionOpen(page) { return $('#tabNav-' + page)?.getAttribute('aria-expanded') === 'true'; }
+function renderSettingsSection(page) {
+  if (page === 'alignment') {
     refreshAlignmentPage();
     const act = S.calibrationProfiles.find(p => p.id === S.calibrationProfileId);
     const nameBox = $('#calProfileName');
     if (nameBox && document.activeElement !== nameBox && !nameBox.value.trim() && act) nameBox.value = act.name;
-  } else if (target === 'printer') {
-    renderPrinter();
-  } else if (target === 'color') {
-    renderColorSliders();
-  } else if (target === 'cutting') {
-    renderCutStatus();
-  }
-  if (previous !== target) view.scrollTop = settingsScroll.get(target) || 0;
+  } else if (page === 'printer') renderPrinter();
+  else if (page === 'color') renderColorSliders();
+  else if (page === 'cutting') renderCutStatus();
 }
-
-function openPrintSettings(page = 'layout', opener = document.activeElement, reviewFrame = null) {
+function setSectionOpen(page, open, {render = true} = {}) {
+  const button = $('#tabNav-' + page), body = $('#settingsBody-' + page);
+  if (!button || !body) return;
+  button.setAttribute('aria-expanded', String(open));
+  body.hidden = !open;
+  rememberUi('settingsOpen', SETTINGS_PAGES.filter(sectionOpen));
+  if (open && render) renderSettingsSection(page);
+}
+{
+  const saved = recallUi('settingsOpen');
+  const initial = Array.isArray(saved) ? saved : ['layout'];
+  SETTINGS_PAGES.forEach(page => setSectionOpen(page, initial.includes(page), {render:false}));
+}
+SETTINGS_PAGES.forEach(page => { $('#tabNav-' + page).onclick = () => setSectionOpen(page, !sectionOpen(page)); });
+function switchSettingsPage(page) {
+  const target = SETTINGS_PAGES.includes(page) ? page : 'layout';
+  $('#printSettingsView').dataset.page = target;
+  setSectionOpen(target, true);
+}
+function openPrintSettings(page = 'layout', opener = document.activeElement) {
   if (S.mode !== 'print') return;
-  closeQuickSetup();
-  if (!document.body.classList.contains('print-settings-active')) {
-    const workspaceView = document.body.dataset.workspaceView || 'cards';
-    const stage = $('#stage'), queue = $('#tab-cards').parentElement;
-    proofRestoreState = {
-      deckId: S.deckId,
-      activeSheet: S.activeSheet,
-      showBacks: S.showBacks,
-      proofSide: S.proofSide,
-      selectedCopies: new Set(selectedCopies),
-      activeFace: S.activeFace,
-      selectionAnchor,
-      zoom: S.zoom,
-      zoomMode: S.zoomMode,
-      opener: opener?.isConnected ? opener : null,
-      workspaceView, reviewFrame, stageLeft:stage.scrollLeft, stageTop:stage.scrollTop, queueTop:queue.scrollTop
-    };
-    $('#btnBackToProof span').textContent = reviewFrame ? 'Back to export review'
-      : innerWidth <= 820 && workspaceView === 'cards' ? 'Back to cards' : 'Back to preview';
-    $('#printSettingsView').dataset.page = '';
+  const target = SETTINGS_PAGES.includes(page) ? page : 'layout';
+  if (innerWidth <= 820) setWorkspaceView('setup');
+  else if (document.body.classList.contains('settings-collapsed')) {
+    document.body.classList.remove('settings-collapsed');
+    rememberUi('settingsCollapsed', false);
+    if (S.zoomMode === 'fit') renderPreview();
   }
-  document.body.classList.add('print-settings-active');
-  switchSettingsPage(page);
+  switchSettingsPage(target);
+  syncInspectorAccess();
   requestAnimationFrame(() => {
-    const activeTab = $(`#tabNav-${page}`);
-    if (activeTab) activeTab.focus();
-    if (page === 'layout' && opener?.id === 'inspSides') {
-      const field = $('#settingsForm [data-k=dfcMode]') || $('#setting-dfcMode');
-      field?.scrollIntoView({ block: 'center' });
-      field?.focus();
-    }
+    const panel = $('#printSettingsView'), section = $('#settingsPage-' + target);
+    const top = section.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - $('.settings-panel-hdr').offsetHeight;
+    panel.scrollTo({top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    const field = opener?.id === 'dfcKeep' || opener?.id === 'inspSides' ? ($('#settingsForm [data-k=dfcMode]') || $('#setting-dfcMode')) : null;
+    (field || $('#tabNav-' + target)).focus({preventScroll:true});
   });
 }
-
-function leavePrintSettings() {
-  if (alignmentDrafts.size) {
-    if (window.confirm !== nativeConfirm) {
-      if (!window.confirm('Discard unapplied alignment changes?')) return false;
-    } else {
-      askConfirm({
-        title: 'Discard alignment changes?',
-        message: 'Discard unapplied alignment changes?',
-        ok: 'Discard changes',
-        cancel: 'Keep editing',
-        danger: true
-      }).then(ok => {
-        if (ok) {
-          alignmentDrafts.clear();
-          document.body.classList.remove('print-settings-active');
-        }
-      });
-      return false;
-    }
-  }
-  alignmentDrafts.clear();
-  document.body.classList.remove('print-settings-active');
-  return true;
-}
-
-function abandonPrintSettings() {
-  if (!document.body.classList.contains('print-settings-active')) return true;
-  if (!leavePrintSettings()) return false;
-  proofRestoreState = settingsReviewReturn = null;
-  settingsScroll.clear();
-  return true;
-}
-
-function backToProof() {
-  if (!document.body.classList.contains('print-settings-active')) return;
-  if (settingsReviewReturn) {
-    const {page,label,frame} = settingsReviewReturn;
-    settingsReviewReturn = null;
-    switchSettingsPage(page);
-    $('#btnBackToProof').textContent = label;
-    resumeModal(frame);
-    renderGuideTab();
-    return;
-  }
-  if (!leavePrintSettings()) return;
-  const state = proofRestoreState;
-  proofRestoreState = null;
-  if (state?.deckId === S.deckId) {
-    S.activeSheet = state.activeSheet ?? 0;
-    S.showBacks = !!state.showBacks;
-    S.proofSide = state.proofSide || (S.showBacks ? 'back' : 'front');
-    if ($('#showBacks')) $('#showBacks').checked = S.showBacks;
-    selectedCopies = state.selectedCopies;
-    S.activeFace = state.activeFace;
-    selectionAnchor = state.selectionAnchor;
-    S.zoom = state.zoom;
-    S.zoomMode = state.zoomMode;
-    $('#zoom').value = S.zoom;
-    setWorkspaceView(state.workspaceView === 'setup' ? 'proof' : state.workspaceView);
-    const stage = $('#stage');
-    stage.scrollLeft = state.stageLeft; stage.scrollTop = state.stageTop;
-    $('#tab-cards').parentElement.scrollTop = state.queueTop;
-  }
-  drawPreview();
-  syncProofViewButtons();
-  renderStats();
-  if (state?.deckId === S.deckId && state.reviewFrame) { resumeModal(state.reviewFrame); return; }
-  focusNavigationTarget(state?.opener, $('#toggleInspector'), $('[data-mview=setup]'), $('#btnReviewExport'));
-}
-
+// Settings apply as they change, so there is never anything to discard on the way out.
+function leavePrintSettings() { return true; }
+function abandonPrintSettings() { return true; }
+function backToProof() { if (innerWidth <= 820 && document.body.dataset.workspaceView === 'setup') setWorkspaceView('proof'); }
 function openSetupGroup(group, opener = document.activeElement) {
   openPrintSettings(group === 'cut' ? 'cutting' : group === 'paper' ? 'layout' : group === 'calibration' ? 'alignment' : group, opener);
 }
 function closeSetupGroup() { backToProof(); }
-
-$$('.settings-nav-tabs button').forEach(button => {
-  button.onclick = () => {
-    const page = button.dataset.settingsPage;
-    if (page) switchSettingsPage(page);
-  };
-});
-$('.settings-nav-tabs').addEventListener('keydown', ev => {
-  const directions = {ArrowLeft:-1, ArrowRight:1, Home:0, End:-1};
-  if (!Object.hasOwn(directions, ev.key) || !ev.target.matches('[data-settings-page]')) return;
-  const buttons = $$('[data-settings-page]', ev.currentTarget), current = buttons.indexOf(ev.target);
-  const index = ev.key === 'Home' ? 0 : ev.key === 'End' ? buttons.length - 1
-    : (current + directions[ev.key] + buttons.length) % buttons.length;
-  ev.preventDefault();
-  buttons[index].click();
-  buttons[index].focus();
-});
-$('#btnBackToProof').onclick = backToProof;
-$('#btnCloseSetup').onclick = () => {
-  if (document.body.classList.contains('print-settings-active')) return backToProof();
-  toggleInspector(false);
-};
+$('#btnCloseSetup').onclick = () => toggleInspector(false);
+$('#btnShowPrintSetup').onclick = () => toggleInspector(true);
 addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && !ev.defaultPrevented && !$('#overlay').classList.contains('on')) {
     const openMenu = $('details.menu[open]');
@@ -13419,18 +13087,9 @@ addEventListener('keydown', ev => {
       ev.preventDefault();
       openMenu.open = false;
       openMenu.querySelector('summary')?.focus();
-      return;
-    }
-    if (document.body.classList.contains('print-settings-active')) {
-      ev.preventDefault();
-      backToProof();
     }
   }
 });
-
-$('#btnShowPrintSetup').onclick = () => toggleInspector(true);
-$('#btnWorkspaceSetup').onclick = ev => openPrintSettings('layout', ev.currentTarget);
-$('#toggleInspector').onclick = ev => openPrintSettings('layout', ev.currentTarget);
 $('#btnChangeLayoutTemplate').onclick = ev => {
   openPrintSettings('cutting', ev.currentTarget);
   requestAnimationFrame(() => $('#scmTemplate').focus());
@@ -13548,14 +13207,8 @@ if (tabGuideBtnPrint && tabGuideBtnCut) {
 }
 
 function openReviewSettings(page) {
-  const frame = suspendModal();
-  $('#overlay').classList.remove('on');
-  if (document.body.classList.contains('print-settings-active')) {
-    const back = $('#btnBackToProof');
-    settingsReviewReturn = {page:$('#printSettingsView').dataset.page,label:back.textContent,frame};
-    back.textContent = '← Back to export review';
-  }
-  openPrintSettings(page, null, frame);
+  closeModal();
+  openPrintSettings(page, null);
 }
 
 $('#exportReview').addEventListener('click', async ev => {
@@ -13903,9 +13556,6 @@ $('#pages').addEventListener('click', ev => {
 function applyMode() {
   document.body.dataset.mode = S.mode;
   if (S.mode === 'order') {
-    closeQuickSetup();
-    document.body.classList.remove('print-settings-active');
-    proofRestoreState = settingsReviewReturn = null;
     alignmentDrafts.clear();
   }
   $('[data-mview=proof]').firstChild.textContent=S.mode==='order'?'Gallery ':'Preview ';

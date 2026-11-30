@@ -11,12 +11,11 @@
     eq('cards queue visible', !!$('#tab-cards').getClientRects().length, true);
 
     switchTab('setup');
-    eq('setup belongs to inspector', !!$('#tab-setup').closest('#workspaceInspector'), true);
-    eq('setup disclosure open', $('#workspaceSetupDetails').open, true);
+    eq('layout section open in the settings panel', !$('#settingsBody-layout').hidden, true);
 
     switchTab('cutting');
-    eq('cutting belongs to inspector', !!$('#tab-cutting').closest('#workspaceInspector'), true);
-    eq('cutting disclosure open', $('#workspaceCutDetails').open, true);
+    eq('cutting controls live in the settings panel', !!$('#cameoSection').closest('#printSettingsView'), true);
+    eq('cutting section open', !$('#settingsBody-cutting').hidden, true);
 
     switchTab('guide');
     eq('guide tab on', $('#tab-guide').classList.contains('on'), true);
@@ -41,7 +40,7 @@
       renderAll();
       eq(`${size} driver instructions`, $('#printerGuide').textContent.includes(size === 'a4' ? 'A4 (210×297 mm)' : 'Letter (8.5×11 in)'), true);
       $('#btnCutModeRotary').click();
-      $(`#workspaceInspector [data-preset="${size === 'a4' ? 'b-a4-land' : 'b-letter-land'}"]`).click();
+      $(`#printSettingsView [data-preset="${size === 'a4' ? 'b-a4-land' : 'b-letter-land'}"]`).click();
       $('#btnCutModeCameo').click();
       const L = layout();
       eq(`${size} cameo paper`, S.settings.pageSize, size);
@@ -54,12 +53,12 @@
     }
 
     eq('printer preset groups removed', $$('[data-preset-choice]').length, 0);
-    eq('paper presets retained', $$('#workspaceInspector [data-preset]').length, 6);
+    eq('paper presets retained', $$('#printSettingsView [data-preset]').length, 6);
     Object.assign(S.settings, {offsetX:1.2, scaleY:99.8, brightness:100, dpi:600, duplexMethod:'auto'});
     const preserved = () => JSON.stringify([S.settings.offsetX, S.settings.scaleY, S.settings.brightness, S.settings.dpi, S.settings.duplexMethod]);
     const before = preserved();
     S.settings.cardRotation = 'rotated';
-    $('#workspaceInspector [data-preset="b-a4"]').click();
+    $('#printSettingsView [data-preset="b-a4"]').click();
     eq('portrait paper uses upright cards', !!layout().rot, false);
     eq('paper preserves alignment and print choices', preserved(), before);
     $('#printerSel').value = 'Laser';
@@ -89,9 +88,9 @@
     }
 
     $('#btnCutModeCameo').click();
-    eq('cameo offers both paper orientations', $$('#workspaceInspector [data-preset]').length, 6);
+    eq('cameo offers both paper orientations', $$('#printSettingsView [data-preset]').length, 6);
     for (const id of ['b-letter', 'b-a4']) {
-      $(`#workspaceInspector [data-preset="${id}"]`).click();
+      $(`#printSettingsView [data-preset="${id}"]`).click();
       eq(`${id} cameo portrait selected`, S.settings.orientation, 'portrait');
       eq(`${id} cameo portrait upright`, !!layout().rot, false);
       eq(`${id} cameo portrait fits nine`, `${layout().cols}x${layout().rows}`, '3x3');
@@ -99,7 +98,7 @@
       eq(`${id} keeps registration marks`, S.settings.silhouette, true);
       eq(`${id} capacity matches preview`, presetPer(BUILTIN_PRESETS.find(p => p.id === id)).per, layout().per);
     }
-    $('#workspaceInspector [data-preset="b-letter-land"]').click();
+    $('#printSettingsView [data-preset="b-letter-land"]').click();
     eq('cameo paper choice fits', layout().fits && !regConflict(layout()), true);
     eq('cameo preview capacity matches effective layout', presetPer(BUILTIN_PRESETS.find(p => p.id === 'b-letter-land')).per, layout().per);
     $('#btnCutModeRotary').click();
@@ -107,7 +106,7 @@
     for (const printer of ['et2800', 'mf753']) {
       S.printer = printer; S.settings = {...DEFAULTS}; renderAll();
       for (const id of ['b-letter', 'b-a4']) {
-        $(`#workspaceInspector [data-preset="${id}"]`).click();
+        $(`#printSettingsView [data-preset="${id}"]`).click();
         eq(`${printer} ${id} rotary nine cards`, `${layout().cols}x${layout().rows}`, '3x3');
         eq(`${printer} ${id} rotary fits`, layout().fits, true);
         eq(`${printer} ${id} full-size cards`, `${S.settings.cardW}x${S.settings.cardH}`, '63x88');
@@ -126,14 +125,14 @@
     // Orientation dropdown in setup maintains 9 cards and clear marks
     S.settings = {...DEFAULTS}; renderAll();
     $('#btnCutModeCameo').click();
-    $('#workspaceInspector [data-preset="b-letter-land"]').click();
+    $('#printSettingsView [data-preset="b-letter-land"]').click();
     const orSelect = document.querySelector('#tab-setup [data-k="orientation"]');
     orSelect.value = 'portrait';
     orSelect.dispatchEvent(new Event('change', {bubbles: true}));
     eq('cameo dropdown portrait fits nine', `${layout().cols}x${layout().rows}`, '3x3');
     eq('cameo dropdown portrait no conflict', regConflict(layout()), false);
     $('#btnCutModeRotary').click();
-    $('#workspaceInspector [data-preset="b-letter-land"]').click();
+    $('#printSettingsView [data-preset="b-letter-land"]').click();
     const orSelectRot = document.querySelector('#tab-setup [data-k="orientation"]');
     orSelectRot.value = 'portrait';
     orSelectRot.dispatchEvent(new Event('change', {bubbles: true}));
@@ -141,10 +140,10 @@
     eq('rotary dropdown portrait ready', $('#cutStatus')?.textContent.includes('Layout ready for the trimmer'), true);
 
     // 3. Reach the same destinations through the workspace controls.
-    closeModal(); $('#btnWorkspaceSetup').click();
+    closeModal(); openPrintSettings('layout');
     eq('setup keeps queue visible', !!$('#tab-cards').getClientRects().length, true);
     switchTab('cutting');
-    eq('cut controls remain in inspector', !!$('#cameoSection').closest('#workspaceInspector'), true);
+    eq('cut controls remain in the settings panel', !!$('#cameoSection').closest('#printSettingsView'), true);
     $('#btnReviewExport').click();
     eq('review uses canonical panel', !!$('#tab-guide').closest('#modal'), true);
     closeModal();

@@ -15,7 +15,7 @@
     eq('main has 3 columns in desktop print mode', cols.length, 3);
     eq('left queue column exists', !!$('main>aside'), true);
     eq('center proof stage exists', !!$('#stage'), true);
-    eq('right inspector column exists', !!$('#workspaceInspector'), true);
+    eq('right settings column exists', !!$('#printSettingsView').getClientRects().length, true);
 
     // 2. Add sample cards to deck to verify queue & proof integration
     const d = deck();
@@ -73,11 +73,12 @@
     eq('proof card trim dimensions displayed', $('#proofCardTrim').textContent.includes('63 × 88 mm trim'), true);
 
     // 6. Verify Right Inspector Summaries
-    eq('inspector paper contains Letter · Landscape', $('#inspPaper').textContent.includes('Letter') && $('#inspPaper').textContent.includes('Landscape'), true);
-    eq('inspector layout shows 4 × 2', $('#inspLayout').textContent.includes('4 × 2'), true);
-    eq('inspector sides shows Single-sided when no backs', $('#inspSides').textContent, 'Single-sided');
-    eq('inspector cut shows Cut by hand', $('#inspCut').textContent, 'Cut by hand');
-    eq('inspector calibration populated', $('#inspCal').textContent.length > 0, true);
+    const layoutVal = $('#secVal-layout');
+    eq('layout header names Letter landscape', /Letter/.test(layoutVal.textContent) && /landscape/i.test(layoutVal.textContent), true);
+    eq('layout header shows 4 × 2', layoutVal.textContent.includes('4 × 2'), true);
+    eq('layout header says nothing about sides when single-sided', /2-sided/.test(layoutVal.textContent), false);
+    eq('cutting header shows the hand-cut guides', /cut lines|brackets|outlines|ticks|No guides/i.test($('#secVal-cutting').textContent), true);
+    eq('alignment header populated', $('#secVal-alignment').textContent.length > 0, true);
 
     // 7. Verify Persistent Bottom Export Bar
     const bar = $('#workspaceBar');
@@ -91,11 +92,11 @@
     d.entries.push({uid: 'c3', name: 'Delver of Secrets', qty: 1, faces: [{name: 'Delver of Secrets', custom: null, scryArt: samplePng, normal: samplePng}, {name: 'Insectile Aberration', custom: null, scryArt: samplePng, normal: samplePng}]});
     renderAll(); await drawPreview();
     eq('sides notice shown after a double-faced card', $('#inspSidesNote').hidden, false);
-    eq('sides value marked as changed', $('#inspSides').classList.contains('changed'), true);
+    eq('layout value marked as changed', $('#secVal-layout').classList.contains('changed'), true);
     $('#dfcSeparate').click(); await drawPreview();
     eq('separate choice sets dfcMode', S.settings.dfcMode, 'separate');
     eq('sides notice cleared after choosing', $('#inspSidesNote').hidden, true);
-    eq('job is single-sided after separate choice', $('#inspSides').textContent, 'Single-sided');
+    eq('job is single-sided after separate choice', /2-sided/.test($('#secVal-layout').textContent), false);
 
     // 9. Verify missing-art thumbnail placeholder (never broken empty src)
     eq('missing-art thumb returns inline svg placeholder', thumbSrcSync({}).startsWith('data:image/svg+xml,'), true);
