@@ -1,4 +1,12 @@
-# Proxy Press v0.11.1
+# Proxy Press v0.11.2
+
+- **Print at home and Order prints animate.** The card list and settings slide in and out from their edges and the sheet or gallery fades through. The phone tabs do the same.
+- **Segmented controls slide** their highlight between options instead of jumping.
+- **Less flicker.** The order gallery and the sheet keep what is on screen until the new artwork is ready, including when switching modes.
+- New sheets slide in from the direction you moved, new cards briefly highlight in the list, and dialogs and messages fade out as well as in.
+- Phones: Settings opens at the top with the printer profile, the sheet toolbar takes two rows instead of three, and the mode switch no longer overlaps Help (it reads Print / Order on the narrowest screens).
+
+## From v0.11.1
 
 - **A denser card list.** Names keep to one line, Change art shares the set line, and card issues are short links.
 - **Artwork near the cutter's marks is a tip, not a warning:** cover it with a sticky note while the cutter scans.
@@ -21,6 +29,6 @@ The workspace is reorganised so the sheet stays on screen while you set it up an
 
 ## Downloads
 
-**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.msi).
+**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.msi).
 
-**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/proxypress-bin-aur.tar.gz).
+**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/Proxy-Press-0.11.2.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.2/proxypress-bin-aur.tar.gz).
