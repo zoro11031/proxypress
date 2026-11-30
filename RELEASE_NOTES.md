@@ -1,4 +1,11 @@
-# Proxy Press v0.11.4
+# Proxy Press v0.11.5
+
+- **Ctrl/⌘+Z undoes** while an Undo message is showing (text fields keep their own undo).
+- **Switching decks animates** like switching modes, and the window title names the open deck.
+- The save indicator no longer shifts the header on every edit; a grey dot marks a pending save and a failed save turns red.
+- On narrow phones the card maker's title gets its own row instead of "Custom …".
+
+## From v0.11.4
 
 - **Zoom and pan the sheet.** Ctrl/⌘ + scroll or a trackpad pinch zooms around the pointer, and holding Space while dragging pans a zoomed sheet. The sheet toolbar stays on screen while you scroll sideways.
 - **More shortcuts:** / filters the card list, A adds cards, ? opens Help.
@@ -42,6 +49,6 @@ The workspace is reorganised so the sheet stays on screen while you set it up an
 
 ## Downloads
 
-**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.4/Proxy-Press-0.11.4.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.4/Proxy-Press-0.11.4.msi).
+**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.msi).
 
-**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.4/Proxy-Press-0.11.4.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.4/Proxy-Press-0.11.4.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.4/Proxy-Press-0.11.4.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.4/Proxy-Press-0.11.4.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.4/proxypress-bin-aur.tar.gz).
+**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/proxypress-bin-aur.tar.gz).
