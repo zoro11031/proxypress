@@ -1302,6 +1302,10 @@ html[data-vt] #stage{view-transition-name:stage}
    different layouts of text overlaid mid-fade read as flicker. Its own panel
    colour sits behind the swap so the area never flashes another shade. */
 ::view-transition-group(settings-rail){background:var(--panel)}
+/* Switching decks changes the whole card list: the same out-then-in text swap. */
+html[data-vt=deck]::view-transition-group(cards-rail){background:var(--panel)}
+html[data-vt=deck]::view-transition-old(cards-rail){animation:vtOut 90ms ease-in both}
+html[data-vt=deck]::view-transition-new(cards-rail){animation:vtIn 170ms var(--ease-out) 70ms both}
 ::view-transition-old(settings-rail){animation:vtOut 90ms ease-in both}
 ::view-transition-new(settings-rail){animation:vtIn 170ms var(--ease-out) 70ms both}
 @keyframes vtOut{to{opacity:0}}
@@ -5722,7 +5726,10 @@ function renderDeckSel() {
 }
 $('#deckSel').onchange = e => {
   if (!abandonPrintSettings()) { e.target.value = S.deckId; return; }
-  activateDeck(e.target.value); save(); renderAll();
+  // The deck's state switches at once (later edits must land on the new deck);
+  // only the redraw runs inside the transition.
+  activateDeck(e.target.value); save();
+  viewTransition(async () => { renderAll(); await drawPreview(); }, 'deck');
 };
 $('#deckNew').onclick = async () => {
   const name = await askText({title:'New deck', label:'Deck name', value:'New deck', ok:'Create deck'}); if (!name || !abandonPrintSettings()) return;
