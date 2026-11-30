@@ -643,54 +643,68 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = self.rfile.read(length)
             if len(body) != length:
                 return self.share_json(400, {"message": "The upload was interrupted. Try again."})
+            result = None
             with share_lock, share_db() as db:
                 if route == "/shares" and self.command == "POST":
                     prune_shares(db)
                     if db.execute("SELECT COUNT(*) FROM shares").fetchone()[0] >= 1000:
-                        return self.share_json(409, {"message": "Remove an old share link before creating another."})
-                    token = base64.urlsafe_b64encode(os.urandom(24)).decode()
-                    db.execute("INSERT INTO shares VALUES (?,?,NULL)", (token, int(time.time())))
-                    return self.share_json(201, {"id": token})
-                match = re.fullmatch(r"/shares/(" + SHARE_TOKEN + r")(/images|/delete)?", route)
-                if not match:
-                    return self.share_json(404, {"message": "Share link not found."})
-                token, action = match.groups()
-                row = db.execute("SELECT document FROM shares WHERE id=?", (token,)).fetchone()
-                if not row:
-                    return self.share_json(404, {"message": "Share link not found."})
-                if action == "/delete":
-                    db.execute("DELETE FROM shares WHERE id=?", (token,))
-                    prune_shares(db)
-                    return self.share_json(200, {"removed": True})
-                if row[0] is not None:
-                    return self.share_json(409, {"message": "This link is already ready. Create a new link to share changes."})
-                if upload:
-                    mime = self.headers.get("Content-Type", "").split(";")[0].lower()
-                    if not body or not art_image(mime, body):
-                        return self.share_json(400, {"message": "Please choose valid card artwork."})
-                    digest = hashlib.sha256(body).hexdigest()
-                    linked = db.execute("SELECT 1 FROM share_refs WHERE share=? AND image=?", (token, digest)).fetchone()
-                    deck_bytes = db.execute("SELECT COALESCE(SUM(length(data)),0) FROM share_images JOIN share_refs ON image=hash WHERE share=?", (token,)).fetchone()[0]
-                    if not linked and deck_bytes + length > SHARE_DECK_BYTES:
-                        return self.share_json(413, {"message": "This deck exceeds the per-deck artwork limit. Split it into smaller decks."})
-                    if not db.execute("SELECT 1 FROM share_images WHERE hash=?", (digest,)).fetchone():
-                        used = db.execute("SELECT COALESCE(SUM(length(data)),0) FROM share_images").fetchone()[0]
-                        if used + length > SHARE_BYTES:
-                            return self.share_json(507, {"message": "Share storage is full. Remove an old share link and try again."})
-                        db.execute("INSERT INTO share_images VALUES (?,?,?)", (digest, mime, body))
-                    db.execute("INSERT OR IGNORE INTO share_refs VALUES (?,?)", (token, digest))
-                    return self.share_json(200, {"hash": digest})
-                try:
-                    doc = json.loads(body)
-                except (ValueError, UnicodeError):
-                    doc = None
-                if not valid_share_document(doc):
-                    return self.share_json(400, {"message": "This shared deck is incomplete or too large."})
-                refs = {r[0] for r in db.execute("SELECT image FROM share_refs WHERE share=?", (token,))}
-                if not set(doc["images"].values()) <= refs:
-                    return self.share_json(400, {"message": "Some artwork has not finished uploading. Try again."})
-                db.execute("UPDATE shares SET document=? WHERE id=?", (json.dumps(doc, ensure_ascii=True), token))
-                return self.share_json(200, {"id": token, "path": "/share/" + token, "publicUrl": PUBLIC_URL})
+                        result = (409, {"message": "Remove an old share link before creating another."})
+                    else:
+                        token = base64.urlsafe_b64encode(os.urandom(24)).decode()
+                        db.execute("INSERT INTO shares VALUES (?,?,NULL)", (token, int(time.time())))
+                        result = (201, {"id": token})
+                else:
+                    match = re.fullmatch(r"/shares/(" + SHARE_TOKEN + r")(/images|/delete)?", route)
+                    if not match:
+                        result = (404, {"message": "Share link not found."})
+                    else:
+                        token, action = match.groups()
+                        row = db.execute("SELECT document FROM shares WHERE id=?", (token,)).fetchone()
+                        if not row:
+                            result = (404, {"message": "Share link not found."})
+                        elif action == "/delete":
+                            db.execute("DELETE FROM shares WHERE id=?", (token,))
+                            prune_shares(db)
+                            result = (200, {"removed": True})
+                        elif row[0] is not None:
+                            result = (409, {"message": "This link is already ready. Create a new link to share changes."})
+                        elif upload:
+                            mime = self.headers.get("Content-Type", "").split(";")[0].lower()
+                            if not body or not art_image(mime, body):
+                                result = (400, {"message": "Please choose valid card artwork."})
+                            else:
+                                digest = hashlib.sha256(body).hexdigest()
+                                linked = db.execute("SELECT 1 FROM share_refs WHERE share=? AND image=?", (token, digest)).fetchone()
+                                deck_bytes = db.execute("SELECT COALESCE(SUM(length(data)),0) FROM share_images JOIN share_refs ON image=hash WHERE share=?", (token,)).fetchone()[0]
+                                if not linked and deck_bytes + length > SHARE_DECK_BYTES:
+                                    result = (413, {"message": "This deck exceeds the per-deck artwork limit. Split it into smaller decks."})
+                                else:
+                                    full = False
+                                    if not db.execute("SELECT 1 FROM share_images WHERE hash=?", (digest,)).fetchone():
+                                        used = db.execute("SELECT COALESCE(SUM(length(data)),0) FROM share_images").fetchone()[0]
+                                        if used + length > SHARE_BYTES:
+                                            result = (507, {"message": "Share storage is full. Remove an old share link and try again."})
+                                            full = True
+                                        else:
+                                            db.execute("INSERT INTO share_images VALUES (?,?,?)", (digest, mime, body))
+                                    if not full:
+                                        db.execute("INSERT OR IGNORE INTO share_refs VALUES (?,?)", (token, digest))
+                                        result = (200, {"hash": digest})
+                        else:
+                            try:
+                                doc = json.loads(body)
+                            except (ValueError, UnicodeError):
+                                doc = None
+                            if not valid_share_document(doc):
+                                result = (400, {"message": "This shared deck is incomplete or too large."})
+                            else:
+                                refs = {r[0] for r in db.execute("SELECT image FROM share_refs WHERE share=?", (token,))}
+                                if not set(doc["images"].values()) <= refs:
+                                    result = (400, {"message": "Some artwork has not finished uploading. Try again."})
+                                else:
+                                    db.execute("UPDATE shares SET document=? WHERE id=?", (json.dumps(doc, ensure_ascii=True), token))
+                                    result = (200, {"id": token, "path": "/share/" + token, "publicUrl": PUBLIC_URL})
+            return self.share_json(*result)
         except (OSError, sqlite3.Error):
             return self.share_json(507, {"message": "Could not save this share. Check the server's storage and try again."})
 
