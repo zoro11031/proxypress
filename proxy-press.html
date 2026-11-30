@@ -1351,6 +1351,11 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
 #cardSelection>button.primary{flex:1 1 100%}
 #cardSelection>button:not(.primary){color:var(--accent2);text-decoration:underline;text-underline-offset:2px}
 #cardSelection>button:not(.primary):disabled{color:var(--muted);text-decoration:none}
+/* The stage toolbar also sticks sideways, so a zoomed sheet scrolled to the right
+   never carries the sheet controls off screen. Its offset is minus the stage's
+   side padding, which its negative margin pulls it into (see the top:0 note). */
+.stage-controls{left:-24px}
+@media(max-width:820px){.stage-controls{left:-8px}body[data-mode=print] .stage-controls{left:-26px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -8225,6 +8230,7 @@ function openHelp() {
       <dt><kbd>F</kbd> <kbd>B</kbd> <kbd>O</kbd></dt><dd>Front, back, or both sides</dd>
       <dt><kbd>G</kbd></dt><dd>Cut guides on or off</dd>
       <dt><kbd>${mod}</kbd>+<kbd>0</kbd></dt><dd>Fit the sheet</dd>
+      <dt><kbd>${mod}</kbd>+scroll</dt><dd>Zoom around the pointer (or pinch)</dd>
       <dt><kbd>${mod}</kbd>+<kbd>B</kbd></dt><dd>Show or hide the card list</dd>
       <dt><kbd>${mod}</kbd>+<kbd>Enter</kbd></dt><dd>Add the pasted decklist</dd>
     </dl></section>`;
@@ -10398,8 +10404,14 @@ async function drawPreview() {
     if (gen !== previewGen) return;
   }
   const shown = wrap.querySelector('.pg[data-sheet]'), was = shown ? +shown.dataset.sheet : null, side = shown?.dataset.side;
-  el.dataset.sheet = S.activeSheet; el.dataset.side = back ? 'back' : 'front';
+  el.dataset.sheet = S.activeSheet; el.dataset.side = back ? 'back' : 'front'; el.dataset.zoom = z;
   wrap.replaceChildren(frag); syncCardSelection(); alignMat(el);
+  if (zoomAnchor) {
+    // Keep the point that was under the pointer under it at the new zoom.
+    const a = zoomAnchor, r = el.getBoundingClientRect(), stage = $('#stage'); zoomAnchor = null;
+    stage.scrollLeft += r.left + a.fx * r.width - a.x; stage.scrollTop += r.top + a.fy * r.height - a.y;
+    alignMat(el);
+  }
   if (sheetFrom) glideSheet(el);
   else if (was !== null && !reduceMotion() && (was !== S.activeSheet || side !== el.dataset.side)) {
     // A new sheet slides in from the side it came from; turning to the back fades.
@@ -10527,6 +10539,27 @@ $$('#mbar button').forEach(b => b.onclick = () => {
   }, 'tab');
 });
 addEventListener('resize', () => { syncCardSelection(); if (S.zoomMode === 'fit') renderPreview(); });
+// Ctrl/⌘ + scroll, and a trackpad pinch (which arrives as ctrl+wheel), zoom the
+// sheet around the pointer. The sheet on screen scales at once; the redraw at the
+// new zoom then replaces it with the same point still under the pointer.
+let zoomAnchor = null;
+$('#stage').addEventListener('wheel', ev => {
+  if (!(ev.ctrlKey || ev.metaKey) || S.mode === 'order') return;
+  const pg = $('#pages .pg'); if (!pg || pg.style.transform.includes('rotate')) return;
+  ev.preventDefault();
+  const step = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
+  const next = Math.min(5, Math.max(0.1, S.zoom * Math.exp(-step * 0.0022)));
+  if (next === S.zoom) return;
+  const r = pg.getBoundingClientRect();
+  if (!zoomAnchor) zoomAnchor = {fx:(ev.clientX - r.left) / r.width, fy:(ev.clientY - r.top) / r.height, x:ev.clientX, y:ev.clientY};
+  S.zoomMode = 'manual'; S.zoom = next; $('#zoom').value = next;
+  $('#zoomValue').textContent = Math.round(next / 2.4 * 100) + '%';
+  const k = next / (+pg.dataset.zoom || next);
+  pg.style.transformOrigin = `${zoomAnchor.fx * 100}% ${zoomAnchor.fy * 100}%`;
+  pg.style.transform = `scale(${k})`;
+  clearTimeout(zoomAnchor.saveTimer); zoomAnchor.saveTimer = setTimeout(save, 400);
+  renderPreview();
+}, {passive:false});
 $('#zoom').oninput = e => { S.zoomMode = 'manual'; S.zoom = +e.target.value; save(); renderPreview(); };
 function fitSheetZoom(L) {
   const stage = $('#stage');
