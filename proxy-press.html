@@ -896,6 +896,11 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 #modeSeg button.on{background:var(--accent-wash);color:var(--accent2);box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .23)}
 #saveStatus{font-size:12px;color:var(--muted);padding-left:8px;margin-left:2px;border-left:1px solid var(--hair);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 #saveStatus.is-saved::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+/* Saving and Saved take the same room, so the header never shifts as you edit;
+   only the dot changes colour while a save is pending. */
+#saveStatus{min-width:7.2em}
+#saveStatus:not(.is-saved):not(.is-failed)::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--muted);display:inline-block}
+#saveStatus.is-failed{color:var(--danger)}
 #tab-cards{padding:14px 16px 16px;overflow:auto}
 .queue-hd,.queue-title-row,.queue-sub-row{min-width:0}
 .queue-title-row,.queue-sub-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
@@ -2410,8 +2415,8 @@ function save(immediate = false) {
     const entries = [['decks', structuredClone(S.decks)], ['ui', {deckId:S.deckId, settings:S.settings, activePreset:S.activePreset, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], ['presets', structuredClone(S.presets)]];
     const snapshot = structuredClone(entries);
     saveQueue = saveQueue.catch(() => {}).then(() => store.commit(snapshot));
-    try { await saveQueue; if (generation === saveGeneration) { $('#saveStatus').textContent = 'Saved'; $('#saveStatus').classList.add('is-saved'); $('#retrySave').hidden=true; } }
-    catch { if (generation === saveGeneration) { $('#saveStatus').textContent = 'Save failed'; $('#saveStatus').classList.remove('is-saved'); $('#retrySave').hidden=false; } }
+    try { await saveQueue; if (generation === saveGeneration) { $('#saveStatus').textContent = 'Saved'; $('#saveStatus').classList.add('is-saved'); $('#saveStatus').classList.remove('is-failed'); $('#retrySave').hidden=true; } }
+    catch { if (generation === saveGeneration) { $('#saveStatus').textContent = 'Save failed'; $('#saveStatus').classList.remove('is-saved'); $('#saveStatus').classList.add('is-failed'); $('#retrySave').hidden=false; } }
   };
   if (immediate) flush();
   else saveTimer = setTimeout(flush, 250);
@@ -8237,6 +8242,7 @@ function openHelp() {
       <dt><kbd>${mod}</kbd>+<kbd>0</kbd></dt><dd>Fit the sheet</dd>
       <dt><kbd>${mod}</kbd>+scroll</dt><dd>Zoom around the pointer (or pinch)</dd>
       <dt><kbd>Space</kbd>+drag</dt><dd>Pan a zoomed sheet</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>Z</kbd></dt><dd>Undo, while an Undo message is showing</dd>
       <dt><kbd>/</kbd></dt><dd>Filter the card list</dd>
       <dt><kbd>A</kbd></dt><dd>Add cards</dd>
       <dt><kbd>?</kbd></dt><dd>This help</dd>
@@ -13619,6 +13625,11 @@ addEventListener('keydown', ev => {
   if (t.closest?.('input,textarea,select,[contenteditable],details.menu[open]')) return;
   const mod = ev.ctrlKey || ev.metaKey;
   if (mod && ev.key === '0') { ev.preventDefault(); $('#zoomFit').click(); return; }
+  if (mod && !ev.shiftKey && (ev.key === 'z' || ev.key === 'Z')) {
+    const undo = $('#toastAction');
+    if ($('#toast').style.display === 'block' && !undo.hidden && /^undo$/i.test(undo.textContent.trim())) { ev.preventDefault(); undo.click(); }
+    return;
+  }
   if (mod && (ev.key === 'b' || ev.key === 'B')) { if ($('#toggleSidebar').getClientRects().length) { ev.preventDefault(); $('#toggleSidebar').click(); } return; }
   if (!mod && ev.key === '?') { ev.preventDefault(); $('#btnHelp').click(); return; }
   if (!mod && ev.key === '/' && deck()?.entries.length) {
