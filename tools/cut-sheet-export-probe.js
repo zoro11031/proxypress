@@ -21,7 +21,7 @@
       }
     }
     const count=outputs.length;S.settings.offsetX=500;await downloadCutFile('svg',0);
-    check('cut download uses the same blocking geometry validation',outputs.length===count&&$('#overlay').classList.contains('on'));
+    check('cut download uses the same blocking geometry validation',outputs.length===count&&$('#preflight').dataset.open==='1');
     closeModal(true);const originalPreflight=runPreflight;let resume;
     const waiting=new Promise(resolve=>resume=resolve);
     try {
