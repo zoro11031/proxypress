@@ -5,10 +5,15 @@ try {
 } catch {}
 const http = require('node:http');
 const fs = require('node:fs');
+const fsp = fs.promises;
 const path = require('node:path');
 const crypto = require('node:crypto');
-const MAX_BODY = 256 * 1024, MAX_UPSTREAM = 20 * 1024 * 1024, MAX_CACHE_FILES = 5000;
+const MAX_BODY = 256 * 1024, MAX_UPSTREAM = 20 * 1024 * 1024, MAX_CACHE_FILES = 5000, MEM_CACHE_BYTES = 48 * 1024 * 1024;
+const CARD_TTL = 14 * 86400, SEARCH_TTL = 3 * 86400, MPC_TTL = 2 * 86400, SYMBOL_TTL = 14 * 86400, DECK_TTL = 1800;
 const MPC_PATHS = new Set(['2/editorSearch/', '2/cards/', '2/sources/', '2/cardbacks/', '2/languages/', '2/DFCPairs/']);
+const memCache = new Map();
+let memCacheBytes = 0;
+const inflight = new Map();
 let lastCachePrune = 0;
 let sfQueue = Promise.resolve();
 let sfLastCall = 0;
@@ -137,43 +142,101 @@ function cacheKey(key) {
   return path.join(cacheDir, crypto.createHash('sha256').update(key).digest('hex') + '.json');
 }
 
-function cacheGet(key, ttlSec = 3 * 86400) {
+function makeEtag(data) {
+  return `"${crypto.createHash('sha256').update(data).digest('hex').slice(0, 16)}"`;
+}
+
+function cacheMemPut(key, ts, data) {
+  const str = typeof data === 'string' ? data : JSON.stringify(data);
+  const size = Buffer.byteLength(str, 'utf8');
+  if (size > 256 * 1024) return;
+  const prev = memCache.get(key);
+  if (prev) { memCacheBytes -= prev.size; memCache.delete(key); }
+  while (memCache.size && memCacheBytes + size > MEM_CACHE_BYTES) {
+    const oldestKey = memCache.keys().next().value;
+    memCacheBytes -= memCache.get(oldestKey).size;
+    memCache.delete(oldestKey);
+  }
+  memCache.set(key, { ts, data, size });
+  memCacheBytes += size;
+}
+
+async function cacheGet(key, ttlSec = SEARCH_TTL) {
+  const now = Date.now() / 1000;
+  const mem = memCache.get(key);
+  if (mem) {
+    if (now - mem.ts < ttlSec) {
+      memCache.delete(key);
+      memCache.set(key, mem);
+      return mem.data;
+    }
+    memCacheBytes -= mem.size;
+    memCache.delete(key);
+  }
   try {
-    const f = cacheKey(key);
-    if (fs.existsSync(f)) {
-      const [ts, data] = JSON.parse(fs.readFileSync(f, 'utf8'));
-      if (Date.now() / 1000 - ts < ttlSec) return data;
+    const raw = await fsp.readFile(cacheKey(key), 'utf8');
+    const [ts, data] = JSON.parse(raw);
+    if (now - ts < ttlSec) {
+      cacheMemPut(key, ts, data);
+      return data;
     }
   } catch {}
   return null;
 }
 
-function cachePut(key, data) {
+async function pruneDiskCache(now) {
   try {
-    const now = Date.now() / 1000;
-    const f = cacheKey(key);
-    const tmp = `${f}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify([now, data]), 'utf8');
-    fs.renameSync(tmp, f);
-    if (now - lastCachePrune > 3600) {
-      lastCachePrune = now;
-      try {
-        const files = fs.readdirSync(cacheDir)
-          .filter(n => n.endsWith('.json'))
-          .map(n => {
-            const p = path.join(cacheDir, n);
-            try { return { p, m: fs.statSync(p).mtimeMs / 1000 }; } catch { return null; }
-          })
-          .filter(Boolean)
-          .sort((a, b) => a.m - b.m);
-        for (let i = 0; i < files.length; i++) {
-          if (now - files[i].m > 14 * 86400 || files.length - i > MAX_CACHE_FILES) {
-            try { fs.unlinkSync(files[i].p); } catch {}
-          }
-        }
-      } catch {}
+    const names = (await fsp.readdir(cacheDir)).filter(n => n.endsWith('.json'));
+    const stats = (await Promise.all(names.map(async n => {
+      const p = path.join(cacheDir, n);
+      try { return { p, m: (await fsp.stat(p)).mtimeMs / 1000 }; } catch { return null; }
+    }))).filter(Boolean).sort((a, b) => a.m - b.m);
+    for (let i = 0; i < stats.length; i++) {
+      if (now - stats[i].m > CARD_TTL || stats.length - i > MAX_CACHE_FILES) {
+        try { await fsp.unlink(stats[i].p); } catch {}
+      }
     }
   } catch {}
+}
+
+function cachePut(key, data) {
+  const now = Date.now() / 1000;
+  cacheMemPut(key, now, data);
+  const f = cacheKey(key);
+  const tmp = `${f}.${process.pid}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+  fsp.writeFile(tmp, JSON.stringify([now, data]), 'utf8')
+    .then(() => fsp.rename(tmp, f))
+    .catch(() => { fsp.unlink(tmp).catch(() => {}); });
+  if (now - lastCachePrune > 3600) {
+    lastCachePrune = now;
+    pruneDiskCache(now);
+  }
+}
+
+function singleflight(key, fn) {
+  let p = inflight.get(key);
+  if (!p) {
+    p = Promise.resolve().then(fn).finally(() => inflight.delete(key));
+    inflight.set(key, p);
+  }
+  return p;
+}
+
+function identKey(ident) {
+  if (ident.id) return 'id:' + String(ident.id).toLowerCase();
+  if (ident.set && ident.collector_number) return `sc:${String(ident.set).toLowerCase()}|${String(ident.collector_number).toLowerCase()}`;
+  return 'nm:' + String(ident.name || '').toLowerCase();
+}
+
+function identMatches(card, ident) {
+  if (ident.id) return String(card.id || '').toLowerCase() === String(ident.id).toLowerCase();
+  if (ident.set && ident.collector_number) {
+    return String(card.set || '').toLowerCase() === String(ident.set).toLowerCase()
+      && String(card.collector_number || '').toLowerCase() === String(ident.collector_number).toLowerCase();
+  }
+  const n = String(ident.name || '').toLowerCase();
+  return String(card.name || '').toLowerCase() === n
+    || (card.card_faces || []).some(f => String(f.name || '').toLowerCase() === n);
 }
 
 function waitSfSlot() {
@@ -189,70 +252,135 @@ async function handleMpc(req, res, method, reqPath, body) {
   const targetUrl = 'https://mpcfill.com' + reqPath.slice('/mpc'.length);
   const bodyHash = crypto.createHash('sha256').update(body || Buffer.alloc(0)).digest('hex');
   const cKey = `mpc:${method}:${reqPath}:${bodyHash}`;
-  const hit = cacheGet(cKey, 3 * 86400);
+  const hit = await cacheGet(cKey, MPC_TTL);
   if (hit !== null) {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
+    const hdrs = { 'Content-Type': 'application/json' };
+    if (method === 'GET') { hdrs['Cache-Control'] = 'private, max-age=86400'; hdrs['ETag'] = makeEtag(hit); }
+    res.writeHead(200, hdrs);
     return res.end(req.method === 'HEAD' ? undefined : hit);
   }
   try {
-    const headers = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      'Origin': 'https://mpcfill.com',
-      'Referer': 'https://mpcfill.com/',
-      'Accept': 'application/json'
-    };
-    if (body) headers['Content-Type'] = 'application/json';
-
-    const upstream = await fetch(targetUrl, {
-      method,
-      headers,
-      signal: AbortSignal.timeout(60000), redirect:'error',
-      body: body && body.length ? body : undefined
+    const result = await singleflight(cKey, async () => {
+      const again = await cacheGet(cKey, MPC_TTL);
+      if (again !== null) return { status: 200, text: again };
+      const headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Origin': 'https://mpcfill.com',
+        'Referer': 'https://mpcfill.com/',
+        'Accept': 'application/json'
+      };
+      if (body) headers['Content-Type'] = 'application/json';
+      const upstream = await fetch(targetUrl, {
+        method,
+        headers,
+        signal: AbortSignal.timeout(60000), redirect:'error',
+        body: body && body.length ? body : undefined
+      });
+      const text = (await readUpstream(upstream)).toString('utf8');
+      if (upstream.status === 200) cachePut(cKey, text);
+      return { status: upstream.status, text };
     });
-    const data = await readUpstream(upstream);
-    if (upstream.status === 200) cachePut(cKey, data.toString('utf8'));
-    res.writeHead(upstream.status, {
-      'Content-Type': 'application/json'
-    });
-    res.end(req.method === 'HEAD' ? undefined : Buffer.from(data));
+    const hdrs = { 'Content-Type': 'application/json' };
+    if (method === 'GET' && result.status === 200) { hdrs['Cache-Control'] = 'private, max-age=86400'; hdrs['ETag'] = makeEtag(result.text); }
+    res.writeHead(result.status, hdrs);
+    res.end(req.method === 'HEAD' ? undefined : result.text);
   } catch (err) {
     res.writeHead(502, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ name: 'Relay error', message: 'Could not reach mpcfill.com' }));
   }
 }
 
+async function handleSfCollection(req, res, body) {
+  let ids = null;
+  try { ids = JSON.parse((body || Buffer.alloc(0)).toString('utf8')).identifiers; } catch {}
+  if (!Array.isArray(ids) || !ids.length || ids.length > 75 || !ids.every(i => i && typeof i === 'object')) {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ object: 'error', details: 'Bad identifiers' }));
+  }
+  const found = [], miss = [];
+  for (const ident of ids) {
+    const hit = await cacheGet(identKey(ident), CARD_TTL);
+    if (hit && typeof hit === 'object') found.push(hit);
+    else miss.push(ident);
+  }
+  let notFound = [];
+  if (miss.length) {
+    await waitSfSlot();
+    const upstream = await fetch('https://api.scryfall.com/cards/collection', {
+      method: 'POST',
+      headers: { 'User-Agent': 'ProxyPress/1.0', 'Accept': 'application/json', 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(60000), redirect: 'error',
+      body: JSON.stringify({ identifiers: miss })
+    });
+    const text = (await readUpstream(upstream)).toString('utf8');
+    if (upstream.status !== 200) {
+      res.writeHead(upstream.status, { 'Content-Type': 'application/json' });
+      return res.end(text);
+    }
+    const j = JSON.parse(text);
+    const data = j.data || [];
+    for (const card of data) {
+      if (card.id) cachePut(identKey({ id: card.id }), card);
+      for (const ident of miss) {
+        if (identMatches(card, ident)) cachePut(identKey(ident), card);
+      }
+      found.push(card);
+    }
+    notFound = j.not_found || [];
+  }
+  res.writeHead(200, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify({ object: 'list', not_found: notFound, data: found }));
+}
+
 async function handleSf(req, res, method, reqPath, body) {
+  if (method === 'POST' && reqPath.split('?')[0] === '/sf/cards/collection') {
+    try { return await handleSfCollection(req, res, body); }
+    catch {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ message: 'Could not reach Scryfall' }));
+    }
+  }
   const targetUrl = 'https://api.scryfall.com' + reqPath.slice('/sf'.length);
+  const route = reqPath.slice('/sf'.length).split('?')[0];
+  const isSearch = route === '/cards/search' || route === '/cards/autocomplete';
+  const ttl = isSearch ? SEARCH_TTL : CARD_TTL;
+  const maxAge = isSearch ? 3600 : 86400;
   const bodyHash = method === 'POST' ? ':' + crypto.createHash('sha256').update(body || Buffer.alloc(0)).digest('hex') : '';
   const cKey = `sf:${method}:${targetUrl}${bodyHash}`;
-  const cacheHit = cacheGet(cKey, 3 * 86400);
+  const cacheHit = await cacheGet(cKey, ttl);
   if (cacheHit) {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
+    const hdrs = { 'Content-Type': 'application/json' };
+    if (method === 'GET') { hdrs['Cache-Control'] = `private, max-age=${maxAge}`; hdrs['ETag'] = makeEtag(cacheHit); }
+    res.writeHead(200, hdrs);
     return res.end(req.method === 'HEAD' ? undefined : cacheHit);
   }
   try {
-    await waitSfSlot();
-    const headers = {
-      'User-Agent': 'ProxyPress/1.0',
-      'Accept': 'application/json'
-    };
-    if (body) headers['Content-Type'] = 'application/json';
-
-    const upstream = await fetch(targetUrl, {
-      method,
-      headers,
-      signal: AbortSignal.timeout(60000), redirect:'error',
-      body: body && body.length ? body : undefined
+    const result = await singleflight(cKey, async () => {
+      const again = await cacheGet(cKey, ttl);
+      if (again) return { status: 200, text: again };
+      await waitSfSlot();
+      const headers = {
+        'User-Agent': 'ProxyPress/1.0',
+        'Accept': 'application/json'
+      };
+      if (body) headers['Content-Type'] = 'application/json';
+      const upstream = await fetch(targetUrl, {
+        method,
+        headers,
+        signal: AbortSignal.timeout(60000), redirect:'error',
+        body: body && body.length ? body : undefined
+      });
+      const text = (await readUpstream(upstream)).toString('utf8');
+      if (upstream.status === 200) cachePut(cKey, text);
+      return { status: upstream.status, text };
     });
-    const text = (await readUpstream(upstream)).toString('utf8');
-    if (upstream.status === 200) {
-      cachePut(cKey, text);
-    }
     // Same as the Python relay: an empty result is a 200 carrying Scryfall's error object.
-    let status = upstream.status;
-    if (status === 404) { try { if (JSON.parse(text).object === 'error') status = 200; } catch {} }
-    res.writeHead(status, { 'Content-Type': 'application/json' });
-    res.end(req.method === 'HEAD' ? undefined : text);
+    let status = result.status, isErr = false;
+    if (status === 404) { try { if (JSON.parse(result.text).object === 'error') { status = 200; isErr = true; } } catch {} }
+    const hdrs = { 'Content-Type': 'application/json' };
+    if (method === 'GET' && status === 200 && !isErr) { hdrs['Cache-Control'] = `private, max-age=${maxAge}`; hdrs['ETag'] = makeEtag(result.text); }
+    res.writeHead(status, hdrs);
+    res.end(req.method === 'HEAD' ? undefined : result.text);
   } catch (err) {
     res.writeHead(502, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ message: 'Could not reach Scryfall' }));
@@ -261,44 +389,45 @@ async function handleSf(req, res, method, reqPath, body) {
 
 async function handleSym(req, res, reqPath) {
   const name = reqPath.slice('/sym/'.length);
-  const hit = cacheGet('sym:' + name);
+  const cKey = 'sym:' + name;
+  const ctype = name === 'index.json' ? 'application/json' : 'image/svg+xml';
+  const cacheCtl = name === 'index.json' ? 'private, max-age=86400' : 'private, max-age=2592000, immutable';
+  const hit = await cacheGet(cKey, SYMBOL_TTL);
   if (hit) {
-    const ctype = name === 'index.json' ? 'application/json' : 'image/svg+xml';
-    res.writeHead(200, { 'Content-Type': ctype, 'Cache-Control': 'public, max-age=86400' });
-    return res.end(hit);
+    res.writeHead(200, { 'Content-Type': ctype, 'Cache-Control': cacheCtl, 'ETag': makeEtag(hit) });
+    return res.end(req.method === 'HEAD' ? undefined : hit);
   }
 
   try {
-    if (name === 'index.json') {
-      const upstream = await fetch('https://api.scryfall.com/symbology', { headers: { 'User-Agent': 'ProxyPress/1.0' }, signal:AbortSignal.timeout(30000), redirect:'error' });
-      if (!upstream.ok) throw new Error('Symbology unavailable');
-      const data = JSON.parse(await readUpstream(upstream));
-      const map = {};
-      for (const s of data.data || []) {
-        if (s.svg_uri) {
-          const rawName = s.svg_uri.split('/').pop().split('?')[0];
-          map[s.symbol] = '/sym/' + rawName;
+    const out = await singleflight(cKey, async () => {
+      const again = await cacheGet(cKey, SYMBOL_TTL);
+      if (again) return { status: 200, body: again };
+      if (name === 'index.json') {
+        const upstream = await fetch('https://api.scryfall.com/symbology', { headers: { 'User-Agent': 'ProxyPress/1.0' }, signal:AbortSignal.timeout(30000), redirect:'error' });
+        if (!upstream.ok) throw new Error('Symbology unavailable');
+        const data = JSON.parse(await readUpstream(upstream));
+        const map = {};
+        for (const s of data.data || []) {
+          if (s.svg_uri) {
+            const rawName = s.svg_uri.split('/').pop().split('?')[0];
+            map[s.symbol] = '/sym/' + rawName;
+          }
         }
+        const body = JSON.stringify(map);
+        cachePut(cKey, body);
+        return { status: 200, body };
+      } else {
+        const upstream = await fetch('https://svgs.scryfall.io/card-symbols/' + encodeURIComponent(name), { headers: { 'User-Agent': 'ProxyPress/1.0' }, signal:AbortSignal.timeout(30000), redirect:'error' });
+        if (!upstream.ok) return { status: upstream.status, body: 'Not found' };
+        const svg = (await readUpstream(upstream, 256 * 1024)).toString('utf8');
+        if (!svg.includes('<svg')) return { status: 502, body: 'Invalid symbol SVG' };
+        cachePut(cKey, svg);
+        return { status: 200, body: svg };
       }
-      const out = JSON.stringify(map);
-      cachePut('sym:index.json', out);
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(out);
-    } else {
-      const upstream = await fetch('https://svgs.scryfall.io/card-symbols/' + encodeURIComponent(name), { headers: { 'User-Agent': 'ProxyPress/1.0' }, signal:AbortSignal.timeout(30000), redirect:'error' });
-      if (!upstream.ok) {
-        res.writeHead(upstream.status);
-        return res.end('Not found');
-      }
-      const svg = (await readUpstream(upstream, 256 * 1024)).toString('utf8');
-      if (!svg.includes('<svg')) {
-        res.writeHead(502);
-        return res.end('Invalid symbol SVG');
-      }
-      cachePut('sym:' + name, svg);
-      res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
-      return res.end(req.method === 'HEAD' ? undefined : svg);
-    }
+    });
+    if (out.status !== 200) { res.writeHead(out.status); return res.end(out.body); }
+    res.writeHead(200, { 'Content-Type': ctype, 'Cache-Control': cacheCtl, 'ETag': makeEtag(out.body) });
+    return res.end(req.method === 'HEAD' ? undefined : out.body);
   } catch (err) {
     res.writeHead(502);
     res.end('Error reaching Scryfall symbology');
@@ -307,20 +436,26 @@ async function handleSym(req, res, reqPath) {
 
 async function handleSuggestions(res, slug) {
   if (!/^[a-z0-9][a-z0-9-]{0,159}$/.test(slug)) { res.writeHead(404); return res.end('Not found'); }
-  const key = 'suggest:' + slug, hit = cacheGet(key);
-  if (hit) { res.writeHead(200, {'Content-Type':'application/json'}); return res.end(hit); }
+  const key = 'suggest:' + slug, hit = await cacheGet(key, SEARCH_TTL);
+  if (hit) { res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'private, max-age=86400','ETag':makeEtag(hit)}); return res.end(hit); }
   try {
-    const upstream = await fetch(`https://json.edhrec.com/pages/cards/${slug}.json`, {headers:{'Accept':'application/json','User-Agent':'ProxyPress/1.0'}, signal:AbortSignal.timeout(20000), redirect:'error'});
-    if (upstream.status !== 404 && !upstream.ok) throw new Error('Suggestions unavailable');
-    const data = upstream.status === 404 ? {} : JSON.parse(await readUpstream(upstream, 2 * 1024 * 1024)), cards = new Map();
-    const add = (name, score, kind) => { if (typeof name === 'string' && name.length && name.length <= 300 && !cards.has(name)) cards.set(name, {name, score, kind}); };
-    (data.similar || []).slice(0,24).forEach((name,i) => add(name,80-i,'Similar card'));
-    for (const group of data.container?.json_dict?.cardlists || []) {
-      const base = {highliftcards:60,topcards:30}[group.tag];
-      if (base) (group.cardviews || []).slice(0,20).forEach((card,i) => add(card.name,base-i,'Often played together'));
-    }
-    const result = JSON.stringify({cards:[...cards.values()].slice(0,64)}); cachePut(key,result);
-    res.writeHead(200, {'Content-Type':'application/json'}); res.end(result);
+    const result = await singleflight(key, async () => {
+      const again = await cacheGet(key, SEARCH_TTL);
+      if (again) return again;
+      const upstream = await fetch(`https://json.edhrec.com/pages/cards/${slug}.json`, {headers:{'Accept':'application/json','User-Agent':'ProxyPress/1.0'}, signal:AbortSignal.timeout(20000), redirect:'error'});
+      if (upstream.status !== 404 && !upstream.ok) throw new Error('Suggestions unavailable');
+      const data = upstream.status === 404 ? {} : JSON.parse(await readUpstream(upstream, 2 * 1024 * 1024)), cards = new Map();
+      const add = (name, score, kind) => { if (typeof name === 'string' && name.length && name.length <= 300 && !cards.has(name)) cards.set(name, {name, score, kind}); };
+      (data.similar || []).slice(0,24).forEach((name,i) => add(name,80-i,'Similar card'));
+      for (const group of data.container?.json_dict?.cardlists || []) {
+        const base = {highliftcards:60,topcards:30}[group.tag];
+        if (base) (group.cardviews || []).slice(0,20).forEach((card,i) => add(card.name,base-i,'Often played together'));
+      }
+      const out = JSON.stringify({cards:[...cards.values()].slice(0,64)});
+      cachePut(key, out);
+      return out;
+    });
+    res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'private, max-age=86400','ETag':makeEtag(result)}); res.end(result);
   } catch {
     res.writeHead(502, {'Content-Type':'application/json'}); res.end(JSON.stringify({message:'Suggestions are unavailable right now'}));
   }
@@ -334,6 +469,12 @@ async function handleDeck(req, res, parsedUrl) {
     return res.end(JSON.stringify({ message: 'Paste a Moxfield or Archidekt deck link' }));
   }
   const [, site, deckId] = m;
+  const cKey = `deck:v2:${site}:${deckId}`;
+  const hit = await cacheGet(cKey, DECK_TTL);
+  if (hit) {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=300' });
+    return res.end(hit);
+  }
   const apiUrl = site === 'moxfield'
     ? `https://api2.moxfield.com/v2/decks/all/${deckId}`
     : `https://archidekt.com/api/decks/${deckId}/`;
@@ -364,8 +505,10 @@ async function handleDeck(req, res, parsedUrl) {
         add(c.quantity || 1, cd.oracleCard?.name || cd.name || '', ed.editioncode || '', cd.collectorNumber || '', (c.categories || []).filter(name=>typeof name === 'string').join(', '));
       }
     }
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ name:j.name || '', text:lines.join('\n'), version:2, rows }));
+    const out = JSON.stringify({ name:j.name || '', text:lines.join('\n'), version:2, rows });
+    cachePut(cKey, out);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'private, max-age=300' });
+    res.end(out);
   } catch (err) {
     res.writeHead(502, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ message: `Failed to fetch from ${site}` }));

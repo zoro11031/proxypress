@@ -2252,7 +2252,17 @@ const store = (() => {
     async set(n, k, v) { await op(n, 'readwrite', s => s.put(v, k)); if (!ok) mem[n].set(k, v); if (n === 'images') imageRevisions.set(k, (imageRevisions.get(k) || 0) + 1); },
     async del(n, k) { await op(n, 'readwrite', s => s.delete(k)); if (!ok) mem[n].delete(k); if (n === 'images') imageRevisions.set(k, (imageRevisions.get(k) || 0) + 1); },
     async keys(n) { const v = await op(n, 'readonly', s => s.getAllKeys()); return ok ? v : [...mem[n].keys()]; },
-    async clear() { for (const n of ['kv','images']) await op(n, 'readwrite', s => s.clear()); mem.kv.clear(); mem.images.clear(); imageRevisions.clear(); artValidationCache.clear(); artValidationBySource.clear(); for (const u of blobUrls.values()) { try { URL.revokeObjectURL(u); } catch {} } blobUrls.clear(); },
+    async clear() {
+      for (const n of ['kv','images']) await op(n, 'readwrite', s => s.clear());
+      mem.kv.clear(); mem.images.clear(); imageRevisions.clear(); artValidationCache.clear(); artValidationBySource.clear();
+      for (const u of blobUrls.values()) { try { URL.revokeObjectURL(u); } catch {} }
+      blobUrls.clear();
+      for (const p of previewCache.values()) Promise.resolve(p).then(u => { if (typeof u === 'string' && u.startsWith('blob:')) try { URL.revokeObjectURL(u); } catch {} }).catch(() => {});
+      previewCache.clear();
+      imgCache.clear();
+      cardCache.clear(); cardByName.clear(); cardBySetCn.clear(); mpcDetails.clear();
+      if (typeof caches !== 'undefined') caches.delete(REMOTE_ART_CACHE).catch(() => {});
+    },
     get persistent() { return ok; }
   };
 })();
@@ -2293,11 +2303,16 @@ async function load() {
     serverSets.push(...cachedAssets.sets);
     Object.assign(serverFonts, cachedAssets.fonts || {});
   }
+  const now = Date.now();
   if (mpcC) {
     if (mpcC.sources) mpcSources = mpcC.sources;
-    if (mpcC.details) for (const [k, v] of Object.entries(mpcC.details)) mpcDetails.set(k, v);
+    if (mpcC.details) for (const [k, v] of Object.entries(mpcC.details)) {
+      if (v && (!v._ts || now - v._ts < MPC_CACHE_TTL_MS)) mpcDetails.set(k, v);
+    }
   }
-  if (Array.isArray(cc)) for (const c of cc) if (c?.id) cardCache.set(c.id, c);
+  if (Array.isArray(cc)) for (const c of cc) {
+    if (c?.id && (!c._ts || now - c._ts < CARD_CACHE_TTL_MS)) cacheCard(c);
+  }
   if (ui) {
     S.foilColorDefaults = cleanFoilColors(ui.foilColorDefaults);
     S.deckId = ui.deckId; S.settings = cleanSettings(ui.settings); S.calibrationProfileId = typeof ui.calibrationProfileId === 'string' ? ui.calibrationProfileId : null;
@@ -2335,21 +2350,85 @@ async function customUrl(key) {
   }
   return blobUrls.get(key);
 }
-function boundedCacheSet(cache, key, value, limit) {
+function boundedCacheGet(cache, key) {
+  if (!cache.has(key)) return undefined;
+  const v = cache.get(key);
+  cache.delete(key); cache.set(key, v);
+  return v;
+}
+function boundedCacheSet(cache, key, value, limit, onEvict) {
   cache.delete(key); cache.set(key, value);
-  while (cache.size > limit) cache.delete(cache.keys().next().value);
+  while (cache.size > limit) {
+    const oldKey = cache.keys().next().value;
+    const oldVal = cache.get(oldKey);
+    cache.delete(oldKey);
+    if (onEvict) onEvict(oldVal, oldKey);
+  }
   return value;
+}
+const REMOTE_ART_CACHE = 'pp-art-v1';
+const REMOTE_ART_LIMIT = 180;
+const REMOTE_ART_RE = /^https:\/\/(?:cards\.scryfall\.io|img\.mpcautofill\.com|cdn\.mpcautofill\.com)\//;
+let remoteArtCacheP = null;
+function openRemoteArtCache() {
+  if (typeof caches === 'undefined') return Promise.resolve(null);
+  if (!remoteArtCacheP) remoteArtCacheP = caches.open(REMOTE_ART_CACHE).catch(() => null);
+  return remoteArtCacheP;
+}
+async function fetchRemoteArtBlob(src) {
+  const c = await openRemoteArtCache();
+  if (!c) return null;
+  try {
+    const hit = await c.match(src);
+    if (hit && hit.ok) return await hit.blob();
+    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined;
+    const res = await fetch(src, {mode:'cors', signal});
+    if (!res.ok) return null;
+    const copy = res.clone();
+    c.put(src, copy).then(async () => {
+      const keys = await c.keys();
+      if (keys.length > REMOTE_ART_LIMIT) {
+        for (const old of keys.slice(0, keys.length - REMOTE_ART_LIMIT)) await c.delete(old);
+      }
+    }).catch(() => {});
+    return await res.blob();
+  } catch { return null; }
+}
+function decodeImageUrl(src, tempBlobUrl = false) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    if (!tempBlobUrl) i.crossOrigin = 'anonymous';
+    i.decoding = 'async';
+    const done = ok => {
+      clearTimeout(timer);
+      if (tempBlobUrl) try { URL.revokeObjectURL(src); } catch {}
+      ok ? res(i) : rej(new Error('Image failed: ' + src));
+    };
+    const timer = setTimeout(() => { i.src = ''; done(false); }, 12000);
+    i.onload = () => done(true);
+    i.onerror = () => done(false);
+    i.src = src;
+  });
 }
 const imgCache = new Map();
 function loadImage(src) {
   if (!src) return Promise.reject(new Error('No image src'));
-  if (!imgCache.has(src)) boundedCacheSet(imgCache, src, new Promise((res, rej) => {
-    const i = new Image(); i.crossOrigin = 'anonymous'; i.decoding = 'async';
-    const timer = setTimeout(()=>{ i.src = ''; imgCache.delete(src); rej(new Error('Image source timed out')); },12000);
-    i.onload = () => { clearTimeout(timer); res(i); }; i.onerror = () => { clearTimeout(timer); imgCache.delete(src); rej(new Error('Image failed: ' + src)); };
-    i.src = src;
-  }), 24);
-  return imgCache.get(src);
+  const hit = boundedCacheGet(imgCache, src);
+  if (hit) return hit;
+  const p = (async () => {
+    if (REMOTE_ART_RE.test(src) && typeof caches !== 'undefined') {
+      const blob = await fetchRemoteArtBlob(src);
+      if (blob && blob.size > 0) {
+        const objUrl = URL.createObjectURL(blob);
+        try { return await decodeImageUrl(objUrl, true); } catch {}
+      }
+    }
+    return await decodeImageUrl(src, false);
+  })().catch(err => {
+    if (imgCache.get(src) === p) imgCache.delete(src);
+    throw err;
+  });
+  return boundedCacheSet(imgCache, src, p, 144);
 }
 async function faceSrc(face, hi, settings = S.settings) {
   if (!face) return null;
@@ -2502,6 +2581,11 @@ async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = 
 }
 
 const previewCache = new Map();
+function revokePreviewEntry(val) {
+  Promise.resolve(val).then(u => {
+    if (typeof u === 'string' && u.startsWith('blob:')) setTimeout(() => { try { URL.revokeObjectURL(u); } catch {} }, 1500);
+  }).catch(() => {});
+}
 function settingsSig(s = S.settings) {
   return [s.cardW, s.cardH, s.bleed, ...Object.values(cardBleed(s)), s.bleedMode, s.brightness, s.saturation, s.contrast, s.foilTint,
     s.customSrcBleed, s.duplexFlip, s.silhouette, s.scmTemplate, s.scmFit, s.scmFitBack, s.scmCrop, s.scmCropBack].join(',');
@@ -2509,23 +2593,20 @@ function settingsSig(s = S.settings) {
 async function previewUrl(face, rot = 0, settings = S.settings, back = false, sharedCardback = false) {
   const rev = face.custom ? (imageRevisions.get(face.custom) || 0) : '';
   const key = (face.custom || face.drive || face.normal || face.png || face.scryArt || face.name) + '|' + rev + '|' + settingsSig(settings) + '|' + rot + '|' + back + '|' + (sharedCardback ? 'cb' : '') + '|' + (face.srcBleed ?? '');
-  if (previewCache.has(key)) return previewCache.get(key);
-  try {
-    const sess = sessionStorage.getItem('pp_p_' + key);
-    if (sess) { boundedCacheSet(previewCache,key,sess,96); return sess; }
-  } catch {}
+  const hit = boundedCacheGet(previewCache, key);
+  if (hit) return hit;
   const p = (async () => {
     try {
-      const u = (await renderFace(face, 110, false, rot, settings, back, sharedCardback)).toDataURL('image/jpeg', 0.85);
-      try { sessionStorage.setItem('pp_p_' + key, u); const keys = Object.keys(sessionStorage).filter(key=>key.startsWith('pp_p_')); for (const old of keys.slice(0,Math.max(0,keys.length-24))) sessionStorage.removeItem(old); } catch { try { for (const cachedKey of Object.keys(sessionStorage)) if (cachedKey.startsWith('pp_p_')) sessionStorage.removeItem(cachedKey); sessionStorage.setItem('pp_p_' + key, u); } catch {} }
-      return u;
+      const cv = await renderFace(face, 110, false, rot, settings, back, sharedCardback);
+      const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85));
+      return blob ? URL.createObjectURL(blob) : cv.toDataURL('image/jpeg', 0.85);
     } catch {
-      previewCache.delete(key);
+      if (previewCache.get(key) === p) previewCache.delete(key);
       const u = await faceSrc(face, false, settings);
       return u ? 'raw:' + u : null;
     }
   })();
-  boundedCacheSet(previewCache,key,p,96);
+  boundedCacheSet(previewCache, key, p, 96, revokePreviewEntry);
   return p;
 }
 
@@ -3445,25 +3526,89 @@ function matches(card, id) {
   const n = id.name.toLowerCase(), names = [card.name, ...(card.card_faces || []).map(f => f.name)].map(x => x.toLowerCase());
   return names.includes(n) && (!id.set || card.set === id.set);
 }
-const cardCache = new Map();
+const CARD_CACHE_TTL_MS = 14 * 86400 * 1000, MPC_CACHE_TTL_MS = 7 * 86400 * 1000;
+const cardCache = new Map(), cardByName = new Map(), cardBySetCn = new Map();
+function slimScryFace(f) {
+  if (!f || typeof f !== 'object') return f;
+  const out = {};
+  for (const k of ['name', 'mana_cost', 'type_line', 'oracle_text', 'flavor_text', 'power', 'toughness', 'loyalty', 'defense', 'artist', 'colors']) {
+    if (f[k] !== undefined) out[k] = f[k];
+  }
+  if (f.image_uris) {
+    out.image_uris = {};
+    for (const k of ['png', 'large', 'normal', 'small']) if (f.image_uris[k]) out.image_uris[k] = f.image_uris[k];
+  }
+  return out;
+}
+function slimScryCard(c) {
+  if (!c || !c.id) return c;
+  const out = {id: c.id, _ts: c._ts || Date.now()};
+  for (const k of ['name', 'set', 'set_name', 'collector_number', 'layout', 'type_line', 'colors', 'color_identity', 'border_color',
+    'mana_cost', 'oracle_text', 'flavor_text', 'power', 'toughness', 'loyalty', 'defense', 'artist', 'rarity',
+    'released_at', 'promo', 'digital', 'full_art', 'set_type', 'promo_types', 'frame_effects']) {
+    if (c[k] !== undefined) out[k] = c[k];
+  }
+  if (c.image_uris) {
+    out.image_uris = {};
+    for (const k of ['png', 'large', 'normal', 'small']) if (c.image_uris[k]) out.image_uris[k] = c.image_uris[k];
+  }
+  if (Array.isArray(c.card_faces)) out.card_faces = c.card_faces.map(slimScryFace);
+  if (Array.isArray(c.all_parts)) out.all_parts = c.all_parts.map(p => ({id: p.id, component: p.component, name: p.name, type_line: p.type_line}));
+  return out;
+}
+function cacheCard(raw) {
+  if (!raw?.id) return;
+  const card = slimScryCard(raw);
+  boundedCacheSet(cardCache, card.id, card, 1500, evicted => {
+    if (!evicted) return;
+    if (evicted.set && evicted.collector_number) {
+      const sk = `${evicted.set.toLowerCase()}|${String(evicted.collector_number).toLowerCase()}`;
+      if (cardBySetCn.get(sk) === evicted) cardBySetCn.delete(sk);
+    }
+    for (const nm of [evicted.name, ...(evicted.card_faces || []).map(f => f.name)]) {
+      if (nm && cardByName.get(nm.toLowerCase()) === evicted) cardByName.delete(nm.toLowerCase());
+    }
+  });
+  if (card.set && card.collector_number) cardBySetCn.set(`${card.set.toLowerCase()}|${String(card.collector_number).toLowerCase()}`, card);
+  for (const nm of [card.name, ...(card.card_faces || []).map(f => f.name)]) {
+    if (nm) cardByName.set(nm.toLowerCase(), card);
+  }
+}
+function lookupCachedCard(id) {
+  const now = Date.now();
+  const valid = c => c && (!c._ts || now - c._ts < CARD_CACHE_TTL_MS) && matches(c, id);
+  if (id.id) { const c = boundedCacheGet(cardCache, id.id); return valid(c) ? c : null; }
+  if (id.collector_number && id.set) {
+    const c = cardBySetCn.get(`${id.set.toLowerCase()}|${String(id.collector_number).toLowerCase()}`);
+    if (valid(c)) { boundedCacheGet(cardCache, c.id); return c; }
+    return null;
+  }
+  if (id.name) {
+    const c = cardByName.get(id.name.toLowerCase());
+    if (valid(c)) { boundedCacheGet(cardCache, c.id); return c; }
+    if (id.set) {
+      for (const card of cardCache.values()) if (valid(card)) { boundedCacheGet(cardCache, card.id); return card; }
+    }
+  }
+  return null;
+}
 let cardSaveTimer;
 function saveCardCache() {
   clearTimeout(cardSaveTimer);
-  cardSaveTimer = setTimeout(() => { store.set('kv', 'card_cache', [...cardCache.values()].slice(-1000)); }, 1000);
+  cardSaveTimer = setTimeout(() => { store.set('kv', 'card_cache', [...cardCache.values()].slice(-1500)); }, 1000);
 }
 async function fetchCollection(ids, progress) {
   const found = [], missing = [], need = [];
-  const cachedPool = [...cardCache.values()];
   for (const c of ids) {
-    const k = cachedPool.findIndex(card => matches(card, c.id));
-    if (k >= 0) found.push({req:c, card:cachedPool[k]}); else need.push(c);
+    const hit = lookupCachedCard(c.id);
+    if (hit) found.push({req:c, card:hit}); else need.push(c);
   }
   for (let i = 0; i < need.length; i += 75) {
     const chunk = need.slice(i, i + 75);
     progress?.(found.length + i, ids.length);
     const j = await sf(SF + '/cards/collection', {method:'POST', body:JSON.stringify({identifiers:chunk.map(c => c.id)})});
     const pool = [...(j.data || [])];
-    for (const card of pool) if (card?.id) cardCache.set(card.id, card);
+    for (const card of pool) if (card?.id) cacheCard(card);
     saveCardCache();
     for (const c of chunk) {
       const k = pool.findIndex(card => matches(card, c.id));
@@ -3481,10 +3626,7 @@ const STAPLE_NAMES = [
   'Heroic Intervention', 'Birds of Paradise', 'Blasphemous Act', 'Farseek'
 ];
 function precacheStaples() {
-  const missing = STAPLE_NAMES.filter(name => {
-    const n = name.toLowerCase();
-    return ![...cardCache.values()].some(c => (c.name || '').toLowerCase() === n);
-  });
+  const missing = STAPLE_NAMES.filter(name => !cardByName.has(name.toLowerCase()));
   if (!missing.length) return;
   fetchCollection(missing.map(name => ({id:{name}}))).catch(() => {});
 }
@@ -3880,7 +4022,7 @@ async function suggestMissingCards(missing, box) {
     if (run !== suggestMissingRun || S.deckId !== targetDeck || $('#listIn').value !== sourceText) return;
     let list = [];
     if (card?.name) {
-      if (card.id) cardCache.set(card.id, card);
+      if (card.id) cacheCard(card);
       list = [{name:card.name, card}];
     } else {
       try {
@@ -4243,13 +4385,19 @@ async function mpcSearch(queries) {
   return out;
 }
 async function mpcCards(ids) {
-  const need = ids.filter(id => !mpcDetails.has(id));
+  const now = Date.now();
+  const need = ids.filter(id => {
+    const v = mpcDetails.get(id);
+    if (!v || (v._ts && now - v._ts >= MPC_CACHE_TTL_MS)) { mpcDetails.delete(id); return true; }
+    return false;
+  });
   for (let i = 0; i < need.length; i += 1000) {
     const j = await mpcApi('2/cards/', {cardIdentifiers:need.slice(i, i + 1000)});
-    for (const [k, v] of Object.entries(j.results || {})) mpcDetails.set(k, v);
+    const ts = Date.now();
+    for (const [k, v] of Object.entries(j.results || {})) boundedCacheSet(mpcDetails, k, {...v, _ts: ts}, 2500);
     saveMpcCache();
   }
-  return ids.map(id => mpcDetails.get(id)).filter(Boolean);
+  return ids.map(id => boundedCacheGet(mpcDetails, id)).filter(Boolean);
 }
 function mpcRank(ids) {
   const pref = +S.mpc.preferDpi || 0, hi = id => (mpcDetails.get(id)?.dpi || 0) >= pref ? 0 : 1;
@@ -4398,10 +4546,12 @@ async function retryArtworkIssue(issue) {
   if (!face) return;
   artValidationBySource.delete(artworkKey(face));
   if (issue.cacheKey) artValidationCache.delete(issue.cacheKey);
-  if (issue.url) imgCache.delete(issue.url);
+  if (issue.url) {
+    imgCache.delete(issue.url);
+    openRemoteArtCache().then(c => c?.delete(issue.url)).catch(() => {});
+  }
   const prefix = (face.custom || face.drive || face.normal || face.png || face.scryArt || face.name) + '|';
-  for (const key of previewCache.keys()) if (key.startsWith(prefix)) previewCache.delete(key);
-  try { for (const key of Object.keys(sessionStorage)) if (key.startsWith('pp_p_' + prefix)) sessionStorage.removeItem(key); } catch {}
+  for (const [key, val] of [...previewCache.entries()]) if (key.startsWith(prefix)) { previewCache.delete(key); revokePreviewEntry(val); }
   renderGuideTab(); renderPreview();
 }
 function getPrintJobIssues() {

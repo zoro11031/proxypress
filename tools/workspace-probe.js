@@ -135,6 +135,27 @@
     }
     closeModal(true);
 
+    // 12. Verify upgraded frontend caching: true LRU, slim cardCache + O(1) index + TTL, blob previewCache (no sessionStorage thrashing)
+    const lru = new Map();
+    boundedCacheSet(lru, 'a', 1, 2); boundedCacheSet(lru, 'b', 2, 2);
+    eq('boundedCacheGet refreshes recency', boundedCacheGet(lru, 'a'), 1);
+    boundedCacheSet(lru, 'c', 3, 2);
+    eq('true LRU evicts least-recently-used key b, keeping a', lru.has('a') && !lru.has('b') && lru.has('c'), true);
+
+    cacheCard({id: 'slim-1', name: 'Slim Test', set: 'tst', collector_number: '42', prices: {usd: '99'}, legalities: {vintage: 'legal'}, image_uris: {png: samplePng, art_crop: 'ignored'}});
+    const slimHit = lookupCachedCard({name: 'Slim Test'});
+    eq('lookupCachedCard finds card via O(1) name index and strips bloated fields', slimHit?.id === 'slim-1' && slimHit.prices === undefined && slimHit.legalities === undefined && slimHit.image_uris?.art_crop === undefined, true);
+    const setCnHit = lookupCachedCard({set: 'tst', collector_number: '42'});
+    eq('lookupCachedCard finds card via O(1) set|cn index', setCnHit?.id, 'slim-1');
+    slimHit._ts = Date.now() - CARD_CACHE_TTL_MS - 1000;
+    eq('lookupCachedCard respects TTL expiry', lookupCachedCard({id: 'slim-1'}), null);
+    cardCache.delete('slim-1');
+
+    const sessBefore = Object.keys(sessionStorage).filter(k => k.startsWith('pp_p_')).length;
+    const pUrl = await previewUrl(d.entries[0].faces[0]);
+    const sessAfter = Object.keys(sessionStorage).filter(k => k.startsWith('pp_p_')).length;
+    eq('previewUrl uses blob URL without writing pp_p_ entries into sessionStorage', typeof pUrl === 'string' && (pUrl.startsWith('blob:') || pUrl.startsWith('data:')) && sessAfter === sessBefore, true);
+
     if (fails.length) return {failed: fails};
     return true;
   } catch (err) {

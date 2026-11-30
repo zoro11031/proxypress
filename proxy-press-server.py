@@ -22,6 +22,7 @@ Environment:
   SHARE_DECK_MB  artwork budget per shared deck (default 1024)
 """
 import base64
+import collections
 import contextlib
 import hashlib
 import hmac
@@ -155,7 +156,8 @@ def fetch_symbol(name):
 CACHE = os.environ.get("CACHE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
 CARD_TTL, SEARCH_TTL, MPC_TTL, SYMBOL_TTL, DECK_TTL = 14 * 86400, 3 * 86400, 2 * 86400, 14 * 86400, 1800
 MEM_CACHE_BYTES, DISK_CACHE_FILES = 48 * 1024 * 1024, 60000
-sf_lock, sf_last, mem_cache, mem_size, mem_lock = threading.Lock(), [0.0], {}, [0], threading.Lock()
+sf_lock, sf_last, mem_cache, mem_size, mem_lock = threading.Lock(), [0.0], collections.OrderedDict(), [0], threading.Lock()
+inflight_lock, inflight = threading.Lock(), {}
 disk_pruned = [0.0]
 SHARE_BYTES = max(1, int(os.environ.get("SHARE_STORAGE_MB", 20480))) * 1048576
 SHARE_DECK_BYTES = max(1, int(os.environ.get("SHARE_DECK_MB", 1024))) * 1048576
@@ -285,14 +287,18 @@ SECRET = session_secret()
 
 
 def cache_get(key, ttl):
+    now = time.time()
     with mem_lock:
         hit = mem_cache.get(key)
-    if hit and time.time() - hit[0] < ttl:
-        return hit[1]
+        if hit is not None:
+            if now - hit[0] < ttl:
+                mem_cache.move_to_end(key)
+                return hit[1]
+            mem_size[0] -= mem_cache.pop(key)[2]
     try:
         with open(os.path.join(CACHE, hashlib.sha256(key.encode()).hexdigest() + ".json"), "rb") as f:
             t, body = json.loads(f.read())
-        if time.time() - t < ttl:
+        if now - t < ttl:
             cache_mem(key, t, body)
             return body
     except (OSError, ValueError):
@@ -306,12 +312,39 @@ def cache_mem(key, t, body):
         return
     with mem_lock:
         if key in mem_cache:
-            mem_size[0] -= mem_cache[key][2]
+            mem_size[0] -= mem_cache.pop(key)[2]
         while mem_cache and mem_size[0] + size > MEM_CACHE_BYTES:
-            old = min(mem_cache, key=lambda k: mem_cache[k][0])
-            mem_size[0] -= mem_cache.pop(old)[2]
+            _, (_, _, evicted_size) = mem_cache.popitem(last=False)
+            mem_size[0] -= evicted_size
         mem_cache[key] = (t, body, size)
         mem_size[0] += size
+
+
+def singleflight(key, fn):
+    """Coalesce concurrent upstream fetches for the same cache key."""
+    with inflight_lock:
+        slot = inflight.get(key)
+        if slot is None:
+            slot = {"ev": threading.Event(), "val": None, "err": None}
+            inflight[key] = slot
+            leader = True
+        else:
+            leader = False
+    if not leader:
+        slot["ev"].wait()
+        if slot["err"] is not None:
+            raise slot["err"]
+        return slot["val"]
+    try:
+        slot["val"] = fn()
+        return slot["val"]
+    except BaseException as exc:
+        slot["err"] = exc
+        raise
+    finally:
+        with inflight_lock:
+            inflight.pop(key, None)
+        slot["ev"].set()
 
 
 def _prune_disk_cache(now):
@@ -874,17 +907,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if hit is not None:
             extra = [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(hit.encode()).hexdigest()[:16]}"')] if method == "GET" else []
             return self.send(200, hit.encode(), "application/json", extra)
-        req = urllib.request.Request(UPSTREAM + path, data=body, method=method, headers={
-            "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "ProxyPress/1.0"})
-        try:
+        def _fetch_mpc():
+            cached = cache_get(key, MPC_TTL)
+            if cached is not None:
+                return 200, cached.encode()
+            req = urllib.request.Request(UPSTREAM + path, data=body, method=method, headers={
+                "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "ProxyPress/1.0"})
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read(MAX_UPSTREAM + 1)
                 if len(data) > MAX_UPSTREAM:
-                    return self.send(502, b'{"name":"Relay error","message":"Response too large"}', "application/json")
+                    return 502, b'{"name":"Relay error","message":"Response too large"}'
                 if r.status == 200:
                     cache_put(key, data.decode("utf-8", "replace"))
-                extra = [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(data).hexdigest()[:16]}"')] if method == "GET" and r.status == 200 else []
-                self.send(r.status, data, "application/json", extra)
+                return r.status, data
+        try:
+            status, data = singleflight(key, _fetch_mpc)
+            extra = [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(data).hexdigest()[:16]}"')] if method == "GET" and status == 200 else []
+            self.send(status, data, "application/json", extra)
         except urllib.error.HTTPError as e:
             self.send(e.code, e.read(64 * 1024), "application/json")
         except Exception:
@@ -1006,12 +1045,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not re.fullmatch(r"/cards/(named|search|autocomplete|[0-9a-f-]{36})|/symbology", route):
                 return self.send(404, b'{"object":"error","details":"Not relayed"}', "application/json")
             ttl = SEARCH_TTL if route in ("/cards/search", "/cards/autocomplete") else CARD_TTL
-            j = cache_get("get:" + path, ttl)
+            ckey = "get:" + path
+            j = cache_get(ckey, ttl)
             status = 200
             if j is None:
-                status, j = scryfall(path)
-                if status == 200:
-                    cache_put("get:" + path, j)
+                def _fetch_sf():
+                    cached = cache_get(ckey, ttl)
+                    if cached is not None:
+                        return 200, cached
+                    st, res = scryfall(path)
+                    if st == 200:
+                        cache_put(ckey, res)
+                    return st, res
+                status, j = singleflight(ckey, _fetch_sf)
         # Scryfall answers "no cards match" with 404. Relay that as 200 carrying the
         # error object (its own "status" field keeps the 404), so an empty search is
         # not logged as a failed request; the page reads the status from the body.

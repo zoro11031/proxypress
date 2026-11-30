@@ -90,5 +90,25 @@ const {EventEmitter} = require('node:events');
     handlers.open({url:'file:///tmp/test'}); assert.equal(opened.length, 1);
     assert.equal(typeof handlers['will-redirect'], 'function');
   });
+  await check('Desktop /cards/collection caches per card and skips already-cached cards', async () => {
+    const uniqueA = 'CacheCardA-' + Date.now(), uniqueB = 'CacheCardB-' + Date.now();
+    payload = {object:'list', not_found:[], data:[{id:'id-a-' + Date.now(), name:uniqueA, set:'tst', collector_number:'1'}]};
+    const postCol = async ids => {
+      const req = new EventEmitter(), res = response();
+      req.method = 'POST'; req.url = '/sf/cards/collection';
+      const done = new Promise(resolve => { res.end = body => { res.body = body; resolve(); }; });
+      await dispatch(req, res); req.emit('data', Buffer.from(JSON.stringify({identifiers:ids}))); req.emit('end'); await done;
+      return JSON.parse(res.body);
+    };
+    const r1 = await postCol([{name:uniqueA}]);
+    assert.equal(r1.data.length, 1);
+    const before = requests.length;
+    payload = {object:'list', not_found:[], data:[{id:'id-b-' + Date.now(), name:uniqueB, set:'tst', collector_number:'2'}]};
+    const r2 = await postCol([{name:uniqueA}, {name:uniqueB}]);
+    assert.equal(r2.data.length, 2);
+    assert.equal(requests.length, before + 1);
+    const sent = JSON.parse(requests.at(-1).options.body);
+    assert.deepEqual(sent.identifiers, [{name:uniqueB}]);
+  });
   if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }
 })();
