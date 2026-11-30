@@ -21,9 +21,9 @@ The edge is the end-to-end flow. Deck import, art search, card maker, sheet layo
 
 ## Operating Context
 - **Sources:** Scryfall for card data and printings; a community art search (the autofill tool) for alternative art; EDHREC for suggestions.
-- **Home print path:** Print settings (paper, layout, sides, cutting, alignment, color) → sheet preview front and back → Review export → PDF printed at Actual size / 100%. Duplex is either manual flip or printer duplex, and back offsets correct second-pass drift.
+- **Home print path:** Print settings (paper, layout, sides, cutting, alignment, color) → sheet preview front and back, edited side by side → checks above the sheet → Download PDF → printed at Actual size / 100%. Duplex is either manual flip or printer duplex, and back offsets correct second-pass drift.
 - **Cutting:** by hand (trimmer or scissors), or a Silhouette Cameo using Studio files, DXF or the companion Silhouette Control Center.
-- **Order path:** Review order → choose card stock and a shared cardback → order ZIP → upload to MakePlayingCards.
+- **Order path:** Order settings → choose card stock and a shared cardback → Download order (ZIP) → upload to MakePlayingCards.
 - **Where it runs:** self-hosted in Docker with an optional password and share links, or as a desktop build (Electron) for Windows and Linux.
 
 ## Capabilities and Constraints

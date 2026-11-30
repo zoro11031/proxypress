@@ -37,7 +37,7 @@
     // 3. Verify Card Queue elements
     const queueHd = $('.queue-hd');
     eq('queue header visible', !!queueHd && getComputedStyle(queueHd).display !== 'none', true);
-    eq('queue copy count displays 2 copies', $('#queueCopyCount').textContent, '2 copies');
+    eq('queue count displays 2 cards, like the header', $('#queueCopyCount').textContent, '2 cards');
     eq('queue ready status populated', $('#queueReadyStatus').textContent.length > 0, true);
 
     const cards = $$('#cardList .card');

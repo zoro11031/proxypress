@@ -1332,7 +1332,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
       <div class="deck-manage">
         <div class="queue-hd">
           <div class="queue-title-row">
-            <b>Cards</b><span id="queueCopyCount" class="queue-copies">0 copies</span>
+            <b>Cards</b><span id="queueCopyCount" class="queue-copies">0 cards</span>
           </div>
           <div class="queue-actions">
             <button type="button" id="btnAddCards" aria-haspopup="dialog">Add cards</button><button type="button" id="btnMultiSelect" aria-pressed="false">Select copies</button>
@@ -1484,7 +1484,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
 
         <details class="adv" id="cameoSpecsDrawer" style="margin-top:10px">
           <summary>Cutting help</summary>
-          <p class="hint">Keep all marks visible on the mat. Open <b>Review export</b> for the cut files and mat settings.</p>
+          <p class="hint">Keep all marks visible on the mat. The <b>Download</b> menu has the cut files and the print and cut instructions.</p>
           <p class="hint"><a href="https://alan-cha.github.io/silhouette-card-maker/tutorial/guide/#cutting-settings" target="_blank" rel="noopener">Silhouette test cut guide</a></p>
         </details>
       </div>
@@ -1569,7 +1569,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
           <ul class="tips hint" style="padding-left:18px">
             <li><b>1. Bleed:</b> artwork beyond the cut line.</li>
             <li><b>2. Margin marks:</b> cuts across the sheet.</li>
-            <li><b>3. Corner marks:</b> card boundaries.</li>
+            <li><b>3. Corner brackets:</b> card boundaries.</li>
           </ul>
         </details>
       </div>
@@ -4478,6 +4478,9 @@ function queueIssueButtons(issues) {
     return `<button type="button" class="queue-issue-badge ${issue.type}" data-act="fix-issue" data-face="${issue.faceIdx}" data-side="${issue.side}" data-cardback="${!!issue.cardback}">${esc(action)}</button>`;
   }).join('');
 }
+// The deck's physical count reads the same as the header: cards. Copies is kept for
+// counts that single out copies of one card (issues, selection, order backs).
+function cardCountHtml(n) { return `<span class="num">${n}</span> card${n === 1 ? '' : 's'}`; }
 function copyCountHtml(n) { return `<span class="num">${n}</span> cop${n === 1 ? 'y' : 'ies'}`; }
 function renderQueueStatus(issues,slots) {
   const n = issues.length;
@@ -5779,7 +5782,7 @@ async function renderCards() {
   $('#deckFilter').hidden = !any;
   const allIssues = getPrintJobIssues();
   $('#deckHealth').innerHTML = allIssues.length ? `<span style="color:#ff9c95">${allIssues.length} need${allIssues.length === 1 ? 's' : ''} attention</span>` : '';
-  const qCopies = $('#queueCopyCount'); if (qCopies) qCopies.innerHTML = copyCountHtml(total);
+  const qCopies = $('#queueCopyCount'); if (qCopies) qCopies.innerHTML = cardCountHtml(total);
   renderQueueStatus(allIssues,slots);
   if (!any) { list.replaceChildren(); applyDeckFilter(); syncCardSelection(); return; }
   const canReorder = d.entries.length > 1;
@@ -6161,7 +6164,7 @@ $('#cardList').addEventListener('click', async ev => {
 $('#cardList').addEventListener('change', ev => {
   if (ev.target.dataset.act !== 'qty') return;
   const e = deck().entries.find(x => x.uid === ev.target.closest('.card').dataset.uid);
-  e.qty = Math.max(0, parseInt(ev.target.value) || 0); save(); renderStats(); renderPreview(); renderGuideTab(); refreshArtworkIssues(); $('#queueCopyCount').innerHTML=copyCountHtml(deck().entries.reduce((n,e)=>n+e.qty,0));
+  e.qty = Math.max(0, parseInt(ev.target.value) || 0); save(); renderStats(); renderPreview(); renderGuideTab(); refreshArtworkIssues(); $('#queueCopyCount').innerHTML=cardCountHtml(deck().entries.reduce((n,e)=>n+e.qty,0));
 });
 $('#fileFace').onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f || !faceTarget) return;
@@ -7991,8 +7994,8 @@ const TOUR = {
   </div>`},
   cards:{title:'Add cards', body:() => `<p>Paste a decklist, import a link, or upload images. Use <b>Add needed tokens</b> to add tokens from the cards in your deck.</p>`},
   art:{title:'Choose artwork', body:() => `<p>Open a card’s <b>⋯</b> menu to change its artwork. Use <b>Fill missing art</b> to search for several cards at once.</p>`},
-  print:{title:'Print at home', body:() => `<p>Choose your paper and cutting tool in <b>Print settings</b>. Open <b>Review export</b> to check the sheets and download the PDF.</p>`},
-  order:{title:'Order prints', body:() => `<p>Choose a cardstock and cardback in <b>Review order</b>. Download the ZIP, then open <b>How to place the order</b>.</p>`},
+  print:{title:'Print at home', body:() => `<p>Choose your paper and cutting tool in <b>Print settings</b>, beside the sheet. When the line above the sheet says ready, choose <b>Download PDF</b>.</p>`},
+  order:{title:'Order prints', body:() => `<p>Choose a cardstock and cardback in <b>Order settings</b>, then <b>Download order</b>. <b>How to place the order</b> is in its menu.</p>`},
 };
 let tourStep = 0;
 function openTour(at = 0) {
@@ -8029,13 +8032,13 @@ function openHelp() {
       <p>Open the PDF in a PDF app and print at <b>Actual size / 100%</b>. “Fit to page” shrinks the cards and the cut lines no longer match.</p>
       <p>Match the paper size, direction and tray to <b>Print settings → Printer</b>.</p></section>
     <section class="help-sec"><h3>Double-sided cards</h3>
-      <p>Cards with backs print in two passes. With automatic double-sided printing, choose the flip edge shown in <b>Review export</b>. Printing by hand, turn the sheet over the way the export steps say and feed it back in.</p>
+      <p>Cards with backs print in two passes. With automatic double-sided printing, choose the flip edge shown in the print instructions in the <b>Download</b> menu. Printing by hand, turn the sheet over the way the export steps say and feed it back in.</p>
       <p>If the backs land out of place, open <b>Print settings → Alignment</b> and use <b>Align front and back</b>.</p></section>
     <section class="help-sec"><h3>Cutting</h3>
       <p>With a trimmer or scissors, cut along the guides into strips, then into cards. A fixed stop on the trimmer keeps every card the same size.</p>
-      <p>With a Silhouette cutter, download the print &amp; cut ZIP and place the sheet on the mat as <b>Review export</b> describes. Make a small test cut first.</p></section>`;
+      <p>With a Silhouette cutter, download the print &amp; cut ZIP and place the sheet on the mat as the print and cut instructions in the <b>Download</b> menu describe. Make a small test cut first.</p></section>`;
   const ordering = `<section class="help-sec"><h3>Ordering prints</h3>
-      <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Review order</b>, and download the ZIP. <b>How to place the order</b> walks through the upload.</p></section>`;
+      <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Download order</b>. <b>How to place the order</b> walks through the upload.</p></section>`;
   openModal(`<div class="hd"><b>Help</b><button data-close>Close</button></div>
     <div class="bd help">${order ? ordering + print : print + ordering}
       <p class="help-foot"><button type="button" id="helpTour">Replay the welcome tour</button></p></div>`);
@@ -9212,7 +9215,7 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
   };
   set('layout', `${paper} ${s.orientation === 'landscape' ? 'landscape' : 'portrait'} · ${L2}${hasBacks ? ' · 2-sided' : ''}`,
     {title:`${paper} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${L2}, ${L.per} card${L.per === 1 ? '' : 's'} · ${sidesLabel(s, hasBacks)}`, cls: dfcNote ? 'changed' : ''});
-  set('cutting', s.silhouette ? 'Cutting machine' : guidesLabel(s), {title:`${cutLabel(s)} · ${s.silhouette ? 'Registration marks' : guidesLabel(s)}`});
+  set('cutting', s.silhouette ? cutLabel(s) : guidesLabel(s), {title:`${cutLabel(s)} · ${s.silhouette ? 'Registration marks' : guidesLabel(s)}`});
   set('printer', printerOf(S.printer).name.replace(/ \(.*\)$/, ''));
   const calStat = getCalibrationStatus(s);
   const n = v => { const x = Number(v) || 0; return (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1); };
@@ -13384,7 +13387,7 @@ $('#exportReview').addEventListener('click', async ev => {
     openMpcPicker({...target,backLabel:'',copies:[{uid:target.entryId,copies:[issue.copy ?? target.copyIndex]}]});
   }
 });
-$('#tab-guide').addEventListener('click', e => { if (e.target.closest('[data-duplex-wizard]')) openDuplexWizard({},'Back to export review'); });
+$('#tab-guide').addEventListener('click', e => { if (e.target.closest('[data-duplex-wizard]')) openDuplexWizard({},'Back to instructions'); });
 
 $('#exportScope').onchange = () => renderGuideTab();
 $('#exportSheet').onchange = ev => {

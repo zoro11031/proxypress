@@ -90,14 +90,12 @@ components:
     textColor: "{colors.chalk-text}"
     padding: "6px 0"
     height: "46px"
-  ticket-value:
+  section-value:
     backgroundColor: "transparent"
-    textColor: "{colors.chalk-text}"
+    textColor: "{colors.pencil-muted}"
     typography: "{typography.numeral}"
-    rounded: "{rounded.sm}"
-    padding: "6px 6px"
-  ticket-value-changed:
-    textColor: "{colors.cerulean-blue}"
+  section-value-changed:
+    textColor: "{colors.warning-amber}"
   dialog:
     backgroundColor: "{colors.rail}"
     textColor: "{colors.chalk-text}"
@@ -110,7 +108,7 @@ components:
 
 **Creative North Star: "The Cutting Mat & Decklist"**
 
-The workspace is a graphite cutting mat on a print-shop bench. The sheet lies on the mat at true scale, with a millimetre grid behind it that starts at the sheet's own corner and rulers along its top and left edges carrying mm numerals. To the left the deck reads as a tournament decklist: count first, ruled rows, a double-ruled total. To the right the settings read as a job ticket: plain labels on the left, values in tabular mono on the right. The one live colour is cerulean blue, the colour of a cut line, and it marks only what is selected, focused, the next action, or something the app changed that the user has not yet accepted.
+The workspace is a graphite cutting mat on a print-shop bench. The sheet lies on the mat at true scale, with a millimetre grid behind it that starts at the sheet's own corner and rulers along its top and left edges carrying mm numerals. To the left the deck reads as a tournament decklist: count first, ruled rows, a double-ruled total. To the right the settings panel reads as a job ticket: each section's name on the left, its current value in tabular mono on the right, and the controls folded beneath it. The one live colour is cerulean blue, the colour of a cut line, and it marks only what is selected, focused, the next action, or something the app changed that the user has not yet accepted.
 
 Density is that of a working tool, not a dashboard. Everything lies flat on the mat. Sections are separated by hairline rules, not boxed. The white sheet is the brightest object on screen and nothing competes with it. Overlays (dialogs, popovers, menus, the toast) are the only things that leave the surface.
 
@@ -129,16 +127,16 @@ The system replaces an earlier glassy dark-SaaS look and refuses its devices: gl
 Neutral graphite with no hue cast, one saturated cerulean blue, and a paper white kept for the sheet itself.
 
 ### Primary
-- **Cerulean Blue** (#3daee9): the single live colour. Selection (crop marks, the selected-card wash, the selection bar's border), the primary action (Review export, Change selected art), cut lines, active segment, and ticket values the app changed until the user accepts them. Text on it is Blue Dark Ink.
+- **Cerulean Blue** (#3daee9): the single live colour. Selection (crop marks, the selected-card wash, the selection bar's border), the primary action (Download, Change selected art), cut lines, active segment, and ticket values the app changed until the user accepts them. Text on it is Blue Dark Ink.
 - **Cerulean Blue Fill** (#3daee9): the primary button's fill, under dark ink (7.1:1). It reaches 5.4:1 or better on every rail.
 - **Cerulean Blue Hover** (#5bc0f2): primary-action hover only.
 - **Focus Blue** (#7bcbf6): the 2px keyboard focus outline, offset 2px.
-- **Blue Ink** (#b8e5fa): blue-tinted note text, such as the job-ticket note that explains a change ("A double-faced card made this job double-sided.").
+- **Blue Ink** (#b8e5fa): blue-tinted note text, such as the settings-panel note that explains a change ("A double-faced card made this job double-sided.").
 - **Blue Dark Ink** (#0c1a24): text on a blue fill.
 
 ### Neutral
 - **Graphite Mat** (#1d1e20): page background and the mat behind the sheet; also the flat background of settings sections and preset rows.
-- **Rail** (#232427): header, footer bar, side rails and dialog surfaces. One step lighter than the mat.
+- **Rail** (#232427): header, side rails and dialog surfaces. One step lighter than the mat.
 - **Rail Raised** (#2d2e32): default button fill.
 - **Sunk Well** (#17181a): text inputs, selects and textareas sit below the mat.
 - **Hairline Rule** (#3c3e43): row rules, section rules, panel edges, ruler minor ticks.
@@ -155,7 +153,7 @@ The mat grid uses white at very low alpha (#ffffff09 minor, #ffffff14 major); ha
 ### Named Rules
 **The One Live Colour Rule.** Cerulean Blue is the only hue that means "act on this" or "this is the current one". If something is blue, it is selected, focused, the next action, a cut line, or a change awaiting acceptance. Nothing else is blue.
 
-**The Changed-Until-Accepted Rule.** When the app changes a setting on the user's behalf, the value stays blue in the job ticket, with a note and explicit choices, until the user accepts it. The output never changes silently.
+**The Changed-Until-Accepted Rule.** When the app changes a setting on the user's behalf, the section value stays marked in the settings panel, with a note and explicit choices, until the user accepts it. The output never changes silently.
 
 **The Paper Is Brightest Rule.** Sheet Paper is reserved for the sheet. No UI surface is lighter than Chalk Text, and no surface uses the paper colour.
 
@@ -168,9 +166,9 @@ The mat grid uses white at very low alpha (#ffffff09 minor, #ffffff14 major); ha
 
 ### Hierarchy
 - **Title** (600-650, 18px, 1.4): column headings (Cards, Print summary), step and empty-state headings, gallery names.
-- **Body** (400, 14px, 1.4): default text, buttons, card names, ticket labels.
+- **Body** (400, 14px, 1.4): default text, buttons, card names, section names.
 - **Label** (400, 12px, 1.4): hints, meta lines, tags, compact buttons, bar status.
-- **Numeral** (mono, 12px, tabular): every number and measurement: set codes and collector numbers, ticket values, the job summary, zoom, sheet dimensions, page counts.
+- **Numeral** (mono, 12px, tabular): every number and measurement: set codes and collector numbers, section values, the check line, zoom, sheet dimensions, page counts.
 - **Numeral Strong** (mono 700, 14px, tabular): decklist quantities and the deck total.
 
 On phones (820px and below) inputs, selects and textareas are set at 16px so the browser does not zoom on focus. Ruler numerals are 11px mono; they are instrument markings, not text.
@@ -182,11 +180,15 @@ On phones (820px and below) inputs, selects and textareas are set at 16px so the
 
 ## Layout
 
-Three columns over a fixed footer. The header is one row: name, the Print at home / Order prints segment, the deck picker, and a mono count. Below it, a left rail holds the decklist, a right rail holds the job ticket (each clamp(250px, 22vw, 280px)), and the centre is the mat. The sheet controls sit in one row directly under the header, with the rulers just below them; the sheet is shown at fit scale with its mm dimensions beneath it in mono. The footer (52px) carries the job summary in mono on the left and Print settings plus the blue Review export on the right.
+Three columns under a one-row header, with no footer. The header holds the name, the Print at home / Order prints segment, the deck picker with a mono count, then Help, Backups & data (an icon) and the one primary button: **Download**, a split button whose label follows the job (Download PDF, Download ZIP for a cutting machine, Download order). Its menu holds every other file.
+
+Below the header, the left rail is the card list, the centre is the mat, and the right rail is the **settings panel** (clamp(300px, 25vw, 380px)). The panel never replaces the sheet: every setting is edited beside the sheet it changes. In Order mode the same panel holds the order settings, and the card list starts hidden because the gallery already shows every card. Either rail can be hidden; the choice is remembered (the card list per mode).
+
+The sheet controls sit in one row under the header: sheet navigation, Front | Back, a Guides toggle, zoom with Fit, and the card-list toggle. Under them is the **check line**: one mono sentence ("Ready to export · 14 sheets · print at 100%"), with Show issues when there are any. The rulers come next, then the sheet at fit scale with its mm dimensions beneath it in mono.
 
 The mat grid is part of the layout, not a texture. The preview sets the grid to the sheet's zoom: 10 mm minor and 50 mm major squares, tightening to 5 mm and 10 mm once the zoom is high enough, with the grid origin moved onto the sheet's top-left corner. The rulers hang off the sheet's top and left edges and move with it, with numerals every 50 mm (every 10 mm at high zoom). In order mode the grid returns to the stage origin.
 
-Spacing steps are 4, 8, 12, 16 and 24px. Controls are 36px tall, 42px at 820px and below. At 820px and below the rails collapse: the header wraps to two rows with the deck picker on the second, a bottom tab bar switches between Cards, Preview (with a mono count) and Print settings, and the job ticket gives way to the setup view. At 480px and below the header's Project files button becomes a drawn icon, and at 360px the name hides.
+Spacing steps are 4, 8, 12, 16 and 24px. Controls are 36px tall, 42px at 820px and below. At 820px and below the rails collapse: the header wraps to two rows with the deck picker and Download on the second, and a bottom tab bar switches between Cards, Preview (with a mono count) and Settings. At 360px the name hides.
 
 ## Elevation & Depth
 
@@ -194,7 +196,7 @@ The workspace is flat. Depth comes from tone: the mat, the rails one step lighte
 
 ### Shadow Vocabulary
 - **Overlay** (`box-shadow: 0 18px 46px #0a0c0dc2, 0 2px 6px #0a0c0d80`): dialogs, the quick-setup popover and the toast.
-- Dropdown menus, the context menu and the narrow-screen job ticket drawer use the same overlay shadow. There is one elevation, not a ladder.
+- Dropdown menus, the Download menu and the context menu use the same overlay shadow. There is one elevation, not a ladder.
 - **Scrim** (`--scrim`, graphite at 72%): behind dialogs and the busy indicator.
 
 ### Named Rules
@@ -210,12 +212,13 @@ Small, square-ish corners, as on cut stock and print-shop hardware: 3px for butt
 Plain and square-shouldered; they look like keys on a machine panel.
 - **Shape:** gently squared (3px), 36px minimum height (42px on touch layouts).
 - **Default:** Rail Raised fill, Field Edge border, Chalk Text label.
-- **Primary:** Cerulean Blue fill and border, Blue Dark Ink label at weight 700. Used once per area for the next step (Review export, Change selected art).
+- **Primary:** Cerulean Blue fill and border, Blue Dark Ink label at weight 700. Used once per area for the next step (Download, Change selected art).
 - **Hover / Focus / Active:** default buttons take a 35% blue border on hover; primary brightens to Cerulean Blue Hover. Focus is a 2px Focus Blue outline offset 2px. Pressing scales to 0.98 over 150ms.
 - **Danger:** Danger Coral label on the default button.
 
 ### Segmented Controls
-- **View segments** (Front / Back / Guides and similar): a Sunk Well track with a Field Edge border and 4px radius; segments are muted text with no fill, and the active one is filled Cerulean Blue with Blue Dark Ink at weight 600.
+- **View segments** (Front / Back and similar choices of one): a Sunk Well track with a Field Edge border and 4px radius; segments are muted text with no fill, and the active one is filled Cerulean Blue with Blue Dark Ink at weight 600.
+- **Toggles** (Guides): a separate default button with aria-pressed; on, it takes the 12% blue wash and Blue Ink. An on/off switch never sits inside a segmented choice.
 - **Mode switch** (Print at home / Order prints): a Sunk Well track with a Hairline Rule border and 3px inner padding; the active mode takes the 12% blue wash, Blue Ink text and a faint inset blue edge, so it reads as the current place rather than an action.
 
 ### Inputs / Fields
@@ -230,15 +233,21 @@ The card list reads as a printed tournament decklist.
 - **Selected:** the 12% blue wash plus blue corner brackets outside the row's top-left and bottom-right.
 - **Total:** a 3px double rule in Chalk Text, the count in Numeral Strong, the unique-name count in muted mono.
 
-### Job Ticket
-The inspector reads as a print-shop job ticket. "Job ticket" is the design metaphor only; its visible title is **Print summary**.
-- **Rows:** a 64px label column in body sans, then the value as a borderless button in 12px tabular mono, ruled between rows.
-- **Changed:** a value the app changed is blue text with a blue border, followed by a note in Blue Ink with explicit choices, until accepted.
+### Settings Panel
+The right rail reads as a print-shop job ticket ("job ticket" is the design metaphor only; the visible title is **Print settings** or **Order settings**).
+- **Sections:** Layout, Cutting, Printer, Alignment, Color & stock (Order: Order). Each header is a full-width button: the section name in 14px sans on the left, its current value in 12px tabular mono on the right, and a drawn chevron. Sections expand in place; several can be open, and the open set is remembered.
+- **Changes apply at once,** including alignment, which applies when a field is committed (Enter, Tab away, spinner) and offers Undo in the toast.
+- **Changed:** a value the app changed is marked in Warning Amber, with a note in Blue Ink and explicit choices above the sections, until accepted.
+
+### Download And Checks
+- **Download** is the only primary button in the header. The split's chevron opens a menu with the other files for the job, a share link, the deck file, and the print instructions. Cut files from the menu are for the sheet on screen.
+- **Checks** run continuously and report in the check line above the sheet. Issues expand in place under it, one ruled row each, with a small fix button. Nothing is reviewed in a dialog.
+- After a download, the toast says to print at Actual size (100%) and links to the instructions.
 
 ### Sheet On The Mat
 The preview sheet in Sheet Paper on the scaled grid, with mm rulers on its top and left edges and its page size in mono below. Card selection on the sheet is the crop-mark overlay; selected tiles in the order gallery take the blue wash instead.
 
-With no cards, the sheet is still drawn at fit scale: a dashed Field Edge outline with no paper fill (Sheet Paper is for a real sheet), the card slots as Hairline Rule rectangles, the rulers, and the paper, size and layout in mono below. The heading and one sentence sit centred inside it. The sidebar already holds the import buttons, so the sheet does not repeat them; phones, where the sidebar is another view, get a single Add cards button.
+With no cards, the sheet is still drawn at fit scale: a dashed Field Edge outline with no paper fill (Sheet Paper is for a real sheet), the card slots as Hairline Rule rectangles, the rulers, and the paper, size and layout in mono below. The heading and one sentence sit centred inside it. With an empty deck the sidebar holds the import panel, so the sheet does not repeat it; phones, where the sidebar is another view, get a single Add cards button.
 
 ### Small Dialogs
 Short questions (a name, a choice between faces) use an in-app dialog, never the browser's `prompt()`. One field or a column of choices, the primary action on the right, and Cancel only in the header. On phones it is a bottom sheet rather than a full-screen page. Opened over another dialog, it stacks and returns to that dialog.
@@ -248,6 +257,27 @@ Settings sections are flat on the mat: a Hairline Rule above each, 16px vertical
 
 ### Icons
 Drawn inline SVG line icons, 16px, 1.5 stroke, round caps and joins, in currentColor.
+
+### Import
+With an empty deck the import panel (quick add, paste a decklist, other sources) is the card list's content. Once the deck has cards, the sidebar is only the list, and **Add cards** opens the same panel in a dialog, with suggestions at the bottom.
+
+## Terminology
+
+One name per concept, everywhere it appears.
+
+| Concept | Say | Not |
+|---|---|---|
+| The physical count of a deck | cards ("112 cards") | copies, in a deck total |
+| One physical card of a repeated name | copy ("3 copies need a back") | instance |
+| Distinct entries in the list | names | unique cards |
+| A cutting machine | Silhouette cutter | Cameo (except where the model matters), cutting machine, plotter |
+| Cutting without a machine | Cut by hand | rotary, trimmer mode |
+| Hand-cutting marks | Sheet cut lines, Corner brackets, Card outlines, Margin marks | corner marks, crop ticks (except as a corner shape) |
+| Machine alignment marks | registration marks | reg marks, sensor marks |
+| One or two printed sides | Single-sided, Double-sided | simplex, duplex in labels (duplex is fine in help) |
+| The files you get | Download PDF / ZIP / order | export, render |
+| The checks before printing | checks, issues | preflight, review |
+| The settings rail | Print settings / Order settings | inspector, job ticket, setup |
 
 ## Do's and Don'ts
 
