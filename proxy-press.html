@@ -438,7 +438,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
   #overlay{align-items:stretch}
   .modal{width:100vw;max-height:100dvh;height:100dvh;border-radius:0;border:0}
   .modal.duplex{width:100vw;max-height:100dvh}
-  .modal.ask{height:auto;align-self:flex-end;border-top:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 0 0}
+  #overlay .modal.ask,#overlay .modal.narrow{width:100vw;height:auto;align-self:flex-end;border-top:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 0 0}
   .modal .hd{position:sticky;top:0;background:var(--panel);z-index:2}
   .modal .bd{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
   #ctx button{padding:11px 12px;font-size:14px}
@@ -11108,7 +11108,7 @@ function renderGuideTab() {
     printPane.innerHTML = isSingleSided ? `
       <ol class="steps">
         <li>Open the PDF in a PDF app and print at <b>Actual size / 100%</b>.</li>
-        <li>Match the paper size, direction, and tray in <b>Printer &amp; paper</b>.</li>
+        <li>Match the paper size, direction, and tray in <b>Print settings → Printer</b>.</li>
       </ol>
     ` : backStepsHtml(Math.max(1, sheets));
     if (S.printer === 'mf753' && (isSingleSided || s.duplexMethod === 'manual') && ['letter', 'a4'].includes(s.pageSize)) {
