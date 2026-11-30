@@ -18,6 +18,8 @@ Environment:
   NO_BROWSER  set to 1 to skip opening a browser on start
   CACHE       folder for cached Scryfall card data (default ./cache)
   PUBLIC_URL  public origin for share links, e.g. https://proxy.example.com
+  TRUST_PROXY reverse proxy trust config: empty (default, ignore proxy headers),
+              "1"/"private", "cloudflare", or comma-separated proxy IPs/CIDRs
   SHARE_STORAGE_MB  total stored share artwork budget (default 20480)
   SHARE_DECK_MB  artwork budget per shared deck (default 1024)
 """
@@ -52,8 +54,9 @@ ALLOWED = {"2/editorSearch/", "2/cards/", "2/sources/", "2/cardbacks/", "2/langu
 MAX_BODY = 256 * 1024
 MAX_UPSTREAM = 20 * 1024 * 1024
 MAX_CONNECTIONS = 64
+MAX_FAILURE_IPS = 4096
 SESSION_DAYS = 30
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 8642))
+PORT = int(os.environ.get("PORT", 8642))
 HOST = os.environ.get("HOST", "127.0.0.1")
 AUTH = os.environ.get("BASIC_AUTH", "")
 PASSWORD = os.environ.get("PASSWORD", "")
@@ -70,28 +73,146 @@ ASSET_TYPES = {".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff", ".w
                "": "text/plain; charset=utf-8"}
 
 
-def asset_manifest():
-    return json.loads(asset_manifest_data()[0])
+def _parse_trusted_proxies(raw):
+    trust_private, trust_cf, networks = False, False, []
+    for part in (raw or "").split(","):
+        tok = part.strip().lower()
+        if not tok:
+            continue
+        if tok in ("1", "true", "yes", "private"):
+            trust_private = True
+        elif tok in ("cloudflare", "cf"):
+            trust_private = True
+            trust_cf = True
+        else:
+            try:
+                networks.append(ipaddress.ip_network(tok, strict=False))
+            except ValueError:
+                pass
+    return trust_private, trust_cf, tuple(networks)
 
 
-manifest_cache, manifest_lock = [0, None, None], threading.Lock()
+TRUST_PROXY = os.environ.get("TRUST_PROXY", "").strip()
+TRUST_PRIVATE_PROXIES, TRUST_CF_PROXY, TRUSTED_PROXY_NETS = _parse_trusted_proxies(TRUST_PROXY)
+
+
+_PRIVATE_PROXY_NETS = tuple(ipaddress.ip_network(n) for n in (
+    "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7",
+))
+
+
+def _is_trusted_proxy_ip(ip_str):
+    if not (TRUST_PRIVATE_PROXIES or TRUSTED_PROXY_NETS):
+        return False
+    try:
+        addr = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return False
+    if TRUST_PRIVATE_PROXIES and any(addr in net for net in _PRIVATE_PROXY_NETS):
+        return True
+    return any(addr in net for net in TRUSTED_PROXY_NETS)
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "Redirects are not allowed", headers, fp)
+
+
+_DEFAULT_URLOPEN = urllib.request.urlopen
+_NO_REDIRECT_OPENER = urllib.request.build_opener(_NoRedirectHandler())
+
+
+def _urlopen(req, timeout=30):
+    if urllib.request.urlopen is not _DEFAULT_URLOPEN:
+        return urllib.request.urlopen(req, timeout=timeout)
+    return _NO_REDIRECT_OPENER.open(req, timeout=timeout)
+
+
+def _read_upstream(resp, limit=MAX_UPSTREAM):
+    data = resp.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Response too large")
+    return data
+
+
+def _etag_matches(inm, etag):
+    if not inm or not etag:
+        return False
+    target = etag[2:] if etag.startswith("W/") else etag
+    for part in inm.split(","):
+        cand = part.strip()
+        if cand == "*":
+            return True
+        if cand.startswith("W/"):
+            cand = cand[2:]
+        if cand == target:
+            return True
+    return False
+
+
+def is_bundled_asset(rel):
+    if ".." in rel.split("/"):
+        return False
+    return rel == JSPDF_ASSET or bool(re.fullmatch(r"studio3/(?:borderless/)?[^/]+\.(?:json|studio3)|vendor/fonts/[^/]+\.woff2", rel))
+
+
+manifest_cache, manifest_lock = [None, None, None], threading.Lock()
+
+
+def _manifest_signature(font_dir, frame_dir):
+    sig = []
+    for d in (font_dir, frame_dir):
+        try:
+            st = os.stat(d)
+            sig.append((d, st.st_mtime_ns))
+        except OSError:
+            sig.append((d, 0))
+    if os.path.isdir(frame_dir):
+        try:
+            for name in sorted(os.listdir(frame_dir)):
+                d = os.path.join(frame_dir, name)
+                try:
+                    st = os.stat(d)
+                except OSError:
+                    continue
+                if os.path.isdir(d):
+                    style_file = os.path.join(d, "style")
+                    try:
+                        smt = os.stat(style_file).st_mtime_ns
+                    except OSError:
+                        smt = 0
+                    sig.append((name, st.st_mtime_ns, smt))
+        except OSError:
+            pass
+    return tuple(sig)
 
 
 def asset_manifest_data():
     font_dir, frame_dir = os.path.join(ASSETS, "fonts"), os.path.join(ASSETS, "frames")
-    mt = max((os.path.getmtime(d) for d in (font_dir, frame_dir) if os.path.isdir(d)), default=0)
+    sig = _manifest_signature(font_dir, frame_dir)
     with manifest_lock:
-        if manifest_cache[1] is not None and manifest_cache[0] == mt:
+        if manifest_cache[1] is not None and manifest_cache[0] == sig:
             return manifest_cache[1], manifest_cache[2]
     fonts, frames = [], []
     if os.path.isdir(font_dir):
-        fonts = sorted(f for f in os.listdir(font_dir) if os.path.splitext(f)[1].lower() in (".ttf", ".otf", ".woff", ".woff2"))
+        try:
+            fonts = sorted(f for f in os.listdir(font_dir) if os.path.splitext(f)[1].lower() in (".ttf", ".otf", ".woff", ".woff2"))
+        except OSError:
+            pass
     if os.path.isdir(frame_dir):
-        for name in sorted(os.listdir(frame_dir)):
+        try:
+            frame_names = sorted(os.listdir(frame_dir))
+        except OSError:
+            frame_names = []
+        for name in frame_names:
             d = os.path.join(frame_dir, name)
             style_file = os.path.join(d, "style")
             if os.path.isfile(style_file):
-                item = {"name": name, "files": sorted(f for f in os.listdir(d) if os.path.isfile(os.path.join(d, f)))}
+                try:
+                    files = sorted(f for f in os.listdir(d) if os.path.isfile(os.path.join(d, f)))
+                except OSError:
+                    files = []
+                item = {"name": name, "files": files}
                 try:
                     with open(style_file, "r", encoding="utf-8", errors="replace") as sf:
                         item["style"] = sf.read()
@@ -101,56 +222,24 @@ def asset_manifest_data():
     body = json.dumps({"fonts": fonts, "frames": frames}).encode()
     etag = f'"{hashlib.sha256(body).hexdigest()[:16]}"'
     with manifest_lock:
-        manifest_cache[:] = [mt, body, etag]
+        manifest_cache[:] = [sig, body, etag]
     return body, etag
 
 
 def asset_path(route):
     rel = urllib.parse.unquote(route[len("/assets/"):])
-    bundled = rel == JSPDF_ASSET or re.fullmatch(r"studio3/(?:borderless/)?[^/]+\.(?:json|studio3)|vendor/fonts/[^/]+\.woff2", rel)
-    roots = [os.path.join(APP_DIR, root) for root in ("runtime-assets", "assets")] if bundled else [ASSETS]
+    if "\x00" in rel:
+        return None, None
+    roots = [os.path.join(APP_DIR, root) for root in ("runtime-assets", "assets")] if is_bundled_asset(rel) else [ASSETS]
     for root in roots:
+        real_root = os.path.realpath(root)
         full = os.path.realpath(os.path.join(root, rel))
-        if not full.startswith(os.path.realpath(root) + os.sep) or not os.path.isfile(full):
+        if not full.startswith(real_root + os.sep) or not os.path.isfile(full):
             continue
         ext = os.path.splitext(full)[1].lower()
         if ext in ASSET_TYPES and (ext or os.path.basename(full) == "style"):
             return full, ASSET_TYPES[ext]
     return None, None
-
-symbol_locks, symbols_lock = {}, threading.Lock()
-
-
-def symbol(name):
-    """Scryfall's symbol list and SVGs, fetched once and kept in the cache."""
-    with symbols_lock:
-        lock = symbol_locks.setdefault(name, threading.Lock())
-    with lock:
-        hit = cache_get("sym:" + name, SYMBOL_TTL)
-        if hit is not None:
-            return hit.encode()
-        try:
-            body = fetch_symbol(name)
-        except Exception:
-            with symbols_lock:
-                symbol_locks.pop(name, None)
-            raise
-        cache_put("sym:" + name, body.decode())
-        return body
-
-
-def fetch_symbol(name):
-    if name == "index.json":
-        with urllib.request.urlopen(urllib.request.Request("https://api.scryfall.com/symbology", headers={"Accept": "application/json", "User-Agent": "ProxyPress/1.0"}), timeout=30) as r:
-            data = json.loads(r.read(MAX_UPSTREAM))
-        body = json.dumps({s["symbol"]: "/sym/" + s["svg_uri"].rsplit("/", 1)[1].split("?")[0]
-                           for s in data.get("data", []) if re.fullmatch(r"https://svgs\.scryfall\.io/card-symbols/[A-Z0-9]{1,12}\.svg(\?\d+)?", s.get("svg_uri") or "")}).encode()
-    else:
-        with urllib.request.urlopen(urllib.request.Request("https://svgs.scryfall.io/card-symbols/" + name, headers={"User-Agent": "ProxyPress/1.0"}), timeout=30) as r:
-            body = r.read(256 * 1024 + 1)
-        if len(body) > 256 * 1024 or b"<svg" not in body[:2048]:
-            raise ValueError("not an svg")
-    return body
 
 
 CACHE = os.environ.get("CACHE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
@@ -158,22 +247,70 @@ CARD_TTL, SEARCH_TTL, MPC_TTL, SYMBOL_TTL, DECK_TTL = 14 * 86400, 3 * 86400, 2 *
 MEM_CACHE_BYTES, DISK_CACHE_FILES = 48 * 1024 * 1024, 60000
 sf_lock, sf_last, mem_cache, mem_size, mem_lock = threading.Lock(), [0.0], collections.OrderedDict(), [0], threading.Lock()
 inflight_lock, inflight = threading.Lock(), {}
-disk_pruned = [0.0]
+disk_pruned = [time.time()]
 SHARE_BYTES = max(1, int(os.environ.get("SHARE_STORAGE_MB", 20480))) * 1048576
 SHARE_DECK_BYTES = max(1, int(os.environ.get("SHARE_DECK_MB", 1024))) * 1048576
 SHARE_TOKEN = r"[A-Za-z0-9_-]{32}"
 share_lock = threading.Lock()
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
-if PUBLIC_URL:
-    public = urllib.parse.urlsplit(PUBLIC_URL)
+
+
+def validate_public_url(url):
+    if not url:
+        return None
+    public = urllib.parse.urlsplit(url)
     if public.scheme not in ("http", "https") or not public.hostname or public.username or public.password or public.path or public.query or public.fragment:
-        sys.exit("PUBLIC_URL must be an http(s) origin, such as https://proxy.example.com")
+        return "PUBLIC_URL must be an http(s) origin, such as https://proxy.example.com"
     if not re.fullmatch(r"[A-Za-z0-9.:-]+", public.hostname):
-        sys.exit("PUBLIC_URL must have a valid domain or IP address")
+        return "PUBLIC_URL must have a valid domain or IP address"
     try:
         public.port
     except ValueError:
-        sys.exit("PUBLIC_URL must have a valid port")
+        return "PUBLIC_URL must have a valid port"
+    return None
+
+
+def _wait_sf_slot():
+    with sf_lock:
+        wait = 0.1 - (time.time() - sf_last[0])
+        if wait > 0:
+            time.sleep(wait)
+        sf_last[0] = time.time()
+
+
+def symbol(name):
+    """Scryfall's symbol list and SVGs, fetched once and kept in the cache."""
+    ckey = "sym:" + name
+    hit = cache_get(ckey, SYMBOL_TTL)
+    if hit is not None:
+        return hit.encode()
+
+    def _fetch():
+        cached = cache_get(ckey, SYMBOL_TTL)
+        if cached is not None:
+            return cached.encode()
+        body = fetch_symbol(name)
+        cache_put(ckey, body.decode("utf-8", "replace"))
+        return body
+
+    return singleflight(ckey, _fetch)
+
+
+def fetch_symbol(name):
+    if name == "index.json":
+        _wait_sf_slot()
+        req = urllib.request.Request("https://api.scryfall.com/symbology", headers={"Accept": "application/json", "User-Agent": "ProxyPress/1.0"})
+        with _urlopen(req, timeout=30) as r:
+            data = json.loads(_read_upstream(r, MAX_UPSTREAM))
+        body = json.dumps({s["symbol"]: "/sym/" + s["svg_uri"].rsplit("/", 1)[1].split("?")[0]
+                           for s in data.get("data", []) if re.fullmatch(r"https://svgs\.scryfall\.io/card-symbols/[A-Z0-9]{1,12}\.svg(\?\d+)?", s.get("svg_uri") or "")}).encode()
+    else:
+        req = urllib.request.Request("https://svgs.scryfall.io/card-symbols/" + name, headers={"User-Agent": "ProxyPress/1.0"})
+        with _urlopen(req, timeout=30) as r:
+            body = _read_upstream(r, 256 * 1024)
+        if b"<svg" not in body[:2048]:
+            raise ValueError("not an svg")
+    return body
 
 
 _share_db_ready = False
@@ -184,7 +321,9 @@ _share_db_init_lock = threading.Lock()
 def share_db():
     global _share_db_ready
     os.makedirs(CACHE, exist_ok=True)
-    db = sqlite3.connect(os.path.join(CACHE, "shares.sqlite3"), timeout=30)
+    db_path = os.path.join(CACHE, "shares.sqlite3")
+    is_new = not os.path.exists(db_path) or os.path.getsize(db_path) == 0
+    db = sqlite3.connect(db_path, timeout=30)
     try:
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA busy_timeout=5000")
@@ -193,14 +332,28 @@ def share_db():
             with _share_db_init_lock:
                 if not _share_db_ready:
                     try:
+                        if is_new:
+                            db.execute("PRAGMA auto_vacuum=INCREMENTAL")
                         db.execute("PRAGMA journal_mode=WAL")
                     except sqlite3.Error:
                         pass
                     with db:
-                        db.execute("CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY, created INTEGER NOT NULL, document TEXT)")
-                        db.execute("CREATE TABLE IF NOT EXISTS share_images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL)")
-                        db.execute("CREATE TABLE IF NOT EXISTS share_refs (share TEXT REFERENCES shares(id) ON DELETE CASCADE, image TEXT REFERENCES share_images(hash), PRIMARY KEY(share,image))")
-                        db.execute("CREATE TABLE IF NOT EXISTS instance_art (id INTEGER PRIMARY KEY, image TEXT REFERENCES share_images(hash), thumb TEXT REFERENCES share_images(hash), card TEXT NOT NULL, oracle TEXT NOT NULL, name TEXT NOT NULL, face TEXT NOT NULL, kind TEXT NOT NULL, search TEXT NOT NULL, bleed REAL NOT NULL, created INTEGER NOT NULL, UNIQUE(image,oracle,face))")
+                        db.execute("CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY, created INTEGER NOT NULL, document TEXT, name TEXT)")
+                        db.execute("CREATE TABLE IF NOT EXISTS share_images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, data BLOB NOT NULL, size INTEGER NOT NULL DEFAULT 0)")
+                        db.execute("CREATE TABLE IF NOT EXISTS share_refs (share TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE, image TEXT NOT NULL REFERENCES share_images(hash), PRIMARY KEY(share,image))")
+                        db.execute("CREATE TABLE IF NOT EXISTS instance_art (id INTEGER PRIMARY KEY, image TEXT NOT NULL REFERENCES share_images(hash), thumb TEXT REFERENCES share_images(hash), card TEXT NOT NULL, oracle TEXT NOT NULL, name TEXT NOT NULL, face TEXT NOT NULL, kind TEXT NOT NULL, search TEXT NOT NULL, bleed REAL NOT NULL, created INTEGER NOT NULL, UNIQUE(image,oracle,face))")
+                        # Migrate existing databases created before size/name columns existed.
+                        img_cols = {r[1] for r in db.execute("PRAGMA table_info(share_images)")}
+                        if "size" not in img_cols:
+                            db.execute("ALTER TABLE share_images ADD COLUMN size INTEGER NOT NULL DEFAULT 0")
+                            db.execute("UPDATE share_images SET size=length(data) WHERE size=0 AND length(data)>0")
+                        share_cols = {r[1] for r in db.execute("PRAGMA table_info(shares)")}
+                        if "name" not in share_cols:
+                            db.execute("ALTER TABLE shares ADD COLUMN name TEXT")
+                        db.execute("CREATE INDEX IF NOT EXISTS idx_share_refs_image ON share_refs(image)")
+                        db.execute("CREATE INDEX IF NOT EXISTS idx_instance_art_thumb ON instance_art(thumb) WHERE thumb IS NOT NULL")
+                        db.execute("CREATE INDEX IF NOT EXISTS idx_instance_art_kind_created ON instance_art(kind, created DESC, id DESC)")
+                        db.execute("CREATE INDEX IF NOT EXISTS idx_shares_draft_created ON shares(created) WHERE document IS NULL")
                     _share_db_ready = True
         with db:
             yield db
@@ -209,8 +362,16 @@ def share_db():
 
 
 def prune_shares(db):
-    db.execute("DELETE FROM shares WHERE document IS NULL AND created < ?", (int(time.time()) - 86400,))
-    db.execute("DELETE FROM share_images WHERE hash NOT IN (SELECT image FROM share_refs) AND hash NOT IN (SELECT image FROM instance_art UNION SELECT thumb FROM instance_art WHERE thumb IS NOT NULL)")
+    c1 = db.execute("DELETE FROM shares WHERE document IS NULL AND created < ?", (int(time.time()) - 86400,))
+    c2 = db.execute(
+        "DELETE FROM share_images WHERE NOT EXISTS (SELECT 1 FROM share_refs WHERE share_refs.image=share_images.hash) "
+        "AND NOT EXISTS (SELECT 1 FROM instance_art WHERE instance_art.image=share_images.hash OR instance_art.thumb=share_images.hash)"
+    )
+    if (c1.rowcount or 0) + (c2.rowcount or 0) > 0:
+        try:
+            db.execute("PRAGMA incremental_vacuum(64)")
+        except sqlite3.Error:
+            pass
 
 
 def art_name(name):
@@ -264,6 +425,10 @@ def valid_share_document(doc):
     return 0 < count <= 20000 and keys <= images.keys() and all(isinstance(k, str) and re.fullmatch(r"[\w-]{1,64}", k) and isinstance(v, str) and re.fullmatch(r"[a-f0-9]{64}", v) for k, v in images.items())
 
 
+_secret_lock = threading.Lock()
+SECRET = None
+
+
 def session_secret():
     """Kept in the cache volume so logins survive restarts; changing PASSWORD signs everyone out."""
     path = os.path.join(CACHE, "session.key")
@@ -271,19 +436,32 @@ def session_secret():
         with open(path, "rb") as f:
             key = f.read()
         if len(key) != 32:
-            raise OSError
+            raise OSError("invalid key length")
     except OSError:
         key = os.urandom(32)
+        tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
         try:
             os.makedirs(CACHE, exist_ok=True)
-            with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
                 f.write(key)
-        except OSError:
-            pass
+            os.replace(tmp, path)
+        except OSError as err:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            sys.stderr.write(f"[proxypress] warning: could not persist {path}: {err}\n")
     return hmac.new(key, PASSWORD.encode(), hashlib.sha256).digest()
 
 
-SECRET = session_secret()
+def get_secret():
+    global SECRET
+    if SECRET is not None:
+        return SECRET
+    with _secret_lock:
+        if SECRET is None:
+            SECRET = session_secret()
+        return SECRET
 
 
 def cache_get(key, ttl):
@@ -291,9 +469,10 @@ def cache_get(key, ttl):
     with mem_lock:
         hit = mem_cache.get(key)
         if hit is not None:
-            if now - hit[0] < ttl:
+            t, val, size, is_json = hit
+            if now - t < ttl:
                 mem_cache.move_to_end(key)
-                return hit[1]
+                return json.loads(val) if is_json else val
             mem_size[0] -= mem_cache.pop(key)[2]
     try:
         with open(os.path.join(CACHE, hashlib.sha256(key.encode()).hexdigest() + ".json"), "rb") as f:
@@ -306,17 +485,23 @@ def cache_get(key, ttl):
     return None
 
 
-def cache_mem(key, t, body):
-    size = len(body if isinstance(body, str) else json.dumps(body))
+def cache_mem(key, t, body, serialized=None):
+    if isinstance(body, str):
+        val, is_json = body, False
+        size = len(body.encode("utf-8"))
+    else:
+        val = serialized if serialized is not None else json.dumps(body)
+        is_json = True
+        size = len(val.encode("utf-8"))
     if size > 256 * 1024:
         return
     with mem_lock:
         if key in mem_cache:
             mem_size[0] -= mem_cache.pop(key)[2]
         while mem_cache and mem_size[0] + size > MEM_CACHE_BYTES:
-            _, (_, _, evicted_size) = mem_cache.popitem(last=False)
+            _, (_, _, evicted_size, _) = mem_cache.popitem(last=False)
             mem_size[0] -= evicted_size
-        mem_cache[key] = (t, body, size)
+        mem_cache[key] = (t, val, size, is_json)
         mem_size[0] += size
 
 
@@ -351,9 +536,16 @@ def _prune_disk_cache(now):
     try:
         entries = []
         for n in os.listdir(CACHE):
+            p = os.path.join(CACHE, n)
+            if n.endswith(".tmp"):
+                try:
+                    if now - os.path.getmtime(p) > 3600:
+                        os.remove(p)
+                except OSError:
+                    pass
+                continue
             if not n.endswith(".json"):
                 continue
-            p = os.path.join(CACHE, n)
             try:
                 entries.append((os.path.getmtime(p), p))
             except OSError:
@@ -371,15 +563,21 @@ def _prune_disk_cache(now):
 
 def cache_put(key, body):
     t = time.time()
-    cache_mem(key, t, body)
+    serialized = None if isinstance(body, str) else json.dumps(body)
+    cache_mem(key, t, body, serialized=serialized)
+    tmp = None
     try:
         os.makedirs(CACHE, exist_ok=True)
         path = os.path.join(CACHE, hashlib.sha256(key.encode()).hexdigest() + ".json")
         tmp = f"{path}.{threading.get_ident()}.tmp"
-        with open(tmp, "w") as f:
-            json.dump([t, body], f)
+        with open(tmp, "w", encoding="utf-8") as f:
+            if serialized is not None:
+                f.write(f"[{t},{serialized}]")
+            else:
+                json.dump([t, body], f)
         os.replace(tmp, path)
-        # Hourly: drop expired files, then the oldest while over the file limit.
+        tmp = None
+        # Hourly: drop expired files, stale temp files, then oldest over the file limit.
         with mem_lock:
             due = t - disk_pruned[0] > 3600
             if due:
@@ -387,24 +585,25 @@ def cache_put(key, body):
         if due:
             threading.Thread(target=_prune_disk_cache, args=(t,), daemon=True).start()
     except OSError:
-        pass
+        if tmp:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
 def scryfall(path, body=None):
     """One request to api.scryfall.com, spaced 100 ms apart as Scryfall asks."""
-    with sf_lock:
-        wait = 0.1 - (time.time() - sf_last[0])
-        if wait > 0:
-            time.sleep(wait)
-        sf_last[0] = time.time()
+    _wait_sf_slot()
     req = urllib.request.Request("https://api.scryfall.com" + path, data=json.dumps(body).encode() if body is not None else None,
                                  method="POST" if body is not None else "GET",
                                  headers={"Accept": "application/json", "Content-Type": "application/json", "User-Agent": "ProxyPress/1.0"})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return r.status, json.loads(r.read(MAX_UPSTREAM))
+        with _urlopen(req, timeout=60) as r:
+            return r.status, json.loads(_read_upstream(r, MAX_UPSTREAM))
     except urllib.error.HTTPError as e:
-        raw = e.read(64 * 1024) or b"{}"
+        with e:
+            raw = e.read(64 * 1024) or b"{}"
         try:
             return e.code, json.loads(raw)
         except ValueError:
@@ -417,11 +616,19 @@ def ident_key(i):
 
 def ident_match(i, c):
     if "id" in i:
-        return c.get("id") == i["id"]
+        return str(c.get("id", "")).lower() == str(i["id"]).lower()
+    if "oracle_id" in i:
+        return str(c.get("oracle_id", "")).lower() == str(i["oracle_id"]).lower()
+    if "illustration_id" in i:
+        return str(c.get("illustration_id", "")).lower() == str(i["illustration_id"]).lower()
+    if "mtgo_id" in i:
+        return str(c.get("mtgo_id", "")) == str(i["mtgo_id"])
+    if "multiverse_id" in i:
+        return i["multiverse_id"] in (c.get("multiverse_ids") or [])
     if "collector_number" in i:
-        return c.get("set") == str(i.get("set", "")).lower() and str(c.get("collector_number", "")).lower() == str(i["collector_number"]).lower()
+        return str(c.get("set", "")).lower() == str(i.get("set", "")).lower() and str(c.get("collector_number", "")).lower() == str(i["collector_number"]).lower()
     names = [c.get("name", "")] + [f.get("name", "") for f in c.get("card_faces") or []]
-    return str(i.get("name", "")).lower() in [n.lower() for n in names] and ("set" not in i or c.get("set") == str(i["set"]).lower())
+    return str(i.get("name", "")).lower() in [n.lower() for n in names] and ("set" not in i or str(c.get("set", "")).lower() == str(i["set"]).lower())
 
 
 def collection(identifiers):
@@ -439,6 +646,9 @@ def collection(identifiers):
         if status != 200:
             return status, j
         fresh, not_found = j.get("data") or [], j.get("not_found") or []
+        for c in fresh:
+            if isinstance(c, dict) and c.get("id"):
+                cache_put(ident_key({"id": c["id"]}), c)
         for i in todo:
             c = next((c for c in fresh if ident_match(i, c)), None)
             if c is not None:
@@ -447,34 +657,41 @@ def collection(identifiers):
     return 200, {"object": "list", "not_found": not_found, "data": data}
 
 
-failures, failures_lock = {}, threading.Lock()
+failures, failures_lock = collections.OrderedDict(), threading.Lock()
 
 
 def too_many_failures(ip):
     now = time.time()
     with failures_lock:
         for k in list(failures):
-            failures[k] = [t for t in failures[k] if now - t < 900]
-            if not failures[k]:
+            kept = [t for t in failures[k] if now - t < 900]
+            if kept:
+                failures[k] = kept
+            else:
                 del failures[k]
         return len(failures.get(ip, [])) >= 8 or sum(map(len, failures.values())) >= 200
 
 
 def record_failure(ip):
+    now = time.time()
     with failures_lock:
-        failures.setdefault(ip, []).append(time.time())
+        if ip in failures:
+            failures.move_to_end(ip)
+        elif len(failures) >= MAX_FAILURE_IPS:
+            failures.popitem(last=False)
+        failures.setdefault(ip, []).append(now)
 
 
 def make_session():
     exp = str(int(time.time()) + SESSION_DAYS * 86400)
-    return exp + "." + hmac.new(SECRET, exp.encode(), hashlib.sha256).hexdigest()
+    return exp + "." + hmac.new(get_secret(), exp.encode(), hashlib.sha256).hexdigest()
 
 
 def valid_session(value):
     exp, _, sig = (value or "").partition(".")
     if not exp.isdigit() or int(exp) < time.time():
         return False
-    return hmac.compare_digest(sig, hmac.new(SECRET, exp.encode(), hashlib.sha256).hexdigest())
+    return hmac.compare_digest(sig, hmac.new(get_secret(), exp.encode(), hashlib.sha256).hexdigest())
 
 
 def page_csp(page_bytes):
@@ -482,7 +699,7 @@ def page_csp(page_bytes):
                       for m in re.findall(r"<script>(.*?)</script>", page_bytes.decode(), re.S))
     return "; ".join([
         "default-src 'self'",
-        f"script-src 'self' {hashes} https://cdnjs.cloudflare.com",
+        f"script-src 'self' {hashes}",
         "style-src 'self' 'unsafe-inline'",
         "font-src 'self'",
         "img-src 'self' data: blob: https://cards.scryfall.io https://svgs.scryfall.io https://img.mpcautofill.com https://cdn.mpcautofill.com",
@@ -495,11 +712,17 @@ def page_csp(page_bytes):
 
 
 page_cache, page_lock = {}, threading.Lock()
+og_cache, og_lock = [0, None, None], threading.Lock()
+
+
+def valid_host(host):
+    return host if re.fullmatch(r"[A-Za-z0-9.-]+(:\d{1,5})?", host or "") else ""
 
 
 def page_response(host, https, preview_tags_fn):
+    safe_host = valid_host(host)
     mtime = os.path.getmtime(PAGE) if os.path.isfile(PAGE) else 0
-    key = (mtime, host, https, PUBLIC_URL)
+    key = (mtime, safe_host, https, PUBLIC_URL)
     with page_lock:
         hit = page_cache.get(key)
     if hit:
@@ -507,7 +730,7 @@ def page_response(host, https, preview_tags_fn):
     with open(PAGE, "rb") as f:
         body = f.read()
     csp = page_csp(body)
-    body = body.replace(b"</title>", b"</title>\n" + preview_tags_fn().encode(), 1)
+    body = body.replace(b"</title>", b"</title>\n" + preview_tags_fn(safe_host).encode(), 1)
     body = body.replace(b"</head>", ('<meta name="public-url" content="' + html.escape(PUBLIC_URL, quote=True) + '"></head>').encode(), 1)
     etag = f'"{hashlib.sha256(body).hexdigest()[:16]}"'
     res = (body, csp, etag)
@@ -516,6 +739,26 @@ def page_response(host, https, preview_tags_fn):
             page_cache.pop(next(iter(page_cache)))
         page_cache[key] = res
     return res
+
+
+def og_image_data():
+    try:
+        st = os.stat(OG_IMAGE)
+    except OSError:
+        return None, None
+    sig = (st.st_mtime_ns, st.st_size)
+    with og_lock:
+        if og_cache[1] is not None and og_cache[0] == sig:
+            return og_cache[1], og_cache[2]
+    try:
+        with open(OG_IMAGE, "rb") as f:
+            body = f.read()
+    except OSError:
+        return None, None
+    etag = f'"{int(st.st_mtime):x}-{st.st_size:x}"'
+    with og_lock:
+        og_cache[:] = [sig, body, etag]
+    return body, etag
 
 
 LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -562,36 +805,94 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
     timeout = 30
     server_version = "ProxyPress"
     sys_version = ""
 
     def behind_proxy(self):
-        try:
-            return ipaddress.ip_address(self.client_address[0]).is_private
-        except ValueError:
-            return False
+        return _is_trusted_proxy_ip(self.client_address[0])
 
     def client_ip(self):
         peer = self.client_address[0]
         if not self.behind_proxy():
             return peer
-        cf = self.headers.get("CF-Connecting-IP", "").strip()
-        forwarded = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-        return cf or forwarded or peer
+        if TRUST_CF_PROXY:
+            cf = self.headers.get("CF-Connecting-IP", "").strip()
+            if cf:
+                try:
+                    ipaddress.ip_address(cf)
+                    return cf
+                except ValueError:
+                    pass
+        xff = self.headers.get("X-Forwarded-For", "")
+        if xff:
+            hops = [part.strip() for part in xff.split(",") if part.strip()]
+            valid_hops = []
+            for hop in hops:
+                try:
+                    ipaddress.ip_address(hop)
+                    valid_hops.append(hop)
+                except ValueError:
+                    continue
+            for hop in reversed(valid_hops):
+                if not _is_trusted_proxy_ip(hop):
+                    return hop
+            if valid_hops:
+                return valid_hops[0]
+        return peer
 
     def https(self):
         return self.behind_proxy() and self.headers.get("X-Forwarded-Proto") == "https"
 
+    def _same_origin(self):
+        origin = self.headers.get("Origin")
+        return self.headers.get("Sec-Fetch-Site") != "cross-site" and (
+            not origin or urllib.parse.urlsplit(origin).netloc == self.headers.get("Host")
+        )
+
+    def _read_body(self, limit, too_large_msg="Request body too large."):
+        raw_len = self.headers.get("Content-Length")
+        if raw_len is None or raw_len == "":
+            self.close_connection = True
+            return None, (411, {"message": "Content-Length header is required."})
+        try:
+            length = int(raw_len)
+        except ValueError:
+            self.close_connection = True
+            return None, (400, {"message": "Invalid Content-Length header."})
+        if length < 0:
+            self.close_connection = True
+            return None, (400, {"message": "Invalid Content-Length header."})
+        if length > limit:
+            self.close_connection = True
+            return None, (413, {"message": too_large_msg})
+        body = self.rfile.read(length)
+        self._body_consumed = True
+        if len(body) != length:
+            self.close_connection = True
+            return None, (400, {"message": "The upload was interrupted. Try again."})
+        return body, None
+
+    def send_304(self, extra=()):
+        self.send_response(304)
+        for k, v in extra:
+            if k in ("ETag", "Cache-Control", "Vary"):
+                self.send_header(k, v)
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+
     def send(self, status, body, ctype, extra=()):
+        cmd = getattr(self, "command", "GET")
+        headers = getattr(self, "headers", None)
+        if cmd == "POST" and not getattr(self, "_body_consumed", False) and headers is not None:
+            if headers.get("Content-Length") not in (None, "", "0") or headers.get("Transfer-Encoding"):
+                self.close_connection = True
         etag = next((v for k, v in extra if k == "ETag"), None)
-        inm = self.headers.get("If-None-Match")
-        if status == 200 and etag and inm and etag in [x.strip() for x in inm.split(",")]:
-            self.send_response(304)
-            for k, v in extra:
-                if k in ("ETag", "Cache-Control", "Vary"):
-                    self.send_header(k, v)
-            self.end_headers()
+        inm = headers.get("If-None-Match") if headers is not None else None
+        if status == 200 and _etag_matches(inm, etag):
+            self.send_304(extra)
             return
         self.send_response(status)
         self.send_header("Content-Type", ctype)
@@ -606,15 +907,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not any(k == "Cross-Origin-Resource-Policy" for k, _ in extra):
             self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+        if self.close_connection:
+            self.send_header("Connection", "close")
         for k, v in extra:
             self.send_header(k, v)
         self.end_headers()
-        if self.command != "HEAD":
+        if cmd != "HEAD":
             self.wfile.write(body)
 
-    def preview_tags(self):
-        host = self.headers.get("Host", "")
-        base = ("https" if self.https() else "http") + "://" + host if re.fullmatch(r"[A-Za-z0-9.-]+(:\d{1,5})?", host) else ""
+    def preview_tags(self, host=None):
+        safe_host = valid_host(self.headers.get("Host", "") if host is None else host)
+        base = ("https" if self.https() else "http") + "://" + safe_host if safe_host else ""
         tags = [("og:type", "website"), ("og:site_name", "Proxy Press"), ("og:title", "Proxy Press"), ("og:description", OG_DESCRIPTION),
                 ("og:image", base + "/og.png"), ("og:image:width", "1200"), ("og:image:height", "630"), ("og:url", base + "/")]
         return ("\n".join(f'<meta property="{k}" content="{v}">' for k, v in tags)
@@ -639,17 +942,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return True
             return False
         if AUTH:
+            ip = self.client_ip()
+            if too_many_failures(ip):
+                self._rate_limited = True
+                return False
+            self._rate_limited = False
             expected = "Basic " + base64.b64encode(AUTH.encode()).decode()
-            return hmac.compare_digest(self.headers.get("Authorization", "").encode(), expected.encode())
+            auth_hdr = self.headers.get("Authorization", "")
+            if hmac.compare_digest(auth_hdr.encode(), expected.encode()):
+                return True
+            if auth_hdr:
+                record_failure(ip)
+            return False
         return True
 
     def refuse(self):
+        if AUTH and not PASSWORD and getattr(self, "_rate_limited", False):
+            return self.send(429, b"Too many failed login attempts. Try again in 15 minutes.", "text/plain")
         if self.path.startswith(("/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art")):
             return self.send(401, b'{"name":"Signed out","message":"Sign in again"}', "application/json")
         if PASSWORD:
             return self.login_page(200)
-        if self.headers.get("Authorization"):
-            time.sleep(1)
         self.send(401, b"Login required", "text/plain", [("WWW-Authenticate", 'Basic realm="Proxy Press", charset="UTF-8"')])
 
     def share_json(self, status, data):
@@ -658,87 +971,107 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def share_api(self, route):
         try:
             if self.command in ("GET", "HEAD") and route == "/shares":
-                with share_lock, share_db() as db:
-                    rows = db.execute("SELECT id,created,document FROM shares WHERE document IS NOT NULL ORDER BY created DESC").fetchall()
-                items = [{"id": token, "created": created, "name": str(json.loads(doc).get("deck", {}).get("name", "Shared deck"))[:300]} for token, created, doc in rows]
+                with share_db() as db:
+                    rows = db.execute(
+                        "SELECT id, created, COALESCE(name, json_extract(document, '$.deck.name'), 'Shared deck') "
+                        "FROM shares WHERE document IS NOT NULL ORDER BY created DESC"
+                    ).fetchall()
+                items = [{"id": token, "created": created, "name": str(name or "Shared deck")[:300]} for token, created, name in rows]
                 return self.share_json(200, {"shares": items, "publicUrl": PUBLIC_URL})
-            origin = self.headers.get("Origin")
-            if self.headers.get("Sec-Fetch-Site") == "cross-site" or (origin and urllib.parse.urlsplit(origin).netloc != self.headers.get("Host")):
+            if not self._same_origin():
                 return self.share_json(403, {"message": "Open Proxy Press on this server to create or remove links."})
-            try:
-                length = int(self.headers.get("Content-Length", "-1"))
-            except ValueError:
-                length = -1
-            upload = re.fullmatch(r"/shares/(" + SHARE_TOKEN + r")/images", route)
-            if not 0 <= length <= (MAX_UPSTREAM if upload else MAX_BODY * 4):
-                self.close_connection = True
-                return self.share_json(413, {"message": "This image or deck is too large to share."})
-            body = self.rfile.read(length)
-            if len(body) != length:
-                return self.share_json(400, {"message": "The upload was interrupted. Try again."})
+            match = None
+            if route != "/shares":
+                match = re.fullmatch(r"/shares/(" + SHARE_TOKEN + r")(/images|/delete)?", route)
+                if not match:
+                    return self.share_json(404, {"message": "Share link not found."})
+            upload = bool(match and match.group(2) == "/images")
+            mime = self.headers.get("Content-Type", "").split(";")[0].lower() if upload else ""
+            if upload and mime not in ("image/png", "image/jpeg", "image/gif", "image/bmp", "image/webp", "image/avif", "image/svg+xml"):
+                return self.share_json(400, {"message": "Please choose valid card artwork."})
+            if match:
+                token, action = match.groups()
+                with share_db() as db:
+                    row = db.execute("SELECT document FROM shares WHERE id=?", (token,)).fetchone()
+                if not row:
+                    return self.share_json(404, {"message": "Share link not found."})
+                if action != "/delete" and row[0] is not None:
+                    return self.share_json(409, {"message": "This link is already ready. Create a new link to share changes."})
+            body, err = self._read_body(MAX_UPSTREAM if upload else MAX_BODY * 4, "This image or deck is too large to share.")
+            if err:
+                return self.share_json(*err)
+            length = len(body)
             result = None
             with share_lock, share_db() as db:
                 if route == "/shares" and self.command == "POST":
                     prune_shares(db)
-                    if db.execute("SELECT COUNT(*) FROM shares").fetchone()[0] >= 1000:
+                    published = db.execute("SELECT COUNT(*) FROM shares WHERE document IS NOT NULL").fetchone()[0]
+                    drafts = db.execute("SELECT COUNT(*) FROM shares WHERE document IS NULL").fetchone()[0]
+                    if published >= 1000:
                         result = (409, {"message": "Remove an old share link before creating another."})
+                    elif drafts >= 500:
+                        result = (409, {"message": "Too many unfinished share uploads in progress. Try again later."})
                     else:
                         token = base64.urlsafe_b64encode(os.urandom(24)).decode()
-                        db.execute("INSERT INTO shares VALUES (?,?,NULL)", (token, int(time.time())))
+                        db.execute("INSERT INTO shares (id, created, document, name) VALUES (?,?,NULL,NULL)", (token, int(time.time())))
                         result = (201, {"id": token})
                 else:
-                    match = re.fullmatch(r"/shares/(" + SHARE_TOKEN + r")(/images|/delete)?", route)
-                    if not match:
+                    token, action = match.groups()
+                    row = db.execute("SELECT document FROM shares WHERE id=?", (token,)).fetchone()
+                    if not row:
                         result = (404, {"message": "Share link not found."})
-                    else:
-                        token, action = match.groups()
-                        row = db.execute("SELECT document FROM shares WHERE id=?", (token,)).fetchone()
-                        if not row:
-                            result = (404, {"message": "Share link not found."})
-                        elif action == "/delete":
-                            db.execute("DELETE FROM shares WHERE id=?", (token,))
-                            prune_shares(db)
-                            result = (200, {"removed": True})
-                        elif row[0] is not None:
-                            result = (409, {"message": "This link is already ready. Create a new link to share changes."})
-                        elif upload:
-                            mime = self.headers.get("Content-Type", "").split(";")[0].lower()
-                            if not body or not art_image(mime, body):
-                                result = (400, {"message": "Please choose valid card artwork."})
-                            else:
-                                digest = hashlib.sha256(body).hexdigest()
-                                linked = db.execute("SELECT 1 FROM share_refs WHERE share=? AND image=?", (token, digest)).fetchone()
-                                deck_bytes = db.execute("SELECT COALESCE(SUM(length(data)),0) FROM share_images JOIN share_refs ON image=hash WHERE share=?", (token,)).fetchone()[0]
-                                if not linked and deck_bytes + length > SHARE_DECK_BYTES:
-                                    result = (413, {"message": "This deck exceeds the per-deck artwork limit. Split it into smaller decks."})
-                                else:
-                                    full = False
-                                    if not db.execute("SELECT 1 FROM share_images WHERE hash=?", (digest,)).fetchone():
-                                        used = db.execute("SELECT COALESCE(SUM(length(data)),0) FROM share_images").fetchone()[0]
-                                        if used + length > SHARE_BYTES:
-                                            result = (507, {"message": "Share storage is full. Remove an old share link and try again."})
-                                            full = True
-                                        else:
-                                            db.execute("INSERT INTO share_images VALUES (?,?,?)", (digest, mime, body))
-                                    if not full:
-                                        db.execute("INSERT OR IGNORE INTO share_refs VALUES (?,?)", (token, digest))
-                                        result = (200, {"hash": digest})
+                    elif action == "/delete":
+                        db.execute("DELETE FROM shares WHERE id=?", (token,))
+                        prune_shares(db)
+                        result = (200, {"removed": True})
+                    elif row[0] is not None:
+                        result = (409, {"message": "This link is already ready. Create a new link to share changes."})
+                    elif upload:
+                        if not body or not art_image(mime, body):
+                            result = (400, {"message": "Please choose valid card artwork."})
                         else:
-                            try:
-                                doc = json.loads(body)
-                            except (ValueError, UnicodeError):
-                                doc = None
-                            if not valid_share_document(doc):
-                                result = (400, {"message": "This shared deck is incomplete or too large."})
+                            digest = hashlib.sha256(body).hexdigest()
+                            linked = db.execute("SELECT 1 FROM share_refs WHERE share=? AND image=?", (token, digest)).fetchone()
+                            deck_bytes = db.execute("SELECT COALESCE(SUM(size),0) FROM share_images JOIN share_refs ON image=hash WHERE share=?", (token,)).fetchone()[0]
+                            if not linked and deck_bytes + length > SHARE_DECK_BYTES:
+                                result = (413, {"message": "This deck exceeds the per-deck artwork limit. Split it into smaller decks."})
                             else:
-                                refs = {r[0] for r in db.execute("SELECT image FROM share_refs WHERE share=?", (token,))}
-                                if not set(doc["images"].values()) <= refs:
-                                    result = (400, {"message": "Some artwork has not finished uploading. Try again."})
-                                else:
-                                    db.execute("UPDATE shares SET document=? WHERE id=?", (json.dumps(doc, ensure_ascii=True), token))
-                                    result = (200, {"id": token, "path": "/share/" + token, "publicUrl": PUBLIC_URL})
+                                full = False
+                                if not db.execute("SELECT 1 FROM share_images WHERE hash=?", (digest,)).fetchone():
+                                    used = db.execute("SELECT COALESCE(SUM(size),0) FROM share_images").fetchone()[0]
+                                    if used + length > SHARE_BYTES:
+                                        result = (507, {"message": "Share storage is full. Remove an old share link and try again."})
+                                        full = True
+                                    else:
+                                        db.execute("INSERT INTO share_images (hash, mime, data, size) VALUES (?,?,?,?)", (digest, mime, body, length))
+                                if not full:
+                                    db.execute("INSERT OR IGNORE INTO share_refs (share, image) VALUES (?,?)", (token, digest))
+                                    result = (200, {"hash": digest})
+                    else:
+                        try:
+                            doc = json.loads(body)
+                        except (ValueError, UnicodeError):
+                            doc = None
+                        if not valid_share_document(doc):
+                            result = (400, {"message": "This shared deck is incomplete or too large."})
+                        else:
+                            needed = set(doc["images"].values())
+                            refs = {r[0] for r in db.execute("SELECT image FROM share_refs WHERE share=?", (token,))}
+                            if not needed <= refs:
+                                result = (400, {"message": "Some artwork has not finished uploading. Try again."})
+                            else:
+                                unused = refs - needed
+                                if unused:
+                                    db.executemany("DELETE FROM share_refs WHERE share=? AND image=?", [(token, h) for h in unused])
+                                share_name = str(doc["deck"].get("name", "Shared deck"))[:300]
+                                db.execute("UPDATE shares SET document=?, name=? WHERE id=?", (json.dumps(doc, ensure_ascii=True), share_name, token))
+                                if unused:
+                                    prune_shares(db)
+                                result = (200, {"id": token, "path": "/share/" + token, "publicUrl": PUBLIC_URL})
             return self.share_json(*result)
-        except (OSError, sqlite3.Error):
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except sqlite3.Error:
             return self.share_json(507, {"message": "Could not save this share. Check the server's storage and try again."})
 
     def art_api(self, route):
@@ -750,58 +1083,76 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if route == "/art":
                         q = art_name(query.get("q", [""])[0][:300])
                         kind = query.get("kind", ["CARD"])[0]
-                        rows = db.execute("SELECT id,name,face,bleed,length(data) FROM instance_art JOIN share_images ON image=hash WHERE instr(search,?)>0 AND kind=? ORDER BY created DESC,id DESC LIMIT 30", (q, kind)).fetchall() if q else []
+                        rows = db.execute("SELECT a.id,a.name,a.face,a.bleed,s.size FROM instance_art a JOIN share_images s ON a.image=s.hash WHERE instr(a.search,?)>0 AND a.kind=? ORDER BY a.created DESC,a.id DESC LIMIT 30", (q, kind)).fetchall() if q else []
                         return self.share_json(200, {"art": [{"id": i, "name": name, "face": face, "bleed": bleed, "size": size} for i, name, face, bleed, size in rows]})
                     if match and match[2] in ("image", "thumb"):
-                        row = db.execute("SELECT mime,data FROM share_images JOIN instance_art ON hash=CASE WHEN ?='thumb' THEN COALESCE(thumb,image) ELSE image END WHERE id=?", (match[2], int(match[1]))).fetchone()
+                        row = db.execute(
+                            "SELECT s.hash, s.mime, s.data, a.thumb IS NOT NULL "
+                            "FROM instance_art a JOIN share_images s ON s.hash=CASE WHEN ?='thumb' THEN COALESCE(a.thumb,a.image) ELSE a.image END "
+                            "WHERE a.id=?", (match[2], int(match[1]))
+                        ).fetchone()
                         if row:
-                            etag = f'"{match[1]}-{match[2]}"'
-                            return self.send(200, row[1], row[0], [("ETag", etag), ("Cache-Control", "private, max-age=2592000, immutable"), ("Content-Security-Policy", "default-src 'none'; sandbox")])
+                            img_hash, mime, data, has_thumb = row
+                            etag = f'"{img_hash}"'
+                            cache_ctl = "private, no-cache" if (match[2] == "thumb" and not has_thumb) else "private, max-age=2592000, immutable"
+                            return self.send(200, data, mime, [("ETag", etag), ("Cache-Control", cache_ctl), ("Content-Security-Policy", "default-src 'none'; sandbox")])
                 return self.share_json(404, {"message": "Artwork not found."})
-            origin = self.headers.get("Origin")
-            if self.headers.get("Sec-Fetch-Site") == "cross-site" or origin and urllib.parse.urlsplit(origin).netloc != self.headers.get("Host"):
+            if not self._same_origin():
                 return self.share_json(403, {"message": "Open Proxy Press on this server to share artwork."})
-            try:
-                length = int(self.headers.get("Content-Length", "-1"))
-            except ValueError:
-                length = -1
-            limit = 256 * 1024 if match else MAX_UPSTREAM
-            if not 0 <= length <= limit:
-                self.close_connection = True
-                return self.share_json(413, {"message": "Artwork must be 20 MB or smaller."})
-            body = self.rfile.read(length)
-            if len(body) != length:
-                return self.share_json(400, {"message": "The artwork upload was interrupted."})
             if match and match[2] == "delete":
+                body, err = self._read_body(256 * 1024, "Request body too large.")
+                if err:
+                    return self.share_json(*err)
                 with share_lock, share_db() as db:
-                    db.execute("DELETE FROM instance_art WHERE id=?", (int(match[1]),))
+                    cur = db.execute("DELETE FROM instance_art WHERE id=?", (int(match[1]),))
+                    if not cur.rowcount:
+                        return self.share_json(404, {"message": "Artwork not found."})
                     prune_shares(db)
                 return self.share_json(200, {"removed": True})
+            is_thumb = bool(match and match[2] == "thumb")
+            if route != "/art" and not is_thumb:
+                return self.share_json(404, {"message": "Artwork not found."})
             mime = self.headers.get("Content-Type", "").split(";")[0].lower()
-            if not body or not art_image(mime, body):
+            if mime not in ("image/png", "image/jpeg", "image/gif", "image/bmp", "image/webp", "image/avif", "image/svg+xml"):
                 return self.share_json(400, {"message": "Choose valid card artwork."})
             card = None
+            face = ""
+            bleed = 0.0
             if route == "/art":
                 card_id = query.get("card", [""])[0]
                 if not re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", card_id):
                     return self.share_json(400, {"message": "Choose a card match before sharing this artwork."})
-                card = cache_get(ident_key({"id": card_id}), CARD_TTL)
-                if not isinstance(card, dict):
-                    status, card = scryfall("/cards/" + card_id)
-                    if status != 200 or not isinstance(card, dict) or card.get("id") != card_id:
-                        return self.share_json(400, {"message": "This card match could not be verified. Try another printing."})
-                    cache_put(ident_key({"id": card_id}), card)
                 try:
                     index = int(query.get("face", ["0"])[0])
                     bleed = float(query.get("bleed", ["0"])[0])
                 except ValueError:
-                    index, bleed = -1, -1
-                faces = [card] if card.get("image_uris") else card.get("card_faces", [])
-                if not 0 <= index < len(faces) or not 0 <= bleed <= 20:
+                    index, bleed = -1, -1.0
+                if index < 0 or not 0 <= bleed <= 20:
+                    return self.share_json(400, {"message": "Choose a valid card face and bleed."})
+                card = cache_get(ident_key({"id": card_id}), CARD_TTL)
+                if not isinstance(card, dict):
+                    status, card = scryfall("/cards/" + card_id)
+                    if status >= 500:
+                        return self.share_json(503, {"message": "Could not reach Scryfall to verify this card."})
+                    if status != 200 or not isinstance(card, dict) or card.get("id") != card_id:
+                        return self.share_json(400, {"message": "This card match could not be verified. Try another printing."})
+                    cache_put(ident_key({"id": card_id}), card)
+                faces = [card] if card.get("image_uris") else (card.get("card_faces") or [])
+                if not 0 <= index < len(faces):
                     return self.share_json(400, {"message": "Choose a valid card face and bleed."})
                 face = faces[index].get("name", card.get("name", ""))
-            elif not match or match[2] != "thumb":
-                return self.share_json(404, {"message": "Artwork not found."})
+            else:
+                with share_db() as db:
+                    if not db.execute("SELECT 1 FROM instance_art WHERE id=?", (int(match[1]),)).fetchone():
+                        return self.share_json(404, {"message": "Artwork not found."})
+            limit = 256 * 1024 if is_thumb else MAX_UPSTREAM
+            limit_msg = "Thumbnail must be 256 KB or smaller." if is_thumb else "Artwork must be 20 MB or smaller."
+            body, err = self._read_body(limit, limit_msg)
+            if err:
+                return self.share_json(*err)
+            if not body or not art_image(mime, body):
+                return self.share_json(400, {"message": "Choose valid card artwork."})
+            length = len(body)
             digest = hashlib.sha256(body).hexdigest()
             with share_lock, share_db() as db:
                 if card:
@@ -809,13 +1160,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     duplicate = db.execute("SELECT id FROM instance_art WHERE image=? AND oracle=? AND face=?", (digest, oracle, face)).fetchone()
                     if not duplicate and db.execute("SELECT COUNT(*) FROM instance_art").fetchone()[0] >= 100000:
                         return self.share_json(409, {"message": "Remove an old upload before adding more shared artwork."})
-                if match and not db.execute("SELECT 1 FROM instance_art WHERE id=?", (int(match[1]),)).fetchone():
-                    return self.share_json(404, {"message": "Artwork not found."})
+                old_thumb = None
+                if is_thumb:
+                    trow = db.execute("SELECT thumb FROM instance_art WHERE id=?", (int(match[1]),)).fetchone()
+                    if not trow:
+                        return self.share_json(404, {"message": "Artwork not found."})
+                    old_thumb = trow[0]
                 if not db.execute("SELECT 1 FROM share_images WHERE hash=?", (digest,)).fetchone():
-                    used = db.execute("SELECT COALESCE(SUM(length(data)),0) FROM share_images").fetchone()[0]
+                    used = db.execute("SELECT COALESCE(SUM(size),0) FROM share_images").fetchone()[0]
                     if used + length > SHARE_BYTES:
                         return self.share_json(507, {"message": "Artwork storage is full. Remove old shared decks or uploaded art."})
-                    db.execute("INSERT INTO share_images VALUES (?,?,?)", (digest, mime, body))
+                    db.execute("INSERT INTO share_images (hash, mime, data, size) VALUES (?,?,?,?)", (digest, mime, body, length))
                 if card:
                     kind = "TOKEN" if re.search(r"token|emblem", card.get("layout", "")) else "CARD"
                     db.execute("INSERT INTO instance_art (image,card,oracle,name,face,kind,search,bleed,created) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(image,oracle,face) DO NOTHING", (digest, card["id"], oracle, card["name"], face, kind, art_name(face), bleed, int(time.time())))
@@ -823,19 +1178,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 else:
                     art_id = int(match[1])
                     db.execute("UPDATE instance_art SET thumb=? WHERE id=?", (digest, art_id))
-                prune_shares(db)
+                    if old_thumb and old_thumb != digest:
+                        prune_shares(db)
             return self.share_json(200, {"id": art_id})
+        except (BrokenPipeError, ConnectionResetError):
+            return
         except urllib.error.URLError as err:
             sys.stderr.write(f"[proxypress] art_api {route}: {type(err).__name__}: {err}\n")
             return self.share_json(503, {"message": "Could not reach Scryfall to verify this card."})
-        except (OSError, sqlite3.Error) as err:
+        except sqlite3.Error as err:
             sys.stderr.write(f"[proxypress] art_api {route}: {type(err).__name__}: {err}\n")
             return self.share_json(503, {"message": "Could not save or search shared artwork."})
 
     def public_share(self, route):
         if route.startswith("/share/assets/"):
-            self.path = route[len("/share"):]
-            return True
+            rel = urllib.parse.unquote(route[len("/share/assets/"):])
+            if is_bundled_asset(rel):
+                self.path = route[len("/share"):]
+                return True
+            self.send(404, b"Not found", "text/plain")
+            return False
         match = re.fullmatch(r"/share/(" + SHARE_TOKEN + r")(?:/(.*))?", route)
         if not match:
             return None
@@ -864,7 +1226,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return False
             self.path = "/" + (path or "") + ("?" + self.path.split("?", 1)[1] if "?" in self.path else "")
             return True
-        except (OSError, sqlite3.Error):
+        except sqlite3.Error:
             self.share_json(503, {"message": "Shared decks are temporarily unavailable. Try again."})
             return False
 
@@ -879,14 +1241,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not 0 <= length <= 4096:
             self.close_connection = True
             return self.send(413, b"Too large", "text/plain")
-        given = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace")).get("password", [""])[0]
+        raw = self.rfile.read(length)
+        self._body_consumed = True
+        given = urllib.parse.parse_qs(raw.decode("utf-8", "replace")).get("password", [""])[0]
         if hmac.compare_digest(given.encode(), PASSWORD.encode()):
             secure = "; Secure" if self.https() else ""
             cookie = f"{COOKIE}={make_session()}; Max-Age={SESSION_DAYS * 86400}; Path=/; HttpOnly; SameSite=Lax{secure}"
             return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", cookie)])
         record_failure(ip)
-        time.sleep(1)
         self.login_page(401, '<p class="err" role="alert">Wrong password.</p>')
+
+    def logout(self):
+        if not self._same_origin():
+            return self.send(403, b"Cross-origin logout rejected", "text/plain")
+        secure = "; Secure" if self.https() else ""
+        return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", f"{COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax{secure}")])
 
     def relay(self, method):
         path = self.path[len("/mpc/"):]
@@ -902,30 +1271,40 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.close_connection = True
                 return self.send(413, b'{"name":"Too large","message":"Request body too large"}', "application/json")
             body = self.rfile.read(length)
+            self._body_consumed = True
         key = "mpc:" + method + ":" + path + ":" + hashlib.sha256(body or b"").hexdigest()
         hit = cache_get(key, MPC_TTL)
         if hit is not None:
             extra = [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(hit.encode()).hexdigest()[:16]}"')] if method == "GET" else []
             return self.send(200, hit.encode(), "application/json", extra)
+
         def _fetch_mpc():
             cached = cache_get(key, MPC_TTL)
             if cached is not None:
                 return 200, cached.encode()
             req = urllib.request.Request(UPSTREAM + path, data=body, method=method, headers={
                 "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "ProxyPress/1.0"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                data = r.read(MAX_UPSTREAM + 1)
-                if len(data) > MAX_UPSTREAM:
-                    return 502, b'{"name":"Relay error","message":"Response too large"}'
-                if r.status == 200:
-                    cache_put(key, data.decode("utf-8", "replace"))
-                return r.status, data
+            try:
+                with _urlopen(req, timeout=60) as r:
+                    data = _read_upstream(r, MAX_UPSTREAM)
+                    if r.status == 200:
+                        cache_put(key, data.decode("utf-8", "replace"))
+                    return r.status, data
+            except ValueError:
+                return 502, b'{"name":"Relay error","message":"Response too large"}'
+            except urllib.error.HTTPError as e:
+                with e:
+                    err_body = e.read(64 * 1024)
+                try:
+                    json.loads(err_body)
+                except (ValueError, UnicodeError):
+                    err_body = json.dumps({"name": "Relay error", "message": f"mpcfill.com returned HTTP {e.code}"}).encode()
+                return e.code, err_body
+
         try:
             status, data = singleflight(key, _fetch_mpc)
             extra = [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(data).hexdigest()[:16]}"')] if method == "GET" and status == 200 else []
             self.send(status, data, "application/json", extra)
-        except urllib.error.HTTPError as e:
-            self.send(e.code, e.read(64 * 1024), "application/json")
         except Exception:
             self.send(502, b'{"name":"Relay error","message":"Could not reach mpcfill.com"}', "application/json")
 
@@ -941,39 +1320,57 @@ class Handler(http.server.BaseHTTPRequestHandler):
             body = hit.encode() if isinstance(hit, str) else json.dumps(hit).encode()
             return self.send(200, body, "application/json", [("Cache-Control", "private, max-age=300")])
         api = f"https://api2.moxfield.com/v2/decks/all/{deck_id}" if site == "moxfield" else f"https://archidekt.com/api/decks/{deck_id}/"
-        try:
-            with urllib.request.urlopen(urllib.request.Request(api, headers={"Accept": "application/json", "User-Agent": "ProxyPress/1.0"}), timeout=30) as r:
-                j = json.loads(r.read(MAX_UPSTREAM))
-        except urllib.error.HTTPError as e:
-            msg = "Deck not found or not public" if e.code in (403, 404) else f"{site.title()} returned {e.code}"
-            return self.send(502, json.dumps({"message": msg}).encode(), "application/json")
-        except Exception:
-            return self.send(502, json.dumps({"message": f"Could not reach {site.title()}"}).encode(), "application/json")
-        line = lambda q, n, st, cn: f"{q} {n}" + (f" ({st.upper()}) {cn}" if st and cn else "")
-        lines, rows = [], []
-        def add(qty, name, st, cn, section):
-            if not isinstance(name, str) or not name.strip():
-                return
-            source = line(qty, name, st, cn)
-            lines.append(source)
-            rows.append({"sourceLine": source, "section": section})
-        if site == "moxfield":
-            for board in ("commanders", "companions", "signatureSpells", "mainboard", "sideboard", "attractions", "stickers", "contraptions"):
-                for v in (j.get(board) or {}).values():
+
+        def _fetch_deck():
+            cached = cache_get(key, DECK_TTL)
+            if cached is not None:
+                return 200, (cached.encode() if isinstance(cached, str) else json.dumps(cached).encode())
+            try:
+                with _urlopen(urllib.request.Request(api, headers={"Accept": "application/json", "User-Agent": "ProxyPress/1.0"}), timeout=30) as r:
+                    j = json.loads(_read_upstream(r, MAX_UPSTREAM))
+            except urllib.error.HTTPError as e:
+                with e:
+                    pass
+                msg = "Deck not found or not public" if e.code in (403, 404) else f"{site.title()} returned {e.code}"
+                return 502, json.dumps({"message": msg}).encode()
+            except Exception:
+                return 502, json.dumps({"message": f"Could not reach {site.title()}"}).encode()
+            line = lambda q, n, st, cn: f"{q} {n}" + (f" ({st.upper()}) {cn}" if isinstance(st, str) and st and cn else "")
+            lines, rows = [], []
+            def add(qty, name, st, cn, section):
+                if not isinstance(name, str) or not name.strip():
+                    return
+                source = line(qty, name, st, cn)
+                lines.append(source)
+                rows.append({"sourceLine": source, "section": section})
+            if site == "moxfield":
+                for board in ("commanders", "companions", "signatureSpells", "mainboard", "sideboard", "attractions", "stickers", "contraptions"):
+                    board_data = j.get(board)
+                    if not isinstance(board_data, dict):
+                        continue
+                    for v in board_data.values():
+                        if not isinstance(v, dict):
+                            continue
+                        c = v.get("card") or {}
+                        add(v.get("quantity", 1), c.get("name", ""), c.get("set", ""), c.get("cn", ""), board)
+            else:
+                skip = {c.get("name") for c in j.get("categories") or [] if isinstance(c, dict) and not c.get("includedInDeck") and c.get("name") != "Sideboard"}
+                for v in j.get("cards") or []:
+                    if not isinstance(v, dict):
+                        continue
+                    cats = v.get("categories") or []
+                    if any(cat in skip for cat in cats):
+                        continue
                     c = v.get("card") or {}
-                    add(v.get("quantity", 1), c.get("name", ""), c.get("set", ""), c.get("cn", ""), board)
-        else:
-            skip = {c.get("name") for c in j.get("categories") or [] if not c.get("includedInDeck") and c.get("name") != "Sideboard"}
-            for v in j.get("cards") or []:
-                cats = v.get("categories") or []
-                if any(cat in skip for cat in cats):
-                    continue
-                c = v.get("card") or {}
-                name = (c.get("oracleCard") or {}).get("name") or c.get("name") or ""
-                add(v.get("quantity", 1), name, (c.get("edition") or {}).get("editioncode", ""), c.get("collectorNumber", ""), ", ".join(cat for cat in cats if isinstance(cat, str)))
-        out = json.dumps({"name": j.get("name", ""), "text": "\n".join(lines), "version": 2, "rows": rows}).encode()
-        cache_put(key, out.decode("utf-8", "replace"))
-        self.send(200, out, "application/json", [("Cache-Control", "private, max-age=300")])
+                    name = (c.get("oracleCard") or {}).get("name") or c.get("name") or ""
+                    add(v.get("quantity", 1), name, (c.get("edition") or {}).get("editioncode", ""), c.get("collectorNumber", ""), ", ".join(cat for cat in cats if isinstance(cat, str)))
+            out = json.dumps({"name": j.get("name", ""), "text": "\n".join(lines), "version": 2, "rows": rows}).encode()
+            cache_put(key, out.decode("utf-8", "replace"))
+            return 200, out
+
+        status, out = singleflight(key, _fetch_deck)
+        extra = [("Cache-Control", "private, max-age=300")] if status == 200 else []
+        self.send(status, out, "application/json", extra)
 
     def suggestions(self, slug):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,159}", slug):
@@ -983,37 +1380,44 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if hit is not None:
             body = json.dumps(hit).encode()
             return self.send(200, body, "application/json", [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(body).hexdigest()[:16]}"')])
-        try:
-            req = urllib.request.Request(f"https://json.edhrec.com/pages/cards/{slug}.json", headers={"Accept": "application/json", "User-Agent": "ProxyPress/1.0"})
-            with urllib.request.urlopen(req, timeout=20) as r:
-                body = r.read(2 * 1024 * 1024 + 1)
-            if len(body) > 2 * 1024 * 1024:
-                raise ValueError("Response too large")
-            data = json.loads(body)
-            cards = {}
-            def add(name, score, kind):
-                if isinstance(name, str) and 0 < len(name) <= 300 and name not in cards:
-                    cards[name] = {"name": name, "score": score, "kind": kind}
-            for i, name in enumerate(data.get("similar", [])[:24]):
-                add(name, 80 - i, "Similar card")
-            for group in data.get("container", {}).get("json_dict", {}).get("cardlists", []):
-                base = {"highliftcards": 60, "topcards": 30}.get(group.get("tag"))
-                if base:
-                    for i, card in enumerate(group.get("cardviews", [])[:20]):
-                        add(card.get("name"), base - i, "Often played together")
-            result = {"cards": list(cards.values())[:64]}
-            cache_put(key, result)
-            out = json.dumps(result).encode()
-            return self.send(200, out, "application/json", [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(out).hexdigest()[:16]}"')])
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                result = {"cards": []}
+
+        def _fetch_suggestions():
+            cached = cache_get(key, SEARCH_TTL)
+            if cached is not None:
+                return 200, json.dumps(cached).encode()
+            try:
+                req = urllib.request.Request(f"https://json.edhrec.com/pages/cards/{slug}.json", headers={"Accept": "application/json", "User-Agent": "ProxyPress/1.0"})
+                with _urlopen(req, timeout=20) as r:
+                    body = _read_upstream(r, 2 * 1024 * 1024)
+                data = json.loads(body)
+                cards = {}
+                def add(name, score, kind):
+                    if isinstance(name, str) and 0 < len(name) <= 300 and name not in cards:
+                        cards[name] = {"name": name, "score": score, "kind": kind}
+                for i, name in enumerate(data.get("similar", [])[:24]):
+                    add(name, 80 - i, "Similar card")
+                for group in data.get("container", {}).get("json_dict", {}).get("cardlists", []):
+                    base = {"highliftcards": 60, "topcards": 30}.get(group.get("tag"))
+                    if base:
+                        for i, card in enumerate(group.get("cardviews", [])[:20]):
+                            add(card.get("name"), base - i, "Often played together")
+                result = {"cards": list(cards.values())[:64]}
                 cache_put(key, result)
-                out = json.dumps(result).encode()
-                return self.send(200, out, "application/json", [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(out).hexdigest()[:16]}"')])
-        except Exception:
-            pass
-        self.send(502, b'{"message":"Suggestions are unavailable right now"}', "application/json")
+                return 200, json.dumps(result).encode()
+            except urllib.error.HTTPError as e:
+                with e:
+                    pass
+                if e.code == 404:
+                    result = {"cards": []}
+                    cache_put(key, result)
+                    return 200, json.dumps(result).encode()
+            except Exception:
+                pass
+            return 502, b'{"message":"Suggestions are unavailable right now"}'
+
+        status, out = singleflight(key, _fetch_suggestions)
+        extra = [("Cache-Control", "private, max-age=86400"), ("ETag", f'"{hashlib.sha256(out).hexdigest()[:16]}"')] if status == 200 else []
+        self.send(status, out, "application/json", extra)
 
     def sf(self, method):
         try:
@@ -1034,8 +1438,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not 0 < length <= MAX_BODY:
                 self.close_connection = True
                 return self.send(413 if length > MAX_BODY else 400, b'{"object":"error","details":"Bad identifiers"}', "application/json")
+            raw = self.rfile.read(length)
+            self._body_consumed = True
             try:
-                ids = json.loads(self.rfile.read(length)).get("identifiers")
+                ids = json.loads(raw).get("identifiers")
             except (ValueError, AttributeError):
                 ids = None
             if not isinstance(ids, list) or not 0 < len(ids) <= 75 or not all(isinstance(i, dict) for i in ids):
@@ -1062,7 +1468,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         # error object (its own "status" field keeps the 404), so an empty search is
         # not logged as a failed request; the page reads the status from the body.
         if status == 404 and isinstance(j, dict) and j.get("object") == "error":
-            j.setdefault("status", 404)
+            j = {**j, "status": j.get("status", 404)}
             status = 200
         body = json.dumps(j).encode()
         extra = []
@@ -1082,10 +1488,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:
                 stat = os.stat(full)
                 etag = f'"{int(stat.st_mtime):x}-{stat.st_size:x}"'
-                inm = self.headers.get("If-None-Match")
-                if inm and etag in [x.strip() for x in inm.split(",")]:
-                    return self.send(200, b"", ctype, [("ETag", etag), ("Cache-Control", "private, max-age=86400")])
                 headers = [("ETag", etag), ("Cache-Control", "private, max-age=86400")]
+                if _etag_matches(self.headers.get("If-None-Match"), etag):
+                    return self.send_304(headers)
                 if not ctype.startswith("application/javascript"):
                     headers.append(("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'"))
                 with open(full, "rb") as f:
@@ -1096,15 +1501,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         route = self.path.split("?")[0]
+        cmd = getattr(self, "command", "GET")
         if route == "/healthz":
             return self.send(200, b"ok", "text/plain")
-        if route == "/og.png" and os.path.isfile(OG_IMAGE):
-            with open(OG_IMAGE, "rb") as f:
-                return self.send(200, f.read(), "image/png", [("Cache-Control", "public, max-age=86400"), ("Cross-Origin-Resource-Policy", "cross-origin")])
-        if route == "/assets/manifest.json" or route.startswith("/assets/"):
+        if route == "/og.png":
+            body, etag = og_image_data()
+            if body is not None:
+                return self.send(200, body, "image/png", [("ETag", etag), ("Cache-Control", "public, max-age=86400"), ("Cross-Origin-Resource-Policy", "cross-origin")])
+            return self.send(404, b"Not found", "text/plain")
+        if route.startswith("/assets/") and is_bundled_asset(urllib.parse.unquote(route[len("/assets/"):])):
             return self.serve_asset(route)
         if route == "/logout":
-            return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", f"{COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax")])
+            return self.send(405, b"Method not allowed", "text/plain", [("Allow", "POST")])
         public = self.public_share(route) if route.startswith("/share/") else None
         if public is False:
             return
@@ -1116,15 +1524,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if route == "/shares":
             return self.share_api(route)
         if route.startswith("/mpc/"):
+            if cmd == "HEAD":
+                return self.send(405, b"Method not allowed", "text/plain", [("Allow", "GET, POST")])
             return self.relay("GET")
         if route == "/deck":
+            if cmd == "HEAD":
+                return self.send(405, b"Method not allowed", "text/plain", [("Allow", "GET")])
             try:
                 return self.deck()
             except Exception:
                 return self.send(502, b'{"message":"Could not read that deck"}', "application/json")
         if route.startswith("/sf/"):
+            if cmd == "HEAD":
+                return self.send(405, b"Method not allowed", "text/plain", [("Allow", "GET, POST")])
             return self.sf("GET")
         if route.startswith("/suggest/"):
+            if cmd == "HEAD":
+                return self.send(405, b"Method not allowed", "text/plain", [("Allow", "GET")])
             return self.suggestions(route[len("/suggest/"):])
         if route.startswith("/sym/"):
             name = route[len("/sym/"):]
@@ -1141,30 +1557,37 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if route == "/assets/manifest.json" or route.startswith("/assets/"):
             return self.serve_asset(route)
         if route in ("/", "/proxy-press.html"):
-            body, csp, etag = page_response(self.headers.get("Host", ""), self.https(), self.preview_tags)
+            try:
+                body, csp, etag = page_response(self.headers.get("Host", ""), self.https(), self.preview_tags)
+            except OSError:
+                return self.send(500, b"Error loading proxy-press.html", "text/plain")
             return self.send(200, body, "text/html; charset=utf-8", [("Content-Security-Policy", csp), ("Cache-Control", "no-cache"), ("ETag", etag)])
         self.send(404, b"Not found", "text/plain")
 
     do_HEAD = do_GET
 
     def do_POST(self):
-        if self.path.split("?")[0] == "/login" and PASSWORD:
-            return self.login()
+        self._body_consumed = False
         route = self.path.split("?")[0]
+        if route == "/login" and PASSWORD:
+            return self.login()
+        if route == "/logout":
+            return self.logout()
         public = None
         if re.fullmatch(r"/share/" + SHARE_TOKEN + r"/(mpc|sf)/.*", route):
             public = self.public_share(route)
             if public is False:
                 return
+            route = self.path.split("?")[0]
         if not public and not self.signed_in():
             return self.refuse()
         if route == "/art" or route.startswith("/art/"):
             return self.art_api(route)
-        if self.path.split("?")[0].startswith("/shares"):
-            return self.share_api(self.path.split("?")[0])
-        if self.path.startswith("/mpc/"):
+        if route == "/shares" or route.startswith("/shares/"):
+            return self.share_api(route)
+        if route.startswith("/mpc/"):
             return self.relay("POST")
-        if self.path.startswith("/sf/"):
+        if route.startswith("/sf/"):
             return self.sf("POST")
         self.send(405, b"Method not allowed", "text/plain")
 
@@ -1174,12 +1597,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        PORT = int(sys.argv[1])
+    err = validate_public_url(PUBLIC_URL)
+    if err:
+        sys.exit(err)
     if AUTH and ":" not in AUTH:
         sys.exit("BASIC_AUTH must look like user:password")
+    if PASSWORD and AUTH:
+        print("Both PASSWORD and BASIC_AUTH are set; PASSWORD takes precedence.", flush=True)
     if HOST not in LOCAL_HOSTS and not (AUTH or PASSWORD):
         print("No login set: anyone who can reach this address can use it. Set PASSWORD to require one.", flush=True)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    get_secret()
     server = Server((HOST, PORT), Handler)
+    def _handle_sigterm(*_):
+        threading.Thread(target=server.shutdown, daemon=True).start()
+    signal.signal(signal.SIGTERM, _handle_sigterm)
     url = f"http://{'localhost' if HOST in LOCAL_HOSTS + ('0.0.0.0', '') else HOST}:{PORT}/"
     mode = " (password page)" if PASSWORD else " (login required)" if AUTH else ""
     print(f"Proxy Press running at {url}{mode}  (Ctrl+C to stop)", flush=True)

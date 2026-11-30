@@ -10,6 +10,7 @@ services:
       PASSWORD: "${PROXY_PRESS_PASSWORD:-}"
       BASIC_AUTH: "${PROXY_PRESS_AUTH:-}"
       PUBLIC_URL: "${PUBLIC_URL:-}"
+      TRUST_PROXY: "${TRUST_PROXY:-}"
       SHARE_STORAGE_MB: "${SHARE_STORAGE_MB:-20480}"
       SHARE_DECK_MB: "${SHARE_DECK_MB:-1024}"
     read_only: true
@@ -23,7 +24,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8642/healthz', timeout=4)"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8642/healthz"]
       interval: 30s
       timeout: 5s
       retries: 3

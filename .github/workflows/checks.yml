@@ -37,6 +37,7 @@ jobs:
           python3 tools/suggestions-check.py
           python3 tools/art-check.py
           python3 tools/shares-check.py
+          python3 tools/backend-audit-check.py
       - name: Workspace regression checks
         run: node tools/overhaul-check.js
       - name: Keep check logs

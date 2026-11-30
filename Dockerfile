@@ -18,6 +18,6 @@ ENV HOST=0.0.0.0 \
 
 EXPOSE 8642
 
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8642/healthz', timeout=4)"
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -qO- http://127.0.0.1:8642/healthz >/dev/null || exit 1
 
 CMD ["python3", "proxy-press-server.py"]

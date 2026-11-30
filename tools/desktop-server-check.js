@@ -15,7 +15,7 @@ const {EventEmitter} = require('node:events');
   const context = vm.createContext({require:testRequire, module:{exports:{}}, __dirname:path.resolve('electron'), process, Buffer, URL, AbortSignal,
     fetch:async (target, options) => { requests.push({target, options}); return new Response(JSON.stringify(payload)); }});
   vm.runInContext(fs.readFileSync(process.argv[2] || 'electron/main.js', 'utf8'), context);
-  const response = () => ({writeHead(status) { this.status = status; }, end(body) { this.body = body; }});
+  const response = () => ({writeHead(status, headers = {}) { this.status = status; this.headers = Object.fromEntries(Object.entries(headers).map(([k,v]) => [k.toLowerCase(), v])); }, end(body) { this.body = body; }});
   const check = async (name, run) => { try { await run(); console.log('PASS ' + name); } catch (err) { failures.push(name + ': ' + err.message); } };
   await context.module.exports.startServer();
   await check('Scryfall query reaches upstream and separates cache entries', async () => {
@@ -109,6 +109,60 @@ const {EventEmitter} = require('node:events');
     assert.equal(requests.length, before + 1);
     const sent = JSON.parse(requests.at(-1).options.body);
     assert.deepEqual(sent.identifiers, [{name:uniqueB}]);
+  });
+  await check('Desktop /cards/collection separates {name, set} and oracle_id cache keys', async () => {
+    const baseName = 'Bolt-' + Date.now();
+    const postCol = async (ids, respData) => {
+      payload = {object:'list', not_found:[], data:respData};
+      const req = new EventEmitter(), res = response();
+      req.method = 'POST'; req.url = '/sf/cards/collection';
+      const done = new Promise(resolve => { res.end = body => { res.body = body; resolve(); }; });
+      await dispatch(req, res); req.emit('data', Buffer.from(JSON.stringify({identifiers:ids}))); req.emit('end'); await done;
+      return JSON.parse(res.body);
+    };
+    const rLea = await postCol([{name:baseName, set:'lea'}], [{id:'id-lea-' + Date.now(), name:baseName, set:'lea', collector_number:'161'}]);
+    const rM10 = await postCol([{name:baseName, set:'m10'}], [{id:'id-m10-' + Date.now(), name:baseName, set:'m10', collector_number:'146'}]);
+    assert.equal(rLea.data[0].set, 'lea');
+    assert.equal(rM10.data[0].set, 'm10');
+    const rO1 = await postCol([{oracle_id:'11111111-1111-4111-8111-111111111111'}], [{id:'id-o1-' + Date.now(), oracle_id:'11111111-1111-4111-8111-111111111111', name:'CardOne'}]);
+    const rO2 = await postCol([{oracle_id:'22222222-2222-4222-8222-222222222222'}], [{id:'id-o2-' + Date.now(), oracle_id:'22222222-2222-4222-8222-222222222222', name:'CardTwo'}]);
+    assert.equal(rO1.data[0].name, 'CardOne');
+    assert.equal(rO2.data[0].name, 'CardTwo');
+  });
+  await check('Desktop server sets security headers, omits cdnjs from CSP, and handles weak ETag 304', async () => {
+    const r1 = response(); await dispatch({method:'GET', url:'/'}, r1);
+    assert.equal(r1.status, 200);
+    assert.equal(r1.headers['x-content-type-options'], 'nosniff');
+    assert.equal(r1.headers['x-frame-options'], 'DENY');
+    assert.ok(!r1.headers['content-security-policy'].includes('cdnjs.cloudflare.com'));
+    assert.ok(r1.headers['etag']);
+    const r304 = response(); await dispatch({method:'GET', url:'/', headers:{'if-none-match':'W/' + r1.headers['etag']}}, r304);
+    assert.equal(r304.status, 304);
+  });
+  await check('Desktop server rejects HEAD on upstream relay routes and preserves deck quantity 0', async () => {
+    const before = requests.length;
+    for (const url of ['/sf/cards/named?exact=Sol+Ring', '/mpc/2/sources/', '/deck?u=https://moxfield.com/decks/abc', '/suggest/sol-ring']) {
+      const r = response(); await dispatch({method:'HEAD', url}, r);
+      assert.equal(r.status, 405);
+    }
+    assert.equal(requests.length, before);
+    payload = {name:'ZeroQty', mainboard:{a:{quantity:0, card:{name:'Forest', set:'lea', cn:'1'}}}};
+    const rDeck = response();
+    await dispatch({method:'GET', url:'/deck?u=https://moxfield.com/decks/zero-' + Date.now()}, rDeck);
+    assert.equal(rDeck.status, 200);
+    assert.equal(JSON.parse(rDeck.body).text, '0 Forest (LEA) 1');
+  });
+  await check('Desktop symbology filters invalid svg_uri entries', async () => {
+    vm.runInContext("memCache.delete('sym:index.json'); try { fs.unlinkSync(cacheKey('sym:index.json')); } catch {}", context);
+    payload = {data:[
+      {symbol:'{W}', svg_uri:'https://svgs.scryfall.io/card-symbols/W.svg'},
+      {symbol:'{BAD}', svg_uri:'https://evil.example/evil.svg'}
+    ]};
+    const rSym = response(); await dispatch({method:'GET', url:'/sym/index.json'}, rSym);
+    assert.equal(rSym.status, 200);
+    const map = JSON.parse(rSym.body);
+    assert.equal(map['{W}'], '/sym/W.svg');
+    assert.equal(map['{BAD}'], undefined);
   });
   if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }
 })();
