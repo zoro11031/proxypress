@@ -1224,6 +1224,11 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
   #cardList .card:is(:hover,:focus-within) .card-select[hidden]{display:grid!important}
   #cardList .card:is(:hover,:focus-within) .card-thumb{display:none}
 }
+/* The printer profile sits above the sections: one choice sets printer, sides and alignment. */
+.profile-bar{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.profile-bar label{font-size:14px;font-weight:600}
+.profile-bar select{min-width:0}
+.profile-bar .hint{grid-column:1/-1;margin:0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -1722,6 +1727,11 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
       <button type="button" id="btnCloseSetup" aria-controls="printSettingsView" aria-expanded="true">Hide</button>
     </div>
     <div class="insp-note" id="inspSidesNote" role="status" hidden><p>A double-faced card made this job double-sided.</p><div class="row"><button type="button" id="dfcKeep">Keep double-sided</button><button type="button" id="dfcSeparate">Print backs as separate cards</button></div></div>
+    <div class="profile-bar print-only">
+      <label for="panelProfile">Printer profile</label>
+      <select id="panelProfile" aria-describedby="panelProfileHint"></select>
+      <p class="hint" id="panelProfileHint">Printer, double-sided method and alignment for one paper.</p>
+    </div>
     <div class="settings-pages-wrap">
       <!-- Order Page -->
       <section class="settings-page order-only" id="settingsPage-order" data-section="order">
@@ -1925,8 +1935,8 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
         </details>
 
         <div class="saved-profiles-section settings-section">
-          <h4>Saved alignment profiles</h4>
-          <p class="hint">Save alignment for a printer and paper size.</p>
+          <h4>Printer profiles</h4>
+          <p class="hint">A profile keeps the printer, double-sided method and alignment for one paper. Choose one at the top of Print settings.</p>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">
             <input id="calProfileName" type="text" placeholder="Profile name (e.g. Canon cardstock)" style="flex:1;min-width:200px" aria-label="Profile name">
             <button type="button" id="calProfileSave">Save profile</button>
@@ -9401,7 +9411,31 @@ const BUILTIN_CAL_PROFILES = [
     settings:{duplexFlip:'short', backOffsetUnit:'mm', backOffsetX:0, backOffsetY:1}},
 ];
 const calProfiles = () => [...BUILTIN_CAL_PROFILES, ...S.calibrationProfiles];
+// The panel's profile picker is the short way to the same profiles the
+// Alignment section manages.
+function renderPanelProfile() {
+  const sel = $('#panelProfile'); if (!sel) return;
+  const profiles = calProfiles().filter(p => Object.keys(calSlots(p)).length);
+  const active = profiles.some(p => p.id === S.calibrationProfileId) ? S.calibrationProfileId : '';
+  sel.innerHTML = `<option value="" ${active ? '' : 'selected'} disabled>${profiles.length ? 'No profile' : 'No saved profiles'}</option>`
+    + profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')
+    + '<option value="__manage">Manage profiles…</option>';
+  sel.value = active;
+}
+$('#panelProfile').onchange = ev => {
+  const value = ev.target.value;
+  if (value === '__manage') {
+    renderPanelProfile();
+    openPrintSettings('alignment');
+    requestAnimationFrame(() => $('.saved-profiles-section')?.scrollIntoView({block:'start'}));
+    return;
+  }
+  const profile = calProfiles().find(p => p.id === value);
+  if (profile) applyCalProfile(profile);
+  renderPanelProfile();
+};
 function renderCalibrationProfiles(activeId) {
+  renderPanelProfile();
   const sel = $('#calProfileSel');
   if (!sel) return;
   if (activeId !== undefined) S.calibrationProfileId = activeId;
@@ -9451,11 +9485,11 @@ function renderCalibrationProfiles(activeId) {
       </div>`;
     }
     html += `<div class="preset-group" style="margin-top:8px">
-      <div class="preset-group-title">Saved alignment profiles${S.calibrationProfiles.length ? ` (${S.calibrationProfiles.length})` : ''}</div>
+      <div class="preset-group-title">Saved printer profiles${S.calibrationProfiles.length ? ` (${S.calibrationProfiles.length})` : ''}</div>
       ${S.calibrationProfiles.length ? `
         <div class="pick presets custom-presets">${S.calibrationProfiles.map(p => card(p, true)).join('')}</div>
       ` : `
-        <div class="custom-presets-empty">No saved alignment profiles.</div>
+        <div class="custom-presets-empty">No saved printer profiles.</div>
       `}
     </div>`;
     cardContainer.innerHTML = html;
