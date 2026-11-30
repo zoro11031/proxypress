@@ -44,7 +44,7 @@
     $('#tabNav-cutting').click();
     check('Cutting section expands', !$('#settingsBody-cutting').hidden);
     $('#btnCutModeCameo').click();
-    check('Cutting header follows the cutter', S.settings.silhouette && /machine/i.test($('#secVal-cutting').textContent));
+    check('Cutting header follows the cutter', S.settings.silhouette && /Silhouette cutter/.test($('#secVal-cutting').textContent));
     $('#btnCutModeRotary').click();
     $('#tabNav-cutting').click();
     check('Cutting section collapses again', $('#settingsBody-cutting').hidden && $('#tabNav-cutting').getAttribute('aria-expanded') === 'false');

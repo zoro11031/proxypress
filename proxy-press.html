@@ -1153,7 +1153,7 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
 .sec-hd button:hover{background:none;color:var(--accent2)}
 .sec-hd button:hover .sec-val{color:var(--text)}
 .sec-name{font-size:14px;font-weight:600}
-.sec-val{min-width:0;font:12px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;overflow:hidden;text-overflow:ellipsis}
+.sec-val{min-width:0;font:12px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;white-space:normal;overflow-wrap:anywhere}
 .sec-val.changed{color:var(--warning)}
 .sec-hd button::after{content:'';width:6px;height:6px;justify-self:end;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);opacity:.7}
 .sec-hd button[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px)}
@@ -1674,6 +1674,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
       <div class="seg proof-views print-only" id="proofViewSeg" role="group" aria-label="Preview side" hidden>
         <button type="button" id="btnProofFront" class="on" aria-pressed="true" title="Front (F)">Front</button>
         <button type="button" id="btnProofBack" aria-pressed="false" title="Back (B)">Back</button>
+        <button type="button" id="btnProofBoth" aria-pressed="false" title="Front with the backs' outlines over it (O)" hidden>Both</button>
       </div>
       <button type="button" id="btnProofGuides" class="toggle print-only" aria-pressed="false" title="Show cut guides (G)" hidden>Guides</button>
     </div>
@@ -9309,11 +9310,11 @@ function renderAlignmentOverlay() {
       return `${physical.x.toFixed(3)},${physical.y.toFixed(3)}`;
     }).join(' ');
   };
-  const outlines = Array.from({length:page.length}, (_,index)=>`<polygon points="${points(index,false)}" fill="none" stroke="#543eaa" stroke-width="0.5"/>${page[index].back ? `<polygon points="${points(index,true)}" fill="none" stroke="#1c60a5" stroke-width="0.5" stroke-dasharray="2 1"/>` : ''}`).join('');
+  const outlines = Array.from({length:page.length}, (_,index)=>`<polygon points="${points(index,false)}" fill="none" stroke="#1d1e20" stroke-width="0.5"/>${page[index].back ? `<polygon points="${points(index,true)}" fill="none" stroke="#3daee9" stroke-width="0.6" stroke-dasharray="2 1"/>` : ''}`).join('');
   const selected=page.findIndex(slot=>selectedCopies.has(copyKey(slot.e,slot.copy)));
   let displacement='';
   if(selected>=0 && page[selected].back){const center=back=>points(selected,back).split(' ').map(pair=>pair.split(',').map(Number)).reduce((sum,pt)=>[sum[0]+pt[0]/4,sum[1]+pt[1]/4],[0,0]);const front=center(false),back=center(true);displacement=`<p class="hint">Selected copy ${page[selected].copy+1}: back displacement X ${(back[0]-front[0]).toFixed(2)} mm, Y ${(back[1]-front[1]).toFixed(2)} mm.</p>`;}
-  container.innerHTML = `<p class="hint">Solid violet outlines show the front. Dashed blue outlines show the back, viewed through the front of the sheet.</p><svg role="img" aria-label="Expected front and back alignment in millimetres" viewBox="-2 -2 ${L.W+4} ${L.H+4}" style="display:block;width:100%;background:#e8e5de"><rect width="${L.W}" height="${L.H}" fill="#fff" stroke="#777" stroke-width="0.3"/>${outlines}</svg><p class="hint">${fmtMm(L.W)} × ${fmtMm(L.H)} mm. ${status.frontLocked ? 'Front: Fixed by template.' : `Front: X ${s.offsetX}, Y ${s.offsetY} mm.`} Extra back: X ${s.backOffsetX}, Y ${s.backOffsetY} mm.</p>${displacement}<p class="hint">${esc(status.label)}. This is the expected alignment; print the test sheets to measure your printer.</p>`;
+  container.innerHTML = `<p class="hint">Solid dark outlines show the front. Dashed blue outlines show the back, viewed through the front of the sheet.</p><svg role="img" aria-label="Expected front and back alignment in millimetres" viewBox="-2 -2 ${L.W+4} ${L.H+4}" style="display:block;width:100%;background:#e8e5de"><rect width="${L.W}" height="${L.H}" fill="#fff" stroke="#777" stroke-width="0.3"/>${outlines}</svg><p class="hint">${fmtMm(L.W)} × ${fmtMm(L.H)} mm. ${status.frontLocked ? 'Front: Fixed by template.' : `Front: X ${s.offsetX}, Y ${s.offsetY} mm.`} Extra back: X ${s.backOffsetX}, Y ${s.backOffsetY} mm.</p>${displacement}<p class="hint">${esc(status.label)}. This is the expected alignment; print the test sheets to measure your printer.</p>`;
 }
 function drawProofAlignment() {
   $$('.proof-alignment').forEach(el=>el.remove());
@@ -9322,7 +9323,7 @@ function drawProofAlignment() {
   const layer=svg.cloneNode(true),L=layout();layer.classList.add('proof-alignment');layer.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`);
   $('rect',layer)?.remove();Object.assign(layer.style,{position:'absolute',inset:'0',width:'100%',height:'100%',background:'none',pointerEvents:'none',zIndex:'10',opacity:$('#alignmentOpacity').value/100});paper.appendChild(layer);
 }
-$('#proofAlignment').onchange=drawProofAlignment;$('#alignmentOpacity').oninput=drawProofAlignment;
+$('#proofAlignment').onchange=()=>{drawProofAlignment();syncProofViewButtons();};$('#alignmentOpacity').oninput=drawProofAlignment;
 function resolveAppliedCalibration() {
   const profile = calProfiles().find(p=>p.id === S.calibrationProfileId);
   if (!profile) return;
@@ -9994,12 +9995,16 @@ $$('.paper-direction button').forEach(button=>button.onclick=()=>{
   const input=$('#paperForm [data-k="orientation"]');input.value=button.dataset.orientation;input.dispatchEvent(new Event('change',{bubbles:true}));renderGuideTab();
 });
 function syncProofViewButtons() {
-  const f = $('#btnProofFront'), b = $('#btnProofBack'), g = $('#btnProofGuides');
+  const f = $('#btnProofFront'), b = $('#btnProofBack'), g = $('#btnProofGuides'), both = $('#btnProofBoth');
   g.hidden = $('#proofViewSeg').hidden;
+  const hasBacks = buildSlots().some(slot => slot.back), overlay = hasBacks && $('#proofAlignment').checked && !S.showBacks;
+  both.hidden = !hasBacks;
+  if (!hasBacks && $('#proofAlignment').checked) $('#proofAlignment').checked = false;
+  both.classList.toggle('on', overlay); both.setAttribute('aria-pressed', String(overlay));
   const showGuides = !S.settings.silhouette && !S.showBacks;
   g.disabled = !showGuides;
   g.title = S.settings.silhouette ? 'Trim guides are for hand cutting.' : S.showBacks ? 'Guides are front only.' : '';
-  for (const [button,on] of [[f,!S.showBacks],[b,!!S.showBacks],[g,showGuides && !!S.showCuts]]) {
+  for (const [button,on] of [[f,!S.showBacks && !overlay],[b,!!S.showBacks],[g,showGuides && !!S.showCuts]]) {
     if (!button) continue;
     button.classList.toggle('on',on);
     button.setAttribute('aria-pressed',String(on));
@@ -13239,7 +13244,7 @@ addEventListener('keydown', ev => {
   if (mod && ev.key === '0') { ev.preventDefault(); $('#zoomFit').click(); return; }
   if (mod && (ev.key === 'b' || ev.key === 'B')) { ev.preventDefault(); $('#toggleSidebar').click(); return; }
   if (mod || S.mode !== 'print' || !deck()?.entries.length) return;
-  const act = {'[':'#btnSheetPrev', ']':'#btnSheetNext', f:'#btnProofFront', b:'#btnProofBack', g:'#btnProofGuides'}[ev.key.length === 1 ? ev.key.toLowerCase() : ''];
+  const act = {'[':'#btnSheetPrev', ']':'#btnSheetNext', f:'#btnProofFront', b:'#btnProofBack', o:'#btnProofBoth', g:'#btnProofGuides'}[ev.key.length === 1 ? ev.key.toLowerCase() : ''];
   const button = act && $(act);
   if (!button || button.disabled || !button.getClientRects().length) return;
   ev.preventDefault(); button.click();
@@ -13419,6 +13424,12 @@ if ($('#btnExportStudio3Tab')) $('#btnExportStudio3Tab').onclick = () => downloa
 if ($('#btnExportDxfTab')) $('#btnExportDxfTab').onclick = () => downloadCutFile('dxf');
 if ($('#btnExportSvgTab')) $('#btnExportSvgTab').onclick = () => downloadCutFile('svg');
 for (const id of ['#btnRegTestPdf','#btnRegTestPdfTab']) if ($(id)) $(id).onclick = exportRegistrationTest;
+$('#btnProofBoth').onclick = () => {
+  S.showBacks = false; S.proofSide = 'front'; if ($('#showBacks')) $('#showBacks').checked = false;
+  $('#proofAlignment').checked = true;
+  renderAlignmentOverlay(); syncProofViewButtons(); drawPreview().then(drawProofAlignment);
+};
+for (const id of ['btnProofFront', 'btnProofBack']) $('#' + id).addEventListener('click', () => { $('#proofAlignment').checked = false; drawProofAlignment(); syncProofViewButtons(); }, {capture:true});
 if ($('#btnProofFront')) $('#btnProofFront').onclick = () => { S.showBacks = false; S.proofSide = 'front'; if ($('#showBacks')) $('#showBacks').checked = false; syncProofViewButtons(); drawPreview(); };
 if ($('#btnProofBack')) $('#btnProofBack').onclick = () => { S.showBacks = true; S.proofSide = 'back'; if ($('#showBacks')) $('#showBacks').checked = true; syncProofViewButtons(); drawPreview(); };
 if ($('#btnProofGuides')) $('#btnProofGuides').onclick = () => { setShowCuts(!S.showCuts); save(); syncProofViewButtons(); renderPreview(); };
