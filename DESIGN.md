@@ -180,7 +180,7 @@ On phones (820px and below) inputs, selects and textareas are set at 16px so the
 
 ## Layout
 
-Three columns under a one-row header, with no footer. The header holds the name, the Print at home / Order prints segment, the deck picker with a mono count, then Help, Backups & data (an icon) and the one primary button: **Download**, a split button whose label follows the job (Download PDF, Download ZIP for a cutting machine, Download order). Its menu holds every other file.
+Three columns under a one-row header, with no footer. The header holds the name, the Print at home / Order prints segment, the deck picker with a mono count, then Help, Backups & data (an icon) and the one primary button: **Download**, a split button whose label follows the job (Download PDF, or Download order when ordering; a cutting machine's ZIP is in the menu). Its menu holds every other file.
 
 Below the header, the left rail is the card list, the centre is the mat, and the right rail is the **settings panel** (clamp(300px, 25vw, 380px)). The panel never replaces the sheet: every setting is edited beside the sheet it changes. In Order mode the same panel holds the order settings, and the card list starts hidden because the gallery already shows every card. Either rail can be hidden; the choice is remembered (the card list per mode).
 
@@ -243,6 +243,8 @@ The right rail reads as a print-shop job ticket ("job ticket" is the design meta
 ### Download And Checks
 - **Download** is the only primary button in the header. The split's chevron opens a menu with the other files for the job, a share link, the deck file, and the print instructions. Cut files from the menu are for the sheet on screen.
 - **Checks** run continuously and report in the check line above the sheet. Issues expand in place under it, one ruled row each, with a small fix button. Nothing is reviewed in a dialog.
+- Artwork near (but not touching) a registration mark is not a warning. A muted tip under the check line says which marks, and to cover the artwork beside them with a sticky note while the cutter scans. The cut instructions in the ZIP say the same.
+- The card list is dense on desktop: the reorder handle shows in the gutter on hover or focus, names keep to one line, Change art shares the set line, and per-card issues are warning-coloured links.
 - After a download, the toast says to print at Actual size (100%) and links to the instructions.
 
 ### Sheet On The Mat

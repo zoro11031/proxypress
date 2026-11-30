@@ -904,6 +904,7 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 .queue-actions #btnAddCards{flex:1 1 auto;color:var(--accent2);border-color:rgb(var(--accent-rgb) / .38);background:rgb(var(--accent-rgb) / .08);font-weight:600}
 .queue-actions #btnAddCards:hover{background:rgb(var(--accent-rgb) / .16);border-color:var(--accent)}
 .queue-actions #btnMultiSelect{flex:0 0 auto}
+.queue-actions button{white-space:nowrap}
 .queue-sub-row{padding:4px 0 8px}
 .queue-sub-row.has-issues{padding:8px 9px;margin:2px 0 8px;border-radius:var(--r-md);background:rgb(var(--warning-rgb) / .07);border:1px solid rgb(var(--warning-rgb) / .28);flex-direction:column;align-items:stretch;gap:6px}
 .queue-sub-row.has-issues .queue-status{color:var(--warning);font-weight:600}
@@ -1128,22 +1129,22 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
 #printSettingsView{display:none;flex-direction:column;min-width:0;min-height:0;overflow:auto;scrollbar-gutter:stable;background:var(--panel);border-left:1px solid var(--line);padding:0 16px 24px}
 #btnShowPrintSetup{display:none}
 @media(min-width:821px){
-  body main,body[data-mode] main{grid-template-columns:clamp(230px,20vw,280px) minmax(0,1fr) clamp(300px,25vw,380px)}
+  body main,body[data-mode] main{grid-template-columns:clamp(260px,21vw,300px) minmax(0,1fr) clamp(300px,25vw,380px)}
   #printSettingsView{display:flex}
-  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:clamp(230px,20vw,280px) minmax(0,1fr)}
+  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:clamp(260px,21vw,300px) minmax(0,1fr)}
   body.preview-focus main,body.preview-focus[data-mode] main{grid-template-columns:minmax(0,1fr) clamp(300px,25vw,380px)}
   body.preview-focus.settings-collapsed main,body.preview-focus.settings-collapsed[data-mode] main{grid-template-columns:minmax(0,1fr)}
   body.settings-collapsed #printSettingsView{display:none}
   body.settings-collapsed #btnShowPrintSetup{display:inline-flex}
 }
 @media(min-width:1101px) and (max-width:1250px){
-  body main,body[data-mode] main{grid-template-columns:240px minmax(0,1fr) 300px}
-  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:240px minmax(0,1fr)}
+  body main,body[data-mode] main{grid-template-columns:260px minmax(0,1fr) 300px}
+  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:260px minmax(0,1fr)}
 }
 /* Below 1100px the card list and the settings take turns beside the sheet. */
 @media(min-width:821px) and (max-width:1100px){
-  body main,body[data-mode] main{grid-template-columns:250px minmax(0,1fr) 300px}
-  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:250px minmax(0,1fr)}
+  body main,body[data-mode] main{grid-template-columns:280px minmax(0,1fr) 300px}
+  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:280px minmax(0,1fr)}
 }
 @media(max-width:820px){
   body[data-workspace-view=setup] #printSettingsView{display:flex;border-left:0;padding-inline:12px}
@@ -1196,6 +1197,7 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
 #barStatus{font:12px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
 #barStatus span{white-space:nowrap}
 .preflight.has-issues #barStatus{color:var(--warning)}
+.preflight-tip{margin:4px 0 0;font-size:12px;color:var(--muted)}
 #btnPreflightToggle{min-height:28px;padding:2px 4px;font-size:12px}
 #preflightBody{margin-top:8px;max-width:720px}
 #preflightBody .warn{margin:0;padding:8px 12px}
@@ -1244,6 +1246,36 @@ header .deckbar select{min-width:0}
 .profile-bar label{font-size:14px;font-weight:600}
 .profile-bar select{min-width:0}
 .profile-bar .hint{grid-column:1/-1;margin:0}
+/* Denser card list on desktop: the reorder handle sits in the gutter and shows on
+   hover or focus, names keep to one line, and issues read as one line of links. */
+@media(min-width:821px){
+  #cardList .card{position:relative;grid-template-columns:32px 26px minmax(0,1fr) 28px;gap:2px 6px;padding:5px 0;min-height:42px}
+  #cardList .card .drag-handle{position:absolute;left:-15px;top:50%;transform:translateY(-50%);width:14px;min-width:14px;min-height:28px;opacity:0}
+  #cardList .card:is(:hover,:focus-within) .drag-handle{opacity:.55}
+  #cardList .card .drag-handle:focus-visible{opacity:1}
+  #cardList .card .qty{grid-column:1}
+  #cardList .card .card-thumb,#cardList .card .card-select{grid-column:2}
+  #cardList .card-details{grid-column:3}
+  #cardList .card .more{grid-column:4;width:28px;min-width:28px}
+  #cardList .card .queue-card-issues{grid-column:3/-1}
+  #cardList .card .nm{display:block;width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:none}
+  #cardList .card-details .row{flex-wrap:nowrap;gap:0 8px}
+  #cardList .card-details .meta{display:block;flex:0 1 auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;overflow-wrap:normal}
+  #cardList .card-art{flex:none;white-space:nowrap;min-height:20px}
+}
+#cardList .queue-card-issues{gap:2px 10px}
+#cardList .queue-card-issues button{min-height:20px;padding:0;border:0;background:none;color:var(--warning);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+#cardList .queue-card-issues button:hover{color:var(--text)}
+/* The issue summary is one line: the count, then its two actions as links. */
+.queue-sub-row.has-issues{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:6px 9px}
+.queue-sub-row.has-issues .queue-issue-actions{display:contents}
+.queue-sub-row.has-issues .queue-issue-actions button{flex:none;min-height:24px;padding:0;border:0;background:none;color:var(--accent2);font-size:12px;font-weight:400;text-decoration:underline;text-underline-offset:2px}
+.queue-sub-row.has-issues .queue-issue-actions button[aria-pressed=true]{color:var(--text);font-weight:600}
+.queue-sub-row.has-issues .queue-issue-actions button[hidden]{display:none}
+/* The check line toggle reads as a link, not a second button beside Download. */
+#btnPreflightToggle{min-height:24px;padding:0;border:0;background:none;color:var(--accent2);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+#btnPreflightToggle:hover{color:var(--text)}
+.preflight{margin-bottom:10px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -1721,6 +1753,7 @@ header .deckbar select{min-width:0}
     </div>
     <div id="preflight" class="preflight" hidden>
       <div class="preflight-line"><span class="bar-status" id="barStatus" role="status"></span><button type="button" id="btnPreflightToggle" class="link-btn" aria-expanded="false" aria-controls="preflightBody" hidden>Show</button></div>
+      <p id="preflightTip" class="preflight-tip print-only" hidden></p>
       <div id="preflightBody" hidden>
         <div id="exportReview" class="print-only"></div>
         <div id="orderSummary" class="order-only"></div>
@@ -10411,7 +10444,7 @@ async function runPreflight(options = {}) {
   const d = options.deck || deck();
   const L = options.layout || layout(s);
   const slots = options.slots || buildSlots(d, s);
-  const errors = [], warnings = [];
+  const errors = [], warnings = [], reminders = [];
 
   if (!slots.length) {
     errors.push({ type: 'empty', tab: 'cards', message: 'Add cards to print.' });
@@ -10497,8 +10530,7 @@ async function runPreflight(options = {}) {
         errors.push({type:'reg_conflict', tab:'cutting', sheet, side:'front',
           message:`Artwork is too close to registration marks on Sheet ${sheet}: ${conflicts.join(', ')}. Check alignment or bleed.`});
       } else if (close.length) {
-        warnings.push({type:'reg_clearance', tab:'cutting', sheet, side:'front',
-          message:`Artwork is close to these marks on Sheet ${sheet}: ${close.join(', ')}. Test on plain paper.`});
+        reminders.push(close);
       }
     }
     if (Object.values(activeGuides(s)).some(Boolean)) {
@@ -10553,6 +10585,7 @@ async function runPreflight(options = {}) {
     valid: errors.length === 0,
     errors,
     warnings,
+    reminders,
     stats: {
       cards: slots.length,
       sheets: totalSheets,
@@ -10862,6 +10895,9 @@ function renderGuideTab() {
     const sheetStatus = scope.value === 'current' ? `Sheet ${exportSheetIndex() + 1} of ${job.sheets.length}` : `${pre.stats.sheets} sheet${pre.stats.sheets === 1 ? '' : 's'}`;
     $('#barStatus').textContent = !job.sheets.length ? 'Add cards to start printing.' : `${pre.errors.length ? 'Fix print issues' : pre.warnings.length ? 'Review warnings' : 'Ready to export'} · ${sheetStatus}${job.hasBacks ? ' · 2 passes' : ''} · print at 100%`;
     $('#barStatus').classList.toggle('has-issues', !!job.sheets.length && !!(pre.errors.length || pre.warnings.length));
+    const near = [...new Set((pre.reminders || []).flat())];
+    $('#preflightTip').hidden = !near.length || !job.sheets.length;
+    $('#preflightTip').textContent = near.length ? `Tip: while the cutter scans, cover the artwork beside the ${near.join(' and ')} with a sticky note.` : '';
     syncPreflight(pre.errors.length + pre.warnings.length);
     if (pre.errors.length) {
       review.innerHTML = `<div class="warn" style="border-color:var(--danger)"><b>Fix before downloading</b><ul class="review-issues">${pre.errors.map(reviewIssueActions).join('')}</ul></div>`;
@@ -10972,18 +11008,18 @@ $('#btnPreflightToggle').onclick = () => {
 function renderExportButton() {
   const order = S.mode === 'order', cameo = !order && !!S.settings.silhouette, empty = !deck()?.entries.length;
   const button = $('#btnExport');
-  button.textContent = order ? 'Download order' : cameo ? 'Download ZIP' : 'Download PDF';
-  button.title = empty ? 'Add cards first' : order ? 'Order ZIP: the order file and its images' : cameo ? 'Print & cut ZIP: the PDF and its cut files' : 'PDF of every sheet';
+  button.textContent = order ? 'Download order' : 'Download PDF';
+  button.title = empty ? 'Add cards first' : order ? 'Order ZIP: the order file and its images' : 'PDF of every sheet';
   button.disabled = empty;
 }
 $('#btnExport').onclick = () => {
   if (S.mode === 'order') return $('#oZip').onclick();
-  return exportPDF(true, !!S.settings.silhouette);
+  return exportPDF(true);
 };
 async function exportOneSheet() {
   const scope = $('#exportScope');
   scope.value = 'current'; S.exportSheet = S.activeSheet ?? 0;
-  try { await exportPDF(true, !!S.settings.silhouette); }
+  try { await exportPDF(true); }
   finally { scope.value = 'all'; S.exportSheet = null; schedulePrintReview(); }
 }
 function openExportHelp() {
@@ -11006,7 +11042,7 @@ function renderExportMenu() {
     html = item('xml', 'Order XML only', {disabled:$('#oXml').disabled, title:$('#xmlSummary').textContent})
       + sep + share + sep + item('help', 'How to place the order');
   } else {
-    html = (cameo ? item('pdf', 'PDF only', {disabled:!hasCards})
+    html = (cameo ? item('zip', 'Print & cut ZIP (PDF and cut files)', {disabled:!hasCards})
         + item('studio', `Studio cut file, sheet ${sheetNo}`, {disabled:!hasCards})
         + item('dxf', `DXF cut file, sheet ${sheetNo}`, {disabled:!hasCards}) + item('svg', `SVG cut file, sheet ${sheetNo}`, {disabled:!hasCards})
         + item('regtest', 'Registration test page', {title:'Marks and card outlines, no artwork'}) + sep : '')
@@ -11021,7 +11057,7 @@ $('#exportMenuList').addEventListener('click', ev => {
   const click = id => $('#' + id).click();
   ({
     xml: () => click('oXml'),
-    pdf: () => exportPDF(true),
+    zip: () => exportPDF(true, true),
     studio: () => downloadCutFile('studio3', S.activeSheet ?? 0),
     dxf: () => downloadCutFile('dxf', S.activeSheet ?? 0),
     svg: () => downloadCutFile('svg', S.activeSheet ?? 0),
@@ -12605,7 +12641,7 @@ async function buildCameoBundle(job, sheets, pdfName, pdfBytes) {
     studioCanvas:{width:frame.W+2*pad,height:frame.H+2*pad,orientation:frame.orientation,inset:s.regInset+pad,paperOffset:pad},
     sheets:rows
   };
-  const sheetList = rows.map(row=>`Sheet ${row.sheet}: PDF page ${row.frontPage} (front)${row.backPage ? `, ${row.backPage} (back)` : ''} → ${row.cutFile} (${row.cards} cards)\n  DXF placement: ${studioBoundsText(row.studioBounds)}.${row.nearMarks.length ? `\n  Artwork close to these marks (mat view): ${row.nearMarks.join(', ')}.` : ''}`).join('\n');
+  const sheetList = rows.map(row=>`Sheet ${row.sheet}: PDF page ${row.frontPage} (front)${row.backPage ? `, ${row.backPage} (back)` : ''} → ${row.cutFile} (${row.cards} cards)\n  DXF placement: ${studioBoundsText(row.studioBounds)}.${row.nearMarks.length ? `\n  Artwork close to these marks (mat view): ${row.nearMarks.join(', ')}. Cover it with a sticky note while the cutter scans.` : ''}`).join('\n');
   const dxf = '\nDXF in Studio:\n1. Set Edit > Preferences > Import > DXF Open to As-is. Open the DXF.\n' +
     `2. In Page Setup set media to ${frame.orientation}, ${dxfNum(info.studioCanvas.width)} × ${dxfNum(info.studioCanvas.height)} mm (width × height).\n` +
     '3. Select and group the outlines. In Transform, verify the size and position shown for that sheet above. Use the top-left anchor.\n' +

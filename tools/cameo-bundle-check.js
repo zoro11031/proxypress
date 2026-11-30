@@ -33,7 +33,7 @@ const context = vm.createContext({console, TextEncoder, Blob, calibration,
     return {toDataURL:()=> 'data:image/png;base64,' + DARK_CARD};
   },
   printJobKey:()=> 'job', reviewKey:()=>`${scope.value}/${state.exportSheet ?? state.activeSheet}`,
-  imgCache:new Map(), latestPrintReview:null, renderGuideTab:()=>{}, switchTab:()=>{},
+  imgCache:new Map(), latestPrintReview:null, renderGuideTab:()=>{}, switchTab:()=>{}, showPreflight:()=>{},
   busy:()=>{}, busyProgress:()=>{}, sleep:async()=>{}, showPostExportInstructions:()=>{},
   resolveAppliedCalibration:()=>{}, setShowCuts:()=>{}, save:()=>{}, renderAll:()=>{}, printerOf:()=>({kind:'Laser'}),
   toast:message=>notices.push(message), download:(blob,name)=>outputs.push({blob,name})});
