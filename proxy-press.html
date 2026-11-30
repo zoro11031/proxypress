@@ -1136,9 +1136,14 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
   body.settings-collapsed #printSettingsView{display:none}
   body.settings-collapsed #btnShowPrintSetup{display:inline-flex}
 }
+@media(min-width:1101px) and (max-width:1250px){
+  body main,body[data-mode] main{grid-template-columns:240px minmax(0,1fr) 300px}
+  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:240px minmax(0,1fr)}
+}
+/* Below 1100px the card list and the settings take turns beside the sheet. */
 @media(min-width:821px) and (max-width:1100px){
-  body main,body[data-mode] main{grid-template-columns:200px minmax(0,1fr) 290px}
-  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:200px minmax(0,1fr)}
+  body main,body[data-mode] main{grid-template-columns:250px minmax(0,1fr) 300px}
+  body.settings-collapsed main,body.settings-collapsed[data-mode] main{grid-template-columns:250px minmax(0,1fr)}
 }
 @media(max-width:820px){
   body[data-workspace-view=setup] #printSettingsView{display:flex;border-left:0;padding-inline:12px}
@@ -1211,12 +1216,17 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #btnProofGuides.toggle{min-height:var(--ctl);padding:4px 12px}
 #btnProofGuides.toggle[aria-pressed=true]{background:var(--accent-wash);color:var(--accent2);border-color:rgb(var(--accent-rgb) / .45)}
-@media(min-width:821px){
+@media(min-width:1251px){
   .stage-controls{flex-wrap:nowrap}
   .stage-controls .stage-heading{flex-wrap:nowrap;min-width:0}
   .stage-controls .toolbar,.stage-controls .toolbar-views{flex-wrap:nowrap}
 }
-@media(min-width:821px) and (max-width:1250px){#toggleSidebar{font-size:0;width:var(--ctl);padding:0}#toggleSidebar::before{content:'';width:16px;height:12px;border:1.5px solid currentColor;border-left-width:5px;border-radius:2px;font-size:12px}}
+/* The header gives way before it overlaps: the counts go first, then the name. */
+header .deckbar{min-width:0}
+header .deckbar select{min-width:0}
+@media(min-width:821px) and (max-width:1250px){#stats{display:none}}
+@media(min-width:821px) and (max-width:1000px){header h1{font-size:0;gap:0}#saveStatus.is-saved{display:none}}
+@media(min-width:821px) and (max-width:1250px){#toggleSidebar{display:inline-flex;align-items:center;justify-content:center;font-size:0;width:var(--ctl);padding:0}#toggleSidebar::before{content:'';width:16px;height:12px;border:1.5px solid currentColor;border-left-width:5px;border-radius:2px;font-size:12px}}
 /* Selecting needs no mode on a mouse: a row's thumbnail turns into its checkbox on
    hover or focus, as in a mail list. Touch keeps the Select button. */
 @media (hover:hover) and (pointer:fine){
@@ -10031,7 +10041,18 @@ function toggleCardList() {
   const hide = !document.body.classList.contains('preview-focus');
   rememberUi('listHidden.' + S.mode, hide);
   setPreviewFocus(hide);
+  if (!hide) shareNarrowDesktop('list');
 }
+// Between 821 and 1100px the sheet cannot keep a useful width with both rails
+// open, so opening one closes the other (without changing what is remembered).
+function shareNarrowDesktop(keep) {
+  if (innerWidth <= 820 || innerWidth > 1100) return;
+  const list = !document.body.classList.contains('preview-focus'), settings = !document.body.classList.contains('settings-collapsed');
+  if (!list || !settings) return;
+  if (keep === 'settings') setPreviewFocus(true);
+  else { document.body.classList.add('settings-collapsed'); syncInspectorAccess(); }
+}
+addEventListener('resize', () => shareNarrowDesktop('list'));
 $('#toggleSidebar').onclick=toggleCardList;
 $('#quickPaper').onchange=ev=>{
   const input=$('#paperForm [data-k="pageSize"]');input.value=ev.target.value;input.dispatchEvent(new Event('change',{bubbles:true}));renderGuideTab();
@@ -13184,7 +13205,7 @@ function syncInspectorAccess() {
 addEventListener('resize', syncInspectorAccess);
 function rememberUi(key, value) { try { localStorage.setItem('pp.' + key, JSON.stringify(value)); } catch {} }
 function recallUi(key) { try { return JSON.parse(localStorage.getItem('pp.' + key) ?? 'null'); } catch { return null; } }
-if (recallUi('settingsCollapsed') === true) document.body.classList.add('settings-collapsed');
+if (recallUi('settingsCollapsed') === true || (recallUi('settingsCollapsed') === null && innerWidth > 820 && innerWidth <= 1100)) document.body.classList.add('settings-collapsed');
 function toggleInspector(open) {
   const phone = innerWidth <= 820;
   const shouldOpen = open ?? (phone ? document.body.dataset.workspaceView !== 'setup' : document.body.classList.contains('settings-collapsed'));
@@ -13192,6 +13213,7 @@ function toggleInspector(open) {
   else {
     document.body.classList.toggle('settings-collapsed', !shouldOpen);
     rememberUi('settingsCollapsed', !shouldOpen);
+    if (shouldOpen) shareNarrowDesktop('settings');
     if (S.zoomMode === 'fit') renderPreview();
   }
   syncInspectorAccess();
@@ -13251,6 +13273,7 @@ function openPrintSettings(page = 'layout', opener = document.activeElement) {
     rememberUi('settingsCollapsed', false);
     if (S.zoomMode === 'fit') renderPreview();
   }
+  shareNarrowDesktop('settings');
   switchSettingsPage(target);
   syncInspectorAccess();
   requestAnimationFrame(() => {
