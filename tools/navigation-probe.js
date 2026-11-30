@@ -1,63 +1,64 @@
+// Getting around: the sheet stays on screen while settings change, checks sit above
+// it, and every download is one button or its menu. Nothing navigates away and
+// back again.
 (async () => {
   const fails=[];const check=(name,value)=>{if(!value)fails.push(name);};
+  const visible=el=>!!el?.getClientRects().length;
   S.welcomed=true;closeModal(true);
   const canvas=document.createElement('canvas');canvas.width=630;canvas.height=880;
   const ctx=canvas.getContext('2d');ctx.fillStyle='#47644b';ctx.fillRect(0,0,630,880);ctx.fillStyle='#e7d5a2';ctx.fillRect(20,20,590,60);ctx.fillRect(20,560,590,300);ctx.fillStyle='#202523';ctx.font='28px sans-serif';ctx.fillText('Commander proof',40,60);ctx.fillText('Local artwork fixture',40,610);
   const art=await storeImage(await new Promise(resolve=>canvas.toBlob(resolve)));
   deck().entries=[{uid:uid(),name:'Long Commander name with duplicate physical copies',qty:19,faces:[{name:'Front',custom:art}]}];
+  S.mode='print';applyMode();
   S.settings=cleanSettings({...DEFAULTS,backs:false});S.showBacks=false;renderAll();await drawPreview();
   setWorkspaceView('cards');
+  const phone=innerWidth<=820;
   check('wizard removed',!$('.tabs')&&!$('.wiz-nav'));
-  const opener=innerWidth<=820?$('[data-mview=setup]'):$('#toggleInspector');
-  check('Setup opener visible',!!opener.getClientRects().length);
-  opener.focus();opener.click();await sleep(50);
-  const view=$('#printSettingsView'), back=$('#btnBackToProof');
-  check('settings has the full workspace width',view.getBoundingClientRect().width>=document.querySelector('main').clientWidth-1);
-  check('settings replaces queue, proof and inspector',!$('#tab-cards').getClientRects().length&&!$('#stage').getClientRects().length&&!$('#workspaceInspector').getClientRects().length);
+  check('one download button in the header',visible($('#btnExport'))&&!!$('#btnExport').closest('header'));
+  check('no footer export bar',!$('#workspaceBar'));
+  const opener=phone?$('[data-mview=setup]'):$('#tabNav-layout');
+  check('settings reachable',visible(opener));
+  if(phone){opener.click();await sleep(50);}else openPrintSettings('layout');
+  const view=$('#printSettingsView');
+  check('settings panel shown',visible(view));
   check('settings has no horizontal overflow',view.scrollWidth<=view.clientWidth+1);
-  check('return and tabs stay visible while scrolling',getComputedStyle($('.settings-view-nav')).position==='sticky');
-  if ($('#customPaperDrawer')) $('#customPaperDrawer').open=true;
+  if(!phone)check('sheet stays visible beside settings',visible($('#stage'))&&visible($('#tab-cards')));
   const paper=$('#paperForm [data-k=pageSize]');paper.value='a4';paper.dispatchEvent(new Event('change',{bubbles:true}));
   check('canonical setup change applied',S.settings.pageSize==='a4');
   $('#tabNav-alignment').click();
-  const front=$('#input-offsetX');
-  front.value='1.25';front.dispatchEvent(new Event('input',{bubbles:true}));
-  $('#tabNav-color').click();$('#tabNav-alignment').click();
-  check('switching tabs retains unapplied alignment',front.value==='1.25'&&S.settings.offsetX===0);
-  $('#btnResetAlignment').click();
+  check('alignment section expands in place',!$('#settingsBody-alignment').hidden);
   $('#btnDuplexWizard').click();
   $('#modal [data-close]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
-  check('Escape closes just the duplex wizard',!$('#overlay').classList.contains('on')&&view.getClientRects().length&&view.dataset.page==='alignment');
-  back.click();
-  check('back restores the original Cards view and focus',document.body.dataset.workspaceView==='cards'&&document.activeElement===opener);
+  check('Escape closes just the duplex wizard',!$('#overlay').classList.contains('on')&&visible(view)&&!$('#settingsBody-alignment').hidden);
+  if(phone){$('[data-mview=proof]').click();check('Preview tab returns to the sheet',visible($('#stage'))&&!visible(view));}
 
-  // Alignment carried over from another setup is Estimated, which the review flags; a
-  // manual entry for this exact setup is deliberate and rightly raises nothing.
+  // Alignment carried over from another setup is Estimated, which the checks flag.
   S.calibrationProfileId=null;S.settings.offsetX=1.25;
   deck().calibrationState={front:{kind:'manual',scope:'another-setup',values:Object.fromEntries(FRONT_CAL_KEYS.map(k=>[k,S.settings[k]]))}};
-  $('#btnReviewExport').click();
-  check('review dialog uses existing download controls',!!$('#btnExportPdfTab').closest('#modal'));
-  $('#exportScope').value='current';$('#exportScope').dispatchEvent(new Event('change',{bubbles:true}));
+  renderAll();
   for(let i=0;i<30&&!latestPrintReview?.issues.some(issue=>issue.tab==='alignment');i++)await sleep(100);
+  check('checks report the alignment issue',$('#barStatus').textContent.length>0&&!$('#btnPreflightToggle').hidden);
+  showPreflight();
+  for(let i=0;i<30&&!$('[data-review-issue]');i++)await sleep(100);
+  check('checks open above the sheet, no dialog',!$('#preflightBody').hidden&&!$('#overlay').classList.contains('on'));
   const alignmentIndex=latestPrintReview?.issues.findIndex(issue=>issue.tab==='alignment');
   const reviewLink=$(`[data-review-issue="${alignmentIndex}"]`);
-  check('review contains an alignment action',!!reviewLink);
+  check('checks contain an alignment action',!!reviewLink);
   reviewLink?.click();await sleep(50);
-  check('review links to Alignment with a contextual return',view.dataset.page==='alignment'&&back.textContent.includes('export review'));
-  back.click();
-  check('return resumes the same export scope',!!$('#tab-guide').closest('#modal')&&$('#exportScope').value==='current');
-  $('#modal [data-close]').click();
-  check('review closes and preserves controls',!$('#overlay').classList.contains('on')&&!!$('#btnExportPdfTab').closest('#workspaceParking'));
-  opener.click();
+  check('alignment action opens Alignment in the panel',sectionOpen('alignment')&&visible(view));
+
+  renderExportMenu();
+  check('download menu holds instructions and the deck file',!!$('#exportMenuList [data-export-act=help]')&&!!$('#exportMenuList [data-export-act=deckfile]'));
+  $('#exportMenuList [data-export-act=help]').click();
+  check('instructions open in a dialog',!!$('#modal #exportHelp'));
+  closeModal();
+  check('instructions are parked again',!!$('#exportHelp').closest('#workspaceParking'));
+
   $('[data-mode=order]').click();
-  check('mode switch exits Print Settings and shows the order workspace',S.mode==='order'&&!document.body.classList.contains('print-settings-active')&&!view.getClientRects().length);
-  $('#btnReviewExport').click();
-  check('order review uses existing bundle and XML controls',!!$('#oZip').closest('#modal')&&!!$('#oXml').closest('#modal'));
-  const format=$('#oZip');format.focus();format.click();
-  check('format confirmation has an explicit return',!!$('#orderReviewExport')&&$('#modal [data-close]').textContent.includes('order review'));
-  $('#modal [data-close]').click();
-  check('format back restores order review and focus',!!$('#tab-order').closest('#modal')&&document.activeElement===format);
-  $('#modal [data-close]').click();
+  check('order mode names the order download',$('#btnExport').textContent==='Download order');
+  if(!phone)check('order settings sit beside the gallery',visible($('#oStock'))&&visible($('#stage')));
+  renderExportMenu();
+  check('order menu offers XML',!!$('#exportMenuList [data-export-act=xml]'));
   $('[data-mode=print]').click();
   $('#btnSettings').click();check('backup available',!!$('#backupOut').closest('#modal'));
   $('#modal [data-close]').click();

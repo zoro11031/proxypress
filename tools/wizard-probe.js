@@ -18,8 +18,7 @@
     eq('cutting section open', !$('#settingsBody-cutting').hidden, true);
 
     switchTab('guide');
-    eq('guide tab on', $('#tab-guide').classList.contains('on'), true);
-    eq('review dialog open', !!$('#tab-guide').closest('#modal'), true);
+    eq('no review dialog', $('#overlay').classList.contains('on'), false);
 
     // 2. Assert Print setup contains NO Cameo options or presets
     switchTab('setup');
@@ -144,8 +143,8 @@
     eq('setup keeps queue visible', !!$('#tab-cards').getClientRects().length, true);
     switchTab('cutting');
     eq('cut controls remain in the settings panel', !!$('#cameoSection').closest('#printSettingsView'), true);
-    $('#btnReviewExport').click();
-    eq('review uses canonical panel', !!$('#tab-guide').closest('#modal'), true);
+    renderExportMenu();
+    eq('export menu offers the cut files', !!$('#exportMenuList [data-export-act=dxf]'), S.settings.silhouette);
     closeModal();
     eq('closing review parks its controls intact', !!$('#tab-guide').closest('#workspaceParking'), true);
 

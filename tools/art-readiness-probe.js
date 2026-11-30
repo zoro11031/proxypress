@@ -5,7 +5,7 @@
     S.welcomed=true;closeModal(true);const canvas=document.createElement('canvas');canvas.width=630;canvas.height=880;const url=canvas.toDataURL();
     const entry={uid:uid(),name:'Retry source fixture',qty:1,faces:[{name:'Front',png:url,normal:url,mpcDpi:600}]};deck().entries=[entry];S.settings=cleanSettings({...DEFAULTS,backs:false});S.mode='print';S.showBacks=false;
     let available=false,requests=0;loadImage=async src=>{if(src===url){requests++;if(!available)throw Error('Injected retryable source failure');}return originalLoad(src);};
-    renderAll();const quantity=$('#cardList [data-act=qty]');quantity.focus();$('#btnReviewExport').click();
+    renderAll();const quantity=$('#cardList [data-act=qty]');quantity.focus();showPreflight();
     await wait(()=>!!$('#exportReview [data-retry-issue]'));
     check('source failure blocks output and offers retry',$('#btnExportPdfTab').disabled&&$('#barStatus').textContent.startsWith('Fix print issues'));
     check('source failure appears in Needs attention',getPrintJobIssues().some(issue=>issue.type==='unreadable'&&issue.retryable));

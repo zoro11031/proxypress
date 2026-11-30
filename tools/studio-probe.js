@@ -47,9 +47,9 @@
     const available=stage.clientHeight-$('.stage-controls').offsetHeight-56;
     eq('fit keeps portrait page within available height',layout().H*S.zoom<=available+1,true);
     eq('fit keeps portrait page within available width',layout().W*S.zoom<=stage.clientWidth-56,true);
-    await $('#btnReviewExport').onclick();
-    eq('export opens review in the dialog', !!$('#modal #tab-guide.on'), true);
-    eq('export keeps the proof view behind the dialog', document.body.classList.contains('preview-focus'), true);
+    showPreflight();
+    eq('export checks show above the sheet', !$('#preflight').hidden && !$('#overlay').classList.contains('on'), true);
+    eq('export keeps the proof view', document.body.classList.contains('preview-focus'), true);
     closeModal(true);
     $('#toggleSidebar').click();
     eq('sidebar can be restored after review', getComputedStyle($('main>aside')).display !== 'none', true);

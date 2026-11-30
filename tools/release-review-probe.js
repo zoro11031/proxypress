@@ -11,7 +11,7 @@
       closeModal(true);
     }
     S.mode = 'order'; applyMode(); switchTab('order'); renderOrder();
-    eq('order header matches panel availability', $('#btnXml').disabled, $('#oZip').disabled);
+    eq('order header names the order download', $('#btnExport').textContent, 'Download order');
     mpcApi = async () => ({languages:[]}); mpcSearch = async () => new Map();
     await openMpcPicker({e:{name:'Keyboard check', qty:1, faces:[{name:'Keyboard check'}]}});
     const figure = document.createElement('figure'); figure.tabIndex = 0;

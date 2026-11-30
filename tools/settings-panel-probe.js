@@ -65,7 +65,9 @@
     }
 
     S.mode = 'order'; applyMode(); renderAll();
-    check('Order mode has no print settings panel', !visible(panel));
+    if (!phone) check('Order mode keeps the panel for order settings', visible(panel) && visible($('#oStock')));
+    check('Order mode hides every print section', ['layout','cutting','printer','alignment','color'].every(page => !visible($('#settingsPage-' + page))));
+    check('Panel is titled for the order', $('#settingsViewTitle').textContent === 'Order settings');
     return failed.length ? {failed} : true;
   } finally {
     document.body.classList.toggle('settings-collapsed', originalCollapsed);

@@ -81,10 +81,10 @@
     eq('alignment header populated', $('#secVal-alignment').textContent.length > 0, true);
 
     // 7. Verify Persistent Bottom Export Bar
-    const bar = $('#workspaceBar');
-    eq('workspace export bar exists', !!bar, true);
-    eq('workspace export bar has ready status', /Checking|Ready|Review warnings|Blocked/.test($('#barStatus').textContent), true);
-    eq('workspace review export button exists', !!$('#btnReviewExport'), true);
+    const bar = $('#preflight');
+    eq('export status line exists', !!bar, true);
+    eq('export status line has ready status', /Checking|Ready|Review warnings|Blocked|Fix/.test($('#barStatus').textContent), true);
+    eq('download button exists', !!$('#btnExport'), true);
 
     // 8. A double-faced card never makes the job double-sided silently
     eq('no sides notice for single-faced deck', $('#inspSidesNote').hidden, true);

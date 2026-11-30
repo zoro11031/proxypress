@@ -27,7 +27,7 @@
     check('proof copy can be selected by keyboard',selectedCopies.size===1);
     switchTab('cutting');click($('#btnCutModeCameo'));showSheet(12,'front');setWorkspaceView('proof');await drawPreview();
     const outputs=[];window.jspdf={...window.jspdf,jsPDF:function(...args){const doc=new Real(...args);doc.save=name=>outputs.push({name,pages:doc.getNumberOfPages()});return doc;}};
-    const cuts=[];download=(blob,name)=>cuts.push({blob,name});$('#exportScope').value='current';click($('#btnReviewExport'));await wait(()=>!$('#btnExportPdfTab').disabled);
+    const cuts=[];download=(blob,name)=>cuts.push({blob,name});$('#exportScope').value='current';renderGuideTab();await wait(()=>!$('#btnExportPdfTab').disabled);
     await $('#btnExportPdfTab').onclick();
     check('last sheet PDF retains its matching blank back',outputs.length===1&&outputs[0].pages===2&&outputs[0].name.endsWith('-sheet-13.pdf'));
     await $('#btnExportDxfTab').onclick();

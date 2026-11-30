@@ -35,7 +35,7 @@
   renderAll();
   await drawPreview();
   check($('#previewSheetNav')?.hidden && $('#previewZoomControls')?.hidden, 'An empty preview should show import actions without sheet or zoom controls.');
-  check(!visible('#btnReviewExport') && visible('#btnImport') && $('#btnTokens').hidden, 'Import should be the primary action for an empty deck.');
+  check($('#btnExport').disabled && visible('#btnImport') && $('#btnTokens').hidden, 'Import should be the primary action for an empty deck.');
   if (innerWidth <= 820) setWorkspaceView('proof'); else setPreviewFocus(true);
   await drawPreview();
   check(visible('.empty-add'), 'The empty preview should offer Add cards when the card list is hidden.');
@@ -50,23 +50,13 @@
   if (innerWidth > 820) {
     click('#toggleSidebar');
     check($('#toggleSidebar').getAttribute('aria-expanded') === 'false', 'The card list toggle should announce when the list is hidden.');
-    click('#btnShowPrintSetup');
-    check($('#toggleSidebar').textContent === 'Hide card list' && $('#toggleSidebar').getAttribute('aria-expanded') === 'true', 'Showing print shortcuts should update the reopened card list toggle.');
+    click('#toggleSidebar');
+    check($('#toggleSidebar').textContent === 'Hide card list' && $('#toggleSidebar').getAttribute('aria-expanded') === 'true', 'Showing the card list again should update its toggle.');
   }
-  await waitFor(()=>$('#barStatus').textContent.includes('Add cards'));
-  click('#btnReviewExport');
-  await waitFor(()=>$('[data-review-issue]'));
-  check($('[data-review-issue]')?.textContent === 'Add cards', 'Empty review needs a direct Add cards action.');
-  click('[data-review-issue]');
-  check(document.activeElement === $('#listIn'), 'Add cards from review should focus the import box.');
-
+  check($('#preflight').hidden, 'An empty deck has nothing to check, so the check line stays hidden.');
   openPrintSettings('layout');
   await waitFor(()=>visible('#printSettingsView'));
-  check(visible('#btnReviewExport'), 'Review export should stay visible in Print Settings.');
-  click('#btnReviewExport');
-  check($('#modalTitle')?.textContent === 'Review export', 'Review should open from Print Settings.');
-  closeModal();
-  check(document.body.classList.contains('print-settings-active'), 'Closing review should return to Print Settings.');
+  check(visible('#btnExport') && (innerWidth <= 820 || visible('#stage')), 'Download and the sheet should stay visible with settings open.');
   backToProof();
 
   const fixture = document.createElement('canvas');
@@ -78,7 +68,7 @@
   deck().entries = [entry];
   renderAll();
   await drawPreview();
-  check(visible('#btnReviewExport') && !$('#btnTokens').hidden, 'Review and token actions should become available after adding cards.');
+  check(!$('#btnExport').disabled && !$('#btnTokens').hidden, 'Download and token actions should become available after adding cards.');
   type('#deckFilter', 'no matching cards');
   check(visible('#btnClearDeckFilters'), 'A search with no results should offer Clear filters.');
   click('#btnClearDeckFilters');
@@ -198,7 +188,7 @@
 
   click('#btnProofBack');
   check($('#btnProofGuides').disabled, 'Front guide controls should be disabled on the back preview.');
-  click('#btnReviewExport');
+  renderGuideTab();
   select('#exportScope','current');
   select('#exportSheet','1');
   check(S.exportSheet === 1 && S.activeSheet === 0, 'Exporting one sheet should leave the preview sheet alone.');
@@ -215,14 +205,12 @@
   check(!S.showBacks, 'Back to fronts should return the preview to the front.');
   S.settings.cols = 100;
   renderAll();
-  click('#btnReviewExport');
+  showPreflight();
   await waitFor(()=>$('[data-review-issue]'));
   check($('[data-review-issue]')?.textContent === 'Review print setup', 'The invalid grid should link to Layout.');
+  check(!$('#preflightBody').hidden && !$('#overlay').classList.contains('on'), 'Checks should open above the sheet, not in a dialog.');
   click('[data-review-issue]');
-  check($('#btnBackToProof').textContent.includes('Back to export review'), 'Settings should preserve the review return path.');
-  backToProof();
-  check($('#modalTitle')?.textContent === 'Review export', 'Returning from Layout should reopen review.');
-  closeModal();
+  check(sectionOpen('layout') && visible('#printSettingsView'), 'The Layout link should open Layout in the settings panel.');
 
   openPrintSettings('color');
   const customFoil = {brightness:118, saturation:143, contrast:108, foilTint:4};
@@ -310,53 +298,39 @@
   entry.qty = 9;
   renderAll();
   await drawPreview();
-  click('#btnReviewExport');
-  const cutFiles = $('#separateCutFiles'), cutDisclosure = $('summary',cutFiles), studio = $('#btnExportStudio3Tab');
-  check($('#guideDownloadsTitle')?.textContent === 'Downloads' && visible('#btnExportCameoJob'), 'Review should put the ZIP in a dedicated Downloads section.');
+  renderGuideTab();
+  const studio = $('#btnExportStudio3Tab');
+  check($('#btnExport').textContent === 'Download ZIP', 'A cutting-machine job downloads the print & cut ZIP.');
+  renderExportMenu();
+  check(['pdf','studio','dxf','svg','regtest'].every(act=>$(`#exportMenuList [data-export-act=${act}]`)), 'The download menu should offer the PDF and each cut file.');
   check(await waitFor(()=>!studio.disabled), 'A stock Letter job should offer a native Studio download for its full sheet.');
-  check(modalFocusable().includes(cutDisclosure) && !modalFocusable().includes(studio), 'A closed disclosure should be focusable while its controls stay out of the tab sequence.');
-  cutFiles.open = true;
-  check(/1 of 2 sheets/.test($('#cutFileHint').textContent), 'Review should explain which sheets have Studio files.');
-  await downloadCutFile('dxf');
-  check($('#cutSheetPicker')?.closest('#separateCutFiles') && document.activeElement === $('#cutSheet'), 'The separate cut picker should sit beside its buttons and receive focus.');
+  check(/1 of 2 sheets/.test($('#cutFileHint').textContent), 'The check should explain which sheets have Studio files.');
   const originalDownload = download;
   let studioDownload;
   try {
     download = (blob,name) => { studioDownload = {size:blob.size,name}; };
-    click('#btnExportStudio3Tab');
-    check(await waitFor(()=>studioDownload?.size === 76004 && studioDownload.name.endsWith('sheet-1.studio3')), 'The download should deliver the matching full sheet document.');
+    S.activeSheet = 0;
+    click('#exportMenuList [data-export-act=studio]');
+    check(await waitFor(()=>studioDownload?.size === 76004 && studioDownload.name.endsWith('sheet-1.studio3')), 'The menu should deliver the Studio file for the sheet on screen.');
   } finally {
     download = originalDownload;
   }
-  check(/Silhouette Card Maker/.test($('#cameoJobHint').textContent) && visible('#btnReviewCutting'), 'Review should show the active layout and a stable route to its settings.');
+  check(/Silhouette Card Maker/.test($('#cameoJobHint').textContent), 'The job should name the active layout.');
   select('#exportScope','current');
   select('#exportSheet','1');
   check(await waitFor(()=>/partial/.test($('#cutFileHint').textContent)), 'A partial sheet without a matching Studio file should point to DXF.');
   check($('#btnExportStudio3Tab').disabled && !$('#btnExportDxfTab').disabled, 'DXF should stay available for the partial sheet.');
-  click('#btnReviewCutting');
-  check($('#btnBackToProof').textContent.includes('Back to export review'), 'Cutting settings should preserve the review return path.');
+  openPrintSettings('cutting');
   select('#scmTemplate','borderless');
   check(visible('#scmTemplateHint') && $('#scmTemplateHint').textContent.includes('3.5 mm'), 'Show the borderless inset for the selected template.');
-  backToProof();
+  select('#exportScope','all');
   check(await waitFor(()=>!$('#btnExportStudio3Tab').disabled), 'The full borderless Letter sheet should offer a native Studio download.');
-  check(/borderless/.test($('#cameoJobHint').textContent), 'Review should confirm the new layout.');
-  closeModal();
+  check(/borderless/.test($('#cameoJobHint').textContent), 'The job should name the new layout.');
 
   entry.qty = 10;
   renderAll();
   openPrintSettings('layout');
-  $('#btnReviewExport').focus();
-  click('#btnReviewExport');
-  select('#exportScope','current');
-  select('#exportSheet','1');
-  $('#btnReviewCutting').focus();
-  click('#btnReviewCutting');
-  check($('#btnBackToProof').textContent.includes('Back to export review'), 'Opening Cutting from review should show the same return path inside Settings.');
-  backToProof();
-  check($('#modalTitle')?.textContent === 'Review export' && $('#exportSheet').value === '1', 'Back should resume review with the selected sheet.');
-  check(document.activeElement === $('#btnReviewCutting'), 'Resumed review should restore the Cutting settings button focus.');
-  closeModal();
-  check($('#printSettingsView').dataset.page === 'layout' && document.activeElement === $('#btnReviewExport'), 'Closing resumed review should restore the original Settings page and opener.');
+  check(sectionOpen('layout') && visible('#btnExport'), 'Download should stay reachable from the settings panel.');
   openPrintSettings('cutting');
   select('#scmTemplate','standard');
   check($('#scmFit').value === 'crop' && $('#scmFitBack').value === 'same', 'Center crop should be the default for both sides.');
@@ -463,8 +437,10 @@
   const printSheet = S.activeSheet;
   click('#cardList [data-act="jump"]');
   check(await waitFor(()=>document.activeElement.dataset.uid === entry.uid) && !S.orderShowBacks && S.activeSheet === printSheet, 'A card name in Order should reveal its front in the gallery without changing the print sheet.');
-  click('#btnReviewExport');
-  check($('#orderSummary').textContent.includes('Included in ZIP') && $('#oChooseMissingBack'), 'Order review should show the ZIP count and a cardback action near downloads.');
+  showPreflight();
+  check($('#orderSummary').textContent.includes('Included in ZIP') && $('#oChooseMissingBack') && !$('#preflightBody').hidden, 'Order checks should show the ZIP count and a cardback action above the gallery.');
+  openPrintSettings('order');
+  check(visible('#oStock') && sectionOpen('order'), 'Order settings live in the side panel.');
   check($('#oXml').disabled && $('#xmlSummary').textContent.includes('Use ZIP to include uploads'), 'XML should explain where to get a deck with uploaded artwork.');
   const previousStock = S.mpc.stock;
   S.mpc.foil = true;
@@ -475,12 +451,12 @@
   check(!$('#oFoil').disabled && $('#oFoil').checked && !visible('#oFoilHint'), 'Switching back to paper should restore the foil choice.');
   S.mpc.foil = false;
   renderOrder();
-  check(modalFocusable().includes($('#stockGuide summary')), 'Compare cardstock should be included in the review tab sequence.');
+  check(visible('#stockGuide summary'), 'Compare cardstock should sit beside the stock choice.');
   click('#oChooseMissingBack');
-  check($('#modal .hd [data-close]').textContent.includes('Back to order review'), 'Choosing a missing back should keep the order review return path.');
+  check(!!$('#modal') && $('#overlay').classList.contains('on'), 'Choosing a missing back opens the cardback picker.');
   check(!visible('.source-nav-tabs') && visible('#tabPanelCommunity') && visible('#pickerCardbackUpload'), 'A cardback should show community artwork and upload without tabs that go nowhere.');
   closeModal();
-  check($('#modalTitle')?.textContent === 'Review order', 'Close cardback picker should restore order review.');
+  check(!$('#overlay').classList.contains('on') && visible('#oStock'), 'Closing the cardback picker should leave the order settings in place.');
 
   const missingFront = {uid:'fixture-missing-front',name:'Missing front fixture',qty:2,kind:'CARD',faces:[{name:'Missing front fixture'}]};
   const missingBack = {uid:'fixture-missing-back',name:'Missing back fixture',qty:1,kind:'CARD',faces:[entry.faces[0],{name:'Missing back art'}]};

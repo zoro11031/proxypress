@@ -17,7 +17,7 @@
     S.decks.push(d); S.deckId = d.id; S.settings = {...DEFAULTS, pageSize:'a4', backs:true, backImage:null, offsetX:3, scaleX:99};
     S.mode = 'order'; applyMode(); renderAll();
     eq('empty order export disabled', $('#oZip').disabled, true);
-    $('#btnXml').click(); eq('header opens review', $('#tab-order').classList.contains('on'), true);
+    switchTab('order'); eq('order settings open in the panel', !$('#settingsBody-order').hidden, true);
     d.entries = [{uid:uid(), name:'Custom front', qty:2, custom:true, faces:[{name:'Custom front', custom:image, srcBleed:3.048}], tokens:[]},
       {uid:uid(), name:'Double faced', qty:1, custom:true, faces:[{name:'Front', custom:image}, {name:'Back', custom:image}], tokens:[]}];
     renderAll();
@@ -105,15 +105,15 @@
     closeModal(true); sf = originalSf;
     // Both workspaces download a portable deck with its artwork.
     S.mode='print';applyMode();switchTab('guide');
-    $('#printDeckOut').closest('details').open=true;
-    eq('share is a visible print export option',$('#printDeckOut').getClientRects().length>0,true);
+    renderExportMenu();
+    eq('share is a visible print export option',!!$('#exportMenuList [data-export-act=deckfile]'),true);
     await $('#printDeckOut').onclick();
     const sharedDownload = downloads.at(-1);
     eq('share export downloads JSON', sharedDownload.name.endsWith('(print deck).json'), true);
     const parsed = await readPrintDeck(sharedDownload.blob); if(parsed.originalShare)shares.push(parsed.originalShare.token);
     S.mode='order';applyMode();switchTab('order');
-    $('#orderPrintDeckOut').closest('details').open=true;
-    eq('share is a visible order export option',$('#orderPrintDeckOut').getClientRects().length>0,true);
+    renderExportMenu();
+    eq('share is a visible order export option',!!$('#exportMenuList [data-export-act=deckfile]'),true);
     await $('#orderPrintDeckOut').onclick();
     const orderShare=await readPrintDeck(downloads.at(-1).blob);if(orderShare.originalShare)shares.push(orderShare.originalShare.token);
     eq('order-mode share includes the same artwork',orderShare.images[f.custom],parsed.images[f.custom]);
