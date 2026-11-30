@@ -1174,6 +1174,11 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
 #printSettingsView .alignment-col{padding:12px 0 0}
 #printSettingsView .grid2,#printSettingsView .align-fields-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 #printSettingsView .grid2>.full,#printSettingsView .align-fields-grid>.full{grid-column:1/-1}
+#printSettingsView :is(.field,.grid2>*,details,.row>*){min-width:0}
+#printSettingsView :is(select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color])){min-width:0;max-width:100%}
+#printSettingsView{overflow-x:hidden}
+#printSettingsView .row{flex-wrap:wrap}
+#printSettingsView .row>.hint{white-space:normal;flex:1 1 100%}
 /* ---------- export: one primary download, the other files in its menu ---------- */
 .split{display:inline-flex;align-items:stretch}
 .split>#btnExport{border-top-right-radius:0;border-bottom-right-radius:0;white-space:nowrap}
