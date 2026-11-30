@@ -8237,6 +8237,9 @@ function openHelp() {
       <dt><kbd>${mod}</kbd>+<kbd>0</kbd></dt><dd>Fit the sheet</dd>
       <dt><kbd>${mod}</kbd>+scroll</dt><dd>Zoom around the pointer (or pinch)</dd>
       <dt><kbd>Space</kbd>+drag</dt><dd>Pan a zoomed sheet</dd>
+      <dt><kbd>/</kbd></dt><dd>Filter the card list</dd>
+      <dt><kbd>A</kbd></dt><dd>Add cards</dd>
+      <dt><kbd>?</kbd></dt><dd>This help</dd>
       <dt><kbd>${mod}</kbd>+<kbd>B</kbd></dt><dd>Show or hide the card list</dd>
       <dt><kbd>${mod}</kbd>+<kbd>Enter</kbd></dt><dd>Add the pasted decklist</dd>
     </dl></section>`;
@@ -13616,7 +13619,16 @@ addEventListener('keydown', ev => {
   if (t.closest?.('input,textarea,select,[contenteditable],details.menu[open]')) return;
   const mod = ev.ctrlKey || ev.metaKey;
   if (mod && ev.key === '0') { ev.preventDefault(); $('#zoomFit').click(); return; }
-  if (mod && (ev.key === 'b' || ev.key === 'B')) { ev.preventDefault(); $('#toggleSidebar').click(); return; }
+  if (mod && (ev.key === 'b' || ev.key === 'B')) { if ($('#toggleSidebar').getClientRects().length) { ev.preventDefault(); $('#toggleSidebar').click(); } return; }
+  if (!mod && ev.key === '?') { ev.preventDefault(); $('#btnHelp').click(); return; }
+  if (!mod && ev.key === '/' && deck()?.entries.length) {
+    ev.preventDefault();
+    if (innerWidth <= 820) setWorkspaceView('cards');
+    else if (document.body.classList.contains('preview-focus')) toggleCardList();
+    requestAnimationFrame(() => { $('#deckFilter').focus(); $('#deckFilter').select(); });
+    return;
+  }
+  if (!mod && (ev.key === 'a' || ev.key === 'A') && !ev.shiftKey) { ev.preventDefault(); $('#btnAddCards').click(); return; }
   if (mod || S.mode !== 'print' || !deck()?.entries.length) return;
   const act = {'[':'#btnSheetPrev', ']':'#btnSheetNext', f:'#btnProofFront', b:'#btnProofBack', o:'#btnProofBoth', g:'#btnProofGuides'}[ev.key.length === 1 ? ev.key.toLowerCase() : ''];
   const button = act && $(act);
