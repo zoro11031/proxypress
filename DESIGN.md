@@ -184,11 +184,11 @@ Three columns under a one-row header, with no footer. The header holds the name,
 
 Below the header, the left rail is the card list, the centre is the mat, and the right rail is the **settings panel** (clamp(300px, 25vw, 380px)). The panel never replaces the sheet: every setting is edited beside the sheet it changes. In Order mode the same panel holds the order settings, and the card list starts hidden because the gallery already shows every card. Either rail can be hidden; the choice is remembered (the card list per mode).
 
-The sheet controls sit in one row under the header: sheet navigation, Front | Back, a Guides toggle, zoom with Fit, and the card-list toggle. Under them is the **check line**: one mono sentence ("Ready to export · 14 sheets · print at 100%"), with Show issues when there are any. The rulers come next, then the sheet at fit scale with its mm dimensions beneath it in mono.
+The sheet controls sit in one row under the header: sheet navigation, Front | Back | Both (Both lays the backs' outlines over the fronts, shown only when the job has backs), a Guides toggle, zoom with Fit, and the card-list toggle. Shortcuts: [ ] for sheets, F B O for the side, G for guides, Ctrl+0 to fit, Ctrl+B for the card list; Help lists them. Under them is the **check line**: one mono sentence ("Ready to export · 14 sheets · print at 100%"), with Show issues when there are any. The rulers come next, then the sheet at fit scale with its mm dimensions beneath it in mono.
 
 The mat grid is part of the layout, not a texture. The preview sets the grid to the sheet's zoom: 10 mm minor and 50 mm major squares, tightening to 5 mm and 10 mm once the zoom is high enough, with the grid origin moved onto the sheet's top-left corner. The rulers hang off the sheet's top and left edges and move with it, with numerals every 50 mm (every 10 mm at high zoom). In order mode the grid returns to the stage origin.
 
-Spacing steps are 4, 8, 12, 16 and 24px. Controls are 36px tall, 42px at 820px and below. At 820px and below the rails collapse: the header wraps to two rows with the deck picker and Download on the second, and a bottom tab bar switches between Cards, Preview (with a mono count) and Settings. At 360px the name hides.
+Spacing steps are 4, 8, 12, 16 and 24px. Controls are 36px tall, 42px at 820px and below. From 1101 to 1250px the card list narrows to 240px and the sheet controls may wrap. From 821 to 1100px the card list and the settings panel take turns beside the sheet: opening one closes the other, and settings start hidden. The header drops the counts below 1250px and the name below 1000px. At 820px and below the rails collapse: the header wraps to two rows with the deck picker and Download on the second, and a bottom tab bar switches between Cards, Preview (with a mono count) and Settings. At 360px the name hides.
 
 ## Elevation & Depth
 
@@ -235,6 +235,7 @@ The card list reads as a printed tournament decklist.
 
 ### Settings Panel
 The right rail reads as a print-shop job ticket ("job ticket" is the design metaphor only; the visible title is **Print settings** or **Order settings**).
+- **Printer profile:** one picker above the sections applies a saved profile (printer, double-sided method and alignment for one paper); its last item opens the profile manager in Alignment.
 - **Sections:** Layout, Cutting, Printer, Alignment, Color & stock (Order: Order). Each header is a full-width button: the section name in 14px sans on the left, its current value in 12px tabular mono on the right, and a drawn chevron. Sections expand in place; several can be open, and the open set is remembered.
 - **Changes apply at once,** including alignment, which applies when a field is committed (Enter, Tab away, spinner) and offers Undo in the toast.
 - **Changed:** a value the app changed is marked in Warning Amber, with a note in Blue Ink and explicit choices above the sections, until accepted.
