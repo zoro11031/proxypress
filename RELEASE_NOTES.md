@@ -1,4 +1,11 @@
-# Proxy Press v0.11.0
+# Proxy Press v0.11.1
+
+- **A denser card list.** Names keep to one line, Change art shares the set line, and card issues are short links.
+- **Artwork near the cutter's marks is a tip, not a warning:** cover it with a sticky note while the cutter scans.
+- **Smoother.** Sections and issues open with a short animation, and the sheet no longer flickers when settings change or a side panel opens or closes.
+- **Download PDF** is the header button with a Silhouette cutter too; the Studio cut file leads its menu, and the print & cut ZIP is gone.
+
+## From v0.11.0
 
 The workspace is reorganised so the sheet stays on screen while you set it up and download it.
 
@@ -11,12 +18,9 @@ The workspace is reorganised so the sheet stays on screen while you set it up an
 - **Sheet controls:** Front | Back | Both (the backs' outlines over the fronts), a separate Guides toggle, and shortcuts: [ ] for sheets, F B O for sides, G for guides, Ctrl+0 to fit, Ctrl+B for the card list. Help lists them.
 - With a mouse, hovering a card row shows its checkbox, so selecting several cards needs no separate mode.
 - Narrow desktop windows (821–1100px) show the card list or the settings beside the sheet, one at a time, instead of squeezing all three.
-- **A denser card list.** Names keep to one line, Change art shares the set line, and card issues are short links.
-- **Artwork near the cutter's marks is a tip, not a warning:** cover it with a sticky note while the cutter scans.
-- **Smoother.** Sections and issues open with a short animation, and the sheet no longer flickers when settings change or a side panel opens or closes.
 
 ## Downloads
 
-**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.0/Proxy-Press-0.11.0.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.0/Proxy-Press-0.11.0.msi).
+**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.msi).
 
-**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.0/Proxy-Press-0.11.0.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.0/Proxy-Press-0.11.0.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.0/Proxy-Press-0.11.0.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.0/Proxy-Press-0.11.0.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.0/proxypress-bin-aur.tar.gz).
+**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/Proxy-Press-0.11.1.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.1/proxypress-bin-aur.tar.gz).
