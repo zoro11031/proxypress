@@ -1346,6 +1346,11 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
   body[data-mode=print] #previewZoomControls label{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
   body[data-mode=print] #zoom{flex:1;min-width:0}
 }
+/* The copy-selection bar is one row: the primary action, then two link actions. */
+#cardSelection>button{flex:0 0 auto;width:auto}
+#cardSelection>button.primary{flex:1 1 100%}
+#cardSelection>button:not(.primary){color:var(--accent2);text-decoration:underline;text-underline-offset:2px}
+#cardSelection>button:not(.primary):disabled{color:var(--muted);text-decoration:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -1482,8 +1487,8 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
       </div>
       <div id="cardSelection" aria-label="Copy selection" role="group" hidden>
         <button id="changeSelectedArt" class="primary" disabled>Change art</button>
-        <button id="selectAllCopies" title="Select every copy of the selected card names" disabled>Select matching copies</button>
-        <button id="clearCardSelection" disabled>Clear selection</button>
+        <button id="selectAllCopies" title="Select every copy of the selected card names" disabled>Select all copies</button>
+        <button id="clearCardSelection" title="Clear the selection" disabled>Clear</button>
       </div>
       <div class="cards" id="cardList"></div>
       <div id="deckFilterEmpty" hidden>
@@ -4806,10 +4811,11 @@ async function openMpcPicker(target) {
           <div class="comparison-col current-col">
             <span class="col-title">Current artwork</span>
             <div class="card-crop-preview" id="cmpCurrentCrop">
-              <img id="cmpCurrentImg" src="${esc(thumbSrcSync(curFace))}" alt="">
+              ${artworkKey(curFace) ? '' : `<div class="hint" style="text-align:center;padding:24px 8px">${isBack ? 'No cardback yet' : 'No artwork yet'}</div>`}
+              <img id="cmpCurrentImg" src="${esc(thumbSrcSync(curFace))}" alt=""${artworkKey(curFace) ? '' : ' hidden'}>
               <div class="card-trim-overlay"></div>
             </div>
-            <div class="col-meta" id="cmpCurrentMeta">${currentArtworkInfo(curFace)}</div>
+            <div class="col-meta" id="cmpCurrentMeta">${artworkKey(curFace) ? currentArtworkInfo(curFace) : ''}</div>
           </div>
           <div class="comparison-col candidate-col">
             <span class="col-title">New artwork</span>
