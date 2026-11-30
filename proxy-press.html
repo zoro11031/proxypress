@@ -1214,6 +1214,13 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
   .stage-controls .toolbar,.stage-controls .toolbar-views{flex-wrap:nowrap}
 }
 @media(min-width:821px) and (max-width:1250px){#toggleSidebar{font-size:0;width:var(--ctl);padding:0}#toggleSidebar::before{content:'';width:16px;height:12px;border:1.5px solid currentColor;border-left-width:5px;border-radius:2px;font-size:12px}}
+/* Selecting needs no mode on a mouse: a row's thumbnail turns into its checkbox on
+   hover or focus, as in a mail list. Touch keeps the Select button. */
+@media (hover:hover) and (pointer:fine){
+  #btnMultiSelect:not([aria-pressed=true]){display:none}
+  #cardList .card:is(:hover,:focus-within) .card-select[hidden]{display:grid!important}
+  #cardList .card:is(:hover,:focus-within) .card-thumb{display:none}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
