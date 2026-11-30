@@ -6,7 +6,7 @@
     const key=await storeImage(await new Promise(r=>c.toBlob(r)));
     deck().entries=[{uid:uid(),name:'Double face',qty:1,faces:[{name:'Front',custom:key},{name:'Back',custom:key}]}];
     S.settings=cleanSettings({...DEFAULTS,pageSize:'letter',orientation:'landscape',duplexMethod:'manual',duplexFlip:'short',dfcMode:'duplex',backs:false});
-    const profile={id:uid(),name:'Scoped fixture',printer:S.printer,settings:{'letter/landscape':{offsetX:1,offsetY:2,scaleX:100,scaleY:100,byDuplex:{'manual/short':{backOffsetX:2,backOffsetY:3,backScaleX:100,backScaleY:100,backRotate:0}}}}};
+    const profile={id:uid(),name:'Scoped fixture',printer:S.printer,settings:{'letter/landscape':{offsetX:1,offsetY:2,scaleX:100,scaleY:100,frontMeasured:true,byDuplex:{'manual/short':{backOffsetX:2,backOffsetY:3,backScaleX:100,backScaleY:100,backRotate:0,backMeasured:true}}}}};
     S.calibrationProfiles.push(profile);applyCalProfile(profile);
     let status=getCalibrationStatus();check('front and matching duplex have independent measured provenance',status.front.status==='Measured'&&status.back.status==='Measured');
     $('#calProfileSel').value='';check('hidden selector is not status authority',getCalibrationStatus().back.status==='Measured');

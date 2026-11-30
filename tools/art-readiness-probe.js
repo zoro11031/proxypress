@@ -7,7 +7,7 @@
     let available=false,requests=0;loadImage=async src=>{if(src===url){requests++;if(!available)throw Error('Injected retryable source failure');}return originalLoad(src);};
     renderAll();const quantity=$('#cardList [data-act=qty]');quantity.focus();$('#btnReviewExport').click();
     await wait(()=>!!$('#exportReview [data-retry-issue]'));
-    check('source failure blocks output and offers retry',$('#btnExportPdfTab').disabled&&$('#barStatus').textContent.startsWith('Blocked'));
+    check('source failure blocks output and offers retry',$('#btnExportPdfTab').disabled&&$('#barStatus').textContent.startsWith('Fix print issues'));
     check('source failure appears in Needs attention',getPrintJobIssues().some(issue=>issue.type==='unreadable'&&issue.retryable));
     check('validation updates preserve quantity control',$('#cardList [data-act=qty]')===quantity);
     const count=requests;await runPreflight();check('failed-source cache avoids repeated fetches',requests===count);
@@ -19,7 +19,7 @@
     loadImage=async src=>{if(src===url){started=true;await gate;}return originalLoad(src);};
     renderGuideTab();await wait(()=>started);S.settings.offsetX=500;renderGuideTab();release();
     await wait(()=>latestPrintReview?.key===printJobKey()&&latestPrintReview.issues.some(issue=>issue.type==='trim_clip'));
-    check('late earlier review cannot overwrite changed geometry',$('#barStatus').textContent.startsWith('Blocked')&&$('#btnExportPdfTab').disabled);
+    check('late earlier review cannot overwrite changed geometry',$('#barStatus').textContent.startsWith('Fix print issues')&&$('#btnExportPdfTab').disabled);
     return failed.length?{failed}:true;
   }catch(err){return {failed:[...failed,err.stack||err.message]};}finally{loadImage=originalLoad;closeModal(true);Object.assign(S,saved);save();renderAll();}
 })();

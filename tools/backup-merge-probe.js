@@ -5,10 +5,11 @@
     S.welcomed=true;closeModal(true);
     const c=document.createElement('canvas');c.width=63;c.height=88;
     const blob=await new Promise(r=>c.toBlob(r)),key='colliding-backup-key';await store.set('images',key,blob);
-    const data={app:'proxy-press',decks:[{id:deck().id,name:'Restored',entries:[{uid:uid(),qty:1,name:'Card',faces:[{name:'Front',custom:key,template:{artKey:key,style:'modern'}}]}],printSettings:{...DEFAULTS,backImage:key}}],settings:DEFAULTS,images:{[key]:c.toDataURL()}};
+    const data={app:'proxy-press',version:1,decks:[{id:deck().id,name:'Restored',entries:[{uid:uid(),qty:1,name:'Card',faces:[{name:'Front',custom:key,template:{artKey:key,style:'modern'}}]}],printSettings:{...DEFAULTS,backImage:key}}],settings:DEFAULTS,images:{[key]:c.toDataURL()}};
     const count=S.decks.length;window.confirm=()=>false;
     const f=new File([JSON.stringify(data)],'backup.json',{type:'application/json'});
     await $('#fileBackup').onchange({target:{files:[f],value:''}});
+    await $('#confirmBackupRestore').onclick();
     check('restore merges without replacing existing deck',S.decks.length===count+1&&deck().id===original.deckId);
     const restored=S.decks.at(-1),newKey=restored.entries[0].faces[0].custom;
     check('colliding artwork gets a fresh ID',newKey!==key&&!!await store.get('images',newKey));

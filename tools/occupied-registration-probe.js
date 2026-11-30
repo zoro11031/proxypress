@@ -7,8 +7,8 @@
     const d=deck();d.entries=[{uid:uid(),qty:1,name:'Occupied',faces:[{name:'Front',custom:key}]}];
     let found=false;
     // Deliberately move registration onto a far empty slot while the first slot stays clear.
-    for(const inset of [10,20,30,40,50]) for(const margin of [0,2,5,10]) {
-      const s=cleanSettings({...DEFAULTS,pageSize:'letter',orientation:'landscape',silhouette:true,cols:4,rows:2,marginX:margin,marginY:margin,regInset:inset,regPattern:3,backs:false});
+    for(const offsetX of [0,4,6,8,10]) for(const inset of [10,15,20]) {
+      const s=cleanSettings({...DEFAULTS,pageSize:'letter',orientation:'landscape',silhouette:true,scmCustomChosen:true,cols:4,rows:2,regInset:inset,regLen:20,regPattern:3,offsetX,backs:false});
       const L=layout(s),slots=buildSlots(d,s);
       if(!regConflict(L,s)||regConflict(L,s,slots))continue;
       found=true;
@@ -17,12 +17,12 @@
       break;
     }
     check('fixture exercises a full-grid false conflict',found);
-    const s=cleanSettings({...DEFAULTS,silhouette:true,regInset:25,marginX:0,marginY:0,backs:false}),L=layout(s);
+    const s=cleanSettings({...DEFAULTS,silhouette:true,scmCustomChosen:true,regInset:25,marginX:0,marginY:0,backs:false}),L=layout(s);
     const slots=Array.from({length:L.per},()=>({front:{custom:key},e:d.entries[0]}));
     const result=await runPreflight({settings:s,deck:d,slots,sheetIndices:[7]});
     check('actual overlap identifies original sheet',result.errors.some(e=>e.type==='reg_conflict'&&e.sheet===8));
     const shifted = cleanSettings({...DEFAULTS, ...cameoPaperLayout('landscape'), pageSize:'letter',
-      silhouette:true, guides:'none', backs:false, regInset:0});
+      silhouette:true, scmCustomChosen:true, guides:'none', backs:false, regInset:0});
     const clipped = await runPreflight({settings:shifted,deck:d,sheetIndices:[3]});
     check('clipped marks block export even though the card fits', !clipped.valid
       && clipped.errors.some(e=>e.type==='reg_clip'&&e.sheet===4)
