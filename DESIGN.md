@@ -243,7 +243,7 @@ The right rail reads as a print-shop job ticket ("job ticket" is the design meta
 ### Download And Checks
 - **Download** is the only primary button in the header. The split's chevron opens a menu with the other files for the job, a share link, the deck file, and the print instructions. Cut files from the menu are for the sheet on screen.
 - **Checks** run continuously and report in the check line above the sheet. Issues expand in place under it, one ruled row each, with a small fix button. Nothing is reviewed in a dialog.
-- Artwork near (but not touching) a registration mark is not a warning. A muted tip under the check line says which marks, and to cover the artwork beside them with a sticky note while the cutter scans. The cut instructions in the ZIP say the same.
+- Artwork near (but not touching) a registration mark is not a warning. A muted tip under the check line says which marks, and to cover the artwork beside them with a sticky note while the cutter scans.
 - The card list is dense on desktop: the reorder handle shows in the gutter on hover or focus, names keep to one line, Change art shares the set line, and per-card issues are warning-coloured links.
 - After a download, the toast says to print at Actual size (100%) and links to the instructions.
 

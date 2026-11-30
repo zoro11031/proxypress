@@ -3,7 +3,7 @@
 The workspace is reorganised so the sheet stays on screen while you set it up and download it.
 
 - **Print settings sit beside the sheet.** Layout, Cutting, Printer, Alignment and Color & stock are sections in a side panel, with their current values in the headers. Changes show on the sheet as you make them. A **Printer profile** picker at the top applies a saved printer, double-sided method and alignment in one step.
-- **One Download button.** The header button downloads the PDF, or the order ZIP when ordering. Its menu has the other files: the print & cut ZIP, cut files for the sheet on screen, the registration test page, one sheet only, share link, deck file and instructions.
+- **One Download button.** The header button downloads the PDF, or the order ZIP when ordering. Its menu has the other files: cut files for the sheet on screen (Studio first), the registration test page, one sheet only, share link, deck file and instructions.
 - **Checks above the sheet.** A line above the preview says whether the job is ready. Issues open in place with the same fix buttons. The review dialogs and the footer bar are gone.
 - **Order prints.** Stock, foil and cardback are in the side panel. The card list starts hidden because the gallery already shows every card.
 - **Alignment applies as you enter it,** with Undo. There is no Apply step.

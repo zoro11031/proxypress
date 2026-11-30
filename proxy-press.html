@@ -11042,8 +11042,7 @@ function renderExportMenu() {
     html = item('xml', 'Order XML only', {disabled:$('#oXml').disabled, title:$('#xmlSummary').textContent})
       + sep + share + sep + item('help', 'How to place the order');
   } else {
-    html = (cameo ? item('zip', 'Print & cut ZIP (PDF and cut files)', {disabled:!hasCards})
-        + item('studio', `Studio cut file, sheet ${sheetNo}`, {disabled:!hasCards})
+    html = (cameo ? item('studio', `Studio cut file, sheet ${sheetNo}`, {disabled:!hasCards})
         + item('dxf', `DXF cut file, sheet ${sheetNo}`, {disabled:!hasCards}) + item('svg', `SVG cut file, sheet ${sheetNo}`, {disabled:!hasCards})
         + item('regtest', 'Registration test page', {title:'Marks and card outlines, no artwork'}) + sep : '')
       + (sheets > 1 ? item('sheet', `Download sheet ${(S.activeSheet ?? 0) + 1} only`) + sep : '')
@@ -11057,7 +11056,6 @@ $('#exportMenuList').addEventListener('click', ev => {
   const click = id => $('#' + id).click();
   ({
     xml: () => click('oXml'),
-    zip: () => exportPDF(true, true),
     studio: () => downloadCutFile('studio3', S.activeSheet ?? 0),
     dxf: () => downloadCutFile('dxf', S.activeSheet ?? 0),
     svg: () => downloadCutFile('svg', S.activeSheet ?? 0),

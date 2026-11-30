@@ -33,7 +33,7 @@ If the backs are off-centre, use **Alignment → Align front and back**. Its dou
 
 In **Print settings → Cutting**, choose **Silhouette cutter** and your paper size. The **Silhouette Card Maker** templates match Card Maker's own output: card positions, bleed, registration marks and the sheet label, checked against its `create_pdf.py` on all 190 templates. It turns printed guides off and sets the bleed and registration marks for you. For double-sided sheets, flip on the long edge.
 
-With a Silhouette cutter, the **Download** menu also has the **Print & cut ZIP**. It contains the PDF and matching cut files for each sheet. Always cut with the files from the same export. In [Silhouette Control Center](https://github.com/zoro11031/silhouette-cameo-linux), open the ZIP under **Sheet**. In Silhouette Studio, open the Studio file or the DXF. The cut files for the sheet on screen and the print and cut instructions are in the **Download** menu. See also the [Silhouette Card Maker guide](https://alan-cha.github.io/silhouette-card-maker/tutorial/guide/).
+With a Silhouette cutter, the **Download** menu has the cut files for the sheet on screen: the Studio file first, then DXF and SVG. Cut with files from the same layout as the PDF you printed. In Silhouette Studio, open the Studio file or the DXF. The print and cut instructions are in the same menu. See also the [Silhouette Card Maker guide](https://alan-cha.github.io/silhouette-card-maker/tutorial/guide/).
 
 ![Cutting settings](screenshots/cutting-workflow.png)
 
