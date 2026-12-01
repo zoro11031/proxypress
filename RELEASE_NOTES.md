@@ -1,4 +1,9 @@
-# Proxy Press v0.11.7
+# Proxy Press v0.11.8
+
+- **Share button beside Download.** It creates a link anyone can open; in the desktop app, where links aren't available, it saves the deck file to send instead. On narrow windows and phones it's an icon next to Help.
+- Switching views quickly (for example mode then tab) no longer logs an error when one animation interrupts another.
+
+## From v0.11.7
 
 - **A denser card list.** A card with an issue shows the fix (for example *Low resolution*) where *Change art* was, so each row is two lines instead of three.
 - **The sheet preset in use is marked again.** On a fresh install and after reloading, Letter · Landscape (or whichever matches) is highlighted. The four presets sit in a 2×2 grid.
@@ -62,6 +67,6 @@ The workspace is reorganised so the sheet stays on screen while you set it up an
 
 ## Downloads
 
-**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.7/Proxy-Press-0.11.7.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.7/Proxy-Press-0.11.7.msi).
+**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.8/Proxy-Press-0.11.8.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.8/Proxy-Press-0.11.8.msi).
 
-**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.7/Proxy-Press-0.11.7.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.7/Proxy-Press-0.11.7.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.7/Proxy-Press-0.11.7.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.7/Proxy-Press-0.11.7.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.7/proxypress-bin-aur.tar.gz).
+**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.8/Proxy-Press-0.11.8.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.8/Proxy-Press-0.11.8.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.8/Proxy-Press-0.11.8.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.8/Proxy-Press-0.11.8.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.8/proxypress-bin-aur.tar.gz).
