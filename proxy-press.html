@@ -8235,7 +8235,7 @@ const TOUR = {
   cards:{title:'Add cards', body:() => `<p>Paste a decklist, import a link, or upload images. Use <b>Add needed tokens</b> to add tokens from the cards in your deck.</p>`},
   art:{title:'Choose artwork', body:() => `<p>Open a card’s <b>⋯</b> menu to change its artwork. Use <b>Fill missing art</b> to search for several cards at once.</p>`},
   print:{title:'Print at home', body:() => `<p>Choose your paper and cutting tool in <b>Print settings</b>, beside the sheet. When the line above the sheet says ready, choose <b>Download PDF</b>.</p>`},
-  order:{title:'Order prints', body:() => `<p>Choose a cardstock and cardback in <b>Order settings</b>, then <b>Download order</b>. <b>How to place the order</b> is in its menu.</p>`},
+  order:{title:'Order prints', body:() => `<p>Choose a cardstock and cardback in <b>Order settings</b>, then <b>Place order</b>.</p>`},
 };
 let tourStep = 0;
 function openTour(at = 0) {
@@ -8278,7 +8278,7 @@ function openHelp() {
       <p>With a trimmer or scissors, cut along the guides into strips, then into cards. A fixed stop on the trimmer keeps every card the same size.</p>
       <p>With a Silhouette cutter, download the PDF and the Studio cut file from the <b>Download</b> menu, and place the sheet on the mat as its print and cut instructions describe. Make a small test cut first.</p></section>`;
   const ordering = `<section class="help-sec"><h3>Ordering prints</h3>
-      <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Download order</b>. The steps to place the order show before the ZIP downloads.</p></section>`;
+      <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Place order</b>. It shows the steps, then downloads the order ZIP.</p></section>`;
   const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const keys = `<section class="help-sec"><h3>Keyboard shortcuts</h3><dl class="help-keys">
       <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next sheet</dd>
@@ -11326,8 +11326,8 @@ function renderExportButton() {
   const button = $('#btnExport');
   // The file type hides on the narrowest phones so the deck name keeps some room.
   // One flex item, so the button's gap does not open up inside the label.
-  button.innerHTML = `<span>Download<span class="lbl-extra"> ${order ? 'order' : 'PDF'}</span></span>`;
-  button.title = empty ? 'Add cards first' : order ? 'Order ZIP: the order file and its images' : 'PDF of every sheet';
+  button.innerHTML = order ? '<span>Place order</span>' : '<span>Download<span class="lbl-extra"> PDF</span></span>';
+  button.title = empty ? 'Add cards first' : order ? 'How to place the order, then the order ZIP' : 'PDF of every sheet';
   button.disabled = empty;
   // Share: a link when a server can hold it, otherwise the deck file to send.
   const share = $('#btnShare'), link = serverAvailable();

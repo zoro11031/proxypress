@@ -43,7 +43,7 @@ In **Print settings → Color**, choose **Foil colors** and print a test sheet o
 
 ## Order prints
 
-Switch to **Order prints**. Pick a cardstock and a shared cardback in **Order settings**, then choose **Download order**. **How to place the order**, in its menu, walks through the upload.
+Switch to **Order prints**. Pick a cardstock and a shared cardback in **Order settings**, then choose **Place order**. It walks through the upload, then downloads the order ZIP.
 
 ![Order gallery](screenshots/order-mode.png)
 

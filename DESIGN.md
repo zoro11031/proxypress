@@ -180,7 +180,7 @@ On phones (820px and below) inputs, selects and textareas are set at 16px so the
 
 ## Layout
 
-Three columns under a one-row header, with no footer. The header holds the name, the Print at home / Order prints segment, the deck picker with a mono count, then Help, Backups & data (an icon) and the one primary button: **Download**, a split button whose label follows the job (Download PDF, or Download order when ordering; a cutting machine's ZIP is in the menu). Its menu holds every other file.
+Three columns under a one-row header, with no footer. The header holds the name, the Print at home / Order prints segment, the deck picker with a mono count, then Help, Backups & data (an icon) and the one primary button: **Download**, a split button whose label follows the job (Download PDF, or Place order when ordering; a cutting machine's ZIP is in the menu). Its menu holds every other file.
 
 Below the header, the left rail is the card list, the centre is the mat, and the right rail is the **settings panel** (clamp(300px, 25vw, 380px)). The panel never replaces the sheet: every setting is edited beside the sheet it changes. In Order mode the same panel holds the order settings, and the card list starts hidden because the gallery already shows every card. Either rail can be hidden; the choice is remembered (the card list per mode).
 

@@ -55,7 +55,7 @@
   check('instructions are parked again',!!$('#exportHelp').closest('#workspaceParking'));
 
   $('[data-mode=order]').click();await sleep(700);
-  check('order mode names the order download',$('#btnExport').textContent==='Download order');
+  check('order mode names the order step',$('#btnExport').textContent==='Place order');
   if(!phone)check('order settings sit beside the gallery',visible($('#oStock'))&&visible($('#stage')));
   renderExportMenu();
   check('order menu offers XML',!!$('#exportMenuList [data-export-act=xml]'));
