@@ -138,7 +138,7 @@ function owns(port) {
       server = spawn('python3', ['proxy-press-server.py', String(sp)],
         {env: {...process.env, PASSWORD: password, NO_BROWSER: '1'}, stdio: 'ignore'});
       setTimeout(() => { try { server.kill(); } catch {} }, KILL_MS).unref();   // deadline at launch
-      for (let i = 0; i < 60 && portFree(sp); i++) await sleep(250);
+      for (let i = 0; i < 240 && portFree(sp); i++) await sleep(250);   // 60 s: cold CI starts
     }
     const cdp = freePort(9400 + (process.pid % 400));
     // A desktop viewport, pinned. Headless chromium defaults to 780x493 here, under the
@@ -150,7 +150,7 @@ function owns(port) {
       '--no-default-browser-check', '--disable-gpu', '--window-size=1280,900',
       `--user-data-dir=${PROF}`, 'about:blank'], {stdio: 'ignore'});
     setTimeout(() => { try { browser.kill(); } catch {} }, KILL_MS).unref();
-    for (let i = 0; i < 60; i++) { try { await fetch(`http://127.0.0.1:${cdp}/json/version`); break; } catch { await sleep(250); } }
+    for (let i = 0; i < 240; i++) { try { await fetch(`http://127.0.0.1:${cdp}/json/version`); break; } catch { await sleep(250); } }   // 60 s: four cold starts at once on CI took over 15 s
     let bad = owns(cdp);
     if (bad) { console.log(`INCONCLUSIVE - ${bad}`); process.exit(2); }
 

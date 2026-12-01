@@ -75,13 +75,17 @@ const full=[
 let checks=flag('--full')?[...core,...full]:core;
 if(value('--only')){const only=new Set(value('--only').split(','));checks=[...core,...full].filter(([name])=>only.has(name));}
 const jobs=Math.max(1,Number(value('--jobs'))||Math.min(4,os.cpus().length));
-const run=([name,probe,width=1440,height=900,extra=[]])=>new Promise((resolve,reject)=>{
+const run=(check,retried=false)=>new Promise((resolve,reject)=>{
+  const [name,probe,width=1440,height=900,extra=[]]=check;
   const args=['tools/console-check.js','--offline-fixtures','--probe','tools/'+probe,'--width',String(width),'--height',String(height),'--deadline','150','--artifacts',path.join(destination,name+'.json'),...extra];
   const started=Date.now();let output='';
   const child=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe']});
   child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);child.on('error',reject);
   child.on('close',code=>{
     const pass=code===0&&output.includes('app loaded: yes')&&output.includes('probe: true')&&output.includes('PASS - page clean');
+    // A run that never got going (the browser or server too slow to start on a
+    // loaded CI machine) has no verdict. Try it once more; real failures are not retried.
+    if(!pass&&!retried&&code===2&&!output.includes('app loaded: yes')){console.log(`RETRY ${name} - no verdict: ${(output.match(/INCONCLUSIVE[^\n]*/)||['exit 2'])[0]}`);return resolve(run(check,true));}
     fs.writeFileSync(path.join(destination,name+'.log'),output);
     console.log((pass?'PASS ':'FAIL ')+name+` (${((Date.now()-started)/1000).toFixed(0)}s)`);if(!pass)process.stdout.write(output);
     resolve({name,command:[process.execPath,...args],code,pass,elapsedMs:Date.now()-started});

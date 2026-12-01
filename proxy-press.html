@@ -14183,7 +14183,10 @@ function viewTransition(update, kind = 'view') {
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden) return Promise.resolve(update());
   document.documentElement.dataset.vt = kind;
   const t = document.startViewTransition(async () => { await update(); });
-  t.finished.finally(() => { if (document.documentElement.dataset.vt === kind) delete document.documentElement.dataset.vt; });
+  // A transition started while another runs skips the first, which rejects its
+  // ready promise with AbortError. The update still ran; the skip is expected.
+  t.ready.catch(() => {});
+  t.finished.catch(() => {}).finally(() => { if (document.documentElement.dataset.vt === kind) delete document.documentElement.dataset.vt; });
   return t.updateCallbackDone;
 }
 $$('#modeSeg button').forEach(b => b.onclick = () => {
