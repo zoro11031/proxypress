@@ -410,6 +410,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 #ctx .ttl{font-size:12px;color:var(--muted);padding:5px 10px 3px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ctx button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:var(--r-md);padding:7px 10px;transition:background .12s,color .12s}
 #ctx button:hover{background:var(--panel2)}
+#ctx hr{border:0;border-top:1px solid var(--hair);margin:4px 2px}
 .pg img{cursor:pointer}
 #pages img[data-copy]{touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
 #stage > #cardSelection{top:var(--stage-controls-height,140px);margin:0 0 24px}
@@ -463,6 +464,8 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 @media (max-width:820px){.mana-grid{grid-template-columns:repeat(2,1fr)}}
 #listIn.compact{min-height:0;height:66px;transition:height .15s}
 #listIn.compact:focus, #listIn.compact:not(:placeholder-shown){height:150px}
+/* Phone fields use 16px text; leave room for the whole three-line example. */
+@media(max-width:820px){#listIn:not(.compact){min-height:136px}}
 .galnote{flex-basis:100%;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-bottom:4px}
 @media (max-width:820px){
   /* A select is as wide as its longest deck name, so the two lower cells share
@@ -1403,11 +1406,13 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <button id="deckNew" role="menuitem">New deck</button>
           <button id="deckRename" role="menuitem">Rename deck</button>
           <button id="deckDup" role="menuitem">Duplicate deck</button>
+          <hr role="separator">
           <button id="btnTokens" role="menuitem" hidden>Add needed tokens</button>
           <button id="btnCopyList" role="menuitem">Copy decklist</button>
           <button id="btnExportCustomPngs" role="menuitem" hidden>Export custom cards (PNG)</button>
           <button id="btnReplace" role="menuitem">Replace from decklist…</button>
           <button id="btnUndoReplace" role="menuitem" style="display:none">Undo deck replacement</button>
+          <hr role="separator">
           <button id="btnClear" role="menuitem" class="danger">Remove all cards</button>
           <button id="deckDel" role="menuitem" class="danger">Delete deck</button>
         </div>
@@ -8264,7 +8269,7 @@ function openHelp() {
       <p>With a trimmer or scissors, cut along the guides into strips, then into cards. A fixed stop on the trimmer keeps every card the same size.</p>
       <p>With a Silhouette cutter, download the PDF and the Studio cut file from the <b>Download</b> menu, and place the sheet on the mat as its print and cut instructions describe. Make a small test cut first.</p></section>`;
   const ordering = `<section class="help-sec"><h3>Ordering prints</h3>
-      <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Download order</b>. <b>How to place the order</b> walks through the upload.</p></section>`;
+      <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Download order</b>. The steps to place the order show before the ZIP downloads.</p></section>`;
   const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const keys = `<section class="help-sec"><h3>Keyboard shortcuts</h3><dl class="help-keys">
       <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next sheet</dd>
@@ -8516,6 +8521,7 @@ function openCtx(x, y, e, i, copy) {
        <button data-c="upload" role="menuitem">${e.scryId && instanceArtAvailable()?'Upload &amp; share image…':'Upload image…'}</button>
        ${canMoveUp ? '<button data-c="moveup" role="menuitem">Move up</button>' : ''}
        ${canMoveDown ? '<button data-c="movedown" role="menuitem">Move down</button>' : ''}
+       <hr role="separator">
        <button data-c="del" class="danger" role="menuitem">Remove card</button>`;
   ctxReturnFocus = document.activeElement;
   m.classList.add('on');
@@ -9259,7 +9265,7 @@ function renderSettings() {
       const backHint = !s.backs
         ? (has ? '<span class="hint">Check "Print a shared back" above to include this back.</span>' : '<span class="hint">Choosing a cardback turns on "Print a shared back".</span>')
         : '';
-      return `<div class="field full"><span>Shared cardback</span><div class="row"><img id="backThumb" alt="" style="width:40px;height:56px;object-fit:cover;border-radius:3px;background:#000;${has ? '' : 'display:none'}"><button type="button" data-mpcback>Browse cardbacks…</button><button type="button" data-backup>Upload back…</button>${has ? '<button type="button" class="danger" data-backclear>Remove</button>' : ''}</div>${backHint}<input type="file" accept="image/*" hidden id="fileBack"></div>`;
+      return `<div class="field full" role="group" aria-labelledby="sharedBackLabel"><label id="sharedBackLabel">Shared cardback</label><div class="row"><img id="backThumb" alt="" style="width:40px;height:56px;object-fit:cover;border-radius:3px;background:#000;${has ? '' : 'display:none'}"><button type="button" data-mpcback>Browse cardbacks…</button><button type="button" data-backup>Upload back…</button>${has ? '<button type="button" class="danger" data-backclear>Remove</button>' : ''}</div>${backHint}<input type="file" accept="image/*" hidden id="fileBack"></div>`;
     }
     let input;
     const label = ['backOffsetX', 'backOffsetY'].includes(f.k) ? `${f.label} (${offsetUnit})` : f.label;
