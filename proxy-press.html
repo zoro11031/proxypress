@@ -592,7 +592,10 @@ table.specs-tbl th{color:var(--muted);font-weight:500;width:42%}
 .modal.import-modal{width:min(620px,calc(100vw - 32px))}
 .import-modal #importDrawer{margin:0!important}
 .import-modal #listIn,.import-modal #listIn.compact{min-height:180px;height:180px}
-.import-modal #suggestionDrawer{margin-top:16px}
+.import-modal #importDrawer{border:0;background:none;padding:0}
+.import-modal #suggestionDrawer{margin-top:12px;border:0;background:none;padding:0;border-top:1px solid var(--hair)}
+.import-modal #suggestionDrawer>summary{background:none;margin:0;padding:10px 0 4px;border:0;border-radius:0;font-weight:500;color:var(--muted)}
+.import-modal #suggestionDrawer>summary:hover{color:var(--text)}
 .modal .bd.ask{display:grid;gap:12px}
 .ask-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .ask-choices{display:grid;gap:8px}
@@ -1078,7 +1081,8 @@ header .deckbar select{max-width:min(34vw,340px);text-overflow:ellipsis}
 /* Presets are a ruled table: hairlines between cells in any arrangement. */
 #printSettingsView .pick{gap:1px;background:var(--line);border-block:1px solid var(--line);border-top:0}
 #printSettingsView .pick button,#printSettingsView .pick .preset-item{background:var(--bg);border:0;border-radius:0}
-#printSettingsView .pick button.on{background:linear-gradient(var(--accent-wash),var(--accent-wash)),var(--bg);color:var(--text)}
+#printSettingsView .pick button.on{background:linear-gradient(var(--accent-wash),var(--accent-wash)),var(--bg);color:var(--text);box-shadow:inset 3px 0 var(--accent)}
+#printSettingsView #presetGrid .pick.presets.compact{grid-template-columns:1fr 1fr}
 #printSettingsView .pick button:hover{background:linear-gradient(var(--fill),var(--fill)),var(--bg)}
 /* Column headings share one line. */
 #btnCloseSetup{min-height:28px;padding:2px 10px}
@@ -1269,13 +1273,19 @@ header .deckbar select{min-width:0}
   #cardList .card-art{flex:none;white-space:nowrap;min-height:20px}
 }
 #cardList .queue-card-issues{gap:2px 10px}
+/* A card with an issue shows the fix on its meta line instead of Change art:
+   both open the art picker, and one line keeps the list dense. */
+#cardList .card-details .row .queue-card-issues{flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow:hidden}
+#cardList .card-details .row .queue-card-issues button{white-space:nowrap;flex:none}
+#cardList .card-details .row:has(>.queue-card-issues:not([hidden])) .card-art{display:none}
+@media(max-width:820px){#cardList .queue-card-issues button{min-height:44px}}
 #cardList .queue-card-issues button{min-height:20px;padding:0;border:0;background:none;color:var(--warning);font-size:12px;text-decoration:underline;text-underline-offset:2px}
 #cardList .queue-card-issues button:hover{color:var(--text)}
 /* The issue summary is one line: the count, then its two actions as links. */
 .queue-sub-row.has-issues{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:6px 9px}
 .queue-sub-row.has-issues .queue-issue-actions{display:contents}
-.queue-sub-row.has-issues .queue-issue-actions button{flex:none;min-height:24px;padding:0;border:0;background:none;color:var(--accent2);font-size:12px;font-weight:400;text-decoration:underline;text-underline-offset:2px}
-.queue-sub-row.has-issues .queue-issue-actions button[aria-pressed=true]{color:var(--text);font-weight:600}
+.queue-sub-row.has-issues .queue-issue-actions button,.queue-sub-row.has-issues #btnFilterNeedsArt{flex:none;min-height:24px;padding:0;border:0;background:none;color:var(--accent2);font-size:12px;font-weight:400;text-decoration:underline;text-underline-offset:2px}
+.queue-sub-row.has-issues .queue-issue-actions button[aria-pressed=true],.queue-sub-row.has-issues #btnFilterNeedsArt[aria-pressed=true]{background:none;color:var(--text);font-weight:600}
 .queue-sub-row.has-issues .queue-issue-actions button[hidden]{display:none}
 /* The check line toggle reads as a link, not a second button beside Download. */
 #btnPreflightToggle{min-height:24px;padding:0;border:0;background:none;color:var(--accent2);font-size:12px;text-decoration:underline;text-underline-offset:2px}
@@ -2455,9 +2465,9 @@ async function load() {
   if (ui) {
     S.foilColorDefaults = cleanFoilColors(ui.foilColorDefaults);
     S.deckId = ui.deckId; S.settings = cleanSettings(ui.settings); S.calibrationProfileId = typeof ui.calibrationProfileId === 'string' ? ui.calibrationProfileId : null;
-    S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || 'et2800'; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
+    S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) || BUILTIN_PRESETS.some(p => p.id === ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || 'et2800'; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
   } else {
-    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings}; S.activePreset = BUILTIN_PRESETS[0].id; S.printer = 'et2800'; S.mpc = {...MPC_DEFAULTS};
+    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings}; S.activePreset = null; S.printer = 'et2800'; S.mpc = {...MPC_DEFAULTS};
   }
   if (ui && !ui.orderStockVersion) {
     S.mpc.stock = MPC_DEFAULTS.stock;
@@ -5979,6 +5989,7 @@ async function renderCards() {
         <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
         <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : e.custom || (!e.set && e.faces.some(f => f.custom)) ? '<span class="meta-word" title="Your own image">Custom</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
           ${!issues.length ? (e.faces.length > 1 ? '<span class="tag">DFC</span>' : '') : ''}${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>
+          <div class="queue-card-issues"${issues.length ? '' : ' hidden'}>${queueIssueButtons(issues)}</div>
           <button type="button" class="card-art" data-act="row-art" aria-label="${e.qty > 1 ? `Change art for all ${e.qty} copies of` : 'Change art for'} ${esc(e.name)}">Change art</button>
         </div>
       </div>
@@ -5986,7 +5997,6 @@ async function renderCards() {
       <div class="ctl">
         <button class="icon more" data-act="more" title="Card options" aria-label="Options for ${esc(e.name)}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></button>
       </div>
-      <div class="queue-card-issues"${issues.length ? '' : ' hidden'}>${queueIssueButtons(issues)}</div>
     </div>`;
   }).join('') + `<div class="deck-total"><b>${total}</b><span>${tokens ? `Cards, ${tokens} token${tokens === 1 ? '' : 's'}` : 'Cards'}</span><span>${d.entries.length} ${d.entries.length === 1 ? 'name' : 'names'}</span></div>`;
   for (const e of d.entries) {
@@ -10115,12 +10125,12 @@ function renderPresets() {
   $('#presetGrid').innerHTML = `
     <div class="preset-group">
       <div class="preset-group-title">Standard sheet presets</div>
-      <div class="pick presets">${paperPresets(['b-letter', 'b-letter-land', 'b-a4', 'b-a4-land'])}</div>
+      <div class="pick presets compact">${paperPresets(['b-letter', 'b-letter-land', 'b-a4', 'b-a4-land'])}</div>
     </div>
     <div class="custom-presets-wrap">
       <div class="custom-hdr">
         <div>
-          <b style="font-size:14px;color:var(--text)">Saved custom presets${S.presets.length ? ` (${S.presets.length})` : ''}</b>
+          <b style="font-size:12px;color:var(--muted)">Saved custom presets${S.presets.length ? ` (${S.presets.length})` : ''}</b>
         </div>
         <button type="button" id="presetSave" style="font-size:12px;padding:4px 10px">Save current as preset</button>
       </div>
