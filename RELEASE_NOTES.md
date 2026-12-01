@@ -1,4 +1,8 @@
-# Proxy Press v0.11.5
+# Proxy Press v0.11.6
+
+- **Order steps come first.** Download order now shows how to place the order, and the ZIP downloads from that dialog. Afterwards a message confirms what downloaded, with a link back to the steps.
+
+## From v0.11.5
 
 - **Ctrl/⌘+Z undoes** while an Undo message is showing (text fields keep their own undo).
 - **Switching decks animates** like switching modes, and the window title names the open deck.
@@ -49,6 +53,6 @@ The workspace is reorganised so the sheet stays on screen while you set it up an
 
 ## Downloads
 
-**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.msi).
+**Windows x64:** [Installer (.exe)](https://github.com/zoro11031/proxypress/releases/download/v0.11.6/Proxy-Press-0.11.6.exe) or [MSI](https://github.com/zoro11031/proxypress/releases/download/v0.11.6/Proxy-Press-0.11.6.msi).
 
-**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/Proxy-Press-0.11.5.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.5/proxypress-bin-aur.tar.gz).
+**Linux x86_64:** [AppImage](https://github.com/zoro11031/proxypress/releases/download/v0.11.6/Proxy-Press-0.11.6.AppImage), [Debian or Ubuntu](https://github.com/zoro11031/proxypress/releases/download/v0.11.6/Proxy-Press-0.11.6.deb), [Fedora or openSUSE](https://github.com/zoro11031/proxypress/releases/download/v0.11.6/Proxy-Press-0.11.6.rpm), [Arch or CachyOS](https://github.com/zoro11031/proxypress/releases/download/v0.11.6/Proxy-Press-0.11.6.pacman), or [AUR build files](https://github.com/zoro11031/proxypress/releases/download/v0.11.6/proxypress-bin-aur.tar.gz).
