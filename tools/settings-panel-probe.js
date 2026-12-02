@@ -53,7 +53,7 @@
     $('#tabNav-color').click();
     change('#num-brightness', 110);
     check('Color edits the real brightness', S.settings.brightness === 110);
-    check('Color header says the colors are adjusted', $('#secVal-color').textContent === 'Adjusted');
+    check('Color header says the colors are adjusted', $('#secVal-color').textContent === 'Standard · adjusted');
 
     if (!phone) {
       $('#btnCloseSetup').click();

@@ -39,7 +39,7 @@ With a Silhouette cutter, the **Download** menu has the cut files for the sheet 
 
 ### Foil colors
 
-In **Print settings → Color**, choose **Foil colors** and print a test sheet on your foil paper. If it comes out dark or muted, raise brightness, saturation or contrast. **Save as foil default** reuses those settings for every foil preset.
+In **Print settings → Color & stock**, set **Stock** to **Foil** and print a test sheet on your foil paper. If it comes out dark, raise **Midtones**: it lightens the middle of the range without turning light areas white, which Brightness does. If it comes out muted, raise Saturation. **Save as foil default** reuses those settings for every foil layout; **Stock: Standard** has its own default.
 
 ## Order prints
 

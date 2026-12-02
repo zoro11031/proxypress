@@ -48,7 +48,7 @@
     S.settings.midtones = 130; renderSettings();
     const slider = $('#setting-midtones'), num = $('#num-midtones');
     check('Midtones slider renders with value', slider && num && +slider.value === 130 && +num.value === 130);
-    check('Midtones change marks custom colors', /Custom colors/.test($('#setupSummary')?.innerHTML || ''));
+    check('Midtones change marks the colors adjusted', /Standard, adjusted/.test($('#setupSummary')?.innerHTML || ''));
   } catch (err) {
     fails.push('threw: ' + (err.stack || err));
   } finally {

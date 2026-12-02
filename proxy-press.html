@@ -320,13 +320,14 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .src-tab-content .hint:empty,.src-tab-content .prints:empty{display:none}
 .src-more{align-self:center}
 .issue-nav-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:rgb(var(--warning-rgb) / .12);border:1px solid rgb(var(--warning-rgb) / .35);padding:7px 12px;border-radius:var(--r-sm);margin-bottom:10px;font-size:12px;color:var(--warning);font-weight:600}
-.foil-cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;margin:10px 0}
+.foil-cmp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:start;margin:10px 0}
 .foil-cmp-col{display:flex;flex-direction:column;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md);padding:10px}
 .foil-ctrl-group{display:flex;flex-direction:column;gap:8px;background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:10px 12px}
 @media (max-width:600px){
   .foil-cmp-grid{grid-template-columns:1fr}
-  .foil-cmp-grid.show-art .foil-sim-col{display:none}
-  .foil-cmp-grid.show-sim .foil-art-col{display:none}
+  .foil-cmp-grid:not(.show-orig) .foil-orig-col,
+  .foil-cmp-grid:not(.show-art) .foil-art-col,
+  .foil-cmp-grid:not(.show-sim) .foil-sim-col{display:none}
 }
 #stage .toolbar input[type=range]{width:90px;vertical-align:middle;accent-color:var(--accent)}
 #zoomValue{font-variant-numeric:tabular-nums;min-width:36px;display:inline-block;text-align:right}
@@ -2125,20 +2126,27 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <h3 class="sec-hd"><button type="button" id="tabNav-color" data-settings-page="color" aria-expanded="false" aria-controls="settingsBody-color"><span class="sec-name">Color &amp; stock</span><span class="sec-val" id="secVal-color"></span></button></h3>
         <div class="sec-body" id="settingsBody-color" hidden>
         <div class="settings-section" id="setupGroup-color">
-          <h4>Foil paper layouts</h4>
-          <div id="stockPresetGrid"></div>
+          <div class="insp-field">
+            <label for="stockSel">Stock</label>
+            <select id="stockSel">
+              <option value="standard">Standard</option>
+              <option value="foil">Foil</option>
+            </select>
+          </div>
+          <div id="foilLayouts" hidden>
+            <h4>Foil paper layouts</h4>
+            <div id="stockPresetGrid"></div>
+          </div>
         </div>
         <div class="settings-section">
           <h4>Color adjustments</h4>
-          <p class="hint">Foil prints darker. Increase brightness or saturation, then test print.</p>
+          <p class="hint">Midtones lightens dark prints without losing white.</p>
           <div id="colorSliders"></div>
           <div class="row" style="gap:8px;margin-top:12px">
-            <button type="button" id="btnInspFoilPreview">Preview foil…</button>
-            <button type="button" id="btnInspFoilTestSheet">Print foil test sheet</button>
-            <button type="button" id="saveStandardColors">Save as standard default</button>
-            <button type="button" id="resetStandardColors" hidden>Reset standard default</button>
-            <button type="button" id="saveFoilColors">Save as foil default</button>
-            <button type="button" id="resetFoilColors" hidden>Reset foil default</button>
+            <button type="button" id="btnInspFoilPreview" hidden>Preview foil…</button>
+            <button type="button" id="btnInspFoilTestSheet" hidden>Print foil test sheet</button>
+            <button type="button" id="saveStockColors">Save as standard default</button>
+            <button type="button" id="resetStockColors" hidden>Reset standard default</button>
           </div>
         </div>
         </div>
@@ -2206,13 +2214,19 @@ const DEFAULTS = {
   bleed:2, bleedMode:'extend', gap:0, margin:4, cols:0, rows:0, backScaleRel:true,
   guides:'both', guideColor:'#000000', cornerGuideColor:'#00bfff', guideWidth:0.25, guideLen:6, guideShape:'brackets', guidePlacement:'inside', guidePlacementSet:true, guideStyle:'solid', guideHalo:false,
   offsetX:0, offsetY:0, backOffsetX:0, backOffsetY:0, backOffsetRel:true, backOffsetUnit:'mm', scaleX:100, scaleY:100, backScaleX:100, backScaleY:100, backRotate:0, printRotate:0,
-  dpi:1200, jpeg:92, brightness:100, midtones:100, saturation:100, contrast:100, foilTint:0, customSrcBleed:3.048,
+  dpi:1200, jpeg:92, stock:'standard', brightness:100, midtones:100, saturation:100, contrast:100, foilTint:0, customSrcBleed:3.048,
   dfcMode:'duplex', dfcChosen:false, duplexMethod:'manual', duplexFlip:'long', backs:false, backImage:null, backImageBleed:null,
   silhouette:false, scmTemplate:'custom', scmCustomChosen:false, scmSkip:'', scmFit:'crop', scmStretchChosen:false, scmFitBack:'same', scmCrop:0, scmCropBack:0, scmLabel:'',
   regPattern:3, regOrientation:'auto', regInset:10, regLen:0, regThickness:1, showCuts:false
 };
 
-const DEFAULT_FOIL_COLORS = {brightness:110, midtones:100, saturation:160, contrast:115, foilTint:6};
+// Starting points, not measurements. Midtones covers the toner darkening
+// measured on white card (canon-suite FINDINGS 43, ~135%) plus a little for the
+// silver base, which reflects less into the eye than white paper; Brightness and Contrast stay
+// neutral because raising Brightness leaves more of the card bare, which shows
+// foil, and raising Contrast crushes shadows the printer already compresses.
+// Saturation is raised a little because toner reads muted over silver.
+const DEFAULT_FOIL_COLORS = {brightness:100, midtones:145, saturation:130, contrast:100, foilTint:6};
 const BUILTIN_PRESETS = [
   {id:'b-inkjet-land', name:'Inkjet · ProxyJak semi-gloss · Landscape 4×2 (recommended)', builtin:true, settings:{
     orientation:'landscape', cardPreset:'mtg', cardW:63, cardH:88, cardRotation:'auto',
@@ -2744,7 +2758,8 @@ async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = 
     x.save();
     x.globalCompositeOperation = 'multiply';
     const l = Math.max(65, 100 - s.foilTint * 1.3);
-    x.fillStyle = `hsl(215, 6%, ${l.toFixed(1)}%)`;
+    // Warm, so whites over silver read as pearl rather than steel.
+    x.fillStyle = `hsl(38, 18%, ${l.toFixed(1)}%)`;
     x.fillRect(0, 0, W, H);
     x.restore();
   }
@@ -8730,6 +8745,8 @@ const CAL_KEYS = ['backOffsetUnit', 'scaleX', 'scaleY', 'offsetX', 'offsetY', 'p
 const PRESET_IMAGE_KEYS = ['brightness', 'midtones', 'saturation', 'contrast', 'foilTint'];
 const foilColors = () => S.foilColorDefaults || DEFAULT_FOIL_COLORS;
 const standardColors = () => S.standardColorDefaults || Object.fromEntries(PRESET_IMAGE_KEYS.map(key=>[key, DEFAULTS[key]]));
+const stockColors = (s = S.settings) => s.stock === 'foil' ? foilColors() : standardColors();
+const stockName = (s = S.settings) => s.stock === 'foil' ? 'Foil' : 'Standard';
 const matchesPrintColors = colors => PRESET_IMAGE_KEYS.every(key=>S.settings[key] === (colors[key] ?? DEFAULTS[key]));
 function cleanFoilColors(raw) {
   const value = key => raw?.[key] ?? DEFAULTS[key];
@@ -8748,6 +8765,7 @@ const SELECT_OPTS = {
   scmFit: ['stretch', 'crop'], scmFitBack: ['same', 'stretch', 'crop'],
   guides: ['all', 'both', 'lines', 'corners', 'outline', 'lines,outline', 'corners,outline', 'margin', 'none'],
   guideShape: ['brackets', 'ticks'], guidePlacement: ['outside', 'inside'], guideStyle: ['solid', 'dashed'],
+  stock: ['standard', 'foil'],
 };
 function cleanSettings(raw) {
   const out = {...DEFAULTS};
@@ -8768,6 +8786,9 @@ function cleanSettings(raw) {
   // the cards on most layouts. Settings saved before the pattern option
   // existed move that exact old default to 0, meaning automatic registration.
   if (raw?.regPattern === undefined && Number(raw?.regLen) === 20) out.regLen = 0;
+  // Stock used to be implied by the colors. Foil tint is only ever set for
+  // foil, so a project saved with it was a foil project.
+  if (raw?.stock === undefined && out.foilTint > 0) out.stock = 'foil';
   if (![3, 4].includes(out.regPattern)) out.regPattern = 3;
   // The back offset used to be absolute, with the printer offset applying to fronts
   // only, so calibrating the fronts pushed every back out by that much. It is now a
@@ -8930,7 +8951,7 @@ async function openFoilToneModal() {
   };
 
   const simParams = {
-    midtone: 1.25,
+    midtone: 1.35, // measured toner darkening on white card, canon-suite FINDINGS 43
     shadow: 0.85,
     satLoss: 0.8,
     reflection: false,
@@ -8941,10 +8962,17 @@ async function openFoilToneModal() {
     <div class="bd">
       <p class="hint">Print a test sheet to check how it looks on your foil.</p>
       <div class="comparison-tabs">
-        <button type="button" id="btnFoilCmpArt">Adjusted artwork</button>
-        <button type="button" id="btnFoilCmpSim" class="active">Foil estimate</button>
+        <button type="button" data-foil-cmp="orig">Original</button>
+        <button type="button" data-foil-cmp="art">Adjusted</button>
+        <button type="button" data-foil-cmp="sim" class="active">Foil estimate</button>
       </div>
       <div class="foil-cmp-grid show-sim" id="foilCmpGrid">
+        <div class="foil-cmp-col foil-orig-col">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <b>Original artwork</b>
+          </div>
+          <div class="card-crop-preview" id="foilOrigWrap"><canvas id="foilOrigCvs"></canvas></div>
+        </div>
         <div class="foil-cmp-col foil-art-col">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <b>Adjusted artwork</b>
@@ -8983,8 +9011,8 @@ async function openFoilToneModal() {
         <div class="foil-ctrl-group">
           <b style="font-size:12px;color:var(--muted)">Preview only</b>
           <div class="insp-field" style="margin-top:6px">
-            <label for="simMidtone">Midtone darkening: <b id="simMidtoneVal">1.25</b></label>
-            <input type="range" id="simMidtone" class="slider-bar" min="1.0" max="1.8" step="0.05" value="1.25">
+            <label for="simMidtone">Midtone darkening: <b id="simMidtoneVal">1.35</b></label>
+            <input type="range" id="simMidtone" class="slider-bar" min="1.0" max="1.8" step="0.05" value="1.35">
           </div>
           <div class="insp-field">
             <label for="simShadow">Shadow detail: <b id="simShadowVal">0.85</b></label>
@@ -9013,6 +9041,11 @@ async function openFoilToneModal() {
 
   const sharedBack = isSharedBackSlot(activeSlot, S.showBacks);
   let artGeneration=0;
+  // The artwork as it arrives, before any print color adjustment.
+  renderPrintColors(face,{...S.settings,brightness:100,midtones:100,saturation:100,contrast:100,foilTint:0},150,sharedBack).then(orig => {
+    const cvs = $('#foilOrigCvs', bd); if (!cvs || !bd.isConnected) return;
+    cvs.width = orig.width; cvs.height = orig.height; cvs.getContext('2d').drawImage(orig, 0, 0);
+  }).catch(() => {});
   async function updateArt() {
     const generation=++artGeneration, rendered=await renderPrintColors(face,{...S.settings},150,sharedBack);
     if(generation!==artGeneration || !bd.isConnected)return;
@@ -9090,17 +9123,9 @@ async function openFoilToneModal() {
     }
   });
 
-  const btnArt = $('#btnFoilCmpArt', bd);
-  if (btnArt) btnArt.onclick = () => {
-    $('#foilCmpGrid', bd).className = 'foil-cmp-grid show-art';
-    btnArt.classList.add('active');
-    $('#btnFoilCmpSim', bd).classList.remove('active');
-  };
-  const btnSim = $('#btnFoilCmpSim', bd);
-  if (btnSim) btnSim.onclick = () => {
-    $('#foilCmpGrid', bd).className = 'foil-cmp-grid show-sim';
-    btnSim.classList.add('active');
-    $('#btnFoilCmpArt', bd).classList.remove('active');
+  for (const tab of $$('[data-foil-cmp]', bd)) tab.onclick = () => {
+    $('#foilCmpGrid', bd).className = `foil-cmp-grid show-${tab.dataset.foilCmp}`;
+    for (const other of $$('[data-foil-cmp]', bd)) other.classList.toggle('active', other === tab);
   };
 
   const btnSheet = $('#btnModalFoilTestSheet', bd);
@@ -9125,9 +9150,9 @@ async function printFoilTestSheet() {
     const neutral = { brightness: 100, midtones: 100, saturation: 100, contrast: 100, foilTint: 0 };
     const current = { brightness: s.brightness, midtones: s.midtones, saturation: s.saturation, contrast: s.contrast, foilTint: s.foilTint };
     const alternate = {
-      brightness: Math.min(150, s.brightness + 10),
-      midtones: s.midtones,
-      saturation: Math.min(200, s.saturation + 20),
+      brightness: s.brightness,
+      midtones: Math.min(200, s.midtones + 15),
+      saturation: s.saturation,
       contrast: s.contrast,
       foilTint: s.foilTint
     };
@@ -9221,12 +9246,6 @@ function renderColorSliders(editing = null) {
   const el = $('#colorSliders');
   if (!el.firstElementChild) el.innerHTML = `
     <div class="color-sliders">
-      <div class="color-sliders-hdr">
-        <div class="row" role="group" aria-label="Color presets" style="gap:5px">
-          <button type="button" class="btn-chip" data-color-profile="standard">Standard colors</button>
-          <button type="button" class="btn-chip" data-color-profile="foil">Foil colors</button>
-        </div>
-      </div>
       ${PRINT_COLOR_CONTROLS.map(({k,label,min,max}) => `
           <div class="slider-row">
             <div class="slider-hdr">
@@ -9243,17 +9262,14 @@ function renderColorSliders(editing = null) {
           </div>`).join('')}
     </div>`;
 
-  const isFoil = matchesPrintColors(foilColors());
-  const isStandard = !isFoil && matchesPrintColors(standardColors());
-  const foil = $('[data-color-profile="foil"]',el), standard = $('[data-color-profile="standard"]',el);
-  for (const [button, selected] of [[standard,isStandard],[foil,isFoil]]) {
-    button.classList.toggle('active', selected);
-    button.setAttribute('aria-pressed', String(selected));
-  }
-  foil.textContent = S.foilColorDefaults ? 'My foil colors' : 'Foil colors';
-  standard.textContent = S.standardColorDefaults ? 'My standard colors' : 'Standard colors';
-  $('#resetFoilColors').hidden = !S.foilColorDefaults;
-  $('#resetStandardColors').hidden = !S.standardColorDefaults;
+  const foil = S.settings.stock === 'foil', name = foil ? 'foil' : 'standard';
+  $('#stockSel').value = S.settings.stock;
+  $('#foilLayouts').hidden = $('#btnInspFoilPreview').hidden = $('#btnInspFoilTestSheet').hidden = !foil;
+  const saveBtn = $('#saveStockColors'), resetBtn = $('#resetStockColors');
+  saveBtn.textContent = `Save as ${name} default`;
+  saveBtn.disabled = matchesPrintColors(stockColors());
+  resetBtn.textContent = `Reset ${name} default`;
+  resetBtn.hidden = !(foil ? S.foilColorDefaults : S.standardColorDefaults);
   for (const {k} of PRINT_COLOR_CONTROLS) {
     const value = S.settings[k] ?? DEFAULTS[k];
     for (const input of [$('#setting-' + k,el), $('#num-' + k,el)]) {
@@ -9264,50 +9280,30 @@ function renderColorSliders(editing = null) {
 }
 $('#btnInspFoilPreview').onclick = () => openFoilToneModal();
 $('#btnInspFoilTestSheet').onclick = () => printFoilTestSheet();
-$('#saveFoilColors').onclick = () => {
-  S.foilColorDefaults = cleanFoilColors(S.settings);
+const stockDefaultKey = () => S.settings.stock === 'foil' ? 'foilColorDefaults' : 'standardColorDefaults';
+function renderColorState() { renderColorSliders(); renderPresets(); renderSettings(); }
+$('#saveStockColors').onclick = () => {
+  S[stockDefaultKey()] = cleanFoilColors(S.settings);
   save();
-  renderColorSliders();
-  renderPresets();
-  toast('Foil default saved.');
+  renderColorState();
+  toast(`${stockName()} default saved.`);
 };
-$('#saveStandardColors').onclick = () => {
-  S.standardColorDefaults = cleanFoilColors(S.settings);
+$('#resetStockColors').onclick = () => {
+  const key = stockDefaultKey(), saved = S[key], name = stockName();
+  S[key] = null;
   save();
-  renderColorSliders();
-  renderPresets();
-  renderSettings();
-  toast('Standard default saved.');
-};
-$('#resetStandardColors').onclick = () => {
-  const saved = S.standardColorDefaults;
-  S.standardColorDefaults = null;
-  save();
-  renderColorSliders();
-  renderPresets();
-  renderSettings();
-  focusNavigationTarget($('[data-color-profile="standard"]'));
-  toast('Built-in standard default restored.', 8000, {label:'Undo',fn:()=>{
-    S.standardColorDefaults = saved;
+  renderColorState();
+  focusNavigationTarget($('#stockSel'));
+  toast(`Built-in ${name.toLowerCase()} default restored.`, 8000, {label:'Undo',fn:()=>{
+    S[key] = saved;
     save();
-    renderColorSliders();
-    renderPresets();
-    renderSettings();
+    renderColorState();
   }});
 };
-$('#resetFoilColors').onclick = () => {
-  const saved = S.foilColorDefaults;
-  S.foilColorDefaults = null;
-  save();
-  renderColorSliders();
-  renderPresets();
-  focusNavigationTarget($('[data-color-profile="foil"]'));
-  toast('Built-in foil default restored.', 8000, {label:'Undo',fn:()=>{
-    S.foilColorDefaults = saved;
-    save();
-    renderColorSliders();
-    renderPresets();
-  }});
+$('#stockSel').onchange = ev => {
+  S.settings.stock = ev.target.value === 'foil' ? 'foil' : 'standard';
+  Object.assign(S.settings, stockColors());
+  S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats();
 };
 function renderSettings() {
   const panel=$('#printSettingsView'),scroll=panel.scrollTop,active=panel.contains(document.activeElement)?document.activeElement:null,focused=active?.dataset.k,focusedId=active?.id;
@@ -9354,11 +9350,9 @@ function renderSettings() {
   }).join('');
   const changed = ADV_KEYS.filter(k => String(s[k]) !== String(DEFAULTS[k])).length;
   const paper = (FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
-  const foilBadge = (s.foilTint > 0 || matchesPrintColors(foilColors()))
-    ? ` · <span style="color:var(--accent);font-weight:600">Foil colors</span>`
-    : !matchesPrintColors(standardColors())
-      ? ` · <span style="color:var(--accent);font-weight:600">Custom colors</span>`
-      : '';
+  const foilBadge = s.stock === 'foil' || !matchesPrintColors(stockColors(s))
+    ? ` · <span style="color:var(--accent);font-weight:600">${stockName(s)}${matchesPrintColors(stockColors(s)) ? '' : ', adjusted'}</span>`
+    : '';
   const sumHtml = `<b>${esc(paper)} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${L.per} cards per sheet</b>
     <span>${+s.bleed.toFixed(2)} mm bleed${L.rot ? ' · cards sideways' : ''}${buildSlots().some(x => x.back) ? ' · double-sided' : ''} · margins ${L.x0.toFixed(1)} / ${L.y0.toFixed(1)} mm${foilBadge}</span>`;
   const sumEl = $('#setupSummary');
@@ -9533,8 +9527,7 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
   set('alignment', calStat.frontLocked ? (calStat.hasBacks ? `Back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : 'Template')
     : `X${n(calStat.front.x)} Y${n(calStat.front.y)}` + (calStat.hasBacks ? ` · back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : ''),
     {title:calStat.label});
-  const foil = matchesPrintColors(foilColors()), standard = !foil && matchesPrintColors(standardColors());
-  set('color', foil ? 'Foil colors' : standard ? 'Standard' : 'Adjusted');
+  set('color', stockName(s) + (matchesPrintColors(stockColors(s)) ? '' : ' · adjusted'));
   const sidesNote = $('#inspSidesNote'); if (sidesNote) sidesNote.hidden = !dfcNote;
 }
 function refreshAlignmentPage() {
@@ -9870,19 +9863,6 @@ $('#printSettingsView').addEventListener('toggle', ev => {
   if (ev.target.id === 'advDrawer') { S.advOpen = ev.target.open; save(); }
 }, true);
 $('#printSettingsView').addEventListener('click', async ev => {
-  const chip = ev.target.closest('[data-color-profile]');
-  if (chip) {
-    const prof = chip.dataset.colorProfile;
-    if (prof === 'standard') {
-      Object.assign(S.settings, standardColors());
-      toast('Standard colors applied.');
-    } else if (prof === 'foil') {
-      Object.assign(S.settings, foilColors());
-      toast('Foil colors applied.');
-    }
-    S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats();
-    return;
-  }
   const resetBtn = ev.target.closest('[data-reset-k]');
   if (resetBtn) {
     const k = resetBtn.dataset.resetK;
@@ -10081,6 +10061,7 @@ const presetImageSettings = p => FOIL_IDS.includes(p.id) ? foilColors() : standa
 function presetSettings(p) {
   if (!p.builtin) return {...cleanSettings(p.settings), backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
   const next = {...S.settings, pageSize:p.settings.pageSize || S.settings.pageSize, orientation:p.settings.orientation, cardRotation:'upright'};
+  next.stock = FOIL_IDS.includes(p.id) ? 'foil' : 'standard';
   const colors = presetImageSettings(p);
   for (const k of PRESET_IMAGE_KEYS) next[k] = colors[k] ?? DEFAULTS[k];
   if (S.settings.silhouette) {
@@ -10115,6 +10096,7 @@ function presetButton(p) {
   const isAct = p.id === S.activePreset || (
     p.settings.pageSize === S.settings.pageSize &&
     p.settings.orientation === S.settings.orientation &&
+    FOIL_IDS.includes(p.id) === (S.settings.stock === 'foil') &&
     matchesPrintColors(presetImageSettings(p))
   );
   return `<button type="button" data-preset="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(label)}</b><span>${L.cols}×${L.rows} layout</span></button>`;
@@ -10183,6 +10165,7 @@ function renderPresets() {
       : (!S.activePreset &&
          p.settings.pageSize === S.settings.pageSize &&
          p.settings.orientation === S.settings.orientation &&
+         FOIL_IDS.includes(p.id) === (S.settings.stock === 'foil') &&
          matchesPrintColors(presetImageSettings(p)));
     const button = `<button type="button" data-preset="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(name)}</b><span>${esc(sub)}</span></button>`;
     return mine ? `<div class="preset-item">${button}<button type="button" class="del icon" data-del="${esc(p.id)}" title="Delete preset" aria-label="Delete preset ${esc(p.name)}">×</button></div>` : button;
