@@ -2204,13 +2204,13 @@ const DEFAULTS = {
   bleed:2, bleedMode:'extend', gap:0, margin:4, cols:0, rows:0, backScaleRel:true,
   guides:'both', guideColor:'#000000', cornerGuideColor:'#00bfff', guideWidth:0.25, guideLen:6, guideShape:'brackets', guidePlacement:'inside', guidePlacementSet:true, guideStyle:'solid', guideHalo:false,
   offsetX:0, offsetY:0, backOffsetX:0, backOffsetY:0, backOffsetRel:true, backOffsetUnit:'mm', scaleX:100, scaleY:100, backScaleX:100, backScaleY:100, backRotate:0, printRotate:0,
-  dpi:1200, jpeg:92, brightness:100, saturation:100, contrast:100, foilTint:0, customSrcBleed:3.048,
+  dpi:1200, jpeg:92, brightness:100, midtones:100, saturation:100, contrast:100, foilTint:0, customSrcBleed:3.048,
   dfcMode:'duplex', dfcChosen:false, duplexMethod:'manual', duplexFlip:'long', backs:false, backImage:null, backImageBleed:null,
   silhouette:false, scmTemplate:'custom', scmCustomChosen:false, scmSkip:'', scmFit:'crop', scmStretchChosen:false, scmFitBack:'same', scmCrop:0, scmCropBack:0, scmLabel:'',
   regPattern:3, regOrientation:'auto', regInset:10, regLen:0, regThickness:1, showCuts:false
 };
 
-const DEFAULT_FOIL_COLORS = {brightness:110, saturation:160, contrast:115, foilTint:6};
+const DEFAULT_FOIL_COLORS = {brightness:110, midtones:100, saturation:160, contrast:115, foilTint:6};
 const BUILTIN_PRESETS = [
   {id:'b-inkjet-land', name:'Inkjet · ProxyJak semi-gloss · Landscape 4×2 (recommended)', builtin:true, settings:{
     orientation:'landscape', cardPreset:'mtg', cardW:63, cardH:88, cardRotation:'auto',
@@ -2655,6 +2655,17 @@ function filterFor(s, opt = {}) {
   if (s.contrast && s.contrast !== 100) f.push(`contrast(${s.contrast}%)`);
   return f.join(' ');
 }
+// Midtones is a gamma curve: 100 leaves the image alone, above 100 lifts the
+// middle of the range while black stays black and white stays white. Unlike
+// Brightness it does not clip highlights. One readback per canvas: banding
+// it trips Chrome's repeated-readback warning.
+function applyMidtones(ctx, w, h, midtones) {
+  const exp = 100 / midtones, lut = new Uint8ClampedArray(256);
+  for (let i = 0; i < 256; i++) lut[i] = Math.round(255 * Math.pow(i / 255, exp));
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { d[i] = lut[d[i]]; d[i+1] = lut[d[i+1]]; d[i+2] = lut[d[i+2]]; }
+  ctx.putImageData(img, 0, 0);
+}
 function printSourceBleed(face, s, assumedRatio = false) {
   if (face.srcBleed != null) return face.srcBleed;
   const scm = s.silhouette && s.scmTemplate && s.scmTemplate !== 'custom';
@@ -2725,6 +2736,7 @@ async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = 
       x.drawImage(img, s0, t0 + sh - inset - strip, sw, strip, d0, u0 + dh, dw, ext);
     }
   }
+  if (s.midtones && s.midtones !== 100) applyMidtones(x, W, H, s.midtones);
   if (s.foilTint > 0) {
     x.save();
     x.globalCompositeOperation = 'multiply';
@@ -2750,7 +2762,7 @@ function revokePreviewEntry(val) {
   }).catch(() => {});
 }
 function settingsSig(s = S.settings) {
-  return [s.cardW, s.cardH, s.bleed, ...Object.values(cardBleed(s)), s.bleedMode, s.brightness, s.saturation, s.contrast, s.foilTint,
+  return [s.cardW, s.cardH, s.bleed, ...Object.values(cardBleed(s)), s.bleedMode, s.brightness, s.midtones, s.saturation, s.contrast, s.foilTint,
     s.customSrcBleed, s.duplexFlip, s.silhouette, s.scmTemplate, s.scmFit, s.scmFitBack, s.scmCrop, s.scmCropBack].join(',');
 }
 async function previewUrl(face, rot = 0, settings = S.settings, back = false, sharedCardback = false) {
@@ -8706,19 +8718,21 @@ const FIELDS = [
   {k:'dpi', adv:true, label:'PDF image resolution', type:'select', num:true, opts:[[300,'300 DPI'],[600,'600 DPI'],[800,'800 DPI'],[1200,'1200 DPI'],[1440,'1440 DPI']]},
   {k:'jpeg', adv:true, label:'JPEG quality', type:'num', step:1, min:50, max:100},
   {k:'brightness', adv:true, label:'Brightness (%)', type:'num', step:1, min:50, max:150},
+  {k:'midtones', adv:true, label:'Midtones (%)', type:'num', step:1, min:50, max:200},
   {k:'saturation', adv:true, label:'Saturation (%)', type:'num', step:1, min:50, max:200},
   {k:'contrast', adv:true, label:'Contrast (%)', type:'num', step:1, min:50, max:200},
   {k:'foilTint', adv:true, label:'Foil tint (%)', type:'num', step:1, min:0, max:30},
 ];
 const CAL_KEYS = ['backOffsetUnit', 'scaleX', 'scaleY', 'offsetX', 'offsetY', 'printRotate', 'backOffsetX', 'backOffsetY', 'backScaleX', 'backScaleY', 'backRotate'];
-const PRESET_IMAGE_KEYS = ['brightness', 'saturation', 'contrast', 'foilTint'];
+const PRESET_IMAGE_KEYS = ['brightness', 'midtones', 'saturation', 'contrast', 'foilTint'];
 const foilColors = () => S.foilColorDefaults || DEFAULT_FOIL_COLORS;
 const matchesPrintColors = colors => PRESET_IMAGE_KEYS.every(key=>S.settings[key] === (colors[key] ?? DEFAULTS[key]));
 function cleanFoilColors(raw) {
-  if (!raw || !PRESET_IMAGE_KEYS.every(key=>Number.isFinite(raw[key]))) return null;
+  const value = key => raw?.[key] ?? DEFAULTS[key];
+  if (!raw || !PRESET_IMAGE_KEYS.every(key=>Number.isFinite(value(key)))) return null;
   return Object.fromEntries(PRESET_IMAGE_KEYS.map(key=>{
     const {min,max} = FIELDS.find(field=>field.k === key);
-    return [key,Math.max(min,Math.min(max,Math.round(raw[key])))];
+    return [key,Math.max(min,Math.min(max,Math.round(value(key))))];
   }));
 }
 const ADV_KEYS = FIELDS.filter(f => f.adv && !CAL_KEYS.includes(f.k) && !PRESET_IMAGE_KEYS.includes(f.k)).map(f => f.k);
@@ -8949,6 +8963,10 @@ async function openFoilToneModal() {
             <input type="range" id="foilBri" class="slider-bar" min="50" max="150" value="${s.brightness}">
           </div>
           <div class="insp-field">
+            <label for="foilMid">Midtones: <b id="foilMidVal">${s.midtones}%</b></label>
+            <input type="range" id="foilMid" class="slider-bar" min="50" max="200" value="${s.midtones}">
+          </div>
+          <div class="insp-field">
             <label for="foilSat">Saturation: <b id="foilSatVal">${s.saturation}%</b></label>
             <input type="range" id="foilSat" class="slider-bar" min="50" max="200" value="${s.saturation}">
           </div>
@@ -9023,6 +9041,11 @@ async function openFoilToneModal() {
       const v = $('#foilBriVal', bd); if (v) v.textContent = `${S.settings.brightness}%`;
       updateArt();
       renderPreview();
+    } else if (id === 'foilMid') {
+      S.settings.midtones = +ev.target.value;
+      const v = $('#foilMidVal', bd); if (v) v.textContent = `${S.settings.midtones}%`;
+      updateArt();
+      renderPreview();
     } else if (id === 'foilSat') {
       S.settings.saturation = +ev.target.value;
       const v = $('#foilSatVal', bd); if (v) v.textContent = `${S.settings.saturation}%`;
@@ -9095,10 +9118,11 @@ async function printFoilTestSheet() {
       scryArt: 'https://cards.scryfall.io/large/front/a/e/aecc4b44-f864-4bfd-a193-4a180f6bc424.jpg'
     };
 
-    const neutral = { brightness: 100, saturation: 100, contrast: 100, foilTint: 0 };
-    const current = { brightness: s.brightness, saturation: s.saturation, contrast: s.contrast, foilTint: s.foilTint };
+    const neutral = { brightness: 100, midtones: 100, saturation: 100, contrast: 100, foilTint: 0 };
+    const current = { brightness: s.brightness, midtones: s.midtones, saturation: s.saturation, contrast: s.contrast, foilTint: s.foilTint };
     const alternate = {
       brightness: Math.min(150, s.brightness + 10),
+      midtones: s.midtones,
       saturation: Math.min(200, s.saturation + 20),
       contrast: s.contrast,
       foilTint: s.foilTint
@@ -9124,9 +9148,9 @@ async function printFoilTestSheet() {
     const startY = 26;
 
     const samples = [
-      { label: `1. Neutral: Bri 100% · Sat 100% · Con 100%`, set: neutral },
-      { label: `2. Current: Bri ${current.brightness}% · Sat ${current.saturation}% · Con ${current.contrast}%`, set: current },
-      { label: `3. Alternate: Bri ${alternate.brightness}% · Sat ${alternate.saturation}% · Con ${alternate.contrast}%`, set: alternate }
+      { label: `1. Neutral: Bri 100% · Mid 100% · Sat 100% · Con 100%`, set: neutral },
+      { label: `2. Current: Bri ${current.brightness}% · Mid ${current.midtones}% · Sat ${current.saturation}% · Con ${current.contrast}%`, set: current },
+      { label: `3. Alternate: Bri ${alternate.brightness}% · Mid ${alternate.midtones}% · Sat ${alternate.saturation}% · Con ${alternate.contrast}%`, set: alternate }
     ];
 
     for (let i = 0; i < samples.length; i++) {
@@ -9179,6 +9203,7 @@ async function printFoilTestSheet() {
 
 const PRINT_COLOR_CONTROLS = [
   {k:'brightness', label:'Brightness', min:50, max:150},
+  {k:'midtones', label:'Midtones', min:50, max:200},
   {k:'saturation', label:'Saturation', min:50, max:200},
   {k:'contrast', label:'Contrast', min:50, max:200},
   {k:'foilTint', label:'Foil tint', min:0, max:30}
@@ -9301,7 +9326,7 @@ function renderSettings() {
   const paper = (FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
   const foilBadge = (s.foilTint > 0 || matchesPrintColors(foilColors()))
     ? ` · <span style="color:var(--accent);font-weight:600">Foil colors</span>`
-    : (s.brightness !== 100 || s.saturation !== 100 || s.contrast !== 100)
+    : (s.brightness !== 100 || s.midtones !== 100 || s.saturation !== 100 || s.contrast !== 100)
       ? ` · <span style="color:var(--accent);font-weight:600">Custom colors</span>`
       : '';
   const sumHtml = `<b>${esc(paper)} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${L.per} cards per sheet</b>
