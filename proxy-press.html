@@ -2135,7 +2135,9 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <div class="row" style="gap:8px;margin-top:12px">
             <button type="button" id="btnInspFoilPreview">Preview foil…</button>
             <button type="button" id="btnInspFoilTestSheet">Print foil test sheet</button>
-            <button type="button" id="saveFoilColors" class="primary">Save as foil default</button>
+            <button type="button" id="saveStandardColors">Save as standard default</button>
+            <button type="button" id="resetStandardColors" hidden>Reset standard default</button>
+            <button type="button" id="saveFoilColors">Save as foil default</button>
             <button type="button" id="resetFoilColors" hidden>Reset foil default</button>
           </div>
         </div>
@@ -2431,7 +2433,7 @@ const store = (() => {
 })();
 
 /* ---------- state ---------- */
-const S = { decks:[], deckId:null, settings:{...DEFAULTS}, presets:[], activePreset:null, calibrationProfileId:null, calibrationProfiles:[], zoom:2.4, zoomMode:'fit', showBacks:false, orderShowBacks:false, foilColorDefaults:null };
+const S = { decks:[], deckId:null, settings:{...DEFAULTS}, presets:[], activePreset:null, calibrationProfileId:null, calibrationProfiles:[], zoom:2.4, zoomMode:'fit', showBacks:false, orderShowBacks:false, foilColorDefaults:null, standardColorDefaults:null };
 const deck = () => S.decks.find(d => d.id === S.deckId);
 
 let saveTimer, saveGeneration = 0, saveQueue = Promise.resolve();
@@ -2442,7 +2444,7 @@ function save(immediate = false) {
   $('#saveStatus').textContent = 'Saving…'; $('#saveStatus').classList.remove('is-saved');
   const flush = async () => {
     const d = deck(); if (d) d.updated = Date.now();
-    const entries = [['decks', structuredClone(S.decks)], ['ui', {deckId:S.deckId, settings:S.settings, activePreset:S.activePreset, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], ['presets', structuredClone(S.presets)]];
+    const entries = [['decks', structuredClone(S.decks)], ['ui', {deckId:S.deckId, settings:S.settings, activePreset:S.activePreset, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], ['presets', structuredClone(S.presets)]];
     const snapshot = structuredClone(entries);
     saveQueue = saveQueue.catch(() => {}).then(() => store.commit(snapshot));
     try { await saveQueue; if (generation === saveGeneration) { $('#saveStatus').textContent = 'Saved'; $('#saveStatus').classList.add('is-saved'); $('#saveStatus').classList.remove('is-failed'); $('#retrySave').hidden=true; } }
@@ -2478,6 +2480,7 @@ async function load() {
   }
   if (ui) {
     S.foilColorDefaults = cleanFoilColors(ui.foilColorDefaults);
+    S.standardColorDefaults = cleanFoilColors(ui.standardColorDefaults);
     S.deckId = ui.deckId; S.settings = cleanSettings(ui.settings); S.calibrationProfileId = typeof ui.calibrationProfileId === 'string' ? ui.calibrationProfileId : null;
     S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) || BUILTIN_PRESETS.some(p => p.id === ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || 'et2800'; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
   } else {
@@ -8726,6 +8729,7 @@ const FIELDS = [
 const CAL_KEYS = ['backOffsetUnit', 'scaleX', 'scaleY', 'offsetX', 'offsetY', 'printRotate', 'backOffsetX', 'backOffsetY', 'backScaleX', 'backScaleY', 'backRotate'];
 const PRESET_IMAGE_KEYS = ['brightness', 'midtones', 'saturation', 'contrast', 'foilTint'];
 const foilColors = () => S.foilColorDefaults || DEFAULT_FOIL_COLORS;
+const standardColors = () => S.standardColorDefaults || Object.fromEntries(PRESET_IMAGE_KEYS.map(key=>[key, DEFAULTS[key]]));
 const matchesPrintColors = colors => PRESET_IMAGE_KEYS.every(key=>S.settings[key] === (colors[key] ?? DEFAULTS[key]));
 function cleanFoilColors(raw) {
   const value = key => raw?.[key] ?? DEFAULTS[key];
@@ -9240,14 +9244,16 @@ function renderColorSliders(editing = null) {
     </div>`;
 
   const isFoil = matchesPrintColors(foilColors());
-  const isStandard = !isFoil && matchesPrintColors(DEFAULTS);
+  const isStandard = !isFoil && matchesPrintColors(standardColors());
   const foil = $('[data-color-profile="foil"]',el), standard = $('[data-color-profile="standard"]',el);
   for (const [button, selected] of [[standard,isStandard],[foil,isFoil]]) {
     button.classList.toggle('active', selected);
     button.setAttribute('aria-pressed', String(selected));
   }
   foil.textContent = S.foilColorDefaults ? 'My foil colors' : 'Foil colors';
+  standard.textContent = S.standardColorDefaults ? 'My standard colors' : 'Standard colors';
   $('#resetFoilColors').hidden = !S.foilColorDefaults;
+  $('#resetStandardColors').hidden = !S.standardColorDefaults;
   for (const {k} of PRINT_COLOR_CONTROLS) {
     const value = S.settings[k] ?? DEFAULTS[k];
     for (const input of [$('#setting-' + k,el), $('#num-' + k,el)]) {
@@ -9264,6 +9270,30 @@ $('#saveFoilColors').onclick = () => {
   renderColorSliders();
   renderPresets();
   toast('Foil default saved.');
+};
+$('#saveStandardColors').onclick = () => {
+  S.standardColorDefaults = cleanFoilColors(S.settings);
+  save();
+  renderColorSliders();
+  renderPresets();
+  renderSettings();
+  toast('Standard default saved.');
+};
+$('#resetStandardColors').onclick = () => {
+  const saved = S.standardColorDefaults;
+  S.standardColorDefaults = null;
+  save();
+  renderColorSliders();
+  renderPresets();
+  renderSettings();
+  focusNavigationTarget($('[data-color-profile="standard"]'));
+  toast('Built-in standard default restored.', 8000, {label:'Undo',fn:()=>{
+    S.standardColorDefaults = saved;
+    save();
+    renderColorSliders();
+    renderPresets();
+    renderSettings();
+  }});
 };
 $('#resetFoilColors').onclick = () => {
   const saved = S.foilColorDefaults;
@@ -9326,7 +9356,7 @@ function renderSettings() {
   const paper = (FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
   const foilBadge = (s.foilTint > 0 || matchesPrintColors(foilColors()))
     ? ` · <span style="color:var(--accent);font-weight:600">Foil colors</span>`
-    : (s.brightness !== 100 || s.midtones !== 100 || s.saturation !== 100 || s.contrast !== 100)
+    : !matchesPrintColors(standardColors())
       ? ` · <span style="color:var(--accent);font-weight:600">Custom colors</span>`
       : '';
   const sumHtml = `<b>${esc(paper)} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${L.per} cards per sheet</b>
@@ -9503,7 +9533,7 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
   set('alignment', calStat.frontLocked ? (calStat.hasBacks ? `Back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : 'Template')
     : `X${n(calStat.front.x)} Y${n(calStat.front.y)}` + (calStat.hasBacks ? ` · back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : ''),
     {title:calStat.label});
-  const foil = matchesPrintColors(foilColors()), standard = !foil && matchesPrintColors(DEFAULTS);
+  const foil = matchesPrintColors(foilColors()), standard = !foil && matchesPrintColors(standardColors());
   set('color', foil ? 'Foil colors' : standard ? 'Standard' : 'Adjusted');
   const sidesNote = $('#inspSidesNote'); if (sidesNote) sidesNote.hidden = !dfcNote;
 }
@@ -9844,7 +9874,7 @@ $('#printSettingsView').addEventListener('click', async ev => {
   if (chip) {
     const prof = chip.dataset.colorProfile;
     if (prof === 'standard') {
-      for (const key of PRESET_IMAGE_KEYS) S.settings[key] = DEFAULTS[key];
+      Object.assign(S.settings, standardColors());
       toast('Standard colors applied.');
     } else if (prof === 'foil') {
       Object.assign(S.settings, foilColors());
@@ -10047,7 +10077,7 @@ function cameoPaperLayout(orientation) {
   const portrait = orientation === 'portrait';
   return {orientation, cardRotation:'upright', cols:0, rows:0, gap:0, margin:portrait ? 5 : 10, bleed:portrait ? 0.5 : 0.625, regInset:portrait ? 3.5 : 10, regLen:0};
 }
-const presetImageSettings = p => FOIL_IDS.includes(p.id) ? foilColors() : p.settings;
+const presetImageSettings = p => FOIL_IDS.includes(p.id) ? foilColors() : standardColors();
 function presetSettings(p) {
   if (!p.builtin) return {...cleanSettings(p.settings), backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
   const next = {...S.settings, pageSize:p.settings.pageSize || S.settings.pageSize, orientation:p.settings.orientation, cardRotation:'upright'};
@@ -13400,7 +13430,7 @@ async function openPrintDeckFile(file, {fromBackup = false} = {}) {
 }
 $('#backupOut').onclick = async () => {
   busy(true, 'Packing backup…');
-  const snapshot = structuredClone({decks:S.decks,presets:S.presets,settings:S.settings,ccFonts:S.ccFonts,ccFontNames:S.ccFontNames,frameSets:S.frameSets,calibrationProfiles:S.calibrationProfiles,foilColorDefaults:S.foilColorDefaults});
+  const snapshot = structuredClone({decks:S.decks,presets:S.presets,settings:S.settings,ccFonts:S.ccFonts,ccFontNames:S.ccFontNames,frameSets:S.frameSets,calibrationProfiles:S.calibrationProfiles,foilColorDefaults:S.foilColorDefaults,standardColorDefaults:S.standardColorDefaults});
   const active = snapshot.decks.find(d=>d.id===S.deckId); if (active) { active.printSettings = {...snapshot.settings}; active.orderSettings = {stock:S.mpc.stock,foil:S.mpc.foil}; }
   const required = [...snapshot.decks.flatMap(d=>printDeckKeys(d,d.printSettings || snapshot.settings)),...snapshot.presets.map(p=>p.settings?.backImage),...Object.values(snapshot.ccFonts || {}),...(snapshot.frameSets || []).flatMap(f=>Object.values(f.images || {}))];
   const release = retainImageKeys(required);
@@ -13453,18 +13483,18 @@ async function prepareBackupRestore(data) {
       return f;
     });
     for (const d of decks) for (const e of d.entries) for (const f of e.faces) if (frameMap.has(f.template?.style)) f.template.style = frameMap.get(f.template.style);
-    return {decks, settings, presets, ccFonts, ccFontNames, frameSets, foilColorDefaults:cleanFoilColors(data.foilColorDefaults)};
+    return {decks, settings, presets, ccFonts, ccFontNames, frameSets, foilColorDefaults:cleanFoilColors(data.foilColorDefaults), standardColorDefaults:cleanFoilColors(data.standardColorDefaults)};
   } catch (err) { for (const key of written) await store.del('images', key); throw err; }
 }
 function reviewBackupRestore(data, backLabel) {
   const decks = Array.isArray(data.decks) ? data.decks.length : 0;
   const presets = Array.isArray(data.presets) ? data.presets.length : 0;
-  const hasFoilDefault = Object.hasOwn(data, 'foilColorDefaults');
+  const hasFoilDefault = Object.hasOwn(data, 'foilColorDefaults') || Object.hasOwn(data, 'standardColorDefaults');
   const contents = [`${decks} ${decks === 1 ? 'deck' : 'decks'}`, `${presets} ${presets === 1 ? 'preset' : 'presets'}`];
   openModal(`<div class="hd"><b>Import backup</b><button data-close>Close</button></div><div class="bd">
     <p>${contents.join(' · ')}</p>
     <p class="hint">Decks are added as copies, with their artwork.</p>
-    ${data.settings ? `<label class="check"><input type="checkbox" id="restoreBackupSettings"> Apply the backup’s print settings to the current deck${hasFoilDefault ? ' and restore its foil color default' : ''}</label>` : ''}
+    ${data.settings ? `<label class="check"><input type="checkbox" id="restoreBackupSettings"> Apply the backup’s print settings to the current deck${hasFoilDefault ? ' and restore its color defaults' : ''}</label>` : ''}
     <button type="button" id="confirmBackupRestore" class="primary">Import backup</button>
     <p id="backupRestoreStatus" class="hint" role="status"></p>
   </div>`, backLabel);
@@ -13497,6 +13527,7 @@ async function applyBackupRestore(data, useSettings) {
   if (useSettings) {
     S.settings = restored.settings;
     if (Object.hasOwn(data, 'foilColorDefaults')) S.foilColorDefaults = restored.foilColorDefaults;
+    if (Object.hasOwn(data, 'standardColorDefaults')) S.standardColorDefaults = restored.standardColorDefaults;
   }
   save();
   renderAll();

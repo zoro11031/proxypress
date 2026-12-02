@@ -252,6 +252,25 @@
   click('[data-color-profile="foil"]');
   check(matchesPrintColors(DEFAULT_FOIL_COLORS), 'Reset should restore the original foil defaults.');
 
+  const customStandard = {brightness:100, midtones:128, saturation:100, contrast:100, foilTint:0};
+  click('[data-color-profile="standard"]');
+  Object.assign(S.settings, customStandard);
+  renderColorSliders();
+  check(visible('#saveStandardColors') && $('#resetStandardColors').hidden, 'Color settings should offer to save a standard default.');
+  click('#saveStandardColors');
+  check(await waitFor(async()=> (await store.get('kv','ui'))?.standardColorDefaults?.midtones === customStandard.midtones), 'The standard default should save with browser settings.');
+  check($('[data-color-profile="standard"]').textContent === 'My standard colors' && !$('#resetStandardColors').hidden, 'A saved standard default should be named and resettable.');
+  click('[data-color-profile="foil"]');
+  click('[data-color-profile="standard"]');
+  check(matchesPrintColors(customStandard), 'My standard colors should apply the saved values.');
+  check($('#secVal-color').textContent === 'Standard', 'Saved standard colors should read as Standard.');
+  const restoredStandard = await prepareBackupRestore({standardColorDefaults:customStandard});
+  check(restoredStandard.standardColorDefaults?.midtones === customStandard.midtones, 'Backups should restore the standard default.');
+  click('#resetStandardColors');
+  check(matchesPrintColors(customStandard), 'Resetting the standard default should preserve current deck colors.');
+  click('[data-color-profile="standard"]');
+  check(matchesPrintColors(DEFAULTS), 'Reset should restore neutral standard colors.');
+
   openPrintSettings('cutting');
   click('#btnCutModeCameo');
   check(visible('#cameoPaperSize') && $('#cameoPaperSize').value === 'a4', 'Cutting should show the current paper size.');
