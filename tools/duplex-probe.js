@@ -216,10 +216,10 @@
       S.settings = cleanSettings({...DEFAULTS, pageSize:'letter', orientation:'landscape',
         offsetX:1, offsetY:0, backOffsetX:-2.8, backOffsetY:-2.2});
       renderSettings();
-      const sel = document.querySelector('#setting-orientation');
       const turn = (to, answer) => {
         window.confirm = () => answer;
-        sel.value = to;
+        const sel = document.querySelector('#setting-orientation-' + to);
+        sel.checked = true;
         sel.dispatchEvent(new Event('change', {bubbles:true}));
         const s2 = S.settings;
         return [s2.offsetX, s2.offsetY, s2.backOffsetX, s2.backOffsetY].join(',');

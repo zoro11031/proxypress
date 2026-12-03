@@ -1395,6 +1395,75 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
 body:not(.has-cards) #toggleSidebar{display:none}
 /* Narrow phones: the card maker's title gets its own row instead of "Custom …". */
 @media(max-width:480px){.cc-modal .hd>b{flex:1 1 100%}.cc-modal .hd>.row{margin-left:auto}}
+/* Print settings: four open sections in the order a job is decided (sheet,
+   printing, alignment, color), a profile above them, and calibration as a view
+   of its own. Hierarchy comes from type and spacing; no boxes inside boxes. */
+#printSettingsView .settings-pages-wrap[hidden],#calibrateView[hidden]{display:none}
+#printSettingsView .settings-page{border-bottom:1px solid var(--line)}
+#printSettingsView .settings-page:last-child{border-bottom:0}
+.sec-hd.sec-static{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0 10px;outline:none}
+.sec-hd.sec-static .sec-name{font-size:14px;font-weight:600;color:var(--text)}
+.sec-hd.sec-static .sec-val:empty{display:none}
+#printSettingsView .sec-body{gap:12px;padding:0 0 16px}
+.flabel{font-size:12px;color:var(--muted)}
+.field>.flabel{display:block;margin-bottom:4px}
+.frow{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;align-items:center;gap:8px}
+.frow>.seg,.frow>select{grid-column:2/-1}
+.frow>select+.menu{grid-column:auto}
+.frow>select:has(+.menu){grid-column:2}
+.seg-fill{display:flex;width:100%}
+.seg-fill>*{flex:1 1 0;min-width:0}
+.seg-fill button{min-height:var(--ctl);padding:0 8px}
+.seg-radio label{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--ctl);padding:0 8px;margin:0;color:var(--muted);font-size:13px;cursor:pointer;transition:background .15s,color .15s}
+.seg-radio label.on{background:var(--action);color:var(--action-ink);font-weight:600}
+.seg-radio input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.seg-radio label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.sheet-result{margin:0;font-size:12px;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
+.sheet-result b{color:var(--text);font-weight:600}
+.subhd{margin:4px 0 0;font-size:12px;font-weight:600;color:var(--muted)}
+#printSettingsView .grid2{gap:10px}
+#printSettingsView .hint{margin:0}
+.cut-block,#cameoSection,#rotarySection{display:flex;flex-direction:column;gap:10px}
+.cut-block:empty{display:none}
+#cameoSection .field .hint{margin-top:4px}
+#printSettingsView details.adv{margin:0}
+#printSettingsView details.adv>*:not(summary){margin-top:10px}
+.back-pick{gap:6px;align-items:center;flex-wrap:wrap}
+.profile-bar{grid-template-columns:auto minmax(0,1fr) auto;padding:12px 0}
+.profile-bar .menu summary,.frow .menu summary{display:flex;align-items:center;justify-content:center;min-width:var(--ctl);min-height:var(--ctl);padding:0}
+.profile-bar .hint[hidden]{display:none}
+#profileState.changed{color:var(--warning)}
+.menu-list button:disabled{opacity:.45;cursor:default}
+.menu-list button:disabled:hover{background:none}
+#alignSummary{display:flex;flex-direction:column;gap:6px}
+.align-line{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:12px}
+.align-side{color:var(--muted)}
+.align-line .num{font-variant-numeric:tabular-nums;color:var(--text)}
+.align-line .src-badge{font-size:11px}
+.src-badge.measured,.sec-val.align-state.measured{color:var(--ok)}
+.src-badge.estimated,.sec-val.align-state.estimated{color:var(--warning)}
+.sec-val.align-state{font-family:inherit}
+#calibrateView{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+.cal-hdr{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0 0}
+.cal-hdr h3{margin:4px 0 0;font-size:15px;outline:none}
+#calibrateView .alignment-split-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.cal-save{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+#printSettingsView .color-sliders{background:none;border:0;padding:0;margin:0;gap:4px}
+#printSettingsView .slider-row{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto 26px;align-items:center;gap:8px;min-height:30px}
+#printSettingsView .slider-row[hidden]{display:none}
+#printSettingsView .slider-row>label:first-child{font-size:12px;color:var(--muted)}
+#printSettingsView .slider-row.changed>label:first-child{color:var(--text);font-weight:600}
+#printSettingsView .slider-row .slider-bar{margin:0}
+#printSettingsView .slider-reset{display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;opacity:1;text-decoration:none}
+#printSettingsView .slider-reset:disabled{visibility:hidden}
+#printSettingsView .slider-reset .ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
+.color-tools:not(:has(>button:not([hidden]))){display:none}
+#sidesForm{display:flex;flex-direction:column;gap:10px}
+#cutStatus:empty,#cameoStatus:empty{display:none}
+#printSettingsView .guide-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
+#printSettingsView .guide-presets button{flex-direction:row;justify-content:flex-start;align-items:center;gap:6px;padding:5px 7px;min-height:34px;text-align:left}
+#printSettingsView .guide-presets svg{width:14px;height:18px;flex:none}
+#setupGroup-color{grid-template-columns:6.2em minmax(0,1fr) auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -1547,58 +1616,23 @@ body:not(.has-cards) #toggleSidebar{display:none}
     <div class="pane" id="tab-setup"></div>
 
     <div class="pane" id="tab-cutting">
-      <div class="cut-options" role="radiogroup" aria-label="Cutting tool">
-        <div class="cut-card" id="btnCutModeCameo" role="radio" tabindex="0">
-          <div class="cut-card-check">
-            <input type="radio" name="cutterChoice" id="radioCameo" tabindex="-1" aria-hidden="true">
-          </div>
-          <div class="cut-card-content">
-            <div class="cut-card-header">
-              <svg class="cut-card-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5v-6h6"/><path d="M20.5 14.5v6h-6"/><rect x="8" y="6.5" width="8" height="11" rx="1.6"/></svg>
-              <div class="cut-card-titles">
-                <b>Silhouette cutter</b>
-                <span class="cut-card-sub">Cameo or Portrait</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="cut-card" id="btnCutModeRotary" role="radio" tabindex="0">
-          <div class="cut-card-check">
-            <input type="radio" name="cutterChoice" id="radioRotary" tabindex="-1" aria-hidden="true">
-          </div>
-          <div class="cut-card-content">
-            <div class="cut-card-header">
-              <svg class="cut-card-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="9" r="4.5"/><circle cx="9.5" cy="9" r="1.1"/><path d="M2.5 15.5h19"/><path d="M6 20h12" stroke-dasharray="2.5 2.5"/></svg>
-              <div class="cut-card-titles">
-                <b>Cut by hand</b>
-                <span class="cut-card-sub">Paper trimmer or scissors</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- SILHOUETTE CAMEO SECTION -->
       <div id="cameoSection">
-        <div class="grid2" style="margin-top:12px">
-          <div class="field"><label for="cameoPaperSize">Paper size</label><select id="cameoPaperSize"></select></div>
-          <div class="field">
-            <label for="scmTemplate">Cutting template</label>
-            <select id="scmTemplate" aria-describedby="scmTemplateHint">
-              <option value="standard">Silhouette Card Maker</option>
-              <option value="borderless">Silhouette Card Maker (borderless)</option>
-              <option value="custom">Custom layout</option>
-            </select>
-          </div>
+        <div class="field full">
+          <label for="scmTemplate">Template</label>
+          <select id="scmTemplate" aria-describedby="scmTemplateHint">
+            <option value="standard">Card Maker</option>
+            <option value="borderless">Card Maker borderless</option>
+            <option value="custom">Proxy Press marks</option>
+          </select>
+          <p id="scmTemplateHint" class="hint"></p>
         </div>
-        <p id="scmTemplateHint" class="hint"></p>
         <div id="cameoStatus"></div>
-        <div class="row" style="margin-top:10px"><button id="btnRegTestPdf" aria-describedby="regTestHint">Download registration test page</button></div>
-        <p class="hint" id="regTestHint">Print on scrap paper to test alignment.</p>
 
-        <details class="adv" id="cameoAdvDrawer" style="margin-top:12px">
-          <summary>Advanced cutting options</summary>
+        <details class="adv" id="cameoAdvDrawer">
+          <summary>Cutting options</summary>
+          <div class="row"><button type="button" id="btnRegTestPdf" aria-describedby="regTestHint">Download registration test page</button></div>
+          <p class="hint" id="regTestHint">Print it on scrap paper to check the cutter reads the marks.</p>
           <div id="scmExportOptions" class="grid2">
             <div class="field full">
               <label for="scmSkip">Skip card positions</label>
@@ -1664,19 +1698,15 @@ body:not(.has-cards) #toggleSidebar{display:none}
               </div>
             </div>
           </div>
-        </details>
-
-        <details class="adv" id="cameoSpecsDrawer" style="margin-top:10px">
-          <summary>Cutting help</summary>
-          <p class="hint">Keep all marks visible on the mat. The <b>Download</b> menu has the cut files and the print and cut instructions.</p>
-          <p class="hint"><a href="https://alan-cha.github.io/silhouette-card-maker/tutorial/guide/#cutting-settings" target="_blank" rel="noopener">Silhouette test cut guide</a></p>
+          <p class="hint">Keep every mark visible on the mat. The <b>Download</b> menu has the cut files and instructions. <a href="https://alan-cha.github.io/silhouette-card-maker/tutorial/guide/#cutting-settings" target="_blank" rel="noopener">Silhouette test cut guide</a></p>
         </details>
       </div>
 
       <!-- ROTARY TRIMMER SECTION -->
       <div id="rotarySection">
         <div id="cutStatus"></div>
-        <div class="guide-presets" role="group" aria-label="Printed cut guides">
+        <span class="flabel" id="guidesLabel">Printed cut guides</span>
+        <div class="guide-presets" role="group" aria-labelledby="guidesLabel">
           <button type="button" data-guide="all"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38" stroke-dasharray="2 2" opacity=".7"/><path d="M3 13V3h10m10 0h10v10M3 31v10h10m10 0h10V31"/><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>All</button>
           <button type="button" data-guide="lines"><svg viewBox="0 0 36 44" aria-hidden="true"><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>Sheet cut lines</button>
           <button type="button" data-guide="corners"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M3 13V3h10m10 0h10v10M3 31v10h10m10 0h10V31"/></svg>Corner brackets</button>
@@ -1898,9 +1928,19 @@ body:not(.has-cards) #toggleSidebar{display:none}
     </div>
     <div class="insp-note" id="inspSidesNote" role="status" hidden><p>A double-faced card made this job double-sided.</p><div class="row"><button type="button" id="dfcKeep">Keep double-sided</button><button type="button" id="dfcSeparate">Print backs as separate cards</button></div></div>
     <div class="profile-bar print-only">
-      <label for="panelProfile">Printer profile</label>
-      <select id="panelProfile" aria-describedby="panelProfileHint"></select>
-      <p class="hint" id="panelProfileHint">Printer, double-sided method and alignment for one paper.</p>
+      <label for="panelProfile">Profile</label>
+      <select id="panelProfile" aria-describedby="profileState"></select>
+      <details class="menu" id="profileMenu">
+        <summary title="Profile actions" aria-label="Profile actions"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
+        <div class="menu-list" role="menu">
+          <button type="button" id="profileUpdate" role="menuitem">Save changes to profile</button>
+          <button type="button" id="profileSaveNew" role="menuitem">Save as new profile…</button>
+          <button type="button" id="profileRename" role="menuitem">Rename profile…</button>
+          <hr role="separator">
+          <button type="button" id="profileDelete" role="menuitem" class="danger">Delete profile…</button>
+        </div>
+      </details>
+      <p class="hint" id="profileState" role="status" aria-live="polite"></p>
     </div>
     <div class="settings-pages-wrap">
       <!-- Order Page -->
@@ -1947,78 +1987,80 @@ body:not(.has-cards) #toggleSidebar{display:none}
         </div>
       </section>
 
-      <!-- Layout Page -->
+      <!-- Sheet: how the cards are cut, the paper and what goes on it -->
       <section class="settings-page print-only" id="settingsPage-layout" data-section="layout">
-        <h3 class="sec-hd"><button type="button" id="tabNav-layout" data-settings-page="layout" aria-expanded="false" aria-controls="settingsBody-layout"><span class="sec-name">Layout</span><span class="sec-val" id="secVal-layout"></span></button></h3>
-        <div class="sec-body" id="settingsBody-layout" hidden>
-        <div class="settings-section">
-          <h4>Sheet layout</h4>
-          <div class="setup-hero-pill" id="setupSummary"></div>
-          <div id="presetGrid"></div>
-        </div>
-        <div class="settings-section" id="setupGroup-paper">
-          <h4>Paper size &amp; direction</h4>
-          <div class="row" id="layoutTemplateNote" hidden>
-            <span class="hint">Direction follows the cutting template. Pick a sheet above.</span>
-            <button type="button" id="btnChangeLayoutTemplate">Change template</button>
+        <h3 class="sec-hd sec-static" id="tabNav-layout" tabindex="-1"><span class="sec-name">Sheet</span><span class="sec-val" id="secVal-layout"></span></h3>
+        <div class="sec-body" id="settingsBody-layout">
+          <div class="frow">
+            <span class="flabel" id="cutWithLabel">Cut with</span>
+            <div class="seg seg-fill" role="radiogroup" aria-labelledby="cutWithLabel">
+              <button type="button" id="btnCutModeCameo" role="radio">Silhouette</button>
+              <button type="button" id="btnCutModeRotary" role="radio">By hand</button>
+            </div>
           </div>
           <div class="grid2" id="paperForm"></div>
-        </div>
-        <div class="settings-section">
-          <h4>Card size &amp; sides</h4>
           <div id="settingsForm"></div>
-        </div>
-        <div id="advSettings"></div>
-        </div>
-      </section>
-
-      <!-- Cutting Page -->
-      <section class="settings-page print-only" id="settingsPage-cutting" data-section="cutting">
-        <h3 class="sec-hd"><button type="button" id="tabNav-cutting" data-settings-page="cutting" aria-expanded="false" aria-controls="settingsBody-cutting"><span class="sec-name">Cutting</span><span class="sec-val" id="secVal-cutting"></span></button></h3>
-        <div class="sec-body" id="settingsBody-cutting" hidden>
-        <div class="settings-section" id="workspaceCutDetails">
-          <h4>Choose cutting tool</h4>
-          <div id="cutOptionsMount"></div>
-        </div>
+          <div id="settingsPage-cutting" class="cut-block"><div id="cutOptionsMount"></div></div>
+          <div id="advSettings"></div>
+          <div id="presetGrid"></div>
         </div>
       </section>
 
-      <!-- Printer & paper Page -->
+      <!-- Printing: the printer and both sides -->
       <section class="settings-page print-only" id="settingsPage-printer" data-section="printer">
-        <h3 class="sec-hd"><button type="button" id="tabNav-printer" data-settings-page="printer" aria-expanded="false" aria-controls="settingsBody-printer"><span class="sec-name">Printer</span><span class="sec-val" id="secVal-printer"></span></button></h3>
-        <div class="sec-body" id="settingsBody-printer" hidden>
-        <div class="settings-section" id="setupGroup-printer">
-          <h4>Printer</h4>
-          <div class="field full">
-            <label for="printerSel">Printer type</label>
-            <select id="printerSel"></select>
-          </div>
+        <h3 class="sec-hd sec-static" id="tabNav-printer" tabindex="-1"><span class="sec-name">Printing</span><span class="sec-val" id="secVal-printer"></span></h3>
+        <div class="sec-body" id="settingsBody-printer">
+          <div class="field full" id="setupGroup-printer"><label for="printerSel">Printer</label><select id="printerSel"></select></div>
           <div id="printerGuide"></div>
-        </div>
+          <div id="sidesForm"></div>
         </div>
       </section>
 
-      <!-- Alignment Page -->
+      <!-- Alignment: what the job will apply, and the way in to calibrating it -->
       <section class="settings-page print-only" id="settingsPage-alignment" data-section="alignment">
-        <h3 class="sec-hd"><button type="button" id="tabNav-alignment" data-settings-page="alignment" aria-expanded="false" aria-controls="settingsBody-alignment"><span class="sec-name">Alignment</span><span class="sec-val" id="secVal-alignment"></span></button></h3>
-        <div class="sec-body" id="settingsBody-alignment" hidden>
-        <div class="active-setup-card" id="alignmentActiveCard">
-          <div class="active-setup-grid">
-            <div class="setup-item">
-              <label class="setup-lbl" for="alignProfile">Profile</label>
-              <select id="alignProfile"></select>
-            </div>
-            <div class="setup-item">
-              <span class="setup-lbl">Paper &amp; feed</span>
-              <b id="alignPaperFeed">Letter · Landscape</b>
-            </div>
-            <div class="setup-item">
-              <span class="setup-lbl">Sides</span>
-              <b id="alignDuplexMode">Double-sided, flip by hand, long edge</b>
-            </div>
-          </div>
+        <h3 class="sec-hd sec-static" id="tabNav-alignment" tabindex="-1"><span class="sec-name">Alignment</span><span class="sec-val" id="secVal-alignment"></span></h3>
+        <div class="sec-body" id="settingsBody-alignment">
+          <div id="alignSummary"></div>
+          <div class="row"><button type="button" id="btnOpenCalibrate">Calibrate…</button></div>
         </div>
+      </section>
 
+      <!-- Color & output -->
+      <section class="settings-page print-only" id="settingsPage-color" data-section="color">
+        <h3 class="sec-hd sec-static" id="tabNav-color" tabindex="-1"><span class="sec-name">Color &amp; output</span><span class="sec-val" id="secVal-color"></span></h3>
+        <div class="sec-body" id="settingsBody-color">
+          <div class="frow" id="setupGroup-color">
+            <label class="flabel" for="stockSel">Stock</label>
+            <select id="stockSel">
+              <option value="standard">Standard</option>
+              <option value="foil">Foil</option>
+            </select>
+            <details class="menu" id="colorMenu">
+              <summary title="Color defaults" aria-label="Color defaults"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
+              <div class="menu-list" role="menu">
+                <button type="button" id="saveStockColors" role="menuitem">Save as standard default</button>
+                <button type="button" id="resetStockColors" role="menuitem" hidden>Reset standard default</button>
+              </div>
+            </details>
+          </div>
+          <div id="colorSliders"></div>
+          <div class="row color-tools">
+            <button type="button" id="resetColors" hidden>Reset colors</button>
+            <button type="button" id="btnInspFoilPreview" hidden>Preview foil…</button>
+            <button type="button" id="btnInspFoilTestSheet" hidden>Print foil test sheet</button>
+          </div>
+          <div class="grid2" id="outputForm"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Calibrate: a view of its own, with the sheet still in sight -->
+    <div id="calibrateView" class="print-only" hidden>
+      <div class="cal-hdr">
+        <button type="button" id="btnCalBack" class="link-btn">‹ Print settings</button>
+        <h3 id="calTitle" tabindex="-1">Calibrate</h3>
+        <p class="hint" id="calContext"></p>
+      </div>
         <div class="alignment-split-grid" id="setupGroup-calibration">
           <div class="alignment-col" id="alignFrontCol">
             <div class="col-hdr">
@@ -2030,12 +2072,12 @@ body:not(.has-cards) #toggleSidebar{display:none}
               <div class="field">
                 <label for="input-offsetX">Printer offset X (mm)</label>
                 <input type="number" step="0.05" id="input-offsetX" data-align="offsetX" value="0">
-                <span class="hint">Shift print right (+) or left (-)</span>
+                <span class="hint">+ right, − left</span>
               </div>
               <div class="field">
                 <label for="input-offsetY">Printer offset Y (mm)</label>
                 <input type="number" step="0.05" id="input-offsetY" data-align="offsetY" value="0">
-                <span class="hint">Shift print down (+) or up (-)</span>
+                <span class="hint">+ down, − up</span>
               </div>
               <div class="field">
                 <label for="input-scaleX">Horizontal scale (%)</label>
@@ -2065,12 +2107,12 @@ body:not(.has-cards) #toggleSidebar{display:none}
               <div class="field">
                 <label for="input-backOffsetX">Extra back offset X (mm)</label>
                 <input type="number" step="0.01" id="input-backOffsetX" data-align="backOffsetX" value="0">
-                <span class="hint">Shift back right (+) or left (-)</span>
+                <span class="hint">+ right, − left</span>
               </div>
               <div class="field">
                 <label for="input-backOffsetY">Extra back offset Y (mm)</label>
                 <input type="number" step="0.01" id="input-backOffsetY" data-align="backOffsetY" value="0">
-                <span class="hint">Shift back down (+) or up (-)</span>
+                <span class="hint">+ down, − up</span>
               </div>
               <div class="field">
                 <label for="input-backScaleX">Back horizontal scale (%)</label>
@@ -2104,51 +2146,11 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <div id="alignmentOverlay"></div>
         </details>
 
-        <div class="saved-profiles-section settings-section">
-          <h4>Printer profiles</h4>
-          <p class="hint">A profile keeps the printer, double-sided method and alignment for one paper. Pick one at the top of Alignment.</p>
-          <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">
-            <input id="calProfileName" type="text" placeholder="Profile name (e.g. Canon cardstock)" style="flex:1;min-width:200px" aria-label="Profile name">
-            <button type="button" id="calProfileSave">Save profile</button>
-            <button type="button" id="calProfileNew">+ New profile</button>
-            <button type="button" id="calProfileDelete" class="danger">Delete</button>
-          </div>
-          <select id="calProfileSel" style="display:none"></select>
-          <div id="calProfileCards"></div>
-          <p class="hint" id="calProfileStatus" role="status" aria-live="polite" style="margin:4px 0 0;font-style:italic;color:var(--accent2);min-height:16px"></p>
+        <div class="cal-save">
+          <button type="button" id="calSaveProfile">Save to profile</button>
+          <p class="hint" id="calProfileStatus" role="status" aria-live="polite"></p>
         </div>
-
         <div class="grid2" id="calForm" style="display:none"></div>
-        </div>
-      </section>
-
-      <!-- Color Page -->
-      <section class="settings-page print-only" id="settingsPage-color" data-section="color">
-        <h3 class="sec-hd"><button type="button" id="tabNav-color" data-settings-page="color" aria-expanded="false" aria-controls="settingsBody-color"><span class="sec-name">Color &amp; stock</span><span class="sec-val" id="secVal-color"></span></button></h3>
-        <div class="sec-body" id="settingsBody-color" hidden>
-        <div class="settings-section" id="setupGroup-color">
-          <div class="insp-field">
-            <label for="stockSel">Stock</label>
-            <select id="stockSel">
-              <option value="standard">Standard</option>
-              <option value="foil">Foil</option>
-            </select>
-          </div>
-        </div>
-        <div class="settings-section">
-          <h4>Color adjustments</h4>
-          <p class="hint">Midtones and Shadows lighten dark prints. White stays white.</p>
-          <div id="colorSliders"></div>
-          <div class="row" style="gap:8px;margin-top:12px">
-            <button type="button" id="btnInspFoilPreview" hidden>Preview foil…</button>
-            <button type="button" id="btnInspFoilTestSheet" hidden>Print foil test sheet</button>
-            <button type="button" id="saveStockColors">Save as standard default</button>
-            <button type="button" id="resetStockColors" hidden>Reset standard default</button>
-          </div>
-        </div>
-        </div>
-      </section>
-
     </div>
   </section>
 
@@ -3086,9 +3088,14 @@ function scmSettings(s, variant) {
 function scmVariantFor(s, orientation) {
   return ['standard', 'borderless'].find(v => scmTemplateFor(s, v)?.mat === orientation) || null;
 }
+// The template in use stays while it exists for this paper and card. Without
+// one, the sheet direction picks it, and with none laid out that way the sheet
+// keeps its direction with Proxy Press marks.
 function preferredScmSettings(s) {
   if (s.scmCustomChosen) return null;
-  return (s.scmTemplate === 'borderless' && scmSettings(s, 'borderless')) || scmSettings(s, 'standard');
+  if (s.scmTemplate !== 'custom' && scmTemplateFor(s, s.scmTemplate)) return scmSettings(s, s.scmTemplate);
+  const variant = scmVariantFor(s, s.orientation);
+  return variant ? scmSettings(s, variant) : null;
 }
 
 function scmSkipPositions(value) {
@@ -8745,8 +8752,8 @@ const FIELDS = [
     show:s=>!s.silhouette || s.scmTemplate === 'custom', hint:'Enter the width of the artwork beyond the finished card.'},
   {sec:'Card backs'},
   {k:'dfcMode', label:'Double-faced cards', type:'select', full:true, show:() => deck().entries.some(e => e.qty > 0 && e.kind!=='TOKEN' && e.faces.length > 1), opts:[['duplex','Print on both sides'],['separate','Print as separate cards'],['front','Print the front only']]},
-  {k:'duplexMethod', label:'Double-sided printing', type:'select', full:true, show:s => s.backs || (s.dfcMode === 'duplex' && deck().entries.some(e => e.qty > 0 && e.faces.length > 1)), opts:[['manual','Flip by hand'],['auto','Printer flips']], hint:'Flip by hand if your printer cannot print both sides on this paper.'},
-  {k:'duplexFlip', adv:true, label:'Flip edge', type:'select', full:true, show:s => s.backs || (s.dfcMode === 'duplex' && deck().entries.some(e => e.qty > 0 && e.faces.length > 1)), opts:[['long','Flip on long edge'],['short','Flip on short edge']], hint:'For automatic printing, match the edge in your print dialog.'},
+  {k:'duplexMethod', label:'Double-sided printing', type:'select', show:s => s.backs || (s.dfcMode === 'duplex' && deck().entries.some(e => e.qty > 0 && e.faces.length > 1)), opts:[['manual','Flip by hand'],['auto','Printer flips']]},
+  {k:'duplexFlip', adv:true, label:'Flip edge', type:'select', show:s => s.backs || (s.dfcMode === 'duplex' && deck().entries.some(e => e.qty > 0 && e.faces.length > 1)), opts:[['long','Long edge'],['short','Short edge']]},
   {k:'backs', label:'Print a shared back', type:'check'},
   {k:'backImage', type:'backimg'},
   {sec:'Alignment'},
@@ -9288,18 +9295,14 @@ function renderColorSliders(editing = null) {
   if (!el.firstElementChild) el.innerHTML = `
     <div class="color-sliders">
       ${PRINT_COLOR_CONTROLS.map(({k,label,min,max}) => `
-          <div class="slider-row">
-            <div class="slider-hdr">
-              <label for="setting-${k}">${label}</label>
-              <div class="slider-badge-wrap">
-                <label class="slider-val" for="num-${k}">
-                  <input type="number" class="slider-val-input" id="num-${k}" data-k="${k}" min="${min}" max="${max}" step="1" inputmode="numeric" aria-label="${label} percentage">
-                  <span class="slider-val-unit">%</span>
-                </label>
-                <button type="button" class="slider-reset" data-reset-k="${k}" aria-label="Reset ${label} to ${DEFAULTS[k]}%">Reset</button>
-              </div>
-            </div>
+          <div class="slider-row" data-row="${k}">
+            <label for="setting-${k}">${label}</label>
             <input type="range" class="slider-bar" id="setting-${k}" data-k="${k}" min="${min}" max="${max}" step="1">
+            <label class="slider-val" for="num-${k}">
+              <input type="number" class="slider-val-input" id="num-${k}" data-k="${k}" min="${min}" max="${max}" step="1" inputmode="numeric" aria-label="${label} percentage">
+              <span class="slider-val-unit">%</span>
+            </label>
+            <button type="button" class="slider-reset" data-reset-k="${k}" aria-label="Reset ${label} to ${DEFAULTS[k]}%" title="Reset to ${DEFAULTS[k]}%"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v3h3"/></svg></button>
           </div>`).join('')}
     </div>`;
 
@@ -9317,19 +9320,32 @@ function renderColorSliders(editing = null) {
       if (input !== editing) input.value = value;
     }
     $(`[data-reset-k="${k}"]`,el).disabled = value === DEFAULTS[k];
+    $(`[data-row="${k}"]`,el).classList.toggle('changed', value !== DEFAULTS[k]);
+    $(`[data-row="${k}"]`,el).hidden = k === 'foilTint' && !foil;
   }
+  const reset = $('#resetColors');
+  reset.hidden = matchesPrintColors(stockColors());
+  reset.textContent = `Reset to ${name} default`;
 }
 $('#btnInspFoilPreview').onclick = () => openFoilToneModal();
+$('#resetColors').onclick = () => {
+  const before = Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, S.settings[k]]));
+  Object.assign(S.settings, stockColors());
+  S.activePreset = null; save(); renderColorState(); renderPreview();
+  toast(`Colors reset to the ${stockName().toLowerCase()} default.`, 8000, {label:'Undo', fn:() => { Object.assign(S.settings, before); save(); renderColorState(); renderPreview(); }});
+};
 $('#btnInspFoilTestSheet').onclick = () => printFoilTestSheet();
 const stockDefaultKey = () => S.settings.stock === 'foil' ? 'foilColorDefaults' : 'standardColorDefaults';
 function renderColorState() { renderColorSliders(); renderPresets(); renderSettings(); }
 $('#saveStockColors').onclick = () => {
+  closeMenus();
   S[stockDefaultKey()] = cleanFoilColors(S.settings);
   save();
   renderColorState();
   toast(`${stockName()} default saved.`);
 };
 $('#resetStockColors').onclick = () => {
+  closeMenus();
   const key = stockDefaultKey(), saved = S[key], name = stockName();
   S[key] = null;
   save();
@@ -9346,27 +9362,32 @@ $('#stockSel').onchange = ev => {
   Object.assign(S.settings, stockColors());
   S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats();
 };
+// Layout options: the spacing and fitting that hand cutting and Proxy Press
+// marks leave open. A Card Maker template fixes all of them except bleed fill.
+const LAYOUT_OPTION_KEYS = ['cardRotation', 'gap', 'margin', 'cols', 'rows', 'bleedMode', 'customSrcBleed'];
+const layoutOptionKeys = L => L.scm ? ['bleedMode'] : LAYOUT_OPTION_KEYS;
+const paperName = s => (FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
+const dirName = s => s.orientation === 'landscape' ? 'Landscape' : 'Portrait';
+const templateName = s => s.scmTemplate === 'borderless' ? 'Card Maker borderless' : 'Card Maker';
 function renderSettings() {
   const panel=$('#printSettingsView'),scroll=panel.scrollTop,active=panel.contains(document.activeElement)?document.activeElement:null,focused=active?.dataset.k,focusedId=active?.id;
   const s = S.settings, L = layout();
-  let html = '';
-  if (!L.fits) html += `<div class="warn">${L.cols} × ${L.rows} cards won’t fit. Try fewer rows or columns.</div>`;
-  if (s.silhouette && regConflict(L)) html += `<div class="warn">Artwork overlaps the cutter’s registration marks. ${L.scm ? 'Choose another template.' : 'Adjust the page margin, bleed, or marks.'}</div>`;
+  let warn = '';
+  if (!L.fits) warn += `<div class="warn">${L.cols} × ${L.rows} cards won’t fit. Try fewer rows or columns.</div>`;
+  if (s.silhouette && regConflict(L)) warn += `<div class="warn">Artwork overlaps the cutter’s registration marks. ${L.scm ? 'Choose another template.' : 'Adjust the page margin, bleed, or marks.'}</div>`;
   // Only warn when the chosen printer is one we have a sheet list for. An unknown
   // printer stays silent rather than being told its paper is wrong.
   if (sheetFeedable(S.printer, L.W, L.H) === false)
-    html += `<div class="warn">${esc(printerOf(S.printer).name.replace(/ \(.*\)$/, ''))} can't feed this paper size. Choose a supported size or another printer.</div>`;
+    warn += `<div class="warn">${esc(printerOf(S.printer).name.replace(/ \(.*\)$/, ''))} can't feed this paper size. Choose a supported size or another printer.</div>`;
   const offsetUnit = s.backOffsetUnit === 'in' ? 'in' : 'mm';
   const offsetValue = k => offsetUnit === 'in' ? s[k] / 25.4 : s[k];
   const fieldHtml = f => {
     const hint = typeof f.hint === 'function' ? f.hint() : f.hint;
-    if (f.type === 'check') return `<label class="check"><input type="checkbox" data-k="${f.k}" ${s[f.k] ? 'checked' : ''}> ${f.label}</label>`;
+    if (f.type === 'check') return `<label class="check"><input type="checkbox" id="setting-${f.k}" data-k="${f.k}" ${s[f.k] ? 'checked' : ''}> ${f.label}</label>`;
     if (f.type === 'backimg') {
       const has = s.backImage || deck().cardback;
-      const backHint = !s.backs
-        ? (has ? '<span class="hint">Check "Print a shared back" above to include this back.</span>' : '<span class="hint">Choosing a cardback turns on "Print a shared back".</span>')
-        : '';
-      return `<div class="field full" role="group" aria-labelledby="sharedBackLabel"><label id="sharedBackLabel">Shared cardback</label><div class="row"><img id="backThumb" alt="" style="width:40px;height:56px;object-fit:cover;border-radius:3px;background:#000;${has ? '' : 'display:none'}"><button type="button" data-mpcback>Browse cardbacks…</button><button type="button" data-backup>Upload back…</button>${has ? '<button type="button" class="danger" data-backclear>Remove</button>' : ''}</div>${backHint}<input type="file" accept="image/*" hidden id="fileBack"></div>`;
+      if (!has && !s.backs) return `<div class="row back-pick"><button type="button" data-mpcback>Browse cardbacks…</button><button type="button" data-backup>Upload back…</button><input type="file" accept="image/*" hidden id="fileBack"></div>`;
+      return `<div class="row back-pick" role="group" aria-label="Shared cardback"><img id="backThumb" alt="Shared cardback" style="width:34px;height:47px;object-fit:cover;border-radius:3px;background:#000;${has ? '' : 'display:none'}"><button type="button" data-mpcback>${has ? 'Change…' : 'Browse cardbacks…'}</button><button type="button" data-backup>Upload…</button>${has ? '<button type="button" class="danger" data-backclear>Remove</button>' : ''}<input type="file" accept="image/*" hidden id="fileBack"></div>${has && !s.backs ? '<p class="hint">Turn on "Print a shared back" to use it.</p>' : ''}`;
     }
     let input;
     const label = ['backOffsetX', 'backOffsetY'].includes(f.k) ? `${f.label} (${offsetUnit})` : f.label;
@@ -9375,44 +9396,47 @@ function renderSettings() {
     if (f.type === 'select') input = `<select id="setting-${f.k}" data-k="${f.k}" ${f.num ? 'data-num' : ''}>${f.opts.map(([v, t]) => `<option value="${v}" ${String(s[f.k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
     else if (f.type === 'color') input = `<input id="setting-${f.k}" type="color" data-k="${f.k}" value="${esc(s[f.k])}">`;
     else input = `<input id="setting-${f.k}" type="number" data-k="${f.k}" data-num value="${esc(value)}" step="${step}" ${f.min != null && !['backOffsetX', 'backOffsetY'].includes(f.k) ? `min="${f.min}"` : ''} ${f.max != null && !['backOffsetX', 'backOffsetY'].includes(f.k) ? `max="${f.max}"` : ''}>`;
-    if (L.scm && SCM_LAYOUT_FIELDS.has(f.k)) input = input.replace(/^(<\w+)/, '$1 disabled');
     if (hint) input = input.replace(/^(<\w+)/, `$1 aria-describedby="setting-${f.k}-hint"`);
     return `<div class="field ${f.full || hint ? 'full' : ''}"><label for="setting-${f.k}">${label}</label>${input}${hint ? `<div class="hint" id="setting-${f.k}-hint">${hint}</div>` : ''}</div>`;
   };
-  const paperKeys = ['pageSize', 'orientation', 'pageW', 'pageH'];
-  $('#layoutTemplateNote').hidden = !L.scm;
-  $('#paperForm').innerHTML = FIELDS.filter(f => paperKeys.includes(f.k) && (!f.show || f.show(s))).map(fieldHtml).join('');
-  const groups = [];
-  for (const f of FIELDS) { if (f.sec) groups.push({sec:f.sec, fields:[]}); else groups.at(-1).fields.push(f); }
-  $('#calForm').innerHTML = FIELDS.filter(f => CAL_KEYS.includes(f.k)).map(fieldHtml).join('');
-  const block = adv => groups.map(g => {
-    const h = g.fields.filter(f => !paperKeys.includes(f.k) && !CAL_KEYS.includes(f.k) && !PRESET_IMAGE_KEYS.includes(f.k) && !!f.adv === adv && (!f.show || f.show(s))).map(fieldHtml).join('');
-    return h ? `${g.sec === 'Card size' ? '' : `<h3>${g.sec}</h3>`}<div class="grid2">${h}</div>` : '';
-  }).join('');
-  const changed = ADV_KEYS.filter(k => String(s[k]) !== String(DEFAULTS[k])).length;
-  const paper = (FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
-  const foilBadge = s.stock === 'foil' || !matchesPrintColors(stockColors(s))
-    ? ` · <span style="color:var(--accent);font-weight:600">${stockName(s)}${matchesPrintColors(stockColors(s)) ? '' : ', adjusted'}</span>`
-    : '';
-  const sumHtml = `<b>${esc(paper)} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${L.per} cards per sheet</b>
-    <span>${+s.bleed.toFixed(2)} mm bleed${L.rot ? ' · cards sideways' : ''}${buildSlots().some(x => x.back) ? ' · double-sided' : ''} · margins ${L.x0.toFixed(1)} / ${L.y0.toFixed(1)} mm${foilBadge}</span>`;
-  const sumEl = $('#setupSummary');
-  if (sumEl) sumEl.innerHTML = sumHtml;
+  const fields = keys => keys.map(k => FIELDS.find(f => f.k === k)).filter(f => f && (!f.show || f.show(s))).map(fieldHtml).join('');
+  // Direction is a choice between two, so it is two buttons rather than a menu.
+  // They are radios underneath, so they go through the same change handler as
+  // every other setting.
+  const direction = `<div class="frow full"><span class="flabel" id="directionLabel">Direction</span><div class="seg seg-fill seg-radio" role="radiogroup" aria-labelledby="directionLabel">${
+    ['portrait', 'landscape'].map(o => `<label class="${s.orientation === o ? 'on' : ''}"><input type="radio" name="sheetDirection" id="setting-orientation-${o}" data-k="orientation" value="${o}" ${s.orientation === o ? 'checked' : ''}>${o === 'portrait' ? 'Portrait' : 'Landscape'}</label>`).join('')}</div></div>`;
+  $('#paperForm').innerHTML = fields(['pageSize']).replace('class="field ', 'class="field full ') + direction + fields(['pageW', 'pageH']);
+  const form = $('#settingsForm');
+  if (form) form.innerHTML = warn + `<div class="grid2">${fields(['cardPreset', 'cardW', 'cardH'])}</div>`;
 
-  html += block(false);
-  // The advanced layout and quality fields sit at the foot of the pane next to
-  // calibration rather than inside the card settings block, so the fields people
-  // change often are not buried under the ones they measure once.
+  // Both sides. The flip edge only matters once a sheet has backs, and a Card
+  // Maker template always flips on the long edge, so it is said rather than offered.
+  const sides = $('#sidesForm');
+  if (sides) {
+    const twoSided = buildSlots().some(x => x.back);
+    const flip = !twoSided || !L.scm ? '' : '<p class="hint">Flip on the long edge, as the Card Maker template needs.</p>';
+    sides.innerHTML = `<h4 class="subhd">Card backs</h4>${fields(['dfcMode'])}<div class="grid2">${fields(['duplexMethod'])}${L.scm ? '' : fields(['duplexFlip'])}</div>${flip}${fields(['backs'])}${fields(['backImage'])}`;
+  }
+
+  const keys = layoutOptionKeys(L);
+  const changed = keys.filter(k => String(s[k]) !== String(DEFAULTS[k])).length;
   const advEl = $('#advSettings');
-  if (advEl) advEl.innerHTML = `<details class="adv" id="advDrawer" ${S.advOpen ? 'open' : ''}><summary>Advanced layout &amp; export quality${changed ? ` <span class="tag">${changed} changed</span>` : ''}</summary>${block(true)}<div class="row" style="margin-top:12px"><button data-advreset>Reset advanced to defaults</button></div></details>`;
+  if (advEl) advEl.innerHTML = `<details class="adv" id="advDrawer" ${S.advOpen ? 'open' : ''}><summary>Layout options${changed ? ` <span class="tag">${changed} changed</span>` : ''}</summary>`
+    + (L.scm ? `<p class="hint">The ${templateName(s)} template sets the card positions, spacing and bleed.</p>` : '')
+    + `<div class="grid2">${fields(keys)}</div>${changed ? '<div class="row"><button type="button" data-advreset>Reset layout options</button></div>' : ''}</details>`;
+  const out = $('#outputForm');
+  if (out) out.innerHTML = fields(['dpi', 'jpeg']);
 
-  const form = $('#settingsForm'), scrollParent = form?.closest('.pane') || form?.closest('#printSettingsView'), st = scrollParent ? scrollParent.scrollTop : 0;
-  if (form) form.innerHTML = html;
-  if (scrollParent) scrollParent.scrollTop = st;
+  const sheetVal = $('#secVal-layout');
+  if (sheetVal) {
+    const frame = s.silhouette ? registrationFrame(L, s) : null;
+    sheetVal.textContent = `${L.per} card${L.per === 1 ? '' : 's'} · ${L.cols} × ${L.rows}${L.rot ? ' sideways' : ''}`;
+    sheetVal.title = `${paperName(s)} ${dirName(s).toLowerCase()}, ${L.per} cards per sheet, ${+(L.bx ?? s.bleed).toFixed(2)} mm bleed${L.scm ? `, ${templateName(s)} template` : s.silhouette ? ', Proxy Press marks' : ''}${frame?.turned ? `, ${frame.orientation} on the mat` : ''}`;
+  }
+
   const bf = s.backImage ? {custom:s.backImage} : deck().cardback;
   if (bf) thumbSrc(bf).then(u => { const t = $('#backThumb'); if (t && u) t.src = u; });
-  if (sectionOpen('alignment')) refreshAlignmentPage();
-  else renderCalibrationProfiles();
+  refreshAlignmentPage();
   renderColorSliders();
   updateInspectorSummary();
   // Controls this render did not replace keep their focus; rebuilt ones get it back by id, then by setting.
@@ -9549,30 +9573,15 @@ function cutLabel(s) { return s.silhouette ? 'Silhouette cutter' : 'Cut by hand'
 // A deck with a double-faced card prints both sides by default. Until the user
 // has chosen, the ticket says so rather than letting the job change silently.
 function dfcMadeDuplex(s, slots) { return !s.dfcChosen && !s.backs && s.dfcMode === 'duplex' && slots.some(slot => slot.back && slot.e?.faces?.length > 1 && slot.e.kind !== 'TOKEN'); }
+const ALIGN_STATUS_WORD = {Template:'Nothing to align', Uncalibrated:'Not adjusted', Measured:'Measured', Saved:'Saved', Manual:'Entered by hand', Estimated:'Estimated'};
 function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots(deck(), s)) {
-  const paper = (FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
-  const hasBacks = slots.some(slot => slot.back);
-
-  const L2 = `${L.cols} × ${L.rows}`;
   const dfcNote = dfcMadeDuplex(s, slots);
-  const set = (page, text, {title = text, cls = ''} = {}) => {
-    const el = $('#secVal-' + page); if (!el) return;
-    el.textContent = text; el.title = title; el.className = 'sec-val' + (cls ? ' ' + cls : '');
-  };
-  set('layout', `${paper} ${s.orientation === 'landscape' ? 'landscape' : 'portrait'} · ${L2}${hasBacks ? ' · 2-sided' : ''}`,
-    {title:`${paper} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${L2}, ${L.per} card${L.per === 1 ? '' : 's'} · ${sidesLabel(s, hasBacks)}`, cls: dfcNote ? 'changed' : ''});
-  set('cutting', s.silhouette ? cutLabel(s) : guidesLabel(s), {title:`${cutLabel(s)} · ${s.silhouette ? 'Registration marks' : guidesLabel(s)}`});
-  set('printer', printerOf(S.printer).name.replace(/ \(.*\)$/, ''));
-  const calStat = getCalibrationStatus(s);
-  const n = v => { const x = Number(v) || 0; return (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1); };
-  // The active profile is what the user picked, so the header names it. With no
-  // profile, the numbers that will actually print.
-  const calProfile = calProfiles().find(p => p.id === S.calibrationProfileId);
-  set('alignment', calProfile ? calProfile.name
-    : calStat.frontLocked ? (calStat.hasBacks ? `Back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : 'No profile')
-    : `X${n(calStat.front.x)} Y${n(calStat.front.y)}` + (calStat.hasBacks ? ` · back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : ''),
-    {title:calStat.label});
-  set('color', stockName(s) + (matchesPrintColors(stockColors(s)) ? '' : ' · adjusted'));
+  const calStat = getCalibrationStatus(s), el = $('#secVal-alignment');
+  if (el) {
+    el.textContent = ALIGN_STATUS_WORD[calStat.status] || calStat.status;
+    el.title = calStat.label;
+    el.className = 'sec-val align-state ' + calStat.status.toLowerCase();
+  }
   const sidesNote = $('#inspSidesNote'); if (sidesNote) sidesNote.hidden = !dfcNote;
 }
 function refreshAlignmentPage() {
@@ -9582,14 +9591,22 @@ function refreshAlignmentPage() {
   const {frontLocked,hasBacks} = calStat;
   $('#alignFrontCol').hidden = frontLocked;
   $('#btnDuplexWizard').textContent = frontLocked ? 'Align backs to fronts' : 'Align front and back';
-  const paper = (FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
-
-  const printerEl = $('#alignPrinterName');
-  if (printerEl) printerEl.textContent = p.name.replace(/ \(.*\)$/, '');
-  const paperEl = $('#alignPaperFeed');
-  if (paperEl) paperEl.textContent = `${paper} · ${s.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`;
-  const dupEl = $('#alignDuplexMode');
-  if (dupEl) dupEl.textContent = !hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`;
+  const ctx = $('#calContext');
+  if (ctx) ctx.textContent = `${p.name.replace(/ \(.*\)$/, '')} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
+  // What the job will apply, side by side with where each number came from.
+  const sum = $('#alignSummary');
+  if (sum) {
+    const n = v => (v < 0 ? '\u2212' : '+') + Math.abs(v).toFixed(2);
+    const extra = (sx, sy, r) => `${sx !== 100 || sy !== 100 ? ` · ${sx}×${sy}%` : ''}${r ? ` · ${r}°` : ''}`;
+    const line = (name, side, value) => `<div class="align-line"><span class="align-side">${name}</span><span class="num">${value}</span><span class="src-badge ${side.status.toLowerCase()}">${esc(side.label)}</span></div>`;
+    const rows = [frontLocked
+      ? `<div class="align-line"><span class="align-side">Front</span><span class="hint">Placed by the ${templateName(s)} template</span></div>`
+      : line('Front', calStat.front, `X ${n(s.offsetX)} Y ${n(s.offsetY)} mm${extra(s.scaleX, s.scaleY, s.printRotate)}`)];
+    if (hasBacks) rows.push(line('Back', calStat.back, `X ${n(s.backOffsetX)} Y ${n(s.backOffsetY)} mm${extra(s.backScaleX, s.backScaleY, s.backRotate)}`));
+    else rows.push(`<p class="hint">${frontLocked ? 'Single-sided with a fixed front, so there is nothing to align.' : 'Single-sided, so only the front is aligned.'}</p>`);
+    sum.innerHTML = rows.join('');
+    $('#btnOpenCalibrate').hidden = frontLocked && !hasBacks;
+  }
 
   const frontBadge = $('#alignFrontSourceBadge');
   if (frontBadge) {
@@ -9730,96 +9747,110 @@ const BUILTIN_CAL_PROFILES = [
     settings:{duplexFlip:'short', backOffsetUnit:'mm', backOffsetX:0, backOffsetY:1}},
 ];
 const calProfiles = () => [...BUILTIN_CAL_PROFILES, ...S.calibrationProfiles];
-// The panel's profile picker and the one at the top of Alignment are the short
-// way to the same profiles the Alignment section manages.
-const PROFILE_PICKERS = ['#panelProfile', '#alignProfile'];
-function renderPanelProfile() {
-  const profiles = calProfiles().filter(p => Object.keys(calSlots(p)).length);
-  const active = profiles.some(p => p.id === S.calibrationProfileId) ? S.calibrationProfileId : '';
-  for (const id of PROFILE_PICKERS) {
-    const sel = $(id); if (!sel) continue;
-    sel.innerHTML = `<option value="" ${active ? '' : 'selected'} disabled>${profiles.length ? 'No profile' : 'No saved profiles'}</option>`
-      + profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')
-      + '<option value="__manage">Manage profiles…</option>';
-    sel.value = active;
-  }
+// A profile is how one printer prints: which printer, how it prints both
+// sides, and the alignment measured for each sheet. It is chosen in one place,
+// the top of the panel. Choosing one applies it. Nothing is written back to it
+// until Save changes, so changing a setting never changes a saved profile.
+const activeProfile = () => calProfiles().find(p => p.id === S.calibrationProfileId) || null;
+function profileState(s = S.settings) {
+  const p = activeProfile(), stat = getCalibrationStatus(s), here = calSlotName(calSlotKey(s));
+  const sides = [...(stat.frontLocked ? [] : [stat.front]), ...(stat.hasBacks ? [stat.back] : [])];
+  if (!p) return {text: sides.some(x => x.status !== 'Uncalibrated') ? 'This alignment is not saved in a profile.' : '', dirty: false};
+  const got = calSlotFor(p, s);
+  if (!got.set) return {text: `Nothing saved for ${here} yet.`, dirty: !p.builtin};
+  if (sides.some(x => x.status === 'Manual')) return {text: 'Changed since it was saved.', dirty: !p.builtin};
+  if (sides.some(x => x.status === 'Estimated')) return {text: `Estimated from ${got.key && got.key !== 'any' ? calSlotName(got.key) : 'another sheet'}. Calibrate ${here} to measure it.`, dirty: !p.builtin};
+  return {text: '', dirty: false};
 }
-for (const id of PROFILE_PICKERS) $(id).onchange = ev => {
-  const value = ev.target.value;
-  if (value === '__manage') {
-    renderPanelProfile();
-    openPrintSettings('alignment');
-    requestAnimationFrame(() => $('.saved-profiles-section')?.scrollIntoView({block:'start'}));
-    return;
-  }
-  const profile = calProfiles().find(p => p.id === value);
+function renderPanelProfile() {
+  const sel = $('#panelProfile'); if (!sel) return;
+  const p = activeProfile(), mine = !!p && !p.builtin, st = profileState();
+  const opt = x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`;
+  sel.innerHTML = `<option value="">No profile</option>${S.calibrationProfiles.map(opt).join('')}`
+    + (BUILTIN_CAL_PROFILES.length ? `<optgroup label="Measured starting points">${BUILTIN_CAL_PROFILES.map(opt).join('')}</optgroup>` : '');
+  sel.value = p ? p.id : '';
+  sel.title = p ? p.name : '';
+  const state = $('#profileState');
+  state.textContent = st.text; state.hidden = !st.text; state.classList.toggle('changed', st.dirty);
+  $('#profileUpdate').textContent = mine ? `Save changes to “${p.name}”` : 'Save changes to profile';
+  $('#profileUpdate').disabled = !mine || !st.dirty;
+  $('#profileRename').disabled = $('#profileDelete').disabled = !mine;
+  const calSave = $('#calSaveProfile');
+  if (calSave) { calSave.textContent = mine ? `Save to “${p.name}”` : 'Save as new profile…'; calSave.disabled = mine && !st.dirty; }
+}
+$('#panelProfile').onchange = ev => {
+  const profile = calProfiles().find(p => p.id === ev.target.value);
   if (profile) applyCalProfile(profile);
+  else {
+    S.calibrationProfileId = null; save(true); refreshCalibrationStatus();
+    toast('No profile. The alignment numbers stay as they are.');
+  }
   renderPanelProfile();
 };
 function renderCalibrationProfiles(activeId) {
-  renderPanelProfile();
-  const sel = $('#calProfileSel');
-  if (!sel) return;
   if (activeId !== undefined) S.calibrationProfileId = activeId;
-  const current = S.calibrationProfileId;
-  const active=calProfiles().find(p=>p.id===current),scope=calSlotName(calSlotKey(S.settings)),status=getCalibrationStatus();
-  const actProfEl = $('#activeCalibrationProfile');
-  if (actProfEl) actProfEl.innerHTML=`<b>Active profile</b><span>${esc(active?.name || 'No saved profile')}</span><p class="hint">${esc(scope)} · ${esc(S.settings.duplexMethod)} duplex · ${esc(S.settings.duplexFlip)} edge</p><p class="hint">${esc(status.label)}</p>${status.values ? `<p class="hint">${esc(status.values)}</p>` : ''}`;
-  const held = p => {
-    const keys = Object.keys(calSlots(p)).filter(k => k !== 'any');
-    return keys.length ? ` \u00b7 ${keys.map(calSlotName).join(' + ')}` : '';
-  };
-  const opt = p => `<option value="${esc(p.id)}">${esc(p.name + held(p))}</option>`;
-  sel.innerHTML = `<option value="">No saved profile</option><optgroup label="Measured starting points">${BUILTIN_CAL_PROFILES.map(opt).join('')}</optgroup>${S.calibrationProfiles.map(opt).join('')}`;
-  if (calProfiles().some(p => p.id === current)) sel.value = current;
-
-  const cardContainer = $('#calProfileCards');
-  if (cardContainer) {
-    const activeIdVal = sel.value;
-    const card = (p, mine) => {
-      const isAct = p.id === activeIdVal;
-      const got = calSlotFor(p, S.settings, {fallbackDuplex: true});
-      let sub;
-      if (got.set) {
-        const bk = got.set;
-        const parts = [];
-        if (got.key && got.key !== 'any') parts.push(calSlotName(got.key));
-        if (got.duplexKey) parts.push(got.duplexKey.replace('/', ' · '));
-        const ox = bk.backOffsetX ?? 0, oy = bk.backOffsetY ?? 0, rot = bk.backRotate ?? 0;
-        const sx = bk.backScaleX ?? 100, sy = bk.backScaleY ?? 100;
-        let backTxt = `Back: X ${ox >= 0 ? '+' : ''}${ox}, Y ${oy >= 0 ? '+' : ''}${oy} mm`;
-        if (rot) backTxt += `, ${rot > 0 ? '+' : ''}${rot}°`;
-        if (sx !== 100 || sy !== 100) backTxt += `, ${sx}% × ${sy}%`;
-        parts.push(backTxt);
-        sub = parts.join(' · ');
-      } else {
-        const keys = Object.keys(calSlots(p)).filter(k => k !== 'any');
-        sub = keys.length ? keys.map(calSlotName).join(', ') : 'Calibration starting point';
-      }
-      const button = `<button type="button" data-cal-profile="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(p.name)}</b><span>${esc(sub)}</span></button>`;
-      return mine ? `<div class="preset-item">${button}<button type="button" class="del icon" data-cal-del="${esc(p.id)}" aria-label="Delete profile ${esc(p.name)}">Delete</button></div>` : button;
-    };
-    let html = '';
-    if (BUILTIN_CAL_PROFILES.length) {
-      html += `<div class="preset-group">
-        <div class="preset-group-title">Measured starting points</div>
-        <div class="pick presets">${BUILTIN_CAL_PROFILES.map(p => card(p, false)).join('')}</div>
-      </div>`;
-    }
-    html += `<div class="preset-group" style="margin-top:8px">
-      <div class="preset-group-title">Saved printer profiles${S.calibrationProfiles.length ? ` (${S.calibrationProfiles.length})` : ''}</div>
-      ${S.calibrationProfiles.length ? `
-        <div class="pick presets custom-presets">${S.calibrationProfiles.map(p => card(p, true)).join('')}</div>
-      ` : `
-        <div class="custom-presets-empty">No saved printer profiles.</div>
-      `}
-    </div>`;
-    cardContainer.innerHTML = html;
-  }
-
-  const statusEl=$('#calProfileStatus');if(statusEl){const state=getCalibrationStatus();statusEl.textContent=state.label;}
-  const delBtn=$('#calProfileDelete');if(delBtn)delBtn.disabled=!S.calibrationProfiles.some(p=>p.id===sel.value);
+  renderPanelProfile();
+  const status = $('#calProfileStatus');
+  if (status) status.textContent = getCalibrationStatus().label;
 }
+// Writes this sheet's alignment into a profile, leaving its other sheets alone:
+// calibrate the sheet the other way round, save to the same profile, and it
+// holds both. An old unscoped set is kept as a last-resort fallback rather than
+// being relabelled as a layout it may never have been measured on. Saving as
+// new starts from the current profile, so it doubles as Duplicate.
+async function saveProfile(asNew = false) {
+  if (alignmentDrafts.has(alignmentDraftKey()) && !commitAlignmentInputs({silent: true})) return;
+  const current = activeProfile(), target = !asNew && current && !current.builtin ? current : null;
+  let name = target?.name;
+  if (!target) {
+    const value = current ? `${current.builtin ? printerOf(S.printer).name.replace(/ \(.*\)$/, '') : current.name} copy`
+      : printerOf(S.printer).name.replace(/ \(.*\)$/, '') + ' · ' + calSlotName(calSlotKey(S.settings));
+    const entered = await askText({title:'Save as new profile', label:'Profile name', value, ok:'Save profile'});
+    if (!entered?.trim()) return;
+    name = entered.trim().slice(0, 100);
+    if (calProfiles().some(p => p.name.toLowerCase() === name.toLowerCase())) return toast(`A profile is already called "${name}".`);
+  }
+  const prior = getCalibrationStatus(), frontMeasured = prior.front.status === 'Measured', backMeasured = prior.back.status === 'Measured';
+  const key = calSlotKey(S.settings), base = target || current;
+  const curSlots = base ? calSlots(base) : {};
+  const curSlot = curSlots[key] || {};
+  const dupKey = `${S.settings.duplexMethod || 'manual'}/${S.settings.duplexFlip || 'long'}`;
+  const byDuplex = {...(curSlot.byDuplex || {}), [dupKey]: {backMeasured,
+    ...Object.fromEntries(['backOffsetX', 'backOffsetY', 'backScaleX', 'backScaleY', 'backRotate', 'duplexFlip', 'duplexMethod'].map(k => [k, S.settings[k]]))}};
+  const settings = {...structuredClone(curSlots), [key]: {...curSlot, frontMeasured, ...Object.fromEntries(CAL_SLOT_KEYS.map(k => [k, S.settings[k]])), byDuplex}};
+  let saved = target;
+  if (target) Object.assign(target, {printer:S.printer, settings});
+  else S.calibrationProfiles.push(saved = {id:uid(), name, printer:S.printer, settings});
+  S.calibrationProfileId = saved.id;
+  save(true); refreshCalibrationStatus();
+  toast(target ? `Saved ${calSlotName(key)} to "${name}".` : `Saved profile "${name}".`);
+}
+const closeMenus = () => $$('details.menu[open]').forEach(el => { el.open = false; });
+$('#profileUpdate').onclick = () => { closeMenus(); saveProfile(false); };
+$('#profileSaveNew').onclick = () => { closeMenus(); saveProfile(true); };
+$('#calSaveProfile').onclick = () => saveProfile(false);
+$('#profileRename').onclick = async () => {
+  closeMenus();
+  const p = activeProfile(); if (!p || p.builtin) return;
+  const entered = await askText({title:'Rename profile', label:'Profile name', value:p.name, ok:'Rename'});
+  const name = entered?.trim().slice(0, 100);
+  if (!name || name === p.name) return;
+  if (calProfiles().some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) return toast(`A profile is already called "${name}".`);
+  p.name = name; save(true); renderPanelProfile();
+  toast(`Renamed to "${name}".`);
+};
+// Undo rather than a confirmation: the profile comes back exactly as it was.
+$('#profileDelete').onclick = () => {
+  closeMenus();
+  const p = activeProfile(); if (!p || p.builtin) return;
+  const index = S.calibrationProfiles.indexOf(p);
+  S.calibrationProfiles.splice(index, 1); S.calibrationProfileId = null;
+  save(true); refreshCalibrationStatus();
+  toast(`Deleted "${p.name}". The alignment numbers stay as they are.`, 8000, {label:'Undo', fn:() => {
+    S.calibrationProfiles.splice(index, 0, p); S.calibrationProfileId = p.id;
+    save(true); refreshCalibrationStatus();
+  }});
+};
 $('#printSettingsView').addEventListener('change', async ev => {
   const t = ev.target, k = t.dataset.k; if (!k) return;
   const s = S.settings;
@@ -9894,10 +9925,15 @@ $('#printSettingsView').addEventListener('change', async ev => {
   if (k === 'pageSize' && PAGE_SIZES[t.value]) [s.pageW, s.pageH] = PAGE_SIZES[t.value];
   if (['pageSize', 'orientation', 'pageW', 'pageH', 'cardPreset', 'cardW', 'cardH'].includes(k)) {
     if (s.silhouette) {
+      // The direction is the user's. A new paper, card or direction lets it
+      // pick the Card Maker template again, rather than the old template
+      // turning the sheet back.
+      const had = s.scmTemplate;
+      if (!s.scmCustomChosen) s.scmTemplate = 'custom';
       const stock = preferredScmSettings(s);
       if (stock) Object.assign(s, stock);
       else if (!s.scmCustomChosen) {
-        if (s.scmTemplate !== 'custom') toast('No Silhouette Card Maker template for this size. Using a custom layout.');
+        if (had !== 'custom') toast(`No Card Maker template is ${s.orientation} for this paper and card. Using Proxy Press marks.`);
         Object.assign(s, {...cameoPaperLayout(s.orientation), scmTemplate:'custom', regOrientation:'auto'});
       }
     }
@@ -9919,17 +9955,11 @@ $('#printSettingsView').addEventListener('click', async ev => {
     S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats(); return;
   }
   if (ev.target.hasAttribute('data-advreset')) {
-    const ok = window.confirm !== nativeConfirm
-      ? window.confirm('Reset advanced layout and quality settings to defaults?')
-      : await askConfirm({
-          title: 'Reset advanced settings',
-          message: 'Reset advanced layout and quality settings to defaults?',
-          ok: 'Reset to defaults',
-          cancel: 'Keep current'
-        });
-    if (!ok) return;
-    for (const k of ADV_KEYS) S.settings[k] = DEFAULTS[k];
-    S.activePreset = null; save(); renderAll(); return;
+    const keys = layoutOptionKeys(layout()), before = Object.fromEntries(keys.map(k => [k, S.settings[k]]));
+    for (const k of keys) S.settings[k] = DEFAULTS[k];
+    S.activePreset = null; save(); renderAll();
+    toast('Layout options reset.', 8000, {label:'Undo', fn:() => { Object.assign(S.settings, before); save(); renderAll(); }});
+    return;
   }
   if (ev.target.hasAttribute('data-backup')) $('#fileBack').click();
   if (ev.target.hasAttribute('data-mpcback')) openMpcPicker({cardback:true});
@@ -9941,43 +9971,6 @@ $('#printSettingsView').addEventListener('click', async ev => {
     for (const key of old) await removeImageIfUnused(key);
     save(); renderAll();
     toast('Shared cardback removed.');
-  }
-  const calCard = ev.target.closest('[data-cal-profile]');
-  if (calCard) {
-    const id = calCard.dataset.calProfile;
-    const p = calProfiles().find(x => x.id === id);
-    if (p) {
-      $('#calProfileSel').value = p.id;
-      const nameBox = $('#calProfileName');
-      if (nameBox) nameBox.value = p && !p.builtin ? p.name : '';
-      applyCalProfile(p);
-      renderCalibrationProfiles();
-    }
-    return;
-  }
-  const calDel = ev.target.closest('[data-cal-del]');
-  if (calDel) {
-    const id = calDel.dataset.calDel;
-    const p = S.calibrationProfiles.find(x => x.id === id);
-    if (!p) return;
-    const ok = window.confirm !== nativeConfirm
-      ? window.confirm(`Delete alignment profile "${p.name}"?`)
-      : await askConfirm({
-          title: 'Delete alignment profile',
-          message: `Delete alignment profile "${p.name}"?`,
-          ok: 'Delete profile',
-          cancel: 'Keep profile',
-          danger: true
-        });
-    if (!ok) return;
-    S.calibrationProfiles = S.calibrationProfiles.filter(x => x.id !== id);
-    if ($('#calProfileSel')?.value === id) {
-      $('#calProfileSel').value = ''; S.calibrationProfileId = null;
-      $('#calProfileName').value = '';
-    }
-    save(true); renderCalibrationProfiles();refreshCalibrationStatus();
-    toast(`Deleted profile "${p.name}".`);
-    return;
   }
 });
 $('#printSettingsView').addEventListener('input', ev => {
@@ -9995,105 +9988,12 @@ $('#printSettingsView').addEventListener('keydown', ev => {
     ev.target.blur();
   }
 });
-$('#settingsForm').addEventListener('change', async ev => {
+$('#sidesForm').addEventListener('change', async ev => {
   if (ev.target.id !== 'fileBack' || !ev.target.files[0]) return;
   const f = ev.target.files[0]; ev.target.value = '';
   try { await uploadSharedCardback(f); }
   catch (err) { toast('Could not save cardback: ' + err.message, 6000); }
 });
-$('#calProfileSel').onchange = ev => {
-  S.calibrationProfileId = ev.target.value || null;
-  const p = calProfiles().find(x => x.id === ev.target.value);
-  // The name box is how a profile gets edited, so it follows the selection. A
-  // built-in cannot be edited, so it leaves the box empty rather than offering a
-  // name that Save would then refuse.
-  const nameBox = $('#calProfileName');
-  if (nameBox) nameBox.value = p && !p.builtin ? p.name : '';
-  if (!p) {
-    const statusEl = $('#calProfileStatus');
-    if (statusEl) statusEl.textContent = '';
-    renderCalibrationProfiles();save();refreshCalibrationStatus();
-    return;
-  }
-  applyCalProfile(p);
-  renderCalibrationProfiles();
-};
-const newCalBtn = $('#calProfileNew');
-if (newCalBtn) newCalBtn.onclick = () => {
-  $('#calProfileSel').value = ''; S.calibrationProfileId = null;
-  const nameBox = $('#calProfileName');
-  if (nameBox) { nameBox.value = ''; nameBox.focus(); }
-  renderCalibrationProfiles();save();refreshCalibrationStatus();
-  toast('Enter a profile name and click Save profile.');
-};
-$('#calProfileSave').onclick = async () => {
-  if (alignmentDrafts.has(alignmentDraftKey()) && !commitAlignmentInputs({silent: true})) return;
-  let name = $('#calProfileName').value.trim().slice(0, 100);
-  if (!name) {
-    const def = printerOf(S.printer).name.replace(/ \(.*\)$/, '') + ' alignment';
-    const entered = await askText({title:'Save alignment profile', label:'Profile name', value:def, ok:'Save profile'});
-    if (!entered) return;
-    name = entered.slice(0, 100);
-    $('#calProfileName').value = name;
-  }
-  if (BUILTIN_CAL_PROFILES.some(p => p.name.toLowerCase() === name.toLowerCase()))
-    return toast('That name belongs to a built-in starting point. Pick another.');
-  const chosen = S.calibrationProfiles.find(p => p.id === $('#calProfileSel').value);
-  const named = S.calibrationProfiles.find(p => p.name.toLowerCase() === name.toLowerCase());
-  if (chosen && named && named !== chosen) return toast(`Another profile is already called "${name}".`);
-  const target = chosen || named;
-  // Into this layout's own slot, leaving every other set alone: calibrate the
-  // sheet the other way round, save under the same name, and the profile holds
-  // both. An old unscoped set is kept as a last-resort fallback rather than
-  // being relabelled as a layout it may never have been measured on.
-  const priorStatus=getCalibrationStatus(),frontMeasured=priorStatus.front.status==='Measured',backMeasured=priorStatus.back.status==='Measured';
-  const key = calSlotKey(S.settings);
-  const curSlots = calSlots(target);
-  const curSlot = curSlots[key] || {};
-  const dupKey = `${S.settings.duplexMethod || 'manual'}/${S.settings.duplexFlip || 'long'}`;
-  const byDuplex = curSlot.byDuplex ? {...curSlot.byDuplex} : {};
-  byDuplex[dupKey] = {
-    backMeasured,
-    backOffsetX: S.settings.backOffsetX,
-    backOffsetY: S.settings.backOffsetY,
-    backScaleX: S.settings.backScaleX,
-    backScaleY: S.settings.backScaleY,
-    backRotate: S.settings.backRotate,
-    duplexFlip: S.settings.duplexFlip,
-    duplexMethod: S.settings.duplexMethod
-  };
-  const settings = {...curSlots, [key]: {...curSlot, frontMeasured, ...Object.fromEntries(CAL_SLOT_KEYS.map(k => [k, S.settings[k]])), byDuplex}};
-  if (target) Object.assign(target, {name, printer:S.printer, settings});
-  else S.calibrationProfiles.push({id:uid(), name, printer:S.printer, settings});
-  const targetId = (target || S.calibrationProfiles[S.calibrationProfiles.length - 1]).id;
-  S.calibrationProfileId = targetId;
-  save(true);
-  renderCalibrationProfiles(targetId);refreshCalibrationStatus();
-  toast(`Saved profile "${name}".`);
-};
-$('#calProfileDelete').onclick = async () => {
-  const id = $('#calProfileSel').value;
-  if (!id) return toast('Choose a saved profile first.');
-  if (BUILTIN_CAL_PROFILES.some(p => p.id === id)) return toast('Built-in starting points cannot be deleted.');
-  const p = S.calibrationProfiles.find(x => x.id === id);
-  if (!p) return;
-  const ok = window.confirm !== nativeConfirm
-    ? window.confirm(`Delete alignment profile "${p.name}"?`)
-    : await askConfirm({
-        title: 'Delete alignment profile',
-        message: `Delete alignment profile "${p.name}"?`,
-        ok: 'Delete profile',
-        cancel: 'Keep profile',
-        danger: true
-      });
-  if (!ok) return;
-  S.calibrationProfiles = S.calibrationProfiles.filter(x => x.id !== id);
-  $('#calProfileName').value = '';
-  $('#calProfileSel').value = ''; S.calibrationProfileId = null;
-  save(true); renderCalibrationProfiles();refreshCalibrationStatus();
-  toast(`Deleted profile "${p.name}".`);
-};
-
 /* ---------- presets ---------- */
 const PRESET_KEYS = Object.keys(DEFAULTS).filter(k => k !== 'backImage' && k !== 'backImageBleed');
 // An allowlist, not a spread: a builtin preset's other declared keys are dormant.
@@ -10107,8 +10007,10 @@ function cameoPaperLayout(orientation) {
 }
 // Sheet layouts keep the chosen stock; the old foil layouts imply Foil.
 const presetImageSettings = p => FOIL_IDS.includes(p.id) ? foilColors() : stockColors();
+const LAYOUT_SAVE_KEYS = PRESET_KEYS.filter(k => !CAL_KEYS.includes(k) && !PRESET_IMAGE_KEYS.includes(k)
+  && !['stock', 'dpi', 'jpeg', 'duplexMethod', 'duplexFlip', 'dfcMode', 'dfcChosen', 'backs'].includes(k));
 function presetSettings(p) {
-  if (!p.builtin) return {...cleanSettings(p.settings), backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
+  if (!p.builtin) return cleanSettings({...S.settings, ...Object.fromEntries(LAYOUT_SAVE_KEYS.filter(k => k in (p.settings || {})).map(k => [k, p.settings[k]]))});
   const next = {...S.settings, pageSize:p.settings.pageSize || S.settings.pageSize, orientation:p.settings.orientation, cardRotation:'upright'};
   next.stock = FOIL_IDS.includes(p.id) ? 'foil' : S.settings.stock;
   const colors = presetImageSettings(p);
@@ -10129,7 +10031,7 @@ function applyPreset(p, note = '') {
   S.settings = presetSettings(p);
   resolveAppliedCalibration();
   S.activePreset = p.builtin ? null : p.id;
-  toast(`Applied "${p.name}".${note}`);
+  toast(`Layout "${p.name}" applied.${note}`);
 }
 function presetPer(p) {
   const saved = S.settings;
@@ -10153,34 +10055,28 @@ function presetButton(p) {
 }
 function renderPrinter() {
   const pr = PRINTERS.find(x => x.id === S.printer) || PRINTERS[0];
-  const modelFocused = document.activeElement?.id === 'driverPrinterSel';
-  $('#printerSel').innerHTML = ['Inkjet', 'Laser'].map(kind => `<option value="${kind}" ${kind === pr.kind ? 'selected' : ''}>${kind}</option>`).join('');
+  $('#printerSel').innerHTML = ['Inkjet', 'Laser'].map(kind => `<optgroup label="${kind}">${PRINTERS.filter(x => x.kind === kind).map(x => `<option value="${x.id}" ${x === pr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+  $('#printerSel').title = pr.name;
   const paper = FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === S.settings.pageSize)[1];
   const row = ([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(k === 'Paper size' ? paper : v)}</td></tr>`;
   const driverOpen = !!$('#driverDetails')?.open;
   const rest = [...pr.settings.slice(5), ...(pr.more || [])];
-  $('#printerGuide').innerHTML = `<div class="field full" style="margin-top:6px">
-      <label for="driverPrinterSel" style="font-weight:600">Printer model</label>
-      <select id="driverPrinterSel">${PRINTERS.filter(x => x.kind === pr.kind).map(x => `<option value="${x.id}" ${x === pr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-    </div>
-    <p class="hint" style="margin:4px 0 10px"><b>Paper</b> · ${esc(pr.paper)}</p>
-    <details class="adv" id="driverDetails" style="margin:6px 0 14px" ${driverOpen ? 'open' : ''}>
-      <summary>Printer settings</summary>
+  $('#printerGuide').innerHTML = `<p class="hint">Paper: ${esc(pr.paper)}</p>
+    <details class="adv" id="driverDetails" ${driverOpen ? 'open' : ''}>
+      <summary>Print dialog settings</summary>
       <table class="drv" style="margin-top:8px">${pr.settings.slice(0, 5).map(row).join('')}</table>
       ${pr.sources ? `<p class="hint">${pr.sources.map(([label, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>`).join(' · ')}</p>` : ''}
       ${rest.length ? `<details class="adv"><summary>More printer settings</summary><table class="drv">${rest.map(row).join('')}</table></details>` : ''}
       <details class="adv"><summary>Printing tips</summary><ul class="tips hint" style="padding-left:18px;margin-top:8px">${[...pr.tips, ...COMMON_TIPS].map(t => `<li>${t}</li>`).join('')}</ul></details>
     </details>`;
-  if (modelFocused) focusNavigationTarget($('#driverPrinterSel'));
+
 }
 const printerOf = id => PRINTERS.find(x => x.id === id) || PRINTERS[0];
 $('#printerSel').onchange = e => {
-  S.printerByKind = {...S.printerByKind, [printerOf(S.printer).kind]:S.printer};
-  const kind = e.target.value, remembered = S.printerByKind?.[kind];
-  S.printer = PRINTERS.find(p => p.id === remembered && p.kind === kind)?.id || (kind === 'Laser' ? 'mf753' : 'et2800');
-  const pr = printerOf(S.printer);
+  const before = printerOf(S.printer), pr = printerOf(e.target.value);
+  S.printer = pr.id;
   S.printerByKind = {...S.printerByKind, [pr.kind]:pr.id};
-  if (!S.settings.silhouette) {
+  if (!S.settings.silhouette && before.kind !== pr.kind) {
     if (pr.kind === 'Laser' && S.settings.margin < 5) S.settings.margin = 5;
     else if (pr.kind === 'Inkjet' && S.settings.margin === 5) S.settings.margin = 4;
   }
@@ -10188,124 +10084,52 @@ $('#printerSel').onchange = e => {
   S.activePreset = null; save(); renderAll();
 };
 
-$('#printerGuide').addEventListener('change', ev => {
-  if (ev.target.id !== 'driverPrinterSel') return;
-  const pr = PRINTERS.find(p => p.id === ev.target.value && p.kind === printerOf(S.printer).kind);
-  if (!pr) return;
-  S.printer = pr.id;
-  resolveAppliedCalibration();
-  S.printerByKind = {...S.printerByKind, [pr.kind]:pr.id};
-  save(); renderAll();
-});
-
+const activeLayoutPreset = () => S.presets.find(p => p.id === S.activePreset && LAYOUT_SAVE_KEYS.every(k => String(S.settings[k]) === String(presetSettings(p)[k])));
 function renderPresets() {
-  const scmStock = S.settings.silhouette && !S.settings.scmCustomChosen;
-  const card = (p, mine, name = p.name) => {
-    const L = presetPer(p);
-    let sub;
-    if (mine) {
-      const paperOpt = FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === p.settings.pageSize);
-      const paperName = paperOpt ? paperOpt[1].replace(/ \(.*\)$/, '') : (p.settings.pageSize || 'Custom');
-      const orName = p.settings.orientation === 'landscape' ? 'Landscape' : 'Portrait';
-      sub = `${paperName} · ${orName} · ${L.per} cards`;
-    } else {
-      sub = `${L.per} cards per sheet`;
-    }
-    const isAct = mine
-      ? (p.id === S.activePreset && PRESET_KEYS.every(k => String(S.settings[k]) === String(presetSettings(p)[k])))
-      : (!S.activePreset &&
-         p.settings.pageSize === S.settings.pageSize &&
-         (scmStock ? scmVariantFor(S.settings, p.settings.orientation) === S.settings.scmTemplate
-           : p.settings.orientation === S.settings.orientation) &&
-         (!FOIL_IDS.includes(p.id) || S.settings.stock === 'foil') &&
-         matchesPrintColors(presetImageSettings(p)));
-    const button = `<button type="button" data-preset="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(name)}</b><span>${esc(sub)}</span></button>`;
-    return mine ? `<div class="preset-item">${button}<button type="button" class="del icon" data-del="${esc(p.id)}" title="Delete preset" aria-label="Delete preset ${esc(p.name)}">×</button></div>` : button;
-  };
-  // With a Card Maker template, each direction is offered only when a template
-  // loads that way for this paper and card size.
-  const paperPresets = ids => ids.map(id => BUILTIN_PRESETS.find(p => p.id === id)).map(p => {
-    if (!scmStock) return card(p, false);
-    const variant = scmVariantFor({...S.settings, pageSize:p.settings.pageSize}, p.settings.orientation);
-    return variant ? card(p, false) : '';
-  }).join('');
-  $('#presetGrid').innerHTML = `
-    <div class="preset-group">
-      <div class="preset-group-title">Sheet presets</div>
-      <div class="pick presets compact">${paperPresets(['b-letter', 'b-letter-land', 'b-a4', 'b-a4-land'])}</div>
-    </div>
-    <div class="custom-presets-wrap">
-      <div class="custom-hdr">
-        <div>
-          <b style="font-size:12px;color:var(--muted)">Saved custom presets${S.presets.length ? ` (${S.presets.length})` : ''}</b>
+  const el = $('#presetGrid'); if (!el) return;
+  const active = activeLayoutPreset();
+  el.innerHTML = `<div class="frow saved-layouts">
+      <label class="flabel" for="layoutPresetSel">Saved layouts</label>
+      <select id="layoutPresetSel"${S.presets.length ? '' : ' disabled'}><option value="">${S.presets.length ? (active ? '' : 'Not a saved layout') : 'None saved'}</option>${S.presets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+      <details class="menu" id="layoutPresetMenu">
+        <summary title="Saved layout actions" aria-label="Saved layout actions"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
+        <div class="menu-list" role="menu">
+          <button type="button" id="presetSave" role="menuitem">Save this layout…</button>
+          <button type="button" id="presetDelete" role="menuitem" class="danger"${active ? '' : ' disabled'}>${active ? `Delete “${esc(active.name)}”` : 'Delete saved layout'}</button>
         </div>
-        <button type="button" id="presetSave" style="font-size:12px;padding:4px 10px">Save current as preset</button>
-      </div>
-      ${S.presets.length ? `
-        <div class="pick presets custom-presets" style="margin-top:8px">${S.presets.map(p => card(p, true)).join('')}</div>
-      ` : `
-        <div class="custom-presets-empty">No saved presets.</div>
-      `}
+      </details>
     </div>`;
+  $('#layoutPresetSel').value = active ? active.id : '';
 }
-function pickSettings() { return Object.fromEntries(PRESET_KEYS.map(k => [k, S.settings[k]])); }
 async function saveCurrentPreset() {
-  const L = layout();
-  const paper = (FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === S.settings.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
-  const defName = `${paper} ${S.settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'} · ${L.per} cards`;
-  const name = await askText({title:'Save preset', label:'Preset name', value:defName, ok:'Save preset'});
+  const L = layout(), s = S.settings;
+  const defName = `${paperName(s)} ${dirName(s).toLowerCase()} · ${L.per} cards${L.scm ? ` · ${templateName(s)}` : ''}`;
+  const name = (await askText({title:'Save layout', label:'Layout name', value:defName, ok:'Save layout'}))?.trim();
   if (!name) return;
-  const p = {id:uid(), name:name.trim(), settings:pickSettings()};
+  const p = {id:uid(), name:name.slice(0, 100), settings:Object.fromEntries(LAYOUT_SAVE_KEYS.map(k => [k, s[k]]))};
   S.presets.push(p);
   S.activePreset = p.id;
-  save();
-  renderPresets();
-  toast(`Saved preset "${p.name}".`);
+  save(); renderPresets();
+  toast(`Saved layout "${p.name}".`);
 }
-async function onPresetClick(ev) {
-  const saveBtn = ev.target.closest('#presetSave, #presetSaveCustom');
-  if (saveBtn) {
-    ev.stopPropagation();
-    saveCurrentPreset();
-    return;
-  }
-  const del = ev.target.closest('[data-del]');
-  if (del) {
-    const p = S.presets.find(x => x.id === del.dataset.del);
-    if (!p) return;
-    const ok = window.confirm !== nativeConfirm
-      ? window.confirm(`Delete preset "${p.name}"?`)
-      : await askConfirm({
-          title: 'Delete preset',
-          message: `Delete preset "${p.name}"?`,
-          ok: 'Delete preset',
-          cancel: 'Keep preset',
-          danger: true
-        });
-    if (ok) {
-      S.presets = S.presets.filter(x => x !== p);
-      if (S.activePreset === p.id) S.activePreset = null;
-      save(); renderAll();
-      toast(`Deleted preset "${p.name}".`);
-    }
-    return;
-  }
-  const b = ev.target.closest('[data-preset]'); if (!b) return;
-  const p = [...BUILTIN_PRESETS, ...S.presets].find(x => x.id === b.dataset.preset);
-  if (!p) return;
-  const hadFocus = document.activeElement === b;
-  let note = '';
-  if (p.kind && printerOf(S.printer).kind !== p.kind) {
-    S.printer = S.printerByKind?.[p.kind] || (p.kind === 'Laser' ? 'mf753' : 'et2800');
-    note = ` Printer switched to ${printerOf(S.printer).name}.`;
-  }
-  applyPreset(p, note);
+$('#presetGrid').onchange = ev => {
+  if (ev.target.id !== 'layoutPresetSel') return;
+  const p = S.presets.find(x => x.id === ev.target.value);
+  if (!p) return renderPresets();
+  applyPreset(p);
   save(); renderAll();
-  if (hadFocus) focusNavigationTarget($(`[data-preset="${CSS.escape(p.id)}"]`, ev.currentTarget));
-}
-$('#presetGrid').onclick = onPresetClick;
-$('#printerGuide').addEventListener('click', onPresetClick);
-$('#customPaperDrawer')?.addEventListener('click', onPresetClick);
+  $('#layoutPresetSel')?.focus();
+};
+$('#presetGrid').onclick = ev => {
+  if (ev.target.closest('#presetSave')) { closeMenus(); saveCurrentPreset(); return; }
+  if (!ev.target.closest('#presetDelete')) return;
+  closeMenus();
+  const p = activeLayoutPreset(); if (!p) return;
+  const index = S.presets.indexOf(p);
+  S.presets.splice(index, 1); S.activePreset = null;
+  save(); renderPresets();
+  toast(`Deleted layout "${p.name}".`, 8000, {label:'Undo', fn:() => { S.presets.splice(index, 0, p); S.activePreset = p.id; save(); renderPresets(); }});
+};
 
 /* ---------- preview ---------- */
 const guideCache = new Map();
@@ -10368,7 +10192,7 @@ $('#quickPaper').onchange=ev=>{
   if (S.settings.pageSize==='custom') { openPrintSettings('layout', ev.target); requestAnimationFrame(()=>$('#setting-pageW')?.focus()); }
 };
 $$('.paper-direction button').forEach(button=>button.onclick=()=>{
-  const input=$('#paperForm [data-k="orientation"]');input.value=button.dataset.orientation;input.dispatchEvent(new Event('change',{bubbles:true}));renderGuideTab();
+  const input=$(`#setting-orientation-${button.dataset.orientation}`);if(!input||input.checked)return;input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));renderGuideTab();
 });
 function syncProofViewButtons() {
   const f = $('#btnProofFront'), b = $('#btnProofBack'), g = $('#btnProofGuides'), both = $('#btnProofBoth');
@@ -11260,8 +11084,7 @@ function renderGuideTab() {
   $('#btnExportPdfTab').classList.toggle('primary', !isCameo);
   $('#btnExportPdfTab').textContent = isCameo ? 'Download PDF only' : 'Download PDF';
   if (isCameo) {
-    const template = [...$('#scmTemplate').options].find(option=>option.value === s.scmTemplate);
-    bundleHint.textContent = `${template?.textContent || 'Custom layout'} · Print at actual size.`;
+    bundleHint.textContent = `${s.scmTemplate !== 'custom' ? 'Silhouette ' + templateName(s) : 'Proxy Press marks'} · Print at actual size.`;
   }
   $('#btnReviewCutting').hidden = !isCameo;
   $('#separateCutFiles').hidden = !isCameo;
@@ -13701,21 +13524,24 @@ function clearBackOffsetDraft(keys = ['backOffsetX', 'backOffsetY']) {
 }
 const SETTINGS_PAGES = ['order', 'layout', 'cutting', 'printer', 'alignment', 'color'];
 const modePages = () => S.mode === 'order' ? ['order'] : SETTINGS_PAGES.filter(page => page !== 'order');
-// Open sections are read from the DOM, so render code that runs before this
-// point can ask without touching an uninitialised binding.
-function sectionOpen(page) { return $('#tabNav-' + page)?.getAttribute('aria-expanded') === 'true'; }
+// The print sections are short enough to stay open, so only Order folds. A
+// closed section would hide a setting the sheet depends on, which is what the
+// panel is for. Open sections are read from the DOM, so render code that runs
+// before this point can ask without touching an uninitialised binding.
+const FOLDING_PAGES = ['order'];
+function sectionOpen(page) {
+  if (!FOLDING_PAGES.includes(page)) return !!$('#settingsPage-' + page);
+  return $('#tabNav-' + page)?.getAttribute('aria-expanded') === 'true';
+}
 function renderSettingsSection(page) {
-  if (page === 'alignment') {
-    refreshAlignmentPage();
-    const act = S.calibrationProfiles.find(p => p.id === S.calibrationProfileId);
-    const nameBox = $('#calProfileName');
-    if (nameBox && document.activeElement !== nameBox && !nameBox.value.trim() && act) nameBox.value = act.name;
-  } else if (page === 'printer') renderPrinter();
+  if (page === 'alignment') refreshAlignmentPage();
+  else if (page === 'printer') renderPrinter();
   else if (page === 'color') renderColorSliders();
   else if (page === 'cutting') renderCutStatus();
   else if (page === 'order') renderOrder();
 }
 function setSectionOpen(page, open, {render = true, animate = render} = {}) {
+  if (!FOLDING_PAGES.includes(page)) { if (open && render) renderSettingsSection(page); return; }
   const button = $('#tabNav-' + page), body = $('#settingsBody-' + page);
   if (!button || !body) return;
   if (open === sectionOpen(page) && body.hidden === !open) { if (open && render) renderSettingsSection(page); return; }
@@ -13723,19 +13549,33 @@ function setSectionOpen(page, open, {render = true, animate = render} = {}) {
   // Render before the body shows, so it never opens on stale content.
   if (open && render) { body.hidden = false; renderSettingsSection(page); body.hidden = true; }
   reveal(body, open, {animate});
-  rememberUi('settingsOpen', SETTINGS_PAGES.filter(sectionOpen));
 }
-{
-  const saved = recallUi('settingsOpen');
-  const initial = Array.isArray(saved) ? saved : ['order', 'layout'];
-  SETTINGS_PAGES.forEach(page => setSectionOpen(page, initial.includes(page), {render:false}));
-}
-SETTINGS_PAGES.forEach(page => { $('#tabNav-' + page).onclick = () => setSectionOpen(page, !sectionOpen(page)); });
+setSectionOpen('order', true, {render:false});
+$('#tabNav-order').onclick = () => setSectionOpen('order', !sectionOpen('order'));
 function switchSettingsPage(page) {
   const target = modePages().includes(page) ? page : modePages()[0];
   $('#printSettingsView').dataset.page = target;
   setSectionOpen(target, true);
 }
+// Calibrating is a view of its own in the panel, so the sheet stays in sight
+// while the numbers change. The profile stays at the top: it is what a
+// calibration is saved to.
+function showCalibrateView(on) {
+  const panel = $('#printSettingsView');
+  if (on && S.mode !== 'print') return;
+  panel.dataset.view = on ? 'calibrate' : '';
+  $('#calibrateView').hidden = !on;
+  $('.settings-pages-wrap', panel).hidden = on;
+  if (on) refreshAlignmentPage();
+}
+$('#btnOpenCalibrate').onclick = () => openPrintSettings('alignment');
+$('#btnCalBack').onclick = () => {
+  showCalibrateView(false);
+  requestAnimationFrame(() => {
+    $('#settingsPage-alignment').scrollIntoView({block:'start'});
+    $('#btnOpenCalibrate').focus({preventScroll:true});
+  });
+};
 function openPrintSettings(page = 'layout', opener = document.activeElement) {
   const target = modePages().includes(page) ? page : modePages()[0];
   if (innerWidth <= 820) setWorkspaceView('setup');
@@ -13746,14 +13586,19 @@ function openPrintSettings(page = 'layout', opener = document.activeElement) {
     if (S.zoomMode === 'fit') renderPreview();
   });
   else shareNarrowDesktop('settings');
+  showCalibrateView(target === 'alignment');
   switchSettingsPage(target);
   syncInspectorAccess();
+  if (target === 'cutting' && S.settings.silhouette) $('#cameoAdvDrawer').open = true;
   requestAnimationFrame(() => {
-    const panel = $('#printSettingsView'), section = $('#settingsPage-' + target);
-    const top = target === modePages()[0] ? 0 : section.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - $('.settings-panel-hdr').offsetHeight;
+    const panel = $('#printSettingsView');
+    const section = target === 'alignment' ? $('#calibrateView') : $('#settingsPage-' + target);
+    const top = target === modePages()[0] || target === 'alignment' ? 0 : section.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - $('.settings-panel-hdr').offsetHeight - $('.profile-bar').offsetHeight;
     panel.scrollTo({top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
-    const field = opener?.id === 'dfcKeep' || opener?.id === 'inspSides' ? ($('#settingsForm [data-k=dfcMode]') || $('#setting-dfcMode')) : null;
-    (field || $('#tabNav-' + target)).focus({preventScroll:true});
+    const field = opener?.id === 'dfcKeep' || opener?.id === 'inspSides' ? $('#setting-dfcMode') : null;
+    const heading = target === 'alignment' ? $('#calTitle')
+      : target === 'cutting' ? (S.settings.silhouette ? $('#scmTemplate') : $('.guide-presets button')) : $('#tabNav-' + target);
+    (field || heading)?.focus({preventScroll:true});
   });
 }
 // Settings apply as they change, so there is never anything to discard on the way out.
@@ -13804,11 +13649,6 @@ addEventListener('keydown', ev => {
   if (!button || button.disabled || !button.getClientRects().length) return;
   ev.preventDefault(); button.click();
 });
-$('#btnChangeLayoutTemplate').onclick = ev => {
-  openPrintSettings('cutting', ev.currentTarget);
-  requestAnimationFrame(() => $('#scmTemplate').focus());
-};
-
 function commitAlignmentInputs({silent = false} = {}) {
   const fields = [
     { id: 'input-offsetX', k: 'offsetX', min: -100, max: 100 },
@@ -13869,11 +13709,11 @@ function commitAlignmentInputs({silent = false} = {}) {
   }});
   return true;
 }
-$('#settingsPage-alignment').addEventListener('change', ev => {
+$('#calibrateView').addEventListener('change', ev => {
   if (ev.target.dataset.align) commitAlignmentInputs();
 });
 
-$('#settingsPage-alignment').addEventListener('input', ev => {
+$('#calibrateView').addEventListener('input', ev => {
   const key = ev.target.dataset.align;
   if (!key || (FRONT_CAL_KEYS.includes(key) && frontAlignmentLocked())) return;
   const scope = alignmentDraftKey();
@@ -13891,7 +13731,7 @@ $('#settingsPage-alignment').addEventListener('input', ev => {
   syncAlignmentDraftStatus(dirty);
 });
 
-$('#settingsPage-alignment').addEventListener('keydown', ev => {
+$('#calibrateView').addEventListener('keydown', ev => {
   if (ev.key === 'Enter' && ev.target.matches('input[type=number]')) {
     ev.preventDefault();
     commitAlignmentInputs();
@@ -13963,16 +13803,6 @@ $('#exportSheet').onchange = ev => {
 };
 $('#btnExportCameoJob').onclick = () => exportPDF(true, true);
 $('#btnReviewCutting').onclick = () => openReviewSettings('cutting');
-$('#cameoPaperSize').innerHTML = FIELDS.find(field=>field.k === 'pageSize').opts.map(([value,label])=>`<option value="${value}">${label}</option>`).join('');
-$('#cameoPaperSize').onchange = ev => {
-  const paper = $('#paperForm [data-k="pageSize"]');
-  paper.value = ev.target.value;
-  paper.dispatchEvent(new Event('change', {bubbles:true}));
-  if (S.settings.pageSize === 'custom') {
-    openPrintSettings('layout', ev.target);
-    requestAnimationFrame(()=>$('#setting-pageW')?.focus());
-  }
-};
 $('#scmTemplate').onchange = event => applyCameoLayout(event.target.value);
 if ($('#btnExportPdfTab')) $('#btnExportPdfTab').onclick = async () => { await exportPDF(true); };
 if ($('#btnExportStudio3Tab')) $('#btnExportStudio3Tab').onclick = () => downloadCutFile('studio3');
@@ -14085,7 +13915,7 @@ function fillInputs(map) {
 // is what gets serialized into saved and exported decks. Keep them together.
 const setShowCuts = v => { S.settings.showCuts = v; S.showCuts = v; };
 
-function applyCameoLayout(variant = 'standard') {
+function applyCameoLayout(variant = scmVariantFor(S.settings, S.settings.orientation) || 'standard') {
   const currentTemplate = S.settings.scmTemplate;
   S.settings.scmCustomChosen = variant === 'custom';
   const stock = preferredScmSettings({...S.settings, scmTemplate:variant});
@@ -14100,9 +13930,9 @@ function applyCameoLayout(variant = 'standard') {
   if (stock) S.settings.duplexFlip = 'long';
   setShowCuts(false);
   S.activePreset = null; save(); renderAll();
-  toast(stock ? `${stock.scmTemplate === 'borderless' ? 'Borderless Silhouette Card Maker' : 'Silhouette Card Maker'} layout applied.`
-    : variant === 'custom' ? 'Custom layout applied.'
-    : 'No Silhouette Card Maker template for this size. Using a custom layout.');
+  toast(stock ? `${templateName(stock)} template: ${dirName(stock).toLowerCase()}, ${layout().per} cards.`
+    : variant === 'custom' ? 'Proxy Press marks: the layout is yours to set.'
+    : 'No Card Maker template for this paper and card. Using Proxy Press marks.');
 }
 
 function applyRotaryLayout(message) {
@@ -14129,10 +13959,6 @@ function renderCutStatus() {
     btnRotary.classList.toggle('selected', !s.silhouette);
     btnCameo.classList.toggle('on', !!s.silhouette);
     btnRotary.classList.toggle('on', !s.silhouette);
-    const radioCameo = $('#radioCameo');
-    const radioRotary = $('#radioRotary');
-    if (radioCameo) radioCameo.checked = !!s.silhouette;
-    if (radioRotary) radioRotary.checked = !s.silhouette;
 
     btnCameo.tabIndex = s.silhouette ? 0 : -1;
     btnRotary.tabIndex = s.silhouette ? -1 : 0;
@@ -14154,20 +13980,20 @@ function renderCutStatus() {
 
   fillInputs(CUT_INPUTS);
   fillInputs(SCM_PDF_INPUTS);
-  $('#cameoPaperSize').value = s.pageSize;
   const templateSelect = $('#scmTemplate');
   templateSelect.value = s.scmTemplate;
   for (const option of templateSelect.options) {
-    option.disabled = option.value !== 'custom' && !scmTemplateFor(s, option.value);
+    const spec = option.value !== 'custom' && scmTemplateFor(s, option.value);
+    option.disabled = option.value !== 'custom' && !spec;
+    option.textContent = option.value === 'custom' ? 'Proxy Press marks (any layout)'
+      : `${option.value === 'borderless' ? 'Card Maker borderless' : 'Card Maker'} · ${spec ? `${spec.cols * spec.rows} cards` : 'none for this size'}`;
   }
   $('#cameoCustomRegistration').hidden = !!L.scm;
   $('#scmExportOptions').hidden = !L.scm;
   const templateHint = $('#scmTemplateHint');
   templateHint.textContent = L.scm
-    ? `The template sets card positions and registration marks. ${+s.bleed.toFixed(2)} mm bleed · ${s.regInset} mm registration inset.`
-    : scmTemplateFor(s, 'standard') || scmTemplateFor(s, 'borderless')
-      ? 'Use the PDF and cut files from the same export.'
-      : 'No stock template for this paper and card size. Use the PDF and cut files from the same export.';
+    ? `Uses Card Maker’s own cut file, with the marks ${s.regInset} mm from the edge.`
+    : 'Cut with the PDF and cut files from the same export.';
   const cur = activeGuides(s);
   const allOn = cur.lines && cur.corners && cur.outline;
   const noneOn = !cur.lines && !cur.corners && !cur.outline && !cur.margin;
@@ -14186,7 +14012,7 @@ function renderCutStatus() {
     const cameoOk = s.silhouette && L.fits && noConflict && marksFit && noneOn && s.bleed <= 1;
     if (cameoOk) {
       const frame = registrationFrame(L,s);
-      cEl.innerHTML = `<div class="cutter-status-pill">${L.per} cards per sheet · ${frame.orientation === 'portrait' ? 'Portrait' : 'Landscape'} on mat</div>`;
+      cEl.innerHTML = frame.turned ? `<p class="hint">Load the sheet ${frame.orientation} on the mat.</p>` : '';
     } else {
       const why = [];
       if (!s.silhouette) why.push('registration marks are off');
@@ -14197,7 +14023,7 @@ function renderCutStatus() {
       if (s.bleed > 1) why.push(`bleed ${+s.bleed.toFixed(2)} mm is too large for mark clearance`);
       cEl.innerHTML = `<div class="warn"><b>Check cutter setup:</b> ${why.join(', ')}.</div><div class="row" style="margin-top:6px"><button class="primary" id="cameoApply">Reset Cameo layout</button></div>`;
       const cb = $('#cameoApply');
-      if (cb) cb.onclick = () => applyCameoLayout(s.scmTemplate === 'custom' && !s.scmCustomChosen ? 'standard' : s.scmTemplate);
+      if (cb) cb.onclick = () => applyCameoLayout(s.scmTemplate === 'custom' && !s.scmCustomChosen ? undefined : s.scmTemplate);
     }
   }
   const el = $('#cutStatus'); if (!el) return;
@@ -14209,19 +14035,9 @@ function renderCutStatus() {
   if (s.silhouette) {
     el.innerHTML = `<div class="warn">This sheet uses registration marks for a Silhouette cutter, so the trimmer guides are off.</div><div class="row" style="margin-top:6px"><button class="primary" id="cutApply">Set up for a trimmer</button></div>`;
   } else {
-    const guideDesc = (() => {
-      if (s.guides === 'corners') return 'Corner marks enabled';
-      if (s.guides === 'margin') return 'Margin lines enabled';
-      if (s.guides === 'outline') return 'Full card outlines enabled';
-      if (s.guides === 'all') return 'All cut guides (sheet lines, corner marks, outline) enabled';
-      const list = [];
-      if (cur.lines) list.push('Sheet cut lines');
-      if (cur.corners) list.push('corner marks');
-      if (cur.outline) list.push('full outlines');
-      return list.length ? list.join(' and ') + ' enabled' : 'No guides will be printed';
-    })();
-    el.innerHTML = ok ? `<div class="cutter-status-pill">✓ <b>Ready to cut by hand</b> — ${guideDesc} (${+s.bleed.toFixed(2)} mm bleed).</div>`
-      : `<div class="warn"><b>Check cut guides:</b>${!L.fits ? ' the card grid does not fit the page;' : ''}${s.bleed < (s.orientation === 'portrait' ? 0.75 : 1.5) ? ` bleed is ${s.bleed} mm; increase it for cutting clearance;` : ''}</div><div class="row" style="margin-top:6px"><button class="primary" id="cutApply">Reset rotary layout</button></div>`;
+    // The chosen guides show as pressed below, so only a problem needs words.
+    el.innerHTML = ok ? ''
+      : `<div class="warn"><b>Check cut guides:</b>${!L.fits ? ' the card grid does not fit the page;' : ''}${s.bleed < (s.orientation === 'portrait' ? 0.75 : 1.5) ? ` bleed is ${s.bleed} mm; increase it for cutting clearance;` : ''}</div><div class="row" style="margin-top:6px"><button class="primary" id="cutApply">Reset hand-cut layout</button></div>`;
   }
   const b = $('#cutApply');
   if (b) b.onclick = () => applyRotaryLayout('Cut guides reset.');
@@ -14281,6 +14097,7 @@ $('#pages').addEventListener('click', ev => {
 });
 function applyMode() {
   const modeChanged = document.body.dataset.mode !== S.mode;
+  if (S.mode !== 'print') showCalibrateView(false);
   document.body.dataset.mode = S.mode;
   if (modeChanged && innerWidth > 820) {
     document.body.classList.toggle('preview-focus', listHiddenFor(S.mode));

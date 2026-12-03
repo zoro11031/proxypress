@@ -29,8 +29,9 @@
     S.settings={...DEFAULTS,...scmSettings({...DEFAULTS,pageSize:'letter'},'standard'),pageSize:'letter'};
     renderAll();
     await chooseOrientation('portrait');
-    eq('standard Card Maker template keeps landscape', S.settings.orientation, 'landscape');
-    eq('standard Card Maker template keeps eight slots', layout().per, 8);
+    // Portrait is what the sheet becomes: the borderless template is laid out that way.
+    eq('portrait under Card Maker gives a portrait sheet', S.settings.orientation, 'portrait');
+    eq('on the borderless template, nine upright cards', `${S.settings.scmTemplate} ${layout().per} ${layout().rot}`, 'borderless 9 0');
     eq('standard Card Maker registration marks clear', regConflict(layout()), false);
 
     S.settings={...DEFAULTS,pageSize:'custom',pageW:240,pageH:320,orientation:'portrait'};renderAll();syncPreviewControls();

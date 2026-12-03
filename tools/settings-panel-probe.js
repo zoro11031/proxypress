@@ -1,5 +1,7 @@
 // The print settings panel is docked beside the sheet: every change is seen on the
 // sheet as it is made, and nothing ever hides the preview on a desktop window.
+// The print sections stay open, in the order a job is decided, and a direction
+// is the one the sheet gets, with or without a Card Maker template.
 (async () => {
   const original = structuredClone(S), failed = [];
   const originalCollapsed = document.body.classList.contains('settings-collapsed');
@@ -8,7 +10,7 @@
   const panel = $('#printSettingsView'), proof = $('#stage');
   const change = (selector, value) => {
     const el = $(selector);
-    if (el.type === 'checkbox') el.checked = value; else el.value = value;
+    if (el.type === 'checkbox' || el.type === 'radio') el.checked = value; else el.value = value;
     el.dispatchEvent(new Event('change',{bubbles:true}));
   };
   const phone = innerWidth <= 820;
@@ -35,25 +37,28 @@
     }
     check('Panel has no horizontal scroll', panel.scrollWidth <= panel.clientWidth + 1);
     check('Header stays put while scrolling', getComputedStyle($('.settings-panel-hdr')).position === 'sticky');
-    check('Layout section is expanded', !$('#settingsBody-layout').hidden);
+    check('Every print section is open', ['layout','printer','alignment','color'].every(page => !$('#settingsBody-' + page).hidden));
+    check('One profile picker and one paper size', $$('#panelProfile, #alignProfile, #calProfileSel').length === 1 && !$('#cameoPaperSize'));
 
     change('#paperForm [data-k=pageSize]', 'a4');
     check('Paper edits the real setup', S.settings.pageSize === 'a4');
-    check('Layout header shows the new paper at once', $('#secVal-layout').textContent.includes('A4'));
+    check('Sheet header shows the count at once', $('#secVal-layout').textContent.startsWith(`${layout().per} cards · ${layout().cols} × ${layout().rows}`));
     check('Sheet keeps its place after a change', S.activeSheet === 1 && S.zoomMode === 'manual');
 
-    $('#tabNav-cutting').click();
-    check('Cutting section expands', !$('#settingsBody-cutting').hidden);
     $('#btnCutModeCameo').click();
-    check('Cutting header follows the cutter', S.settings.silhouette && /Silhouette cutter/.test($('#secVal-cutting').textContent));
+    check('Silhouette keeps a landscape sheet on the standard template', S.settings.silhouette && S.settings.scmTemplate === 'standard' && S.settings.orientation === 'landscape');
+    change('#setting-orientation-portrait', true);
+    check('Portrait picks the borderless template: a portrait page, 9 upright cards',
+      S.settings.scmTemplate === 'borderless' && S.settings.orientation === 'portrait' && layout().W < layout().H && layout().per === 9 && layout().rot === 0);
+    check('The direction buttons say what the sheet is', $('#paperForm label.on input')?.value === 'portrait');
+    change('#scmTemplate', 'standard');
+    check('Choosing a template sets the direction it is laid out in', S.settings.orientation === 'landscape' && $('#paperForm label.on input')?.value === 'landscape');
     $('#btnCutModeRotary').click();
-    $('#tabNav-cutting').click();
-    check('Cutting section collapses again', $('#settingsBody-cutting').hidden && $('#tabNav-cutting').getAttribute('aria-expanded') === 'false');
+    check('By hand turns the cutter off', !S.settings.silhouette && visible($('#rotarySection')) && !visible($('#cameoSection')));
 
-    $('#tabNav-color').click();
     change('#num-brightness', 110);
     check('Color edits the real brightness', S.settings.brightness === 110);
-    check('Color header says the colors are adjusted', $('#secVal-color').textContent === 'Standard · adjusted');
+    check('A changed color offers its reset', !$('#resetColors').hidden && !$('[data-reset-k=brightness]').disabled);
 
     if (!phone) {
       $('#btnCloseSetup').click();
@@ -67,7 +72,7 @@
 
     S.mode = 'order'; applyMode(); renderAll();
     if (!phone) check('Order mode keeps the panel for order settings', visible(panel) && visible($('#oStock')));
-    check('Order mode hides every print section', ['layout','cutting','printer','alignment','color'].every(page => !visible($('#settingsPage-' + page))));
+    check('Order mode hides every print section', ['layout','printer','alignment','color'].every(page => !visible($('#settingsPage-' + page))));
     check('Panel is titled for the order', $('#settingsViewTitle').textContent === 'Order settings');
     return failed.length ? {failed} : true;
   } finally {

@@ -25,11 +25,11 @@
   if(!phone)check('sheet stays visible beside settings',visible($('#stage'))&&(innerWidth<=1100||visible($('#tab-cards'))));
   const paper=$('#paperForm [data-k=pageSize]');paper.value='a4';paper.dispatchEvent(new Event('change',{bubbles:true}));
   check('canonical setup change applied',S.settings.pageSize==='a4');
-  $('#tabNav-alignment').click();
-  check('alignment section expands in place',!$('#settingsBody-alignment').hidden);
+  $('#btnOpenCalibrate').click();
+  check('calibrate opens in the panel beside the sheet',!$('#calibrateView').hidden&&visible(view));
   $('#btnDuplexWizard').click();
   $('#modal [data-close]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
-  check('Escape closes just the duplex wizard',!$('#overlay').classList.contains('on')&&visible(view)&&!$('#settingsBody-alignment').hidden);
+  check('Escape closes just the duplex wizard',!$('#overlay').classList.contains('on')&&visible(view)&&!$('#calibrateView').hidden);
   if(phone){$('[data-mview=proof]').click();await sleep(700);check('Preview tab returns to the sheet',visible($('#stage'))&&!visible(view));}
 
   // Alignment carried over from another setup is Estimated, which the checks flag.
