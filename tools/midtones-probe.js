@@ -37,6 +37,30 @@
     check('white stays white', px(lifted, 5 / 6)[0] >= 253, px(lifted, 5 / 6)[0]);
     check('channels stay neutral', new Set([...px(lifted, 0.5)].slice(0, 3)).size === 1, [...px(lifted, 0.5)].join(','));
 
+    // Shadows: black and white fixed, near-black lifted most, mid-grey barely,
+    // and a dark brown lifted in proportion so it stays brown.
+    const tone = document.createElement('canvas'); tone.width = 200; tone.height = 168;
+    const tg = tone.getContext('2d');
+    for (const [i, fill] of ['rgb(0,0,0)','rgb(36,36,36)','rgb(128,128,128)','rgb(255,255,255)','rgb(40,30,12)'].entries()) { tg.fillStyle = fill; tg.fillRect(i * 40, 0, 40, 168); }
+    const toneFace = {name: 'ShadowSwatch', png: tone.toDataURL('image/png')};
+    const tFlat = await renderFace(toneFace, 72, false, 0, base);
+    const tLift = await renderFace(toneFace, 72, false, 0, {...base, shadows: 100});
+    const at = (cvs, slot) => px(cvs, (slot * 40 + 20) / 200);
+    check('shadows keeps black', at(tLift, 0)[0] <= 2, at(tLift, 0)[0]);
+    check('shadows keeps white', at(tLift, 3)[0] >= 253, at(tLift, 3)[0]);
+    const darkGain = at(tLift, 1)[0] - at(tFlat, 1)[0], midGain = at(tLift, 2)[0] - at(tFlat, 2)[0];
+    check('shadows lifts near-black by about 50 levels at 100%', darkGain >= 40 && darkGain <= 60, darkGain);
+    check('shadows barely moves mid-grey', midGain >= 0 && midGain <= 12, midGain);
+    const [br, bg, bb] = at(tLift, 4), [fr, fg, fb] = at(tFlat, 4);
+    check('shadows lifts a dark brown', br > fr + 25, `${fr}->${br}`);
+    check('shadows keeps a dark brown brown', Math.abs(br / bb - fr / fb) < 0.6 && br > bg && bg > bb, `${fr}/${fg}/${fb} -> ${br}/${bg}/${bb}`);
+    let mono = true, prev = -1;
+    for (let i = 0; i <= 255; i++) { const v = shadowCurve(i / 255, 100); if (v < prev) mono = false; prev = v; }
+    check('shadow curve is monotonic at 100%', mono);
+    check('settings signature includes shadows', settingsSig({...base, shadows: 40}) !== settingsSig(base));
+    check('cleanSettings clamps shadows', cleanSettings({shadows: 500}).shadows === 100 && cleanSettings({shadows: -5}).shadows === 0 && cleanSettings({}).shadows === 0);
+    check('shadows is a print colour key with a slider', PRESET_IMAGE_KEYS.includes('shadows') && PRINT_COLOR_CONTROLS.some(c => c.k === 'shadows'));
+
     check('settings signature includes midtones', settingsSig({...base, midtones: 140}) !== settingsSig(base));
     check('cleanSettings clamps midtones', cleanSettings({midtones: 999}).midtones === 200 && cleanSettings({midtones: 10}).midtones === 50);
     check('cleanSettings defaults midtones', cleanSettings({}).midtones === 100);
