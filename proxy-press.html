@@ -3073,16 +3073,16 @@ function scmLabelBaseline(s) {
 function scmSettings(s, variant) {
   const spec = scmTemplateFor(s, variant);
   if (!spec) return null;
-  return {scmTemplate:variant, silhouette:true, guides:'none', orientation:'landscape',
+  return {scmTemplate:variant, silhouette:true, guides:'none', orientation:spec.mat,
     cardW:spec.cw*SCM_MM_PER_PIXEL, cardH:spec.ch*SCM_MM_PER_PIXEL, cardRotation:'upright',
     bleed:SCM_BLEED, gap:0, cols:0, rows:0, cornerRadius:spec.radius,
     regInset:spec.inset, regLen:Math.min(20, spec.arm), regThickness:spec.thickness,
     regOrientation:spec.mat, regPattern:3, duplexFlip:'long'};
 }
 
-// Card Maker's templates load on the mat one way each: standard landscape,
+// Card Maker's templates are laid out one way each: standard landscape,
 // borderless portrait for MTG cards (3x3 instead of 4x2). A sheet direction
-// picks the template that loads that way, standard first.
+// picks the template laid out that way, standard first.
 function scmVariantFor(s, orientation) {
   return ['standard', 'borderless'].find(v => scmTemplateFor(s, v)?.mat === orientation) || null;
 }
@@ -3096,15 +3096,20 @@ function scmSkipPositions(value) {
     .filter(n=>Number.isSafeInteger(n) && n > 0))].sort((a,b)=>a-b);
 }
 
+// Card Maker lays a template out on a page in the template's own direction,
+// cards upright, then turns a portrait page a quarter turn counterclockwise so
+// its PDF is always landscape (add_front_back_pages, for offset_pdf.py). That
+// turn is not part of the layout: the sheet goes on the mat portrait with the
+// square top-left, as Card Maker's borderless guide shows. Proxy Press keeps
+// the page Card Maker composes before the turn, so a portrait template prints
+// as a portrait page with upright cards. The geometry on the paper is the same.
 function scmLayout(s) {
   const spec = scmTemplateFor(s);
-  const {W, H, cw, ch, x, y, cols, rows, portrait} = spec;
-  const own = cardBleed(s), bx = portrait ? own.y : own.x, by = portrait ? own.x : own.y, pitch = SCM_PITCH_PX;
-  // SCM rotates portrait sheets counterclockwise after placing their cards.
-  const [x0, y0] = portrait ? [y, H-x-(cols-1)*(cw+pitch)-cw] : [x, y];
-  const [width, height] = (portrait ? [ch, cw] : [cw, ch]).map(px=>px*SCM_MM_PER_PIXEL);
+  const {cw, ch, x, y, cols, rows, portrait} = spec;
+  const [W, H] = portrait ? [spec.H, spec.W] : [spec.W, spec.H];
+  const {x:bx, y:by} = cardBleed(s), pitch = SCM_PITCH_PX;
+  const width = cw*SCM_MM_PER_PIXEL, height = ch*SCM_MM_PER_PIXEL;
   const stepX = width+pitch*SCM_MM_PER_PIXEL, stepY = height+pitch*SCM_MM_PER_PIXEL;
-  const gridCols = portrait ? rows : cols, gridRows = portrait ? cols : rows;
   const sw = width+2*bx, sh = height+2*by;
   const skipped = new Set(scmSkipPositions(s.scmSkip));
   const positions = Array.from({length:cols*rows},(_,i)=>i);
@@ -3113,14 +3118,16 @@ function scmLayout(s) {
   // The page is Card Maker's whole-pixel page (3507 px for A4's 297 mm, as its
   // PDF declares), but generate_reg_mark places the marks from the nominal paper
   // size, so the right and bottom marks sit from 297 mm, not from 296.93.
-  const paper = PAGE_SIZES[s.pageSize] || [H*SCM_MM_PER_PIXEL, W*SCM_MM_PER_PIXEL];
-  return {scm:spec.file, scmPortrait:portrait, W:W*SCM_MM_PER_PIXEL, H:H*SCM_MM_PER_PIXEL,
-    regW:Math.max(...paper), regH:Math.min(...paper),
-    cw:width, ch:height, sw, sh, cols:gridCols, rows:gridRows, per:slotOrder.length, slotOrder,
+  const paper = PAGE_SIZES[s.pageSize] || [W*SCM_MM_PER_PIXEL, H*SCM_MM_PER_PIXEL];
+  const [regW, regH] = portrait ? [Math.min(...paper), Math.max(...paper)] : [Math.max(...paper), Math.min(...paper)];
+  // Card Maker always flips on the long edge: across the columns of a portrait
+  // page, across the rows of a landscape one.
+  return {scm:spec.file, scmPortrait:portrait, W:W*SCM_MM_PER_PIXEL, H:H*SCM_MM_PER_PIXEL, regW, regH,
+    cw:width, ch:height, sw, sh, cols, rows, per:slotOrder.length, slotOrder,
     invalidSkip:!occupied.length,
-    gw:sw+(gridCols-1)*stepX, gh:sh+(gridRows-1)*stepY,
-    x0:x0*SCM_MM_PER_PIXEL-bx, y0:y0*SCM_MM_PER_PIXEL-by, bx, by,
-    stepX, stepY, fits:true, rot:portrait ? -90 : 0, mirrorX:false};
+    gw:sw+(cols-1)*stepX, gh:sh+(rows-1)*stepY,
+    x0:x*SCM_MM_PER_PIXEL-bx, y0:y*SCM_MM_PER_PIXEL-by, bx, by,
+    stepX, stepY, fits:true, rot:0, mirrorX:portrait};
 }
 function layout(s = S.settings) {
   if (s.silhouette && s.scmTemplate && s.scmTemplate !== 'custom') return scmLayout(s);
@@ -3141,8 +3148,7 @@ function layout(s = S.settings) {
 }
 function slotPos(L, i, back, s = S.settings) {
   if (L.scm) i = L.slotOrder[i];
-  let c = L.scmPortrait ? Math.floor(i / L.rows) : i % L.cols;
-  let r = L.scmPortrait ? L.rows - 1 - i % L.rows : Math.floor(i / L.cols);
+  let c = i % L.cols, r = Math.floor(i / L.cols);
   if (L.scm) {
     // Mirror the slot index to retain SCM's 300 ppi rounding on both sides.
     if (back && L.mirrorX) c = L.cols - 1 - c;
@@ -3293,8 +3299,8 @@ function atext(doc, txt, x, y, align, angle) {
 }
 // Rotation of a card image so its back reads the right way up after the sheet is turned over.
 function faceRot(L, back) {
-  // SCM turns landscape backs before printing. Portrait layouts rotate both full pages instead.
-  if (L.scm) return back && !L.scmPortrait ? 180 : L.rot;
+  // Card Maker turns backs flipped across the rows; a portrait page flips across its columns.
+  if (L.scm) return back && !L.mirrorX ? 180 : 0;
   if (!back) return L.rot ? 90 : 0;
   return L.mirrorX ? (L.rot ? -90 : 0) : (L.rot ? 90 : 180);
 }
@@ -11084,9 +11090,16 @@ async function exportPrintJob(job, withCut = false) {
         const label = L.scm ? scmSheetLabel(s, sheets[pageIdx].index) : '';
         if (!back && L.scm) {
           doc.setFontSize(9.6);
-          doc.setFontSize(Math.min(9.6, 9.6*(L.H-10)/doc.getTextWidth(label)));
-          doc.text(label, L.W - scmLabelBaseline(s),
-            L.H/2 + doc.getTextWidth(label)/2, {angle:90});
+          // Card Maker puts the label on the short side opposite the square:
+          // along the right of a landscape page, along the bottom of a portrait one.
+          if (L.scmPortrait) {
+            doc.setFontSize(Math.min(9.6, 9.6*(L.W-10)/doc.getTextWidth(label)));
+            doc.text(label, L.W/2 - doc.getTextWidth(label)/2, L.H - scmLabelBaseline(s));
+          } else {
+            doc.setFontSize(Math.min(9.6, 9.6*(L.H-10)/doc.getTextWidth(label)));
+            doc.text(label, L.W - scmLabelBaseline(s),
+              L.H/2 + doc.getTextWidth(label)/2, {angle:90});
+          }
         }
       }
     }
@@ -11966,11 +11979,17 @@ function solveDuplexReadings(L, s, readings, opt = {}) {
 // our own export at the converted values (161 dots, within 0.6 px at 300 ppi,
 // 2026-11-23). Card Maker has no size setting, so a back size is left out.
 const SCM_OFFSET_STEP = 25.4 / 300;
+// offset_pdf.py works on Card Maker's PDF, which is always landscape. A
+// portrait template's page is turned a quarter counterclockwise into it, so
+// a shift (dx, dy) on the portrait page is (dy, -dx) in offset_pdf's frame.
 function scmOffsetFromBack(s) {
-  return {x: Math.round(-s.backOffsetX / SCM_OFFSET_STEP), y: Math.round(s.backOffsetY / SCM_OFFSET_STEP), angle: +(+s.backRotate || 0).toFixed(2)};
+  const turned = scmTemplateFor(s)?.portrait;
+  const lx = turned ? s.backOffsetY : s.backOffsetX, ly = turned ? -s.backOffsetX : s.backOffsetY;
+  return {x: Math.round(-lx / SCM_OFFSET_STEP), y: Math.round(ly / SCM_OFFSET_STEP), angle: +(+s.backRotate || 0).toFixed(2)};
 }
-function backFromScmOffset({x = 0, y = 0, angle = 0}) {
-  return {backOffsetX: +(-x * SCM_OFFSET_STEP).toFixed(3), backOffsetY: +(y * SCM_OFFSET_STEP).toFixed(3), backRotate: +(+angle).toFixed(3)};
+function backFromScmOffset({x = 0, y = 0, angle = 0}, s = S.settings) {
+  const lx = -x * SCM_OFFSET_STEP, ly = y * SCM_OFFSET_STEP, turned = scmTemplateFor(s)?.portrait;
+  return {backOffsetX: +(turned ? -ly : lx).toFixed(3), backOffsetY: +(turned ? lx : ly).toFixed(3), backRotate: +(+angle).toFixed(3)};
 }
 
 // Reading a scan of page 2. Scan the back with black paper behind the sheet,
