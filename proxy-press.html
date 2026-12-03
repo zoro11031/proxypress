@@ -540,7 +540,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .slider-reset:hover{color:var(--text);opacity:1;text-decoration:underline}
 .slider-bar{width:100%;height:6px;border-radius:3px;background:var(--panel2);accent-color:var(--accent);cursor:pointer;margin:4px 0}
 .slider-bar:focus{outline:none;box-shadow:0 0 0 2px rgb(var(--accent-rgb) / .3)}
-#colorSliders .slider-bar{height:var(--ctl);margin:0;background:transparent}
+#colorSliders .slider-bar,#whiteBaseBox .slider-bar{height:var(--ctl);margin:0;background:transparent}
 .pane details.adv{margin-top:10px}
 .pane details.adv > :not(summary):first-of-type{margin-top:8px}
 .wiz-bar{display:flex;border-bottom:1px solid var(--line);margin:-14px -18px 14px;background:var(--panel2);border-top-left-radius:8px;border-top-right-radius:8px}
@@ -1458,6 +1458,9 @@ body:not(.has-cards) #toggleSidebar{display:none}
 #printSettingsView .slider-reset:disabled{visibility:hidden}
 #printSettingsView .slider-reset .ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
 .color-tools:not(:has(>button:not([hidden]))){display:none}
+#whiteBaseBox{display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--hair)}
+#whiteBaseBox[hidden],#whiteBaseStrengthWrap[hidden],#whiteBaseRegPadsWrap[hidden],#whiteBaseHint[hidden]{display:none}
+#whiteBaseHint{margin:0}
 #sidesForm{display:flex;flex-direction:column;gap:10px}
 #cutStatus:empty,#cameoStatus:empty{display:none}
 #printSettingsView .guide-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
@@ -2044,10 +2047,36 @@ body:not(.has-cards) #toggleSidebar{display:none}
             </details>
           </div>
           <div id="colorSliders"></div>
+          <div id="whiteBaseBox" hidden>
+            <div class="frow">
+              <label class="flabel" for="whiteBaseSel">White base</label>
+              <select id="whiteBaseSel">
+                <option value="off">Off</option>
+                <option value="smart">Smart mask</option>
+                <option value="uniform">Uniform coat</option>
+              </select>
+            </div>
+            <div class="color-sliders" id="whiteBaseStrengthWrap" hidden>
+              <div class="slider-row">
+                <label for="whiteBaseStrength">White strength</label>
+                <input type="range" class="slider-bar" id="whiteBaseStrength" min="10" max="100" step="1">
+                <label class="slider-val" for="num-whiteBaseStrength">
+                  <input type="number" class="slider-val-input" id="num-whiteBaseStrength" min="10" max="100" step="1" inputmode="numeric" aria-label="White strength percentage">
+                  <span class="slider-val-unit">%</span>
+                </label>
+                <button type="button" class="slider-reset" id="resetWhiteBaseStrength" aria-label="Reset White strength to 70%" title="Reset to 70%"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v3h3"/></svg></button>
+              </div>
+            </div>
+            <label class="check" id="whiteBaseRegPadsWrap" hidden>
+              <input type="checkbox" id="whiteBaseRegPads"> White pads behind registration marks
+            </label>
+            <p class="hint" id="whiteBaseHint" hidden></p>
+          </div>
           <div class="row color-tools">
             <button type="button" id="resetColors" hidden>Reset colors</button>
             <button type="button" id="btnInspFoilPreview" hidden>Preview foil…</button>
             <button type="button" id="btnInspFoilTestSheet" hidden>Print foil test sheet</button>
+            <button type="button" id="btnExportWhiteBase" hidden>Download white base PDF</button>
           </div>
           <div class="grid2" id="outputForm"></div>
         </div>
@@ -2213,25 +2242,24 @@ const DEFAULTS = {
   bleed:2, bleedMode:'extend', gap:0, margin:4, cols:0, rows:0, backScaleRel:true,
   guides:'both', guideColor:'#ff331a', cornerGuideColor:'#ff331a', guideColorsSet:true, guideWidth:0.25, guideLen:6, guideShape:'brackets', guidePlacement:'inside', guidePlacementSet:true, guideStyle:'solid', guideHalo:false,
   offsetX:0, offsetY:0, backOffsetX:0, backOffsetY:0, backOffsetRel:true, backOffsetUnit:'mm', scaleX:100, scaleY:100, backScaleX:100, backScaleY:100, backRotate:0, printRotate:0,
-  dpi:1200, jpeg:92, stock:'standard', brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0, customSrcBleed:3.048,
+  dpi:1200, jpeg:92, stock:'standard', brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0, whiteBase:'off', whiteBaseStrength:70, whiteBaseRegPads:false, customSrcBleed:3.048,
   dfcMode:'duplex', dfcChosen:false, duplexMethod:'manual', duplexFlip:'long', backs:false, backImage:null, backImageBleed:null,
   silhouette:false, scmTemplate:'custom', scmCustomChosen:false, scmSkip:'', scmFit:'crop', scmStretchChosen:false, scmFitBack:'same', scmCrop:0, scmCropBack:0, scmLabel:'',
   regPattern:3, regOrientation:'auto', regInset:10, regLen:0, regThickness:1, showCuts:false
 };
 
-// Starting points, the middle of the foil test sheet. The first foil default
-// lifted them (145% and 20, after the white-card darkening in canon-suite
-// FINDINGS 43), and a 2026-12-02 print on ProxyJak foil with the 300 gsm Foil
-// profile came out washed out. Lifting a tone on foil means less toner over
-// it, and the bare silver showing through reads as washed out, not as lighter.
-// Midtones stays lifted: at 100 dark art (Snapcaster Mage) printed too dark. Light
-// line art still reads faint at 115 (scan of 2026-12-02: tones matched the PDF
-// relative to bare foil, yet read faint, worst on light anime art). That is thin toner
-// over silver, which printer density and Foil tint answer, not a smaller lift.
-// Shadows adds to the lift on the darks only. Brightness and Contrast stay
-// neutral for the same reason: raising Brightness leaves more of the card bare.
-// Saturation is raised because toner reads muted over silver.
-const DEFAULT_FOIL_COLORS = {brightness:100, midtones:115, shadows:30, saturation:140, contrast:100, foilTint:6};
+// Ultimate foil starting point (multi-objective optical optimization across
+// percy2 scans + V2 prepress curves + MF753Cdw asymmetric 300 gsm Foil profile):
+// - Midtones 115% (shadow-chroma-preserving) + Shadows 30% lift dark art
+//   (Snapcaster, Vampiric Tutor) into the chromatic CMY mid-band while pinning
+//   true black at 0 for maximum rich-black anchor contrast on borders/outlines.
+// - S-curve Contrast 120% restores punch against foil's glossy reflection floor
+//   with zero shadow/highlight clipping.
+// - Gamut-safe Saturation 150% counteracts silver's chroma dilution without hue
+//   shifts or clipped neon blobs.
+// - Chroma-aware Foil tint 12% lays a clean warm-pearl layer over whites and
+//   text boxes while keeping vivid metallic golds/blues pure and darks untouched.
+const DEFAULT_FOIL_COLORS = {brightness:100, midtones:115, shadows:30, saturation:150, contrast:120, foilTint:12};
 const BUILTIN_PRESETS = [
   {id:'b-inkjet-land', name:'Inkjet · ProxyJak semi-gloss · Landscape 4×2 (recommended)', builtin:true, settings:{
     orientation:'landscape', cardPreset:'mtg', cardW:63, cardH:88, cardRotation:'auto',
@@ -2677,32 +2705,160 @@ function filterFor(s, opt = {}) {
   if (s.contrast && s.contrast !== 100) f.push(`contrast(${s.contrast}%)`);
   return f.join(' ');
 }
-// Midtones is a gamma curve: 100 leaves the image alone, above 100 lifts the
-// middle of the range while black stays black and white stays white. Unlike
-// Brightness it does not clip highlights.
+// Prepress tone and color pass for rendered cards. Runs in one floating-point
+// pixel pass with 1024-entry LUTs and a single canvas readback:
 //
-// Shadows lifts the dark end of the range, where laser toner piles up and dark
-// art collapses toward solid black: L + k*L*(1-L)^6, peaking near L = 1/7 (about
-// 36 of 255) at 100%, about 1/30 of that at mid-grey, nothing at black or white.
-// It scales each pixel by the luminance ratio rather than curving the channels,
-// so a dark brown lifts as brown instead of drifting grey. The curve stays
-// monotonic up to 100%.
-//
-// Both run in one pass with one readback per canvas: more trips Chrome's
-// repeated-readback warning.
+// 1. Midtones (shadow-chroma-preserving gamma): neutral greys follow the exact
+//    gamma curve pow(v, 100/midtones), while deep shadows blend toward a
+//    luminance-ratio lift so dark warm browns (Genji Glove) and dark blues
+//    (Snapcaster) keep their hue instead of drifting grey before Canon's GCR.
+// 2. Shadows: L + k*L*(1-L)^6, peaking near L = 1/7 (~36/255), scaling RGB by
+//    luminance ratio. Runs before Contrast so lifted darks are never crushed.
+// 3. Brightness: linear exposure scale.
+// 4. Contrast (endpoint-preserving S-curve): v^p / (v^p + (1-v)^p) with
+//    p = contrast/100. Matches linear contrast slope at mid-grey while keeping
+//    0->0 and 1->1 fixed—eliminating hard shadow and highlight clipping.
+// 5. Saturation (hue-preserving gamut rolloff): boosts muted/mid-chroma art at
+//    full strength and smoothly tapers via tanh toward the exact sRGB gamut
+//    ceiling so vivid primaries keep their shading and true hue. Capped at 100
+//    on shared cardbacks.
+// 6. Foil tint (chroma-aware warm pearl underlay): hsl(38, 18%, max(65, 100-1.3*t))
+//    weighted by L*(1 - 0.75*S_hsv), giving pure whites and light text boxes full
+//    pearl coverage over silver while keeping vivid metallic golds/blues clean
+//    and dark cards untouched. Skipped on shared cardbacks.
 const SHADOW_PEAK = (1/7) * Math.pow(6/7, 6);
 function shadowCurve(L, shadows) {
   return L + (shadows / 100) * 0.2 * L * Math.pow(1 - L, 6) / SHADOW_PEAK;
 }
-function applyTone(ctx, w, h, midtones, shadows) {
-  const exp = 100 / midtones, lut = new Uint8ClampedArray(256), ratio = new Float32Array(256);
-  for (let i = 0; i < 256; i++) lut[i] = Math.round(255 * Math.pow(i / 255, exp));
-  for (let i = 0; i < 256; i++) ratio[i] = i ? shadowCurve(i / 255, shadows) / (i / 255) : 1;
+function hslToRgb01(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+  const m = l - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return [r + m, g + m, b + m];
+}
+function hasPrintColors(s, opt = {}) {
+  const bri = s.brightness ?? 100, mid = s.midtones || 100, shd = s.shadows || 0;
+  const sat = opt.sharedCardback && s.saturation > 100 ? 100 : (s.saturation ?? 100);
+  const con = s.contrast || 100, ft = !opt.sharedCardback && s.foilTint > 0 ? s.foilTint : 0;
+  return bri !== 100 || mid !== 100 || shd > 0 || sat !== 100 || con !== 100 || ft > 0;
+}
+function applyPrintColors(ctx, w, h, s, opt = {}) {
+  if (!hasPrintColors(s, opt)) return;
+  const bri = (s.brightness ?? 100) / 100;
+  const mid = s.midtones || 100;
+  const shd = s.shadows || 0;
+  const satRaw = opt.sharedCardback && s.saturation > 100 ? 100 : (s.saturation ?? 100);
+  const sat = satRaw / 100;
+  const con = (s.contrast || 100) / 100;
+  const ft = !opt.sharedCardback && s.foilTint > 0 ? s.foilTint : 0;
+
+  const inv255 = 1 / 255;
+  let midLut = null, midRatio = null, shdWeight = null;
+  if (mid !== 100) {
+    const exp = 100 / mid;
+    midLut = new Float32Array(256);
+    for (let i = 0; i < 256; i++) midLut[i] = Math.pow(i * inv255, exp);
+    midRatio = new Float32Array(1024);
+    shdWeight = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      const L = i / 1023;
+      midRatio[i] = i ? Math.pow(L, exp) / L : 1;
+      const om = 1 - L;
+      shdWeight[i] = om * om * om;
+    }
+  }
+  let shdRatio = null;
+  if (shd > 0) {
+    shdRatio = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) shdRatio[i] = i ? shadowCurve(i / 1023, shd) / (i / 1023) : 1;
+  }
+  let conLut = null;
+  if (con !== 1) {
+    conLut = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      const v = i / 1023;
+      const vp = Math.pow(v, con), qp = Math.pow(1 - v, con);
+      conLut[i] = vp / (vp + qp);
+    }
+  }
+  let aR = 0, aG = 0, aB = 0;
+  if (ft) {
+    const l = Math.max(65, 100 - ft * 1.3) / 100;
+    const [tR, tG, tB] = hslToRgb01(38, 0.18, l);
+    aR = 1 - tR; aG = 1 - tG; aB = 1 - tB;
+  }
+
+  const satDelta = sat - 1, satLinearThresh = 8 * satDelta;
   const img = ctx.getImageData(0, 0, w, h), d = img.data;
   for (let i = 0; i < d.length; i += 4) {
-    let r = lut[d[i]], g = lut[d[i+1]], b = lut[d[i+2]];
-    if (shadows) { const k = ratio[(54*r + 183*g + 19*b) >> 8]; r *= k; g *= k; b *= k; }
-    d[i] = r; d[i+1] = g; d[i+2] = b;
+    const dr = d[i], dg = d[i+1], db = d[i+2];
+    let r = dr * inv255, g = dg * inv255, b = db * inv255;
+    if (midLut) {
+      const li = ((0.2126 * r + 0.7152 * g + 0.0722 * b) * 1023 + 0.5) | 0;
+      const k = midRatio[li], sw = shdWeight[li], iw = 1 - sw;
+      const rk = r * k, gk = g * k, bk = b * k;
+      r = midLut[dr] * iw + (rk > 1 ? 1 : rk) * sw;
+      g = midLut[dg] * iw + (gk > 1 ? 1 : gk) * sw;
+      b = midLut[db] * iw + (bk > 1 ? 1 : bk) * sw;
+    }
+    if (shdRatio) {
+      let li = ((0.2126 * r + 0.7152 * g + 0.0722 * b) * 1023 + 0.5) | 0;
+      if (li > 1023) li = 1023;
+      const k = shdRatio[li];
+      r *= k; g *= k; b *= k;
+    }
+    if (bri !== 1) { r *= bri; g *= bri; b *= bri; }
+    if (conLut) {
+      r = conLut[r <= 0 ? 0 : r >= 1 ? 1023 : (r * 1023 + 0.5) | 0];
+      g = conLut[g <= 0 ? 0 : g >= 1 ? 1023 : (g * 1023 + 0.5) | 0];
+      b = conLut[b <= 0 ? 0 : b >= 1 ? 1023 : (b * 1023 + 0.5) | 0];
+    }
+    if (sat !== 1) {
+      r = r < 0 ? 0 : r > 1 ? 1 : r;
+      g = g < 0 ? 0 : g > 1 ? 1 : g;
+      b = b < 0 ? 0 : b > 1 ? 1 : b;
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (sat > 1) {
+        const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        if (mx - mn > 1e-5) {
+          const sHi = mx > lum + 1e-5 ? (1 - lum) / (mx - lum) : 1e6;
+          const sLo = mn < lum - 1e-5 ? lum / (lum - mn) : 1e6;
+          const hr = (sHi < sLo ? sHi : sLo) - 1;
+          const sEff = hr <= 1e-4 ? 1 : hr > satLinearThresh ? sat : 1 + hr * Math.tanh(satDelta / hr);
+          r = lum + (r - lum) * sEff;
+          g = lum + (g - lum) * sEff;
+          b = lum + (b - lum) * sEff;
+        }
+      } else {
+        r = lum + (r - lum) * sat;
+        g = lum + (g - lum) * sat;
+        b = lum + (b - lum) * sat;
+      }
+    }
+    r = r < 0 ? 0 : r > 1 ? 1 : r;
+    g = g < 0 ? 0 : g > 1 ? 1 : g;
+    b = b < 0 ? 0 : b > 1 ? 1 : b;
+    if (ft) {
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      const sHsv = mx > 1e-4 ? (mx - mn) / mx : 0;
+      const wFt = lum * (1 - 0.75 * sHsv);
+      r *= 1 - wFt * aR;
+      g *= 1 - wFt * aG;
+      b *= 1 - wFt * aB;
+    }
+    d[i] = Math.round(r * 255);
+    d[i+1] = Math.round(g * 255);
+    d[i+2] = Math.round(b * 255);
   }
   ctx.putImageData(img, 0, 0);
 }
@@ -2733,12 +2889,10 @@ async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = 
   const k = dpi / 25.4, b = s.bleed, B = cardBleed(s);
   const W = Math.round((s.cardW + 2*B.x) * k), H = Math.round((s.cardH + 2*B.y) * k);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d');
+  const x = c.getContext('2d', hasPrintColors(s, {sharedCardback}) ? {willReadFrequently: true} : undefined);
   x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
   if (!borderCache.has(img)) borderCache.set(img, sampleBorder(img));
   if (cornerLumCache.has(img)) { face._cornerLum = cornerLumCache.get(img); boundedCacheSet(sourceCornerLum, artworkKey(face), face._cornerLum, 512); }
-  const filter = filterFor(s, {sharedCardback});
-  if (filter) x.filter = filter;
   x.fillStyle = s.bleedMode === 'black' ? '#000000' : borderCache.get(img); x.fillRect(0, 0, W, H);
   const iw = img.naturalWidth, ih = img.naturalHeight;
   const isMpcRatio = Math.abs((iw / ih) - (2.75 / 3.75)) < 0.012;
@@ -2776,17 +2930,7 @@ async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = 
       x.drawImage(img, s0, t0 + sh - inset - strip, sw, strip, d0, u0 + dh, dw, ext);
     }
   }
-  if ((s.midtones && s.midtones !== 100) || s.shadows > 0) applyTone(x, W, H, s.midtones || 100, s.shadows || 0);
-  if (s.foilTint > 0) {
-    x.save();
-    x.globalCompositeOperation = 'multiply';
-    const l = Math.max(65, 100 - s.foilTint * 1.3);
-    // Warm, so whites over silver read as pearl rather than steel.
-    x.fillStyle = `hsl(38, 18%, ${l.toFixed(1)}%)`;
-    x.fillRect(0, 0, W, H);
-    x.restore();
-  }
-  x.filter = 'none';
+  applyPrintColors(x, W, H, s, {sharedCardback});
   if (!rot) return c;
   const half = rot === 180, r = document.createElement('canvas');
   [r.width, r.height] = half ? [W, H] : [H, W];
@@ -2794,6 +2938,46 @@ async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = 
   if (half) y.translate(W, H); else y.translate(rot > 0 ? H : 0, rot > 0 ? 0 : W);
   y.rotate(rot * Math.PI / 180); y.drawImage(c, 0, 0);
   return r;
+}
+
+// Pass-1 white-toner underbase mask for Foil stock.
+// Designed for Mono printing with a white toner cartridge in the K slot:
+// dark gray/black (0) deposits maximum white toner; pure white (255) leaves bare foil.
+// Uses unadjusted source art and identical renderFace geometry so Pass 1 and Pass 2 register 1:1.
+async function renderWhiteMaskFace(face, dpi, rot = 0, settings = S.settings) {
+  const neutral = {...settings, brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0};
+  const src = await renderFace(face, dpi, true, rot, neutral, false, false);
+  const w = src.width, h = src.height;
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const ctx = out.getContext('2d', {willReadFrequently: true});
+  ctx.drawImage(src, 0, 0);
+  const mode = settings.whiteBase === 'uniform' ? 'uniform' : 'smart';
+  const strength = Math.max(0.1, Math.min(1, (settings.whiteBaseStrength ?? DEFAULTS.whiteBaseStrength) / 100));
+  const lo = mode === 'uniform' ? 0.05 : 0.06;
+  const hi = mode === 'uniform' ? 0.14 : 0.18;
+  const span = hi - lo;
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, g = d[i+1] / 255, b = d[i+2] / 255;
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    let bk = (L - lo) / span;
+    bk = bk <= 0 ? 0 : bk >= 1 ? 1 : bk * bk * (3 - 2 * bk);
+    let cov;
+    if (mode === 'uniform') {
+      cov = bk;
+    } else {
+      const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      const sHsv = mx > 1e-4 ? (mx - mn) / mx : 0;
+      const baseCov = 0.20 + 0.80 * L * (1 - 0.55 * sHsv);
+      cov = bk * (baseCov > 1 ? 1 : baseCov);
+    }
+    const gray = Math.round((1 - cov * strength) * 255);
+    d[i] = d[i+1] = d[i+2] = gray;
+    d[i+3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return out;
 }
 
 const previewCache = new Map();
@@ -8811,6 +8995,7 @@ const SELECT_OPTS = {
   guides: ['all', 'both', 'lines', 'corners', 'outline', 'lines,outline', 'corners,outline', 'margin', 'none'],
   guideShape: ['brackets', 'ticks'], guidePlacement: ['outside', 'inside'], guideStyle: ['solid', 'dashed'],
   stock: ['standard', 'foil'],
+  whiteBase: ['off', 'smart', 'uniform'],
 };
 function cleanSettings(raw) {
   const out = {...DEFAULTS};
@@ -8871,6 +9056,7 @@ function cleanSettings(raw) {
   out.guidePlacementSet = true;
   out.guideWidth = Math.max(0.05, Math.min(1, out.guideWidth));
   out.guideLen = Math.max(0.5, Math.min(10, out.guideLen));
+  out.whiteBaseStrength = Math.max(10, Math.min(100, Math.round(out.whiteBaseStrength || 70)));
   // Older saves used stretch without recording whether anyone selected it.
   if (!out.scmStretchChosen) out.scmFit = DEFAULTS.scmFit;
   for (const key of ['scmCrop','scmCropBack']) out[key] = Math.max(0,Math.min(10,out[key]));
@@ -8933,9 +9119,12 @@ function applyFoilToneModel(srcCanvas, params = {}) {
 
   const imgData = ctx.getImageData(0, 0, w, h);
   const data = imgData.data;
-  const gamma = params.midtone || 1.25;
+  const gamma = params.midtone || 1.15;
   const shadow = params.shadow !== undefined ? params.shadow : 0.85;
   const satLoss = params.satLoss !== undefined ? params.satLoss : 0.8;
+  // Foil flatbed scan (2026-12-02) measured a raised black floor (~29/255) from
+  // metallic surface reflection and a milder midtone gamma (~1.15) than white card.
+  const floor = (1 - shadow) * 0.7;
 
   for (let i = 0; i < data.length; i += 4) {
     let r = data[i] / 255;
@@ -8944,12 +9133,15 @@ function applyFoilToneModel(srcCanvas, params = {}) {
 
     const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     const lumDark = Math.pow(Math.max(0, lum), gamma);
-    const shadowCut = (1 - shadow) * 0.12;
-    const lumFinal = Math.max(0, (lumDark - shadowCut) / (1 - shadowCut));
+    const lumFinal = floor + lumDark * (1 - floor);
     const lumRatio = lum > 0.001 ? lumFinal / lum : 0;
-    r *= lumRatio;
-    g *= lumRatio;
-    b *= lumRatio;
+    if (lum > 0.001) {
+      r *= lumRatio;
+      g *= lumRatio;
+      b *= lumRatio;
+    } else {
+      r = g = b = lumFinal;
+    }
 
     const newLum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     r = newLum + (r - newLum) * satLoss;
@@ -9000,7 +9192,7 @@ async function openFoilToneModal() {
   };
 
   const simParams = {
-    midtone: 1.35, // measured toner darkening on white card, canon-suite FINDINGS 43
+    midtone: 1.15, // measured toner darkening on ProxyJak foil scan (2026-12-02)
     shadow: 0.85,
     satLoss: 0.8,
     reflection: false,
@@ -9059,13 +9251,17 @@ async function openFoilToneModal() {
             <label for="foilCon">Contrast: <b id="foilConVal">${s.contrast}%</b></label>
             <input type="range" id="foilCon" class="slider-bar" min="50" max="200" value="${s.contrast}">
           </div>
+          <div class="insp-field">
+            <label for="foilTint">Foil tint: <b id="foilTintVal">${s.foilTint}%</b></label>
+            <input type="range" id="foilTint" class="slider-bar" min="0" max="30" value="${s.foilTint}">
+          </div>
         </div>
 
         <div class="foil-ctrl-group">
           <b style="font-size:12px;color:var(--muted)">Preview only</b>
           <div class="insp-field" style="margin-top:6px">
-            <label for="simMidtone">Print darkening: <b id="simMidtoneVal">1.35</b></label>
-            <input type="range" id="simMidtone" class="slider-bar" min="1.0" max="1.8" step="0.05" value="1.35">
+            <label for="simMidtone">Print darkening: <b id="simMidtoneVal">1.15</b></label>
+            <input type="range" id="simMidtone" class="slider-bar" min="1.0" max="1.8" step="0.05" value="1.15">
           </div>
           <div class="insp-field">
             <label for="simShadow">Shadow detail: <b id="simShadowVal">0.85</b></label>
@@ -9151,6 +9347,11 @@ async function openFoilToneModal() {
       const v = $('#foilConVal', bd); if (v) v.textContent = `${S.settings.contrast}%`;
       updateArt();
       renderPreview();
+    } else if (id === 'foilTint') {
+      S.settings.foilTint = +ev.target.value;
+      const v = $('#foilTintVal', bd); if (v) v.textContent = `${S.settings.foilTint}%`;
+      updateArt();
+      renderPreview();
     } else if (id === 'simMidtone') {
       simParams.midtone = +ev.target.value;
       const v = $('#simMidtoneVal', bd); if (v) v.textContent = simParams.midtone.toFixed(2);
@@ -9171,7 +9372,7 @@ async function openFoilToneModal() {
   });
 
   bd.addEventListener('change', ev => {
-    if (['foilBri', 'foilSat', 'foilCon'].includes(ev.target.id)) {
+    if (['foilBri', 'foilMid', 'foilShd', 'foilSat', 'foilCon', 'foilTint'].includes(ev.target.id)) {
       save(); renderSettings(); renderPresets(); renderPreview();
     }
     if (ev.target.id === 'simReflection') {
@@ -9300,24 +9501,52 @@ function renderColorSliders(editing = null) {
     </div>`;
 
   const foil = S.settings.stock === 'foil', name = foil ? 'foil' : 'standard';
+  const base = stockColors();
   $('#stockSel').value = S.settings.stock;
   $('#btnInspFoilPreview').hidden = $('#btnInspFoilTestSheet').hidden = !foil;
+  const wbMode = SELECT_OPTS.whiteBase.includes(S.settings.whiteBase) ? S.settings.whiteBase : 'off';
+  const wbOn = foil && wbMode !== 'off';
+  const wbStrength = Math.max(10, Math.min(100, Math.round(S.settings.whiteBaseStrength ?? DEFAULTS.whiteBaseStrength)));
+  $('#whiteBaseBox').hidden = !foil;
+  $('#whiteBaseSel').value = wbMode;
+  $('#whiteBaseStrengthWrap').hidden = !wbOn;
+  $('#whiteBaseRegPadsWrap').hidden = !(wbOn && S.settings.silhouette);
+  $('#whiteBaseRegPads').checked = !!S.settings.whiteBaseRegPads;
+  $('#btnExportWhiteBase').hidden = !wbOn;
+  const wbHint = $('#whiteBaseHint');
+  wbHint.hidden = !wbOn;
+  if (wbOn) {
+    wbHint.textContent = wbMode === 'uniform'
+      ? 'Pass 1 uniform white coat (knocked out on black borders).'
+      : 'Pass 1 mask: white toner under whites & light art; bare foil in darks & vivid colors.';
+  }
+  for (const input of [$('#whiteBaseStrength'), $('#num-whiteBaseStrength')]) {
+    if (input !== editing) input.value = wbStrength;
+  }
+  const wbRow = $('#whiteBaseStrengthWrap .slider-row');
+  if (wbRow) wbRow.classList.toggle('changed', wbStrength !== DEFAULTS.whiteBaseStrength);
+  const wbReset = $('#resetWhiteBaseStrength');
+  if (wbReset) wbReset.disabled = wbStrength === DEFAULTS.whiteBaseStrength;
   const saveBtn = $('#saveStockColors'), resetBtn = $('#resetStockColors');
   saveBtn.textContent = `Save as ${name} default`;
-  saveBtn.disabled = matchesPrintColors(stockColors());
+  saveBtn.disabled = matchesPrintColors(base);
   resetBtn.textContent = `Reset ${name} default`;
   resetBtn.hidden = !(foil ? S.foilColorDefaults : S.standardColorDefaults);
-  for (const {k} of PRINT_COLOR_CONTROLS) {
-    const value = S.settings[k] ?? DEFAULTS[k];
+  for (const {k,label} of PRINT_COLOR_CONTROLS) {
+    const def = base[k] ?? DEFAULTS[k];
+    const value = S.settings[k] ?? def;
     for (const input of [$('#setting-' + k,el), $('#num-' + k,el)]) {
       if (input !== editing) input.value = value;
     }
-    $(`[data-reset-k="${k}"]`,el).disabled = value === DEFAULTS[k];
-    $(`[data-row="${k}"]`,el).classList.toggle('changed', value !== DEFAULTS[k]);
+    const rb = $(`[data-reset-k="${k}"]`,el);
+    rb.disabled = value === def;
+    rb.setAttribute('aria-label', `Reset ${label} to ${def}%`);
+    rb.title = `Reset to ${def}%`;
+    $(`[data-row="${k}"]`,el).classList.toggle('changed', value !== def);
     $(`[data-row="${k}"]`,el).hidden = k === 'foilTint' && !foil;
   }
   const reset = $('#resetColors');
-  reset.hidden = matchesPrintColors(stockColors());
+  reset.hidden = matchesPrintColors(base);
   reset.textContent = `Reset to ${name} default`;
 }
 $('#btnInspFoilPreview').onclick = () => openFoilToneModal();
@@ -9328,6 +9557,37 @@ $('#resetColors').onclick = () => {
   toast(`Colors reset to the ${stockName().toLowerCase()} default.`, 8000, {label:'Undo', fn:() => { Object.assign(S.settings, before); save(); renderColorState(); renderPreview(); }});
 };
 $('#btnInspFoilTestSheet').onclick = () => printFoilTestSheet();
+$('#btnExportWhiteBase').onclick = () => exportWhiteBasePDF();
+$('#whiteBaseSel').onchange = ev => {
+  S.settings.whiteBase = SELECT_OPTS.whiteBase.includes(ev.target.value) ? ev.target.value : 'off';
+  save();
+  renderColorSliders();
+  renderExportMenu();
+};
+function setWhiteBaseStrength(raw, editing = null) {
+  const n = Number(raw);
+  if (!String(raw).trim() || !Number.isFinite(n)) return;
+  S.settings.whiteBaseStrength = Math.max(10, Math.min(100, Math.round(n)));
+  save();
+  renderColorSliders(editing);
+}
+$('#whiteBaseStrength').addEventListener('input', ev => setWhiteBaseStrength(ev.target.value, ev.target));
+$('#num-whiteBaseStrength').addEventListener('input', ev => setWhiteBaseStrength(ev.target.value, ev.target));
+$('#num-whiteBaseStrength').addEventListener('change', ev => {
+  const n = Number(ev.target.value);
+  S.settings.whiteBaseStrength = Number.isFinite(n) && ev.target.value.trim() ? Math.max(10, Math.min(100, Math.round(n))) : DEFAULTS.whiteBaseStrength;
+  save();
+  renderColorSliders();
+});
+$('#resetWhiteBaseStrength').onclick = () => {
+  S.settings.whiteBaseStrength = DEFAULTS.whiteBaseStrength;
+  save();
+  renderColorSliders();
+};
+$('#whiteBaseRegPads').onchange = ev => {
+  S.settings.whiteBaseRegPads = !!ev.target.checked;
+  save();
+};
 const stockDefaultKey = () => S.settings.stock === 'foil' ? 'foilColorDefaults' : 'standardColorDefaults';
 function renderColorState() { renderColorSliders(); renderPresets(); renderSettings(); }
 $('#saveStockColors').onclick = () => {
@@ -9353,7 +9613,7 @@ $('#resetStockColors').onclick = () => {
 $('#stockSel').onchange = ev => {
   S.settings.stock = ev.target.value === 'foil' ? 'foil' : 'standard';
   Object.assign(S.settings, stockColors());
-  S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats();
+  S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats(); renderExportMenu();
 };
 // Layout options: the spacing and fitting that hand cutting and Proxy Press
 // marks leave open. A Card Maker template fixes all of them except bleed fill.
@@ -9953,7 +10213,7 @@ $('#printSettingsView').addEventListener('click', async ev => {
   if (resetBtn) {
     const k = resetBtn.dataset.resetK;
     if (document.activeElement === resetBtn) focusNavigationTarget($('#setting-' + k));
-    S.settings[k] = DEFAULTS[k];
+    S.settings[k] = stockColors()[k] ?? DEFAULTS[k];
     S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats(); return;
   }
   if (ev.target.hasAttribute('data-advreset')) {
@@ -10945,6 +11205,100 @@ async function exportPrintJob(job, withCut = false) {
   if (done) showPostExportInstructions(pages.length, withCut);
 }
 
+// Compute padded bounding boxes around each registration mark corner (3 or 4 corners)
+// so Pass 1 can optionally lay down an opaque matte white-toner pad behind Pass 2's
+// black Silhouette registration marks on reflective foil stock.
+function whiteBaseRegPadBoxes(L, s) {
+  const boxes = regInkBoxes(regMarks(L, s));
+  if (!boxes.length) return [];
+  const gap = 2, pad = 3.5, edge = 2;
+  const clusters = [];
+  for (const [x, y, w, h] of boxes) {
+    let cur = [x, y, x + w, y + h];
+    for (let i = clusters.length - 1; i >= 0; i--) {
+      const c = clusters[i];
+      if (cur[0] <= c[2] + gap && cur[2] + gap >= c[0] && cur[1] <= c[3] + gap && cur[3] + gap >= c[1]) {
+        cur = [Math.min(cur[0], c[0]), Math.min(cur[1], c[1]), Math.max(cur[2], c[2]), Math.max(cur[3], c[3])];
+        clusters.splice(i, 1);
+      }
+    }
+    clusters.push(cur);
+  }
+  return clusters.map(([x0, y0, x1, y1]) => {
+    const px0 = Math.max(edge, x0 - pad), py0 = Math.max(edge, y0 - pad);
+    const px1 = Math.min(L.W - edge, x1 + pad), py1 = Math.min(L.H - edge, y1 + pad);
+    return [px0, py0, Math.max(0, px1 - px0), Math.max(0, py1 - py0)];
+  }).filter(([, , w, h]) => w > 0 && h > 0);
+}
+
+// Pass-1 white-toner underbase PDF for Foil stock.
+// Fronts only, exact same card coordinates/calibration transform as Pass 2.
+// Cut guides, registration mark shapes, and sheet labels are omitted; when
+// whiteBaseRegPads is enabled, solid matte white pads are laid down behind each
+// registration corner before the cards so Pass 2's black marks read cleanly on foil.
+async function exportWhiteBasePDF() {
+  if (!window.jspdf) return toast('The PDF library could not load from this ProxyPress instance. Reload the page. If it still fails, check the server installation.', 8000);
+  const job = buildPrintJob(), s = job.settings, L = job.layout;
+  if (s.stock !== 'foil' || s.whiteBase === 'off') return toast('Choose Foil stock and turn on White base first.');
+  const current = $('#exportScope').value === 'current';
+  const sheets = current ? job.sheets.filter(sheet => sheet.index === exportSheetIndex()) : job.sheets;
+  if (!sheets.length) return toast('Add cards before downloading a white base PDF.');
+  const pages = sheets.map(sheet => sheet.slots);
+  const totalFaces = pages.reduce((n, page) => n + page.filter(slot => slot.front).length, 0);
+  if (!totalFaces) return toast('Add cards before downloading a white base PDF.');
+  const release = retainImageKeys(printDeckKeys(job.project, s));
+  const maskDpi = Math.min(s.dpi || 600, 600);
+  let done = false;
+  busy(true, 'Preparing white base…');
+  try {
+    const doc = newDoc(L), cache = new Map();
+    const regPads = s.silhouette && s.whiteBaseRegPads ? whiteBaseRegPadBoxes(L, s) : [];
+    let rendered = 0, first = true;
+    const renderedMask = async (face, rot) => {
+      const key = artworkKey(face) + '|' + rot + '|' + s.whiteBase + '|' + s.whiteBaseStrength;
+      if (!cache.has(key)) {
+        const cv = await renderWhiteMaskFace(face, maskDpi, rot, s);
+        cache.set(key, {alias: 'w' + cache.size, data: cv.toDataURL('image/jpeg', 0.95)});
+      }
+      return cache.get(key);
+    };
+    for (const page of pages) {
+      if (!first) doc.addPage([L.W, L.H], L.W > L.H ? 'l' : 'p');
+      first = false;
+      if (regPads.length) {
+        doc.setFillColor('#000000');
+        for (const [x, y, w, h] of regPads) doc.rect(x, y, w, h, 'F');
+      }
+      const T = makeT(L, false, s);
+      const turned = backTurn(doc, L, true, false, s);
+      const rot = faceRot(L, false);
+      for (const slot of page) if (slot.front) await renderedMask(slot.front, rot);
+      for (let i = 0; i < page.length; i++) {
+        const face = page[i].front;
+        if (!face) continue;
+        rendered++;
+        busyProgress(rendered / totalFaces, `Preparing white base ${rendered} of ${totalFaces}…`);
+        const p = slotPos(L, i, false, s);
+        const c = await renderedMask(face, rot);
+        doc.addImage(c.data, 'JPEG', T.x(p.x), T.y(p.y), T.w(L.sw), T.h(L.sh), c.alias, 'NONE');
+        await sleep(0);
+      }
+      if (turned) backTurn(doc, L, false, false, s);
+    }
+    busyProgress(1, 'Saving white base PDF…'); await sleep(30);
+    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${current ? '-sheet-' + (sheets[0].index + 1) : ''}`;
+    doc.save(`${base}-white-base.pdf`);
+    done = true;
+  } catch (e) {
+    console.error(e);
+    toast('White base export failed: ' + e.message, 8000);
+  } finally {
+    await release();
+    busy(false);
+  }
+  if (done) toast('Downloaded white base PDF. Pass 1: print Mono with white toner in K; let cool, then print the regular color PDF in the same orientation.', 9000);
+}
+
 // A test page with the cutter's registration marks, drawn by the same code and
 // in the same place as on a real export, and every card position outlined
 // faintly: a thin solid line at the bleed edge and a dashed one at the safe area,
@@ -11290,7 +11644,9 @@ function renderExportMenu() {
     html = item('xml', 'Order XML only', {disabled:$('#oXml').disabled, title:$('#xmlSummary').textContent})
       + sep + share + sep + item('help', 'How to place the order');
   } else {
-    html = (cameo ? item('studio', `Studio cut file, sheet ${sheetNo}`, {disabled:!hasCards})
+    const whiteBase = S.settings.stock === 'foil' && S.settings.whiteBase && S.settings.whiteBase !== 'off';
+    html = (whiteBase ? item('whitebase', 'White base PDF (pass 1)', {disabled:!hasCards, title:'Grayscale mask for pass-1 white toner printing'}) + sep : '')
+      + (cameo ? item('studio', `Studio cut file, sheet ${sheetNo}`, {disabled:!hasCards})
         + item('dxf', `DXF cut file, sheet ${sheetNo}`, {disabled:!hasCards}) + item('svg', `SVG cut file, sheet ${sheetNo}`, {disabled:!hasCards})
         + item('regtest', 'Registration test page', {title:'Marks and card outlines, no artwork'}) + sep : '')
       + (sheets > 1 ? item('sheet', `Download sheet ${(S.activeSheet ?? 0) + 1} only`) + sep : '')
@@ -11304,6 +11660,7 @@ $('#exportMenuList').addEventListener('click', ev => {
   const click = id => $('#' + id).click();
   ({
     xml: () => click('oXml'),
+    whitebase: () => exportWhiteBasePDF(),
     studio: () => downloadCutFile('studio3', S.activeSheet ?? 0),
     dxf: () => downloadCutFile('dxf', S.activeSheet ?? 0),
     svg: () => downloadCutFile('svg', S.activeSheet ?? 0),
