@@ -2219,15 +2219,15 @@ const DEFAULTS = {
   regPattern:3, regOrientation:'auto', regInset:10, regLen:0, regThickness:1, showCuts:false
 };
 
-// Starting points, not measurements. Midtones covers the toner darkening
-// measured on white card (canon-suite FINDINGS 43, ~135%) plus a little for the
-// silver base, which reflects less into the eye than white paper. Shadows is
-// lifted a little for the same reason: dark art over foil reads darker still,
-// and dense areas stay dense enough to cover the foil. Brightness and Contrast stay
-// neutral because raising Brightness leaves more of the card bare, which shows
-// foil, and raising Contrast crushes shadows the printer already compresses.
-// Saturation is raised a little because toner reads muted over silver.
-const DEFAULT_FOIL_COLORS = {brightness:100, midtones:145, shadows:20, saturation:130, contrast:100, foilTint:6};
+// Starting points. Midtones and Shadows stay neutral. The first foil default
+// lifted them (145% and 20, after the white-card darkening in canon-suite
+// FINDINGS 43), and a 2026-12-02 print on ProxyJak foil with the 300 gsm Foil
+// profile came out washed out. Lifting a tone on foil means less toner over
+// it, and the bare silver showing through reads as washed out, not as lighter.
+// That is one print looked at, not a measurement. Brightness and Contrast stay
+// neutral for the same reason: raising Brightness leaves more of the card bare.
+// Saturation is raised because toner reads muted over silver.
+const DEFAULT_FOIL_COLORS = {brightness:100, midtones:100, shadows:0, saturation:130, contrast:100, foilTint:6};
 const BUILTIN_PRESETS = [
   {id:'b-inkjet-land', name:'Inkjet · ProxyJak semi-gloss · Landscape 4×2 (recommended)', builtin:true, settings:{
     orientation:'landscape', cardPreset:'mtg', cardW:63, cardH:88, cardRotation:'auto',
@@ -9197,7 +9197,7 @@ async function printFoilTestSheet() {
     const current = { brightness: s.brightness, midtones: s.midtones, shadows: s.shadows, saturation: s.saturation, contrast: s.contrast, foilTint: s.foilTint };
     const alternate = {
       brightness: s.brightness,
-      midtones: Math.min(200, s.midtones + 15),
+      midtones: Math.max(50, s.midtones - 20),
       shadows: s.shadows,
       saturation: s.saturation,
       contrast: s.contrast,
@@ -9226,7 +9226,7 @@ async function printFoilTestSheet() {
     const samples = [
       { label: `1. No changes`, set: neutral },
       { label: `2. Your settings: Brightness ${current.brightness}, Midtones ${current.midtones}, Shadows ${current.shadows}, Saturation ${current.saturation}, Contrast ${current.contrast}`, set: current },
-      { label: `3. Lighter midtones (${alternate.midtones})`, set: alternate }
+      { label: `3. Darker midtones (${alternate.midtones})`, set: alternate }
     ];
 
     for (let i = 0; i < samples.length; i++) {
