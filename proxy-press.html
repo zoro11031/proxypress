@@ -2219,15 +2219,15 @@ const DEFAULTS = {
   regPattern:3, regOrientation:'auto', regInset:10, regLen:0, regThickness:1, showCuts:false
 };
 
-// Starting points. Midtones and Shadows stay neutral. The first foil default
+// Starting points, the middle of the foil test sheet. The first foil default
 // lifted them (145% and 20, after the white-card darkening in canon-suite
 // FINDINGS 43), and a 2026-12-02 print on ProxyJak foil with the 300 gsm Foil
 // profile came out washed out. Lifting a tone on foil means less toner over
 // it, and the bare silver showing through reads as washed out, not as lighter.
-// That is one print looked at, not a measurement. Brightness and Contrast stay
+// Unlifted, the same art printed too dark. Neither is measured. Brightness and Contrast stay
 // neutral for the same reason: raising Brightness leaves more of the card bare.
 // Saturation is raised because toner reads muted over silver.
-const DEFAULT_FOIL_COLORS = {brightness:100, midtones:100, shadows:0, saturation:130, contrast:100, foilTint:6};
+const DEFAULT_FOIL_COLORS = {brightness:100, midtones:115, shadows:25, saturation:130, contrast:100, foilTint:6};
 const BUILTIN_PRESETS = [
   {id:'b-inkjet-land', name:'Inkjet · ProxyJak semi-gloss · Landscape 4×2 (recommended)', builtin:true, settings:{
     orientation:'landscape', cardPreset:'mtg', cardW:63, cardH:88, cardRotation:'auto',
