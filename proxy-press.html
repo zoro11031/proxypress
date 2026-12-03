@@ -2224,12 +2224,14 @@ const DEFAULTS = {
 // FINDINGS 43), and a 2026-12-02 print on ProxyJak foil with the 300 gsm Foil
 // profile came out washed out. Lifting a tone on foil means less toner over
 // it, and the bare silver showing through reads as washed out, not as lighter.
-// Midtones 115 left light line art faint (scan of 2026-12-02: tones matched the PDF
-// relative to bare foil, yet read faint, worst on light anime art), so the lift
-// is left to Shadows, which moves only the darks. Brightness and Contrast stay
+// Midtones stays lifted: at 100 dark art (Snapcaster Mage) printed too dark. Light
+// line art still reads faint at 115 (scan of 2026-12-02: tones matched the PDF
+// relative to bare foil, yet read faint, worst on light anime art). That is thin toner
+// over silver, which printer density and Foil tint answer, not a smaller lift.
+// Shadows adds to the lift on the darks only. Brightness and Contrast stay
 // neutral for the same reason: raising Brightness leaves more of the card bare.
 // Saturation is raised because toner reads muted over silver.
-const DEFAULT_FOIL_COLORS = {brightness:100, midtones:100, shadows:30, saturation:140, contrast:100, foilTint:6};
+const DEFAULT_FOIL_COLORS = {brightness:100, midtones:115, shadows:30, saturation:140, contrast:100, foilTint:6};
 const BUILTIN_PRESETS = [
   {id:'b-inkjet-land', name:'Inkjet · ProxyJak semi-gloss · Landscape 4×2 (recommended)', builtin:true, settings:{
     orientation:'landscape', cardPreset:'mtg', cardW:63, cardH:88, cardRotation:'auto',
@@ -9200,7 +9202,7 @@ async function printFoilTestSheet() {
     // whole range, Shadows only the darks, so one sheet walks both: Midtones
     // across, Shadows down, everything else as set. The card that looks right
     // gives the two numbers to enter.
-    const MIDS = [90, 100, 115], SHADES = [0, 30, 60];
+    const MIDS = [100, 115, 130], SHADES = [0, 30, 60];
     const { jsPDF } = window.jspdf;
     const PW = Math.min(L.W, L.H), PH = Math.max(L.W, L.H);
     const doc = new jsPDF({orientation:'portrait', unit:'mm', format:[PW, PH]});

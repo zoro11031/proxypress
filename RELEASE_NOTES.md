@@ -13,5 +13,5 @@
 
 ## Foil
 
-- **The foil default no longer washes out.** It starts at Midtones 100, Shadows 30, Saturation 140 (it was 145, 20 and 130). If you saved your own foil default, use **Reset foil default** in the ⋯ menu next to Stock.
-- **The foil test sheet is a 3 × 3 grid:** Midtones 90, 100 and 115 across, Shadows 0, 30 and 60 down, with your current setting outlined. Print it on one sheet and use the numbers under the best card.
+- **The foil default no longer washes out.** It starts at Midtones 115, Shadows 30, Saturation 140 (it was 145, 20 and 130). If you saved your own foil default, use **Reset foil default** in the ⋯ menu next to Stock.
+- **The foil test sheet is a 3 × 3 grid:** Midtones 100, 115 and 130 across, Shadows 0, 30 and 60 down, with your current setting outlined. Print it on one sheet and use the numbers under the best card.
