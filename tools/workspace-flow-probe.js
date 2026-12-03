@@ -222,7 +222,7 @@
   select('#stockSel','foil');
   check(S.settings.stock === 'foil' && matchesPrintColors(DEFAULT_FOIL_COLORS), 'Choosing Foil should apply the foil colors.');
   check(visible('#btnInspFoilPreview') && $('#secVal-color').textContent === 'Foil', 'Foil stock should show its tools.');
-  const customFoil = {brightness:118, midtones:100, saturation:143, contrast:108, foilTint:4};
+  const customFoil = {brightness:118, midtones:100, shadows:10, saturation:143, contrast:108, foilTint:4};
   Object.assign(S.settings, customFoil);
   renderColorSliders();
   check(visible('#saveStockColors') && $('#saveStockColors').textContent === 'Save as foil default', 'Color settings should offer to save a foil default.');
@@ -260,7 +260,7 @@
   select('#stockSel','foil');
   check(matchesPrintColors(DEFAULT_FOIL_COLORS), 'Reset should restore the original foil defaults.');
 
-  const customStandard = {brightness:100, midtones:128, saturation:100, contrast:100, foilTint:0};
+  const customStandard = {brightness:100, midtones:128, shadows:0, saturation:100, contrast:100, foilTint:0};
   select('#stockSel','standard');
   Object.assign(S.settings, customStandard);
   renderColorSliders();

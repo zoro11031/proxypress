@@ -2218,11 +2218,13 @@ const DEFAULTS = {
 
 // Starting points, not measurements. Midtones covers the toner darkening
 // measured on white card (canon-suite FINDINGS 43, ~135%) plus a little for the
-// silver base, which reflects less into the eye than white paper; Brightness and Contrast stay
+// silver base, which reflects less into the eye than white paper. Shadows is
+// lifted a little for the same reason: dark art over foil reads darker still,
+// and dense areas stay dense enough to cover the foil. Brightness and Contrast stay
 // neutral because raising Brightness leaves more of the card bare, which shows
 // foil, and raising Contrast crushes shadows the printer already compresses.
 // Saturation is raised a little because toner reads muted over silver.
-const DEFAULT_FOIL_COLORS = {brightness:100, midtones:145, shadows:0, saturation:130, contrast:100, foilTint:6};
+const DEFAULT_FOIL_COLORS = {brightness:100, midtones:145, shadows:20, saturation:130, contrast:100, foilTint:6};
 const BUILTIN_PRESETS = [
   {id:'b-inkjet-land', name:'Inkjet · ProxyJak semi-gloss · Landscape 4×2 (recommended)', builtin:true, settings:{
     orientation:'landscape', cardPreset:'mtg', cardW:63, cardH:88, cardRotation:'auto',
