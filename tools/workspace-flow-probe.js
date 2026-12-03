@@ -383,15 +383,15 @@
   S.settings.offsetX = 2;
   deck().calibrationState = {front:{kind:'measured',scope:'another printer',values:Object.fromEntries(FRONT_CAL_KEYS.map(k=>[k,S.settings[k]]))}};
   refreshAlignmentPage();
-  check($('#alignFrontCol').hidden && !visible('#btnCal'), 'Stock layout should lock front controls and the front test.');
-  check(getCalibrationStatus().label.includes('Fixed by template') && !getCalibrationStatus().values.includes('Front: X 2'), 'Stock alignment status must reflect the fixed front.');
+  check(visible('#input-offsetX') && !visible('#input-scaleX') && !visible('#input-printRotate') && !visible('#btnCal'), 'A stock layout keeps the page offset and locks size, rotation and the front test.');
+  check(getCalibrationStatus().values.includes('Front: whole page X 2'), 'Stock alignment status should say the front offset moves the whole page.');
   const review = buildPrintJob();
   const report = await runPreflight({settings:review.settings,deck:review.project,layout:review.layout,slots:review.slots,
     printer:review.printer,calibration:review.calibration,hasBacks:review.hasBacks});
   check(!report.warnings.some(issue=>issue.type === 'cal_estimated_front'), 'The stock layout should not warn about an unused front correction.');
   const before = makeT(layout(),false).x(25);
   check(!$('#btnApplyAlignment') && !$('#btnResetAlignment'), 'Alignment applies as it is entered, with no separate Apply step.');
-  $('#input-offsetX').value = '1000';
+  $('#input-offsetX').value = '2';
   select('#input-backOffsetX','125');
   check($('#input-backOffsetX').getAttribute('aria-invalid') === 'true' && $('#alignmentInputError').textContent.includes('extra back offset x'), 'An invalid alignment should identify the field and allowed range.');
   type('#input-backOffsetX','1.25');

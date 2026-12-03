@@ -3326,8 +3326,8 @@ function makeT(L, back, s = S.settings) {
   // The printer's own placement error is the same on both passes of a sheet, so the
   // printer offset applies to fronts and backs alike. The back offset is only the
   // extra drift the second pass adds, on top of it.
-  const ox = (L.scm ? 0 : s.offsetX) + (back ? s.backOffsetX : 0);
-  const oy = (L.scm ? 0 : s.offsetY) + (back ? s.backOffsetY : 0);
+  const ox = s.offsetX + (back ? s.backOffsetX : 0);
+  const oy = s.offsetY + (back ? s.backOffsetY : 0);
   const cx = L.W/2, cy = L.H/2;
   return {x: v => cx + (v-cx)*kx + ox, y: v => cy + (v-cy)*ky + oy, w: v => v*kx, h: v => v*ky};
 }
@@ -3571,8 +3571,8 @@ function regArmCap(L, s = S.settings) {
   const gaps = (bleed) => {
     const left = L.x0+bleed, top = L.y0+bleed, right = L.x0+L.gw-bleed, bottom = L.y0+L.gh-bleed;
     const corners = [[left,top],[right,top],[right,bottom],[left,bottom]].map(([x,y])=>{
-      const p = turnPt(L,{x:T.x(x),y:T.y(y)},false,s);
-      return frame.toMat(p.x,p.y);
+      const p = turnPt(L,{x:T.x(x),y:T.y(y)},false,s), sh = pageShift(s);
+      return frame.toMat(p.x-sh.x,p.y-sh.y);
     });
     const xs = corners.map(p=>p[0]), ys = corners.map(p=>p[1]);
     return [Math.min(...xs)-inset, frame.W-inset-Math.max(...xs),
@@ -3606,9 +3606,11 @@ function regMarks(L, s = S.settings) {
   lines.push([W-i-r, i, W-i, i], [W-i, i, W-i, i+r]);                                // top-right
   lines.push([i, H-i, i+r, H-i], [i, H-i-r, i, H-i]);                                // bottom-left
   if (four) lines.push([W-i-r, H-i, W-i, H-i], [W-i, H-i-r, W-i, H-i]);
-  const [a,b] = toPaper(i,i), [c,d] = toPaper(i+5,i+5);
+  // The marks ride the printer offset with the cards: see pageShift.
+  const {x:dx, y:dy} = pageShift(s), at = (x, y) => { const [px, py] = toPaper(x, y); return [px + dx, py + dy]; };
+  const [a,b] = at(i,i), [c,d] = at(i+5,i+5);
   return {rects: four ? [] : [[Math.min(a,c),Math.min(b,d),5,5]],
-    lines:lines.map(([x,y,u,v])=>[...toPaper(x,y),...toPaper(u,v)]), width:t};
+    lines:lines.map(([x,y,u,v])=>[...at(x,y),...at(u,v)]), width:t};
 }
 
 function regInkBoxes(marks) {
@@ -9512,6 +9514,11 @@ function calSlotFor(p, s, opt = {}) {
 const FRONT_CAL_KEYS=['offsetX','offsetY','scaleX','scaleY','printRotate'];
 const BACK_CAL_KEYS=['backOffsetX','backOffsetY','backScaleX','backScaleY','backRotate'];
 const frontAlignmentLocked = (s = S.settings) => !!(s.silhouette && scmTemplateFor(s));
+// What a Card Maker template fixes: the size and turn of the fronts. Their offset
+// moves the whole page, marks included, so it stays open.
+const FRONT_FIXED_KEYS = ['scaleX', 'scaleY', 'printRotate'];
+const frontKeyLocked = (k, s = S.settings) => FRONT_FIXED_KEYS.includes(k) && frontAlignmentLocked(s);
+const pageShift = s => s.silhouette ? {x: +s.offsetX || 0, y: +s.offsetY || 0} : {x: 0, y: 0};
 function calibrationScope(s,printer,back=false){return JSON.stringify([printer,calSlotKey(s),...(back?[s.duplexMethod || 'manual',s.duplexFlip || 'long']:[])]);}
 function noteCalibration(side,kind='manual'){
   const keys=side==='front'?FRONT_CAL_KEYS:BACK_CAL_KEYS;
@@ -9540,13 +9547,14 @@ function getCalibrationStatus(s = S.settings, d = deck(), printer = S.printer, p
     const label={Manual:'Entered by hand',Saved:'Saved profile',Measured:'Measured for this setup',Estimated:'Estimated alignment',Uncalibrated:'Not adjusted'}[status];
     return {status,label,source,values:Object.fromEntries(keys.map(k=>[k,s[k]])),x:s[back?'backOffsetX':'offsetX'],y:s[back?'backOffsetY':'offsetY']};
   };
-  const front=sideStatus('front',FRONT_CAL_KEYS),back=sideStatus('back',BACK_CAL_KEYS),hasBacks=buildSlots(d,s).some(slot=>slot.back);
   const frontLocked = frontAlignmentLocked(s);
-  const sides = [...(frontLocked ? [] : [front]), ...(hasBacks ? [back] : [])];
+  const front=sideStatus('front',frontLocked?['offsetX','offsetY']:FRONT_CAL_KEYS),back=sideStatus('back',BACK_CAL_KEYS),hasBacks=buildSlots(d,s).some(slot=>slot.back);
+  const frontShifted = frontLocked && front.status !== 'Uncalibrated';
+  const sides = [...(frontLocked && !frontShifted ? [] : [front]), ...(hasBacks ? [back] : [])];
   const status=!sides.length?'Template':sides.some(side=>side.status==='Estimated')?'Estimated':sides.some(side=>side.status==='Manual')?'Manual':sides.some(side=>side.status==='Saved')?'Saved':sides.every(side=>side.status==='Measured')?'Measured':'Uncalibrated';
-  const label='Front: '+(frontLocked?'Fixed by template':front.label)+(hasBacks?' · Back: '+back.label:'');
+  const label='Front: '+(frontLocked&&!frontShifted?'Fixed by template':front.label)+(hasBacks?' · Back: '+back.label:'');
   const values = [
-    frontLocked ? '' : `Front: X ${front.x} mm, Y ${front.y} mm, scale ${s.scaleX} / ${s.scaleY}%, rotation ${s.printRotate}°`,
+    frontLocked ? (frontShifted ? `Front: whole page X ${front.x} mm, Y ${front.y} mm` : '') : `Front: X ${front.x} mm, Y ${front.y} mm, scale ${s.scaleX} / ${s.scaleY}%, rotation ${s.printRotate}°`,
     hasBacks ? `Back: extra X ${back.x} mm, Y ${back.y} mm, scale ${s.backScaleX} / ${s.backScaleY}%, rotation ${s.backRotate}°` : ''
   ].filter(Boolean).join(' · ');
   return {status,label,values,hasBacks,from:got?.from || 'none',frontLocked,front,back};
@@ -9574,7 +9582,9 @@ function refreshAlignmentPage() {
   const p = printerOf(S.printer);
   const calStat = getCalibrationStatus(s);
   const {frontLocked,hasBacks} = calStat;
-  $('#alignFrontCol').hidden = frontLocked;
+  $('#alignFrontCol').hidden = false;
+  for (const k of FRONT_FIXED_KEYS) $('#input-' + k).closest('.field').hidden = frontLocked;
+  $('#btnCal').closest('.col-actions').hidden = frontLocked;
   $('#btnDuplexWizard').textContent = frontLocked ? 'Align backs to fronts' : 'Align front and back';
   const ctx = $('#calContext');
   if (ctx) ctx.textContent = `${p.name.replace(/ \(.*\)$/, '')} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
@@ -9585,23 +9595,24 @@ function refreshAlignmentPage() {
     const extra = (sx, sy, r) => `${sx !== 100 || sy !== 100 ? ` · ${sx}×${sy}%` : ''}${r ? ` · ${r}°` : ''}`;
     const line = (name, side, value) => `<div class="align-line"><span class="align-side">${name}</span><span class="num">${value}</span><span class="src-badge ${side.status.toLowerCase()}">${esc(side.label)}</span></div>`;
     const rows = [frontLocked
-      ? `<div class="align-line"><span class="align-side">Front</span><span class="hint">Placed by the ${templateName(s)} template</span></div>`
+      ? (calStat.front.status === 'Uncalibrated'
+        ? `<div class="align-line"><span class="align-side">Front</span><span class="hint">Placed by the ${templateName(s)} template</span></div>`
+        : line('Front', calStat.front, `Page X ${n(s.offsetX)} Y ${n(s.offsetY)} mm`))
       : line('Front', calStat.front, `X ${n(s.offsetX)} Y ${n(s.offsetY)} mm${extra(s.scaleX, s.scaleY, s.printRotate)}`)];
     if (hasBacks) rows.push(line('Back', calStat.back, `X ${n(s.backOffsetX)} Y ${n(s.backOffsetY)} mm${extra(s.backScaleX, s.backScaleY, s.backRotate)}`));
-    else rows.push(`<p class="hint">${frontLocked ? 'Single-sided with a fixed front, so there is nothing to align.' : 'Single-sided, so only the front is aligned.'}</p>`);
+    else rows.push('<p class="hint">Single-sided, so only the front is aligned.</p>');
     sum.innerHTML = rows.join('');
-    $('#btnOpenCalibrate').hidden = frontLocked && !hasBacks;
   }
 
   const frontBadge = $('#alignFrontSourceBadge');
   if (frontBadge) {
-    frontBadge.textContent = frontLocked ? 'Fixed by template' : calStat.front.label + (['Saved','Estimated','Measured'].includes(calStat.front.status) && calStat.front.source !== 'Recorded measurement' ? ` (${calStat.front.source})` : '');
-    frontBadge.className = 'src-badge ' + (frontLocked ? '' : calStat.front.status.toLowerCase());
+    frontBadge.textContent = frontLocked && calStat.front.status === 'Uncalibrated' ? 'Template position' : calStat.front.label + (['Saved','Estimated','Measured'].includes(calStat.front.status) && calStat.front.source !== 'Recorded measurement' ? ` (${calStat.front.source})` : '');
+    frontBadge.className = 'src-badge ' + calStat.front.status.toLowerCase();
   }
   const frontTxt = $('#alignFrontValuesText');
   if (frontTxt) {
     frontTxt.hidden = !frontLocked;
-    frontTxt.textContent = frontLocked ? 'The template fixes the fronts. Adjust the backs to line up with them.' : '';
+    frontTxt.textContent = frontLocked ? 'The template fixes the card size. The offset moves the whole page, marks included, so use it when the printer puts the sheet off to one side.' : '';
   }
 
   const backBadge = $('#alignBackSourceBadge');
@@ -10903,11 +10914,11 @@ async function exportPrintJob(job, withCut = false) {
           // along the right of a landscape page, along the bottom of a portrait one.
           if (L.scmPortrait) {
             doc.setFontSize(Math.min(9.6, 9.6*(L.W-10)/doc.getTextWidth(label)));
-            doc.text(label, L.W/2 - doc.getTextWidth(label)/2, L.H - scmLabelBaseline(s));
+            doc.text(label, L.W/2 - doc.getTextWidth(label)/2 + s.offsetX, L.H - scmLabelBaseline(s) + s.offsetY);
           } else {
             doc.setFontSize(Math.min(9.6, 9.6*(L.H-10)/doc.getTextWidth(label)));
-            doc.text(label, L.W - scmLabelBaseline(s),
-              L.H/2 + doc.getTextWidth(label)/2, {angle:90});
+            doc.text(label, L.W - scmLabelBaseline(s) + s.offsetX,
+              L.H/2 + doc.getTextWidth(label)/2 + s.offsetY, {angle:90});
           }
         }
       }
@@ -12611,7 +12622,8 @@ function cutterCardRect(L, s, index, frame, pad = 0) {
   const radius = Math.max(0,Math.min(s.cornerRadius ?? 3.2,L.cw/2,L.ch/2)), T = makeT(L,false,s);
   // Registration stays in sheet coordinates. Apply the artwork's correction
   // to the outline, then express it in the rotated and padded cutter canvas.
-  const [x0,y0] = frame.toMat(T.x(left),T.y(top)), [x1,y1] = frame.toMat(T.x(left+L.cw),T.y(top+L.ch));
+  const sh = pageShift(s);
+  const [x0,y0] = frame.toMat(T.x(left)-sh.x,T.y(top)-sh.y), [x1,y1] = frame.toMat(T.x(left+L.cw)-sh.x,T.y(top+L.ch)-sh.y);
   return {x:Math.min(x0,x1)+pad, y:Math.min(y0,y1)+pad,
     w:Math.abs(x1-x0),h:Math.abs(y1-y0),rx:frame.turned?T.h(radius):T.w(radius),ry:frame.turned?T.w(radius):T.h(radius),
     angle:s.silhouette ? turnAngle(false,s) : 0,cx:frame.W/2+pad,cy:frame.H/2+pad};
@@ -13652,7 +13664,7 @@ function commitAlignmentInputs({silent = false} = {}) {
   const parsed = {};
   const frontLocked = frontAlignmentLocked();
   for (const f of fields) {
-    if (frontLocked && FRONT_CAL_KEYS.includes(f.k)) continue;
+    if (frontLocked && FRONT_FIXED_KEYS.includes(f.k)) continue;
     const el = $('#' + f.id);
     const val = el ? el.value.trim() : '';
     const num = Number(val);
@@ -13700,7 +13712,7 @@ $('#calibrateView').addEventListener('change', ev => {
 
 $('#calibrateView').addEventListener('input', ev => {
   const key = ev.target.dataset.align;
-  if (!key || (FRONT_CAL_KEYS.includes(key) && frontAlignmentLocked())) return;
+  if (!key || frontKeyLocked(key)) return;
   const scope = alignmentDraftKey();
   const draft = alignmentDrafts.get(scope) || {};
   const value = ev.target.value;

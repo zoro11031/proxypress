@@ -68,7 +68,9 @@
     eq('arm clamped low', regArm(layout()), 5);
 
     const s = {...S.settings, regInset:3.5, offsetY:-4, regLen:20}, L = layout(s);
-    eq('front offset leaves registration marks within the sheet', regMarksClipped(L, s), false);
+    // The front offset moves the whole page, marks included, so a shift past the inset takes them off it.
+    eq('a front offset past the inset takes the marks off the sheet', regMarksClipped(L, s), true);
+    eq('a front offset inside the inset keeps them on', regMarksClipped(layout({...s, offsetY:-2}), {...s, offsetY:-2}), false);
     eq('extra back offset does not move the front registration marks',
       regMarksClipped(L, {...s, offsetY:0, backOffsetY:-4}), false);
 
