@@ -1,12 +1,12 @@
-// Copy selection and batch artwork regression checks for tools/console-check.js.
+// Copy selection, bulk delete + undo, and single-copy artwork regression checks for tools/console-check.js.
 (async () => {
   const original = JSON.parse(JSON.stringify(S)), originalSelection = [...selectedCopies], originalDeck = selectionDeck, originalAnchor = selectionAnchor;
   const api = mpcApi, search = mpcSearch, cards = mpcCards, index = [...localIndex], created = new Set(), fails = [];
-  const originalSf=sf;
+  const originalSf = sf;
   const eq = (name, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(`${name}: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); };
   const waitFor = async fn => { for (let i = 0; i < 100; i++) { if (fn()) return; await sleep(30); } throw new Error('Timed out waiting for selection UI'); };
   try {
-    closeModal(true);sf=async()=>({data:[],has_more:false});
+    closeModal(true); closeCtx(); sf = async () => ({data:[], has_more:false});
     const c = document.createElement('canvas'); c.width = 63; c.height = 88;
     c.getContext('2d').fillRect(0, 0, 63, 88);
     const blob = await new Promise(r => c.toBlob(r)), key = await storeImage(blob); created.add(key);
@@ -15,44 +15,94 @@
     const d = {id:uid(), name:'Selection test', entries:[entry, other], updated:Date.now()};
     S.decks.push(d); S.deckId = d.id; S.mode = 'print'; S.showBacks = false; S.settings = {...DEFAULTS, dfcMode:'duplex'};
     applyMode(); renderAll(); await drawPreview();
+
+    eq('no bulk change-art button', !!$('#changeSelectedArt'), false);
+
+    // Multi-select via Shift range and Ctrl toggle on sheet
     const copy = q => $(`#pages img[data-uid="${entry.uid}"][data-copy="${q}"]`);
     copy(0).click();
+    eq('single selection shows proof change-art', $('#btnProofChangeArt').hidden, false);
+    eq('single selection delete button label', $('#btnProofDelete').textContent, 'Delete');
     copy(2).dispatchEvent(new MouseEvent('click', {bubbles:true, shiftKey:true}));
     eq('shift selects inclusive range', selectedCopies.size, 3);
     copy(1).dispatchEvent(new MouseEvent('click', {bubbles:true, ctrlKey:true}));
     eq('ctrl removes one copy', selectedCopies.size, 2);
     eq('partial row selection', $('#cardList [data-act="select"]').indeterminate, true);
     eq('selection actions visible', $('#cardSelection').hidden, false);
-    const before = JSON.stringify(d.entries);
+    eq('delete button shows selected count', $('#deleteSelectedCards').textContent, 'Delete 2 cards');
+    eq('multi-select hides proof change-art', $('#btnProofChangeArt').hidden, true);
+    eq('multi-select proof delete label', $('#btnProofDelete').textContent, 'Delete 2 cards');
+
+    // Context menu on a multi-selected card offers single-card art + bulk delete
+    openCtx(100, 100, entry, 0, 0);
+    eq('ctx art label is single card', $('#ctx [data-c="art"]')?.textContent, 'Change art…');
+    eq('ctx bulk delete label', $('#ctx [data-c="del-selected"]')?.textContent, 'Delete 2 selected cards');
+    closeCtx();
+
+    // Partial copy deletion via #deleteSelectedCards + Undo
+    $('#deleteSelectedCards').click();
+    await waitFor(() => buildSlots().length === 3);
+    eq('partial bulk delete trims qty', d.entries.find(e => e.uid === entry.uid)?.qty, 2);
+    eq('partial bulk delete clears selection', selectedCopies.size, 0);
+    eq('undo toast visible after bulk delete', $('#toastAction').hidden, false);
+    $('#toastAction').click();
+    await waitFor(() => buildSlots().length === 5);
+    eq('undo restores full qty', d.entries.find(e => e.uid === entry.uid)?.qty, 4);
+
+    // Single-copy art change via proof footer still splits cleanly
     mpcApi = async () => ({languages:[]}); mpcSearch = async () => new Map(); mpcCards = async () => [];
     localIndex.splice(0, localIndex.length, {file:new File([blob], 'Front.png', {type:'image/png'}), key:normName('Front'), words:new Set(['front'])});
-    $('#changeSelectedArt').click();
-    await waitFor(() => !!$('[data-src-tab=local]')); $('[data-src-tab=local]').click();
-    await waitFor(() => !!$('#localArt figure[data-local]'));
-    closeModal(true);
-    eq('cancel leaves all copies intact', JSON.stringify(d.entries), before);
-    $('#changeSelectedArt').click();
+    copy(0).click();
+    $('#btnProofChangeArt').click();
     await waitFor(() => !!$('[data-src-tab=local]')); $('[data-src-tab=local]').click();
     await waitFor(() => !!$('#localArt figure[data-local]'));
     $('#localArt figure[data-local]').click();
     $('#btnApplyCandidate').click();
     await waitFor(() => buildSlots()[0].front.custom !== key);
-    eq('edited copy selection survives entry split', selectedCopies.size, 2);
     const slots = buildSlots();
     slots.forEach(s => created.add(s.front.custom));
-    eq('partial edit preserves card count', slots.length, 5);
-    eq('only chosen copy positions change', slots.map(s => s.front.custom === key), [false, true, false, true, true]);
+    eq('single copy art edit preserves card count', slots.length, 5);
+    eq('single copy art edit changes only chosen copy', slots.map(s => s.front.custom === key), [false, true, true, true, true]);
     eq('other face stays intact', slots.slice(0, 4).every(s => s.back.custom === key), true);
     eq('all entries retain distinct ids', new Set(d.entries.map(e => e.uid)).size, d.entries.length);
     eq('split quantities survive saved-data validation', cleanDeck(d).entries.reduce((n, e) => n + e.qty, 0), 5);
-    const first = d.entries[0]; selectCopy(first, 0);
-    $('#selectAllCopies').click();
-    eq('select all copies includes separate art entries', selectedCopies.size, 4);
-    eq('select all excludes other cards', selectedCopies.has(copyKey(other, 0)), false);
-    const target = selectedArtTarget();
-    await applyArtChoice(target, 1, async f => { f.custom = key; f.localName = 'Changed back'; });
-    eq('batch back choice applies to every selected copy', buildSlots().slice(0, 4).every(s => s.back.localName === 'Changed back'), true);
-    eq('batch back choice preserves front variants', buildSlots().map(s => s.front.custom === key), [false, true, false, true, true]);
+
+    // Select all across different cards + bulk delete + Undo
+    $('#selectAllCards').click();
+    eq('select all selects every copy across all entries', selectedCopies.size, 5);
+    eq('select all disables when everything selected', $('#selectAllCards').disabled, true);
+    $('#deleteSelectedCards').click();
+    await waitFor(() => d.entries.length === 0);
+    eq('bulk delete empties deck when all selected', buildSlots().length, 0);
+    $('#toastAction').click();
+    await waitFor(() => buildSlots().length === 5);
+    eq('undo restores all deleted entries', d.entries.length, 3);
+
+    // Filter-scoped Select all
+    $('#deckFilter').value = 'Other';
+    applyDeckFilter();
+    $('#selectAllCards').click();
+    eq('filtered select all selects only matching cards', selectedCopies.size, 1);
+    eq('filtered select all picks Other card', selectedCopies.has(copyKey(other, 0)), true);
+    $('#deckFilter').value = '';
+    applyDeckFilter();
+
+    // Delete key works even while focused on a .card-select checkbox, and Undo restores
+    const cb = $$('#cardList [data-act="select"]').at(-1);
+    cb.focus();
+    cb.dispatchEvent(new KeyboardEvent('keydown', {key:'Delete', bubbles:true, cancelable:true}));
+    await waitFor(() => buildSlots().length === 4);
+    eq('Delete key deletes selected card from checkbox focus', d.entries.some(e => e.uid === other.uid), false);
+    $('#toastAction').click();
+    await waitFor(() => buildSlots().length === 5);
+
+    // Escape clears selection
+    $('#selectAllCards').click();
+    eq('selection populated before Escape', selectedCopies.size, 5);
+    document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+    eq('Escape clears selection', selectedCopies.size, 0);
+
+    // Order gallery range selection & deck switch cleanup
     S.mode = 'order'; applyMode(); renderAll(); await drawPreview();
     eq('order gallery shows each copy', $$('#pages .tile').length, 5);
     const gallery = $$('#pages img[data-copy][data-face="0"]');
@@ -62,7 +112,8 @@
     eq('switching decks clears selection', selectedCopies.size, 0);
   } catch (err) { fails.push(`${err.message}\n${err.stack}`); }
   finally {
-    closeModal(true);sf=originalSf; mpcApi = api; mpcSearch = search; mpcCards = cards; localIndex.splice(0, localIndex.length, ...index);
+    closeModal(true); closeCtx(); sf = originalSf; mpcApi = api; mpcSearch = search; mpcCards = cards; localIndex.splice(0, localIndex.length, ...index);
+    $('#deckFilter').value = '';
     Object.assign(S, original); selectedCopies = new Set(originalSelection); selectionDeck = originalDeck; selectionAnchor = originalAnchor;
     applyMode(); renderAll(); await drawPreview();
     await sleep(50);

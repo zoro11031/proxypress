@@ -148,8 +148,8 @@ h3+.hint{margin-top:-6px}
 .copy-selection-mark{position:absolute;z-index:3;pointer-events:none;background:var(--accent);color:var(--accent-ink);border:2px solid #fff;border-radius:50%;width:22px;height:22px;display:grid;place-items:center;font-weight:700;box-shadow:0 1px 5px #000}
 #cardSelection{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap;margin-top:8px;padding:6px 0;background:var(--panel);border-block:1px solid var(--hair)}
 #cardSelection button{font-size:12px;min-height:28px;padding:3px 6px}
-#cardSelection button:not(.primary){border-color:transparent;background:none;padding-inline:2px}
-#cardSelection button:not(.primary):hover:enabled{background:var(--fill)}
+#cardSelection button:not(.danger-solid){border-color:transparent;background:none;padding-inline:2px}
+#cardSelection button:not(.danger-solid):hover:enabled{background:var(--fill)}
 .selection-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .card .nm{font-weight:600;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .meta{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -266,7 +266,8 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .proof-views button{border:0;background:none;font-size:12px;padding:3px 12px;min-height:26px;border-radius:4px;color:var(--muted);cursor:pointer}
 .proof-views button:hover{color:var(--text)}
 .proof-views button.on{background:var(--panel2);color:var(--accent2);box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .4);font-weight:600}
-.proof-card-footer{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;margin:18px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);max-width:min(100%,700px)}
+.proof-card-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 16px;margin:18px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);max-width:min(100%,700px)}
+.proof-card-actions{display:flex;align-items:center;gap:8px}
 .proof-card-info{display:flex;flex-direction:column;gap:2px}
 .proof-card-info b{font-size:14px;font-weight:700;color:var(--text)}
 .proof-card-info span{font-size:12px;color:var(--muted)}
@@ -1378,11 +1379,13 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
   body[data-mode=print] #previewZoomControls label{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
   body[data-mode=print] #zoom{flex:1;min-width:0}
 }
-/* The copy-selection bar is one row: the primary action, then two link actions. */
+/* The card-selection bar: primary delete action, then Select all and Clear. */
 #cardSelection>button{flex:0 0 auto;width:auto}
-#cardSelection>button.primary{flex:1 1 100%}
-#cardSelection>button:not(.primary){color:var(--accent2);text-decoration:underline;text-underline-offset:2px}
-#cardSelection>button:not(.primary):disabled{color:var(--muted);text-decoration:none}
+#cardSelection>button.danger-solid{flex:1 1 100%;background:var(--danger-solid);color:#fff;border-color:var(--danger-solid);font-weight:700}
+#cardSelection>button.danger-solid:hover:enabled{background:#cf4239;border-color:#cf4239}
+#stage > #cardSelection>button.danger-solid{flex:0 0 auto;padding-inline:12px}
+#cardSelection>button:not(.danger-solid){color:var(--accent2);text-decoration:underline;text-underline-offset:2px}
+#cardSelection>button:not(.danger-solid):disabled{color:var(--muted);text-decoration:none}
 /* The stage toolbar also sticks sideways, so a zoomed sheet scrolled to the right
    never carries the sheet controls off screen. Its offset is minus the stage's
    side padding, which its negative margin pulls it into (see the top:0 note). */
@@ -1591,7 +1594,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
             <b>Cards</b><span id="queueCopyCount" class="queue-copies">0 cards</span>
           </div>
           <div class="queue-actions">
-            <button type="button" id="btnAddCards" aria-haspopup="dialog">Add cards</button><button type="button" id="btnMultiSelect" aria-pressed="false">Select copies</button>
+            <button type="button" id="btnAddCards" aria-haspopup="dialog">Add cards</button><button type="button" id="btnMultiSelect" aria-pressed="false">Select cards</button>
           </div>
           <div class="queue-sub-row" id="queueSubRow">
             <div id="queueReadyStatus" class="queue-status">0 fronts ready</div>
@@ -1604,10 +1607,10 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <span id="deckCount" hidden></span><span id="deckHealth" hidden></span>
         <input type="search" id="deckFilter" placeholder="Filter cards…" aria-label="Filter cards" hidden>
       </div>
-      <div id="cardSelection" aria-label="Copy selection" role="group" hidden>
-        <button id="changeSelectedArt" class="primary" disabled>Change art</button>
-        <button id="selectAllCopies" title="Select every copy of the selected card names" disabled>Select all copies</button>
-        <button id="clearCardSelection" title="Clear the selection" disabled>Clear</button>
+      <div id="cardSelection" aria-label="Card selection" role="group" hidden>
+        <button type="button" id="deleteSelectedCards" class="danger-solid" disabled>Delete selected</button>
+        <button type="button" id="selectAllCards" title="Select all cards in the list" disabled>Select all</button>
+        <button type="button" id="clearCardSelection" title="Clear the selection" disabled>Clear</button>
       </div>
       <div class="cards" id="cardList"></div>
       <div id="deckFilterEmpty" hidden>
@@ -1920,7 +1923,8 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <b id="proofCardName">Card name</b>
         <span id="proofCardStatus">Front art ready</span>
       </div>
-      <div id="proofCardTrim" class="proof-card-trim">63 × 88 mm trim</div><button type="button" id="btnProofChangeArt">Change art</button>
+      <div id="proofCardTrim" class="proof-card-trim">63 × 88 mm trim</div>
+      <div class="proof-card-actions"><button type="button" id="btnProofChangeArt">Change art</button><button type="button" id="btnProofDelete" class="danger">Delete</button></div>
     </div>
   </section>
 
@@ -4638,7 +4642,8 @@ async function uploadImages(files) {
 }
 async function removeImageIfUnused(key) {
   if (!key || imageLeases.has(key)) return;
-  if (cardUndo && cardUndo.entry?.faces?.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key)) return;
+  const entryUsesKey = e => e?.faces?.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key);
+  if (cardUndo && (entryUsesKey(cardUndo.entry) || cardUndo.entries?.some(entryUsesKey))) return;
   if (clearUndo && clearUndo.entries?.some(e => e.faces?.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key))) return;
   if (deckUndo && (deckUndo.target?.cardback?.custom === key || deckUndo.target?.snapshot?.some(e => e.faces.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key)))) return;
   const used = S.decks.some(d => d.printSettings?.backImage === key || d.cardback?.custom === key || d.entries.some(e => e.faces.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key))) || S.settings.backImage === key || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
@@ -6073,11 +6078,23 @@ function updateProofCardSummary(slots = buildSlots(), settings = S.settings) {
   $('#proofCardFooter').style.display = active ? 'flex' : 'none';
   if (!active) return;
   const face = S.showBacks ? active.back : active.front;
-  const extra = selectedCopies.size > 1 ? ` (+${selectedCopies.size - 1} more)` : '';
+  const count = selectedCopies.size;
+  const extra = count > 1 ? ` (+${count - 1} more)` : '';
   $('#proofCardName').textContent = (face?.name || active.e.name) + extra;
-  $('#proofCardStatus').textContent = !face ? 'No back for this copy' : isPreview(face) ? 'Needs high-resolution art' : S.showBacks ? 'Back art ready' : 'Front art ready';
+  $('#proofCardStatus').textContent = count > 1 ? `${count} cards selected` : !face ? 'No back for this copy' : isPreview(face) ? 'Needs high-resolution art' : S.showBacks ? 'Back art ready' : 'Front art ready';
   $('#proofCardTrim').textContent = `${fmtMm(settings.cardW)} × ${fmtMm(settings.cardH)} mm trim`;
-  $('#btnProofChangeArt').textContent = !face && S.showBacks ? 'Choose cardback' : selectedCopies.size > 1 ? `Change art (${selectedCopies.size})` : 'Change art';
+  const artBtn = $('#btnProofChangeArt'), delBtn = $('#btnProofDelete');
+  artBtn.hidden = count > 1;
+  artBtn.textContent = !face && S.showBacks ? 'Choose cardback' : 'Change art';
+  delBtn.textContent = count > 1 ? `Delete ${count} cards` : 'Delete';
+}
+function selectableCopyKeys() {
+  const stageBar = $('#cardSelection')?.parentElement === $('#stage');
+  const filterIn = $('#deckFilter');
+  const filtered = !stageBar && (S.filterNeedsArt || (filterIn && !filterIn.hidden && filterIn.value.trim()));
+  const visibleUids = filtered ? new Set($$('#cardList .card:not([hidden])').map(r => r.dataset.uid)) : null;
+  const entries = visibleUids ? deck().entries.filter(e => visibleUids.has(e.uid)) : deck().entries;
+  return entries.flatMap(e => Array.from({length:e.qty}, (_, q) => copyKey(e, q)));
 }
 function syncCardSelection() {
   if (selectionDeck !== S.deckId) { selectedCopies.clear(); selectionAnchor = null; selectionDeck = S.deckId; }
@@ -6090,13 +6107,15 @@ function syncCardSelection() {
   else if (bar.parentElement !== $('#cardList').parentElement) $('#cardList').before(bar);
   const count = selectedCopies.size;
   bar.hidden = !count && (!S.multiSelect || stageBar);
-  const countLabel = `${count} cop${count === 1 ? 'y' : 'ies'}`;
+  const countLabel = `${count} card${count === 1 ? '' : 's'}`;
   const status = $('#cardSelectionCount');
-  const announcement = count ? `${countLabel} selected` : 'No copies selected';
+  const announcement = count ? `${countLabel} selected` : 'No cards selected';
   if (status.textContent !== announcement) status.textContent = announcement;
-  const changeArt = $('#changeSelectedArt');
-  changeArt.textContent = count ? `Change art for ${countLabel}` : 'Change art';
-  changeArt.disabled = $('#selectAllCopies').disabled = $('#clearCardSelection').disabled = !count;
+  const delBtn = $('#deleteSelectedCards'), allBtn = $('#selectAllCards'), clearBtn = $('#clearCardSelection');
+  delBtn.textContent = count ? `Delete ${countLabel}` : 'Delete selected';
+  delBtn.disabled = clearBtn.disabled = !count;
+  const selectable = selectableCopyKeys();
+  allBtn.disabled = !selectable.length || selectable.every(k => selectedCopies.has(k));
   $$('#pages .copy-selection-mark').forEach(mark => mark.remove());
   $$('#pages img[data-copy]').forEach(im => {
     const on = selectedCopies.has(`${im.dataset.uid}:${im.dataset.copy}`); im.classList.toggle('selected', on); im.setAttribute('aria-pressed', String(on));
@@ -6181,8 +6200,16 @@ async function applyArtChoice(target, i, update) {
   selectionAnchor = [...selectedCopies][0] || null;
   for (const key of oldKeys) await removeImageIfUnused(key);
 }
-$('#btnProofChangeArt').onclick = () => { const target = selectedArtTarget(); if (!target) return; const slot = buildSlots().find(sl=>copyKey(sl.e,sl.copy) === [...selectedCopies][0] && (S.showBacks || sl.fi === (S.activeFace || 0))); if (!slot) return; const i = S.showBacks ? slot.bi ?? 'back' : slot.fi; openMpcPicker(i === 'back' ? {cardback:true} : {...target,i}); };
-$('#changeSelectedArt').onclick = () => { const target = selectedArtTarget(); if(target){if(S.mode==='order'&&S.orderShowBacks){if(target.e.faces.length===1)return openMpcPicker({cardback:true});target.i=1;target.copies=target.copies.filter(item=>deck().entries.find(e=>e.uid===item.uid)?.faces.length>1);}openMpcPicker(target);} };
+$('#btnProofChangeArt').onclick = () => {
+  if (selectedCopies.size !== 1) return;
+  const target = selectedArtTarget(); if (!target) return;
+  const slot = buildSlots().find(sl=>copyKey(sl.e,sl.copy) === [...selectedCopies][0] && (S.showBacks || sl.fi === (S.activeFace || 0)));
+  if (!slot) return;
+  const i = S.showBacks ? slot.bi ?? 'back' : slot.fi;
+  openMpcPicker(i === 'back' ? {cardback:true} : {...target,i});
+};
+$('#btnProofDelete').onclick = () => { removeSelectedCopiesWithUndo(); };
+$('#deleteSelectedCards').onclick = () => { removeSelectedCopiesWithUndo(); };
 $('#clearCardSelection').onclick = () => {
   const stageBar = $('#cardSelection').parentElement === $('#stage');
   selectedCopies.clear();
@@ -6190,9 +6217,10 @@ $('#clearCardSelection').onclick = () => {
   syncCardSelection();
   focusNavigationTarget(stageBar ? $('#pages [data-copy]') : $('#btnMultiSelect'), $('#zoomFit'));
 };
-$('#selectAllCopies').onclick = () => {
-  const names = new Set(deck().entries.filter(e => Array.from({length:e.qty}, (_, q) => selectedCopies.has(copyKey(e, q))).some(Boolean)).map(e => normName(e.name)));
-  deck().entries.filter(e => names.has(normName(e.name))).forEach(e => { for (let q = 0; q < e.qty; q++) selectedCopies.add(copyKey(e, q)); });
+$('#selectAllCards').onclick = () => {
+  const keys = selectableCopyKeys();
+  keys.forEach(k => selectedCopies.add(k));
+  if (keys.length && !selectionAnchor) selectionAnchor = keys[0];
   syncCardSelection();
 };
 const CARD_DRAG_MIME = 'application/x-proxypress-card';
@@ -6255,7 +6283,7 @@ async function renderCards() {
     <div class="card" data-uid="${esc(e.uid)}"${canReorder ? ' draggable="true"' : ''}>
       <button type="button" class="icon drag-handle" data-act="drag" aria-label="Reorder ${esc(e.name)}. Drag or press Up and Down arrows." title="Drag to reorder (or press ↑ / ↓)"${canReorder ? '' : ' disabled'}><svg class="ico" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true"><circle cx="4" cy="3.5" r="1.2"/><circle cx="8" cy="3.5" r="1.2"/><circle cx="4" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="4" cy="12.5" r="1.2"/><circle cx="8" cy="12.5" r="1.2"/></svg></button>
       <div class="qty"><button class="icon" data-act="dec" aria-label="Fewer">−</button><input type="number" min="0" value="${e.qty}" data-act="qty" aria-label="Quantity for ${esc(e.name)}"><button class="icon" data-act="inc" aria-label="More">+</button></div>
-      <label class="card-select" hidden><input type="checkbox" data-act="select" aria-label="Select copies of ${esc(e.name)}"${e.qty ? '' : ' disabled'}></label>
+      <label class="card-select" hidden><input type="checkbox" data-act="select" aria-label="Select ${esc(e.name)}"${e.qty ? '' : ' disabled'}></label>
       <button type="button" class="card-thumb" data-act="art" tabindex="-1" aria-label="Change art for ${esc(e.name)}"><img alt="" src="${esc(thumbSrcSync(e.faces[0]))}"></button>
       <div class="card-details">
         <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
@@ -6298,6 +6326,7 @@ function applyDeckFilter() {
     r.hidden = !matchesSearch || !matchesNeedsArt;
   });
   $('#deckFilterEmpty').hidden = !q && !S.filterNeedsArt ? true : rows.some(r => !r.hidden);
+  if (!$('#cardSelection').hidden) syncCardSelection();
 }
 $('#deckFilter').oninput = applyDeckFilter;
 $('#btnClearDeckFilters').onclick = () => {
@@ -6485,7 +6514,7 @@ $('#btnAddInstead').onclick = () => {
   $('#listIn').focus();
 };
 $('#btnAddCards').onclick = () => openDeckImport();
-$('#btnMultiSelect').onclick = () => { S.multiSelect = !S.multiSelect; if (!S.multiSelect) selectedCopies.clear(); $('#btnMultiSelect').textContent = S.multiSelect ? 'Done selecting' : 'Select copies'; $('#btnMultiSelect').setAttribute('aria-pressed', String(S.multiSelect)); syncCardSelection(); };
+$('#btnMultiSelect').onclick = () => { S.multiSelect = !S.multiSelect; if (!S.multiSelect) selectedCopies.clear(); $('#btnMultiSelect').textContent = S.multiSelect ? 'Done' : 'Select cards'; $('#btnMultiSelect').setAttribute('aria-pressed', String(S.multiSelect)); syncCardSelection(); };
 $('#btnFilterNeedsArt').onclick = () => {
   const issues=getPrintJobIssues(),slots=buildSlots(deck(),queueSettings());
   if(issues.length===1 && issues[0].cardback)return openMpcPicker({cardback:true});
@@ -6609,9 +6638,7 @@ $('#cardList').addEventListener('click', async ev => {
     return;
   }
   else if (act === 'sf') {
-    const target = selectedArtTarget();
-    if (target?.copies.some(x => x.uid === e.uid)) openMpcPicker({...target, e, i:0, defaultTab:'printings'});
-    else openMpcPicker({e, i:0, defaultTab:'printings'});
+    openMpcPicker({e, i:0, defaultTab:'printings'});
     return;
   }
   else if (act === 'art' || act === 'row-art') { if (e.faces[0]?.template) openCardMaker({e, i:0}); else if (e.custom && !e.mpc) { faceTarget = {e, i:0}; $('#fileFace').click(); } else openMpcPicker({e, i:0}); return; }
@@ -6943,6 +6970,13 @@ document.addEventListener('keydown', e => {
     const wasDeckMenu = $('#deckMenu').open;
     e.preventDefault(); closeCtx(true); $('#deckMenu').removeAttribute('open');
     if (wasDeckMenu) $('#deckMenu > summary')?.focus();
+    return;
+  }
+  if (!$('details.menu[open]') && selectedCopies.size) {
+    e.preventDefault();
+    selectedCopies.clear();
+    selectionAnchor = null;
+    syncCardSelection();
   }
 });
 
@@ -8545,6 +8579,7 @@ function openHelp() {
       <dt><kbd>${mod}</kbd>+<kbd>0</kbd></dt><dd>Fit the sheet</dd>
       <dt><kbd>${mod}</kbd>+scroll</dt><dd>Zoom around the pointer (or pinch)</dd>
       <dt><kbd>Space</kbd>+drag</dt><dd>Pan a zoomed sheet</dd>
+      <dt><kbd>Del</kbd></dt><dd>Delete selected cards</dd>
       <dt><kbd>${mod}</kbd>+<kbd>Z</kbd></dt><dd>Undo, while an Undo message is showing</dd>
       <dt><kbd>/</kbd></dt><dd>Filter the card list</dd>
       <dt><kbd>A</kbd></dt><dd>Add cards</dd>
@@ -8577,24 +8612,29 @@ function parkData() {
 }
 
 /* ---------- right-click menu ---------- */
+function entryImageKeys(e) {
+  return (e?.faces || []).flatMap(f => [f.custom, f.template?.artKey, f.template?.frameKey, f.template?.popKey]).filter(Boolean);
+}
+async function cleanupCardUndoImages(prevUndo) {
+  if (!prevUndo) return;
+  const list = prevUndo.entries || (prevUndo.entry ? [prevUndo.entry] : []);
+  const keys = new Set(list.flatMap(entryImageKeys));
+  for (const k of keys) await removeImageIfUnused(k);
+}
 async function removeEntry(e) {
   const d = deck(); d.entries = d.entries.filter(x => x !== e);
-  const keys = e.faces.flatMap(f => [f.custom, f.template?.artKey, f.template?.frameKey, f.template?.popKey]).filter(Boolean);
-  for (const k of keys) await removeImageIfUnused(k);
+  for (const k of entryImageKeys(e)) await removeImageIfUnused(k);
   save(); renderAll();
 }
 async function removeEntryWithUndo(e) {
   const d = deck(), idx = d.entries.indexOf(e), prevUndo = cardUndo;
   cardUndo = { entry: structuredClone(e), deckId: d.id, index: idx };
   await removeEntry(e);
-  if (prevUndo?.entry) {
-    const oldKeys = prevUndo.entry.faces.flatMap(f => [f.custom, f.template?.artKey, f.template?.frameKey, f.template?.popKey]).filter(Boolean);
-    for (const k of oldKeys) await removeImageIfUnused(k);
-  }
+  await cleanupCardUndoImages(prevUndo);
   toast(`Removed ${e.name}.`, 6000, {
     label: 'Undo',
     fn: () => {
-      if (!cardUndo || cardUndo.deckId !== deck().id) return;
+      if (!cardUndo || !cardUndo.entry || cardUndo.deckId !== deck().id) return;
       const cur = deck();
       if (cardUndo.index >= 0 && cardUndo.index <= cur.entries.length) {
         cur.entries.splice(cardUndo.index, 0, cardUndo.entry);
@@ -8606,6 +8646,54 @@ async function removeEntryWithUndo(e) {
       save(); renderAll();
     }
   });
+}
+async function removeSelectedCopiesWithUndo() {
+  syncCardSelection();
+  if (!selectedCopies.size) return;
+  const d = deck(), prevEntries = structuredClone(d.entries), prevUndo = cardUndo;
+  let removedCopies = 0, removedName = '', partialSingle = false;
+  const nextEntries = [];
+  for (const e of d.entries) {
+    let drop = 0;
+    for (let q = 0; q < e.qty; q++) {
+      if (selectedCopies.has(copyKey(e, q))) drop++;
+    }
+    if (!drop) { nextEntries.push(e); continue; }
+    removedCopies += drop;
+    if (!removedName) removedName = e.name;
+    if (drop < e.qty) {
+      e.qty -= drop;
+      partialSingle = true;
+      nextEntries.push(e);
+    }
+  }
+  if (!removedCopies) return;
+  cardUndo = { entries: prevEntries, deckId: d.id };
+  d.entries = nextEntries;
+  d.updated = Date.now();
+  selectedCopies.clear();
+  selectionAnchor = null;
+  if (!d.entries.length && S.multiSelect) {
+    S.multiSelect = false;
+    $('#btnMultiSelect').textContent = 'Select cards';
+    $('#btnMultiSelect').setAttribute('aria-pressed', 'false');
+  }
+  save(); renderAll();
+  const msg = removedCopies === 1
+    ? (partialSingle ? `Deleted 1 copy of ${removedName}.` : `Deleted ${removedName}.`)
+    : `Deleted ${removedCopies} cards.`;
+  toast(msg, 8000, {
+    label: 'Undo',
+    fn: () => {
+      if (!cardUndo || !cardUndo.entries || cardUndo.deckId !== deck().id) return;
+      const cur = deck();
+      cur.entries = cardUndo.entries;
+      cardUndo = null;
+      cur.updated = Date.now();
+      save(); renderAll();
+    }
+  });
+  await cleanupCardUndoImages(prevUndo);
 }
 async function cacheTokenPrinting(entry) {
   const keys=[];
@@ -8770,16 +8858,19 @@ let ctxReturnFocus = null;
 function closeCtx(restore = false) { const menu=$('#ctx'); if (!menu.classList.contains('on')) return; menu.classList.remove('on'); if (restore && ctxReturnFocus?.isConnected) ctxReturnFocus.focus(); ctxReturnFocus=null; }
 function openCtx(x, y, e, i, copy) {
   const m = $('#ctx'), cardback = i === 'back';
-  const selected = selectedArtTarget();
-  const target = selected && selected.copies.some(x => x.uid === e.uid && (copy === undefined || x.copies.includes(copy))) ? {...selected, e, i} : copy === undefined ? {e, i} : {e, i, deckId:S.deckId, copies:[{uid:e.uid, copies:[copy]}]};
-  const count = target.copies?.reduce((n, x) => n + x.copies.length, 0);
+  syncCardSelection();
+  const target = copy === undefined ? {e, i} : {e, i, deckId:S.deckId, copies:[{uid:e.uid, copies:[copy]}]};
+  const inSelection = !cardback && (copy === undefined
+    ? Array.from({length:e.qty}, (_, q) => selectedCopies.has(copyKey(e, q))).some(Boolean)
+    : selectedCopies.has(copyKey(e, copy)));
+  const bulkDeleteCount = inSelection && selectedCopies.size > 1 ? selectedCopies.size : 0;
   const same = deck().entries.filter(x => normName(x.name) === normName(e.name)), allCount = same.reduce((n, x) => n + x.qty, 0);
   const entryIdx = cardback ? -1 : deck().entries.findIndex(x => x.uid === e.uid);
   const canMoveUp = entryIdx > 0, canMoveDown = entryIdx >= 0 && entryIdx < deck().entries.length - 1;
   m.innerHTML = cardback
     ? `<div class="ttl">Card back</div><button data-c="back" role="menuitem">Change cardback…</button>`
     : `<div class="ttl">${esc(e.faces[i]?.name || e.name)}</div>
-       <button data-c="art" role="menuitem">${count ? `Change art for ${count} selected cop${count === 1 ? 'y' : 'ies'}…` : 'Change art…'}</button>
+       <button data-c="art" role="menuitem">Change art…</button>
        ${allCount > 1 ? `<button data-c="allart" role="menuitem">Change art for all ${allCount} copies…</button>` : ''}
        <button data-c="corner" role="menuitem">Corner guide color…</button>
        <button data-c="match" role="menuitem">${e.kind==='TOKEN'?'Choose token faces…':'Change card match…'}</button>
@@ -8789,7 +8880,9 @@ function openCtx(x, y, e, i, copy) {
        ${canMoveUp ? '<button data-c="moveup" role="menuitem">Move up</button>' : ''}
        ${canMoveDown ? '<button data-c="movedown" role="menuitem">Move down</button>' : ''}
        <hr role="separator">
-       <button data-c="del" class="danger" role="menuitem">Remove card</button>`;
+       ${bulkDeleteCount
+         ? `<button data-c="del-selected" class="danger" role="menuitem">Delete ${bulkDeleteCount} selected cards</button>`
+         : `<button data-c="del" class="danger" role="menuitem">Remove card</button>`}`;
   ctxReturnFocus = document.activeElement;
   m.classList.add('on');
   m.style.left = Math.max(8,Math.min(x, innerWidth - m.offsetWidth - 8)) + 'px';
@@ -8809,6 +8902,7 @@ function openCtx(x, y, e, i, copy) {
     else if (c === 'exportpng') exportCustomFacePng(e, i);
     else if (c === 'moveup') stepDeckEntry(e.uid, -1);
     else if (c === 'movedown') stepDeckEntry(e.uid, 1);
+    else if (c === 'del-selected') { removeSelectedCopiesWithUndo(); }
     else if (c === 'del') { removeEntryWithUndo(e); }
   };
 }
@@ -13985,8 +14079,13 @@ addEventListener('keydown', ev => {
 addEventListener('keydown', ev => {
   if (ev.defaultPrevented || $('#overlay').classList.contains('on') || ev.altKey) return;
   const t = ev.target;
-  if (t.closest?.('input,textarea,select,[contenteditable],details.menu[open]')) return;
   const mod = ev.ctrlKey || ev.metaKey;
+  if (!mod && (ev.key === 'Delete' || ev.key === 'Backspace') && selectedCopies.size && !$('#ctx').classList.contains('on') && (!t.closest?.('input,textarea,select,[contenteditable],details.menu[open]') || t.closest?.('.card-select'))) {
+    ev.preventDefault();
+    removeSelectedCopiesWithUndo();
+    return;
+  }
+  if (t.closest?.('input,textarea,select,[contenteditable],details.menu[open]')) return;
   if (mod && ev.key === '0') { ev.preventDefault(); $('#zoomFit').click(); return; }
   if (mod && !ev.shiftKey && (ev.key === 'z' || ev.key === 'Z')) {
     const undo = $('#toastAction');

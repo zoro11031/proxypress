@@ -563,9 +563,9 @@
     setWorkspaceView('cards');
     if (!S.multiSelect) click('#btnMultiSelect');
     click('#cardList [data-act="select"]');
-    check(visible('#changeSelectedArt'), 'Order mode should show bulk actions in the mobile Cards view.');
+    check(visible('#deleteSelectedCards'), 'Order mode should show bulk actions in the mobile Cards view.');
     setWorkspaceView('proof');
-    check(visible('#changeSelectedArt') && $('#cardSelection').parentElement === $('#stage'), 'Order mode should carry bulk actions into the mobile Gallery.');
+    check(visible('#deleteSelectedCards') && $('#cardSelection').parentElement === $('#stage'), 'Order mode should carry bulk actions into the mobile Gallery.');
     setWorkspaceView('cards');
     click('#btnMultiSelect');
   }
