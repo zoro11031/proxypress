@@ -1741,13 +1741,13 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <div class="grid2" style="margin-top:8px">
             <div class="field">
               <label for="rotaryGuideColor">Cut line color</label>
-              <input type="color" id="rotaryGuideColor" value="#000000">
-              <div class="guide-colors" aria-label="Cut line colors"><button type="button" data-guide-color="#000000" style="--swatch:#000000" aria-label="Black cut lines"></button><button type="button" data-guide-color="#ffffff" style="--swatch:#ffffff" aria-label="White cut lines"></button><button type="button" data-guide-color="#00bfff" style="--swatch:#00bfff" aria-label="Blue cut lines"></button><button type="button" data-guide-color="#ffd600" style="--swatch:#ffd600" aria-label="Yellow cut lines"></button><button type="button" data-guide-color="#4a5568" style="--swatch:#4a5568" aria-label="Gray cut lines"></button><button type="button" data-guide-color="#39e600" style="--swatch:#39e600" aria-label="Green cut lines"></button></div>
+              <input type="color" id="rotaryGuideColor" value="#ff331a">
+              <div class="guide-colors" aria-label="Cut line colors"><button type="button" data-guide-color="#ff331a" style="--swatch:#ff331a" aria-label="Bright red cut lines"></button><button type="button" data-guide-color="#000000" style="--swatch:#000000" aria-label="Black cut lines"></button><button type="button" data-guide-color="#ffffff" style="--swatch:#ffffff" aria-label="White cut lines"></button><button type="button" data-guide-color="#00bfff" style="--swatch:#00bfff" aria-label="Blue cut lines"></button><button type="button" data-guide-color="#ffd600" style="--swatch:#ffd600" aria-label="Yellow cut lines"></button><button type="button" data-guide-color="#4a5568" style="--swatch:#4a5568" aria-label="Gray cut lines"></button><button type="button" data-guide-color="#39e600" style="--swatch:#39e600" aria-label="Green cut lines"></button></div>
             </div>
             <div class="field">
               <label for="rotaryCornerColor">Corner guide color</label>
-              <input type="color" id="rotaryCornerColor" value="#00bfff">
-              <div class="corner-guide-colors" aria-label="Corner bracket colors"><button type="button" data-corner-color="#00bfff" style="--swatch:#00bfff" aria-label="Cyan blue corner brackets (colorblind-friendly)"></button><button type="button" data-corner-color="#ffd600" style="--swatch:#ffd600" aria-label="Yellow corner brackets"></button><button type="button" data-corner-color="#ffffff" style="--swatch:#ffffff" aria-label="White corner brackets"></button><button type="button" data-corner-color="#000000" style="--swatch:#000000" aria-label="Black corner brackets"></button><button type="button" data-corner-color="#39e600" style="--swatch:#39e600" aria-label="Green corner brackets"></button><button type="button" data-corner-color="#e0a33a" style="--swatch:#e0a33a" aria-label="Gold corner brackets"></button></div>
+              <input type="color" id="rotaryCornerColor" value="#ff331a">
+              <div class="corner-guide-colors" aria-label="Corner bracket colors"><button type="button" data-corner-color="#ff331a" style="--swatch:#ff331a" aria-label="Bright red corner brackets"></button><button type="button" data-corner-color="#00bfff" style="--swatch:#00bfff" aria-label="Cyan blue corner brackets (colorblind-friendly)"></button><button type="button" data-corner-color="#ffd600" style="--swatch:#ffd600" aria-label="Yellow corner brackets"></button><button type="button" data-corner-color="#ffffff" style="--swatch:#ffffff" aria-label="White corner brackets"></button><button type="button" data-corner-color="#000000" style="--swatch:#000000" aria-label="Black corner brackets"></button><button type="button" data-corner-color="#39e600" style="--swatch:#39e600" aria-label="Green corner brackets"></button><button type="button" data-corner-color="#e0a33a" style="--swatch:#e0a33a" aria-label="Gold corner brackets"></button></div>
             </div>
           </div>
         </details>
@@ -2211,7 +2211,7 @@ const DEFAULTS = {
   pageSize:'letter', pageW:215.9, pageH:279.4, orientation:'portrait',
   cardPreset:'mtg', cardW:63, cardH:88, cornerRadius:3.2, cardRotation:'auto',
   bleed:2, bleedMode:'extend', gap:0, margin:4, cols:0, rows:0, backScaleRel:true,
-  guides:'both', guideColor:'#000000', cornerGuideColor:'#00bfff', guideWidth:0.25, guideLen:6, guideShape:'brackets', guidePlacement:'inside', guidePlacementSet:true, guideStyle:'solid', guideHalo:false,
+  guides:'both', guideColor:'#ff331a', cornerGuideColor:'#ff331a', guideColorsSet:true, guideWidth:0.25, guideLen:6, guideShape:'brackets', guidePlacement:'inside', guidePlacementSet:true, guideStyle:'solid', guideHalo:false,
   offsetX:0, offsetY:0, backOffsetX:0, backOffsetY:0, backOffsetRel:true, backOffsetUnit:'mm', scaleX:100, scaleY:100, backScaleX:100, backScaleY:100, backRotate:0, printRotate:0,
   dpi:1200, jpeg:92, stock:'standard', brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0, customSrcBleed:3.048,
   dfcMode:'duplex', dfcChosen:false, duplexMethod:'manual', duplexFlip:'long', backs:false, backImage:null, backImageBleed:null,
@@ -3386,11 +3386,13 @@ function cardCornerColor(slot, defCol) {
     else if (bc === 'gold') lum = 150;
     else if (bc === 'black') lum = 0;
   }
-  const base = defCol || S.settings.cornerGuideColor || '#00bfff';
+  const base = defCol || S.settings.cornerGuideColor || '#ff331a';
   const m = String(base || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  const defLum = m ? (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) : 170;
-  if (lum > 130) return defLum > 130 ? '#000000' : base;
-  return defLum <= 130 ? '#00bfff' : base;
+  if (!m) return base;
+  const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const relLum = 0.2126 * lin(parseInt(m[1], 16)) + 0.7152 * lin(parseInt(m[2], 16)) + 0.0722 * lin(parseInt(m[3], 16));
+  if (lum > 130) return (1.05 / (relLum + 0.05)) < 3 ? '#000000' : base;
+  return ((relLum + 0.05) / 0.05) < 3 ? '#ff331a' : base;
 }
 function guideLines(L, pageOrCount, s = S.settings) {
   const slots = Array.isArray(pageOrCount) ? pageOrCount : null;
@@ -3403,7 +3405,7 @@ function guideLines(L, pageOrCount, s = S.settings) {
   for (let c = 0; c < usedCols; c++) { const x = L.x0 + c*(L.sw+s.gap) + s.bleed; xs.add(+x.toFixed(3)); xs.add(+(x + L.cw).toFixed(3)); }
   for (let r = 0; r < usedRows; r++) { const y = L.y0 + r*(L.sh+s.gap) + s.bleed; ys.add(+y.toFixed(3)); ys.add(+(y + L.ch).toFixed(3)); }
   const gx1 = L.x0, gy1 = L.y0, gx2 = L.x0 + usedCols*L.sw + (usedCols-1)*s.gap, gy2 = L.y0 + usedRows*L.sh + (usedRows-1)*s.gap;
-  const cutCol = s.guideColor || '#000000', cornerCol = s.cornerGuideColor || '#00bfff', dash = s.guideStyle === 'dashed';
+  const cutCol = s.guideColor || '#ff331a', cornerCol = s.cornerGuideColor || '#ff331a', dash = s.guideStyle === 'dashed';
   if (g.lines) {
     for (const x of xs) out.push([x, 0, x, L.H, dash, cutCol, false]);
     for (const y of ys) out.push([0, y, L.W, y, dash, cutCol, false]);
@@ -8542,7 +8544,7 @@ function openCardMatch(e, copy, faceIndex = 0, options = {}) {
 function openCornerColorPicker(entry) {
   const autoCol = cardCornerColor({e: entry}, S.settings.cornerGuideColor);
   const cur = entry.cornerColor || autoCol;
-  const swatches = ['#00bfff', '#ffd600', '#ffffff', '#000000', '#ff0055', '#ff8800', '#39e600', '#aa44ff'];
+  const swatches = ['#ff331a', '#00bfff', '#ffd600', '#ffffff', '#000000', '#ff0055', '#ff8800', '#39e600', '#aa44ff'];
   const same = deck().entries.filter(x => normName(x.name) === normName(entry.name));
   openModal(`<div class="hd"><b>${esc(entry.name)} · corner guide color</b><button data-close>Close</button></div>
     <div class="bd">
@@ -8821,7 +8823,7 @@ function cleanSettings(raw) {
     else if (k === 'backImageBleed') out[k] = typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
     else if (k === 'scmSkip') out[k] = scmSkipPositions(String(v).slice(0,120)).join(', ');
     else if (k === 'scmLabel') out[k] = String(v ?? '').replace(/[\r\n\t]/g,' ').trim().slice(0,48);
-    else if (k === 'guideColor' || k === 'cornerGuideColor') { if (/^#[0-9a-f]{6}$/i.test(v)) out[k] = v; }
+    else if (k === 'guideColor' || k === 'cornerGuideColor') { if (/^#[0-9a-f]{6}$/i.test(v)) out[k] = v.toLowerCase(); }
     else if (k === 'guides') { const norm = normalizeGuides(v); if (norm) out[k] = norm; }
     else if (SELECT_OPTS[k]?.includes(String(v))) out[k] = String(v);
   }
@@ -8860,7 +8862,11 @@ function cleanSettings(raw) {
   for (const k of ['pageW', 'pageH', 'cardW', 'cardH', 'scaleX', 'scaleY']) if (out[k] <= 0) out[k] = DEFAULTS[k];
   for (const k of ['cols', 'rows']) out[k] = Math.max(0, Math.floor(out[k]));
   if (raw?.guideWidth === 0.15) out.guideWidth = 0.25;
-  if (raw?.cornerGuideColor === '#39e600') out.cornerGuideColor = '#00bfff';
+  if (raw?.guideColorsSet !== true) {
+    if (String(raw?.guideColor || '').toLowerCase() === '#000000') out.guideColor = DEFAULTS.guideColor;
+    if (['#39e600', '#00bfff'].includes(String(raw?.cornerGuideColor || '').toLowerCase())) out.cornerGuideColor = DEFAULTS.cornerGuideColor;
+  }
+  out.guideColorsSet = true;
   if (raw?.guidePlacement === 'outside' && raw?.guidePlacementSet !== true) out.guidePlacement = 'inside';
   out.guidePlacementSet = true;
   out.guideWidth = Math.max(0.05, Math.min(1, out.guideWidth));
@@ -10350,8 +10356,8 @@ async function drawPreview() {
     }));
   });
   let oSvg = `<svg class="pg-over" width="${L.W*z}" height="${L.H*z}">`;
-  if (s.guideHalo) for (const [a, b, c, d, , lineCol] of overLines) oSvg += `<line x1="${T.x(a)*z}" y1="${T.y(b)*z}" x2="${T.x(c)*z}" y2="${T.y(d)*z}" stroke="${guideHaloColor(lineCol || s.cornerGuideColor || '#00bfff')}" stroke-width="${sw*3}"/>`;
-  for (const [a, b, c, d, dash, lineCol] of overLines) oSvg += `<line x1="${T.x(a)*z}" y1="${T.y(b)*z}" x2="${T.x(c)*z}" y2="${T.y(d)*z}" stroke="${lineCol || s.cornerGuideColor || '#00bfff'}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${3*z} ${1.5*z}"` : ''}/>`;
+  if (s.guideHalo) for (const [a, b, c, d, , lineCol] of overLines) oSvg += `<line x1="${T.x(a)*z}" y1="${T.y(b)*z}" x2="${T.x(c)*z}" y2="${T.y(d)*z}" stroke="${guideHaloColor(lineCol || s.cornerGuideColor || '#ff331a')}" stroke-width="${sw*3}"/>`;
+  for (const [a, b, c, d, dash, lineCol] of overLines) oSvg += `<line x1="${T.x(a)*z}" y1="${T.y(b)*z}" x2="${T.x(c)*z}" y2="${T.y(d)*z}" stroke="${lineCol || s.cornerGuideColor || '#ff331a'}" stroke-width="${sw}"${dash ? ` stroke-dasharray="${3*z} ${1.5*z}"` : ''}/>`;
   const ink = regInkBoxes(reg);
   if (ink.length) {
     oSvg += `<g transform="rotate(${-pRot} ${L.W*z/2} ${L.H*z/2})">`;
@@ -10606,7 +10612,7 @@ function newDoc(L) {
 function pdfLines(doc, T, lines, color, width) {
   doc.setLineWidth(width);
   for (const [a, b, c, d, dash, lineCol] of lines) {
-    const drawCol = color === 'halo' ? guideHaloColor(lineCol) : (color || lineCol || '#000000');
+    const drawCol = color === 'halo' ? guideHaloColor(lineCol) : (color || lineCol || '#ff331a');
     doc.setDrawColor(drawCol);
     doc.setLineDashPattern(dash ? [3, 1.5] : [], 0);
     doc.line(T.x(a), T.y(b), T.x(c), T.y(d));
@@ -14057,6 +14063,7 @@ for (const [id, key] of Object.entries({...CUT_INPUTS,...SCM_PDF_INPUTS})) {
     S.settings[key] = input.type === 'checkbox' ? input.checked : input.type === 'number' || key === 'regPattern' ? Number(input.value) : input.value;
     if (key === 'scmFit') S.settings.scmStretchChosen = input.value === 'stretch';
     if (key === 'guidePlacement') S.settings.guidePlacementSet = true;
+    if (key === 'guideColor' || key === 'cornerGuideColor') S.settings.guideColorsSet = true;
     S.activePreset = null; save(); renderAll();
   };
 }
@@ -14078,8 +14085,10 @@ $('#rotarySection').addEventListener('click', ev => {
     }
   } else if (color) {
     S.settings.guideColor = color.dataset.guideColor;
+    S.settings.guideColorsSet = true;
   } else if (corner) {
     S.settings.cornerGuideColor = corner.dataset.cornerColor;
+    S.settings.guideColorsSet = true;
   } else {
     return;
   }
