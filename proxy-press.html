@@ -1959,7 +1959,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <div class="settings-section" id="setupGroup-paper">
           <h4>Paper size &amp; direction</h4>
           <div class="row" id="layoutTemplateNote" hidden>
-            <span class="hint">Silhouette Card Maker sets the sheet direction and card positions.</span>
+            <span class="hint">Direction follows the cutting template. Pick a sheet above.</span>
             <button type="button" id="btnChangeLayoutTemplate">Change template</button>
           </div>
           <div class="grid2" id="paperForm"></div>
@@ -2137,7 +2137,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
         </div>
         <div class="settings-section">
           <h4>Color adjustments</h4>
-          <p class="hint">Midtones lightens dark prints without losing white. Shadows opens up near-black areas.</p>
+          <p class="hint">Midtones and Shadows lighten dark prints. White stays white.</p>
           <div id="colorSliders"></div>
           <div class="row" style="gap:8px;margin-top:12px">
             <button type="button" id="btnInspFoilPreview" hidden>Preview foil…</button>
@@ -3080,6 +3080,12 @@ function scmSettings(s, variant) {
     regOrientation:spec.mat, regPattern:3, duplexFlip:'long'};
 }
 
+// Card Maker's templates load on the mat one way each: standard landscape,
+// borderless portrait for MTG cards (3x3 instead of 4x2). A sheet direction
+// picks the template that loads that way, standard first.
+function scmVariantFor(s, orientation) {
+  return ['standard', 'borderless'].find(v => scmTemplateFor(s, v)?.mat === orientation) || null;
+}
 function preferredScmSettings(s) {
   if (s.scmCustomChosen) return null;
   return (s.scmTemplate === 'borderless' && scmSettings(s, 'borderless')) || scmSettings(s, 'standard');
@@ -9033,7 +9039,7 @@ async function openFoilToneModal() {
         <div class="foil-ctrl-group">
           <b style="font-size:12px;color:var(--muted)">Preview only</b>
           <div class="insp-field" style="margin-top:6px">
-            <label for="simMidtone">Midtone darkening: <b id="simMidtoneVal">1.35</b></label>
+            <label for="simMidtone">Print darkening: <b id="simMidtoneVal">1.35</b></label>
             <input type="range" id="simMidtone" class="slider-bar" min="1.0" max="1.8" step="0.05" value="1.35">
           </div>
           <div class="insp-field">
@@ -9041,7 +9047,7 @@ async function openFoilToneModal() {
             <input type="range" id="simShadow" class="slider-bar" min="0.5" max="1.0" step="0.05" value="0.85">
           </div>
           <div class="insp-field">
-            <label for="simSatLoss">Saturation loss: <b id="simSatLossVal">0.80</b></label>
+            <label for="simSatLoss">Color loss: <b id="simSatLossVal">0.80</b></label>
             <input type="range" id="simSatLoss" class="slider-bar" min="0.5" max="1.0" step="0.05" value="0.80">
           </div>
           <label class="check" style="margin-top:4px"><input type="checkbox" id="simReflection"> Show reflection</label>
@@ -9205,9 +9211,9 @@ async function printFoilTestSheet() {
     const startY = 26;
 
     const samples = [
-      { label: `1. Neutral: Bri 100% · Mid 100% · Shd 0% · Sat 100% · Con 100%`, set: neutral },
-      { label: `2. Current: Bri ${current.brightness}% · Mid ${current.midtones}% · Shd ${current.shadows}% · Sat ${current.saturation}% · Con ${current.contrast}%`, set: current },
-      { label: `3. Alternate: Bri ${alternate.brightness}% · Mid ${alternate.midtones}% · Shd ${alternate.shadows}% · Sat ${alternate.saturation}% · Con ${alternate.contrast}%`, set: alternate }
+      { label: `1. No changes`, set: neutral },
+      { label: `2. Your settings: Brightness ${current.brightness}, Midtones ${current.midtones}, Shadows ${current.shadows}, Saturation ${current.saturation}, Contrast ${current.contrast}`, set: current },
+      { label: `3. Lighter midtones (${alternate.midtones})`, set: alternate }
     ];
 
     for (let i = 0; i < samples.length; i++) {
@@ -10102,7 +10108,8 @@ function presetSettings(p) {
   const colors = presetImageSettings(p);
   for (const k of PRESET_IMAGE_KEYS) next[k] = colors[k] ?? DEFAULTS[k];
   if (S.settings.silhouette) {
-    const stock = preferredScmSettings(next);
+    const variant = !next.scmCustomChosen && scmVariantFor(next, p.settings.orientation);
+    const stock = variant ? scmSettings(next, variant) : preferredScmSettings(next);
     if (stock) Object.assign(next, stock);
     else if (!next.scmCustomChosen) Object.assign(next, {...cameoPaperLayout(next.orientation), scmTemplate:'custom', regOrientation:'auto'});
   } else if (!p.kind || FOIL_IDS.includes(p.id)) {
@@ -10186,6 +10193,7 @@ $('#printerGuide').addEventListener('change', ev => {
 });
 
 function renderPresets() {
+  const scmStock = S.settings.silhouette && !S.settings.scmCustomChosen;
   const card = (p, mine, name = p.name) => {
     const L = presetPer(p);
     let sub;
@@ -10201,16 +10209,19 @@ function renderPresets() {
       ? (p.id === S.activePreset && PRESET_KEYS.every(k => String(S.settings[k]) === String(presetSettings(p)[k])))
       : (!S.activePreset &&
          p.settings.pageSize === S.settings.pageSize &&
-         p.settings.orientation === S.settings.orientation &&
+         (scmStock ? scmVariantFor(S.settings, p.settings.orientation) === S.settings.scmTemplate
+           : p.settings.orientation === S.settings.orientation) &&
          (!FOIL_IDS.includes(p.id) || S.settings.stock === 'foil') &&
          matchesPrintColors(presetImageSettings(p)));
     const button = `<button type="button" data-preset="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(name)}</b><span>${esc(sub)}</span></button>`;
     return mine ? `<div class="preset-item">${button}<button type="button" class="del icon" data-del="${esc(p.id)}" title="Delete preset" aria-label="Delete preset ${esc(p.name)}">×</button></div>` : button;
   };
+  // With a Card Maker template, each direction is offered only when a template
+  // loads that way for this paper and card size.
   const paperPresets = ids => ids.map(id => BUILTIN_PRESETS.find(p => p.id === id)).map(p => {
-    const stock = S.settings.silhouette && preferredScmSettings({...S.settings, pageSize:p.settings.pageSize});
-    if (!stock) return card(p, false);
-    return p.settings.orientation === stock.orientation ? card(p, false, p.name.split(' · ')[0]) : '';
+    if (!scmStock) return card(p, false);
+    const variant = scmVariantFor({...S.settings, pageSize:p.settings.pageSize}, p.settings.orientation);
+    return variant ? card(p, false) : '';
   }).join('');
   $('#presetGrid').innerHTML = `
     <div class="preset-group">

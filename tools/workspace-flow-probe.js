@@ -286,7 +286,13 @@
   check(visible('#cameoPaperSize') && $('#cameoPaperSize').value === 'a4', 'Cutting should show the current paper size.');
   check(layout().scm === 'a4-standard-v5.studio3', 'A4 should use the A4 stock template.');
   openPrintSettings('layout');
-  check($$('#presetGrid .preset-group [data-preset]').length === 2 && !$('#presetGrid [data-preset="b-a4"]'), 'Stock Silhouette should offer one standard preset per paper size.');
+  check($$('#presetGrid .preset-group [data-preset]').length === 4, 'Stock Silhouette should offer a landscape and a portrait sheet per paper size.');
+  click('#presetGrid [data-preset="b-a4"]');
+  check(S.settings.scmTemplate === 'borderless' && layout().scm === 'borderless/a4-standard-borderless-v2.studio3' && layout().per === 9, 'A4 portrait should use the borderless Card Maker template with 9 cards.');
+  check($('#presetGrid [data-preset="b-a4"]')?.classList.contains('on') && !$('#presetGrid [data-preset="b-a4-land"]')?.classList.contains('on') && /9 cards per sheet/.test($('#presetGrid [data-preset="b-a4"]')?.textContent), 'The portrait sheet should read as active with 9 cards.');
+  click('#presetGrid [data-preset="b-a4-land"]');
+  check(S.settings.scmTemplate === 'standard' && layout().scm === 'a4-standard-v5.studio3' && layout().per === 8, 'A4 landscape should go back to the standard template with 8 cards.');
+  check($('#presetGrid [data-preset="b-a4-land"]')?.classList.contains('on') && !$('#presetGrid [data-preset="b-a4"]')?.classList.contains('on'), 'The landscape sheet should read as active.');
   check(visible('#layoutTemplateNote') && $('#setting-orientation').disabled, 'Layout should explain the stock sheet direction.');
   click('#btnChangeLayoutTemplate');
   check($('#printSettingsView').dataset.page === 'cutting', 'Change template should open the Cutting tab.');
@@ -376,7 +382,7 @@
   openPrintSettings('color');
   select('#stockSel','foil');
   openPrintSettings('layout');
-  click('#presetGrid [data-preset^="b-letter"]');
+  click('#presetGrid [data-preset="b-letter-land"]');
   check(layout().scm === 'letter-standard-v6.studio3' && S.settings.stock === 'foil' && matchesPrintColors(DEFAULT_FOIL_COLORS), 'A Letter layout on foil stock should use the Letter stock template and foil colors.');
   select('#stockSel','standard');
   openPrintSettings('alignment');
