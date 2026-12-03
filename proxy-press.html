@@ -878,6 +878,7 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 .active-setup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .setup-item{display:flex;flex-direction:column;gap:3px}
 .setup-lbl{font-size:12px;color:var(--muted)}
+.setup-item select{width:100%;min-width:0}
 .col-hdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .src-badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r-md);background:var(--sunk);color:var(--muted)}
 .src-badge.measured{background:rgb(var(--ok-rgb) / .1);color:var(--ok)}
@@ -2004,8 +2005,8 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <div class="active-setup-card" id="alignmentActiveCard">
           <div class="active-setup-grid">
             <div class="setup-item">
-              <span class="setup-lbl">Printer</span>
-              <b id="alignPrinterName">Printer</b>
+              <label class="setup-lbl" for="alignProfile">Profile</label>
+              <select id="alignProfile"></select>
             </div>
             <div class="setup-item">
               <span class="setup-lbl">Paper &amp; feed</span>
@@ -2105,7 +2106,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 
         <div class="saved-profiles-section settings-section">
           <h4>Printer profiles</h4>
-          <p class="hint">A profile keeps the printer, double-sided method and alignment for one paper. Choose one at the top of Print settings.</p>
+          <p class="hint">A profile keeps the printer, double-sided method and alignment for one paper. Pick one at the top of Alignment.</p>
           <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">
             <input id="calProfileName" type="text" placeholder="Profile name (e.g. Canon cardstock)" style="flex:1;min-width:200px" aria-label="Profile name">
             <button type="button" id="calProfileSave">Save profile</button>
@@ -9552,7 +9553,11 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
   set('printer', printerOf(S.printer).name.replace(/ \(.*\)$/, ''));
   const calStat = getCalibrationStatus(s);
   const n = v => { const x = Number(v) || 0; return (x < 0 ? '−' : '+') + Math.abs(x).toFixed(1); };
-  set('alignment', calStat.frontLocked ? (calStat.hasBacks ? `Back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : 'Template')
+  // The active profile is what the user picked, so the header names it. With no
+  // profile, the numbers that will actually print.
+  const calProfile = calProfiles().find(p => p.id === S.calibrationProfileId);
+  set('alignment', calProfile ? calProfile.name
+    : calStat.frontLocked ? (calStat.hasBacks ? `Back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : 'No profile')
     : `X${n(calStat.front.x)} Y${n(calStat.front.y)}` + (calStat.hasBacks ? ` · back X${n(calStat.back.x)} Y${n(calStat.back.y)}` : ''),
     {title:calStat.label});
   set('color', stockName(s) + (matchesPrintColors(stockColors(s)) ? '' : ' · adjusted'));
@@ -9713,18 +9718,21 @@ const BUILTIN_CAL_PROFILES = [
     settings:{duplexFlip:'short', backOffsetUnit:'mm', backOffsetX:0, backOffsetY:1}},
 ];
 const calProfiles = () => [...BUILTIN_CAL_PROFILES, ...S.calibrationProfiles];
-// The panel's profile picker is the short way to the same profiles the
-// Alignment section manages.
+// The panel's profile picker and the one at the top of Alignment are the short
+// way to the same profiles the Alignment section manages.
+const PROFILE_PICKERS = ['#panelProfile', '#alignProfile'];
 function renderPanelProfile() {
-  const sel = $('#panelProfile'); if (!sel) return;
   const profiles = calProfiles().filter(p => Object.keys(calSlots(p)).length);
   const active = profiles.some(p => p.id === S.calibrationProfileId) ? S.calibrationProfileId : '';
-  sel.innerHTML = `<option value="" ${active ? '' : 'selected'} disabled>${profiles.length ? 'No profile' : 'No saved profiles'}</option>`
-    + profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')
-    + '<option value="__manage">Manage profiles…</option>';
-  sel.value = active;
+  for (const id of PROFILE_PICKERS) {
+    const sel = $(id); if (!sel) continue;
+    sel.innerHTML = `<option value="" ${active ? '' : 'selected'} disabled>${profiles.length ? 'No profile' : 'No saved profiles'}</option>`
+      + profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')
+      + '<option value="__manage">Manage profiles…</option>';
+    sel.value = active;
+  }
 }
-$('#panelProfile').onchange = ev => {
+for (const id of PROFILE_PICKERS) $(id).onchange = ev => {
   const value = ev.target.value;
   if (value === '__manage') {
     renderPanelProfile();
