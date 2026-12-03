@@ -218,10 +218,10 @@
 
   openPrintSettings('color');
   check(visible('#stockSel') && $('#stockSel').value === 'standard', 'Color & stock should open with a Stock choice set to Standard.');
-  check(!visible('#stockPresetGrid') && !visible('#btnInspFoilPreview'), 'Foil layouts and foil tools should stay hidden for standard stock.');
+  check(!$('#stockPresetGrid') && !visible('#btnInspFoilPreview'), 'Color & stock should not carry its own layouts, and foil tools stay hidden for standard stock.');
   select('#stockSel','foil');
   check(S.settings.stock === 'foil' && matchesPrintColors(DEFAULT_FOIL_COLORS), 'Choosing Foil should apply the foil colors.');
-  check(visible('#stockPresetGrid') && visible('#btnInspFoilPreview') && $('#secVal-color').textContent === 'Foil', 'Foil stock should show its layouts and tools.');
+  check(visible('#btnInspFoilPreview') && $('#secVal-color').textContent === 'Foil', 'Foil stock should show its tools.');
   const customFoil = {brightness:118, midtones:100, saturation:143, contrast:108, foilTint:4};
   Object.assign(S.settings, customFoil);
   renderColorSliders();
@@ -244,14 +244,14 @@
   check(S.settings.stock === 'standard' && matchesPrintColors(DEFAULTS), 'Standard stock should apply neutral colors.');
   select('#stockSel','foil');
   check(matchesPrintColors(customFoil), 'Foil stock should apply the saved foil values.');
-  for (const [id,orientation] of [['b-foil-letter-land','landscape'],['b-foil-letter-port','portrait']]) {
-    const selector = `#stockPresetGrid [data-preset="${id}"]`;
-    check(visible(selector), `Letter foil should offer ${orientation}.`);
+  openPrintSettings('layout');
+  for (const id of ['b-letter-land','b-letter','b-a4-land','b-a4']) {
+    const selector = `#presetGrid [data-preset="${id}"]`;
+    check(visible(selector), `Layout should offer ${id} for foil stock.`);
     click(selector);
-    check(S.settings.pageSize === 'letter' && S.settings.orientation === orientation && S.settings.stock === 'foil' && matchesPrintColors(customFoil), `Letter foil ${orientation} should apply the layout and saved colors.`);
+    check(S.settings.stock === 'foil' && matchesPrintColors(customFoil) && $(selector)?.classList.contains('on'), `${id} should keep foil stock and its saved colors.`);
   }
-  click('[data-preset="b-foil-land"]');
-  check(matchesPrintColors(customFoil), 'Foil paper layouts should use the saved colors.');
+  openPrintSettings('color');
   const restored = await prepareBackupRestore({foilColorDefaults:customFoil});
   check(restored.foilColorDefaults?.foilTint === customFoil.foilTint, 'Backups should restore the foil default.');
   click('#resetStockColors');
@@ -374,9 +374,11 @@
   select('#scmFit','crop');
   select('#cameoPaperSize','a4');
   openPrintSettings('color');
-  check(!$('#stockPresetGrid [data-preset="b-foil-letter-port"]'), 'Stock Silhouette should show one foil choice per paper size.');
-  click('#stockPresetGrid [data-preset="b-foil-letter-land"]');
-  check(layout().scm === 'letter-standard-v6.studio3' && matchesPrintColors(DEFAULT_FOIL_COLORS), 'Letter foil should use the Letter stock template and foil colors.');
+  select('#stockSel','foil');
+  openPrintSettings('layout');
+  click('#presetGrid [data-preset^="b-letter"]');
+  check(layout().scm === 'letter-standard-v6.studio3' && S.settings.stock === 'foil' && matchesPrintColors(DEFAULT_FOIL_COLORS), 'A Letter layout on foil stock should use the Letter stock template and foil colors.');
+  select('#stockSel','standard');
   openPrintSettings('alignment');
   S.settings.offsetX = 2;
   deck().calibrationState = {front:{kind:'measured',scope:'another printer',values:Object.fromEntries(FRONT_CAL_KEYS.map(k=>[k,S.settings[k]]))}};

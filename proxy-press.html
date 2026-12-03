@@ -2133,10 +2133,6 @@ body:not(.has-cards) #toggleSidebar{display:none}
               <option value="foil">Foil</option>
             </select>
           </div>
-          <div id="foilLayouts" hidden>
-            <h4>Foil paper layouts</h4>
-            <div id="stockPresetGrid"></div>
-          </div>
         </div>
         <div class="settings-section">
           <h4>Color adjustments</h4>
@@ -9264,7 +9260,7 @@ function renderColorSliders(editing = null) {
 
   const foil = S.settings.stock === 'foil', name = foil ? 'foil' : 'standard';
   $('#stockSel').value = S.settings.stock;
-  $('#foilLayouts').hidden = $('#btnInspFoilPreview').hidden = $('#btnInspFoilTestSheet').hidden = !foil;
+  $('#btnInspFoilPreview').hidden = $('#btnInspFoilTestSheet').hidden = !foil;
   const saveBtn = $('#saveStockColors'), resetBtn = $('#resetStockColors');
   saveBtn.textContent = `Save as ${name} default`;
   saveBtn.disabled = matchesPrintColors(stockColors());
@@ -10057,11 +10053,12 @@ function cameoPaperLayout(orientation) {
   const portrait = orientation === 'portrait';
   return {orientation, cardRotation:'upright', cols:0, rows:0, gap:0, margin:portrait ? 5 : 10, bleed:portrait ? 0.5 : 0.625, regInset:portrait ? 3.5 : 10, regLen:0};
 }
-const presetImageSettings = p => FOIL_IDS.includes(p.id) ? foilColors() : standardColors();
+// Sheet layouts keep the chosen stock; the old foil layouts imply Foil.
+const presetImageSettings = p => FOIL_IDS.includes(p.id) ? foilColors() : stockColors();
 function presetSettings(p) {
   if (!p.builtin) return {...cleanSettings(p.settings), backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
   const next = {...S.settings, pageSize:p.settings.pageSize || S.settings.pageSize, orientation:p.settings.orientation, cardRotation:'upright'};
-  next.stock = FOIL_IDS.includes(p.id) ? 'foil' : 'standard';
+  next.stock = FOIL_IDS.includes(p.id) ? 'foil' : S.settings.stock;
   const colors = presetImageSettings(p);
   for (const k of PRESET_IMAGE_KEYS) next[k] = colors[k] ?? DEFAULTS[k];
   if (S.settings.silhouette) {
@@ -10096,7 +10093,7 @@ function presetButton(p) {
   const isAct = p.id === S.activePreset || (
     p.settings.pageSize === S.settings.pageSize &&
     p.settings.orientation === S.settings.orientation &&
-    FOIL_IDS.includes(p.id) === (S.settings.stock === 'foil') &&
+    (!FOIL_IDS.includes(p.id) || S.settings.stock === 'foil') &&
     matchesPrintColors(presetImageSettings(p))
   );
   return `<button type="button" data-preset="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(label)}</b><span>${L.cols}×${L.rows} layout</span></button>`;
@@ -10165,7 +10162,7 @@ function renderPresets() {
       : (!S.activePreset &&
          p.settings.pageSize === S.settings.pageSize &&
          p.settings.orientation === S.settings.orientation &&
-         FOIL_IDS.includes(p.id) === (S.settings.stock === 'foil') &&
+         (!FOIL_IDS.includes(p.id) || S.settings.stock === 'foil') &&
          matchesPrintColors(presetImageSettings(p)));
     const button = `<button type="button" data-preset="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(name)}</b><span>${esc(sub)}</span></button>`;
     return mine ? `<div class="preset-item">${button}<button type="button" class="del icon" data-del="${esc(p.id)}" title="Delete preset" aria-label="Delete preset ${esc(p.name)}">×</button></div>` : button;
@@ -10177,7 +10174,7 @@ function renderPresets() {
   }).join('');
   $('#presetGrid').innerHTML = `
     <div class="preset-group">
-      <div class="preset-group-title">Standard sheet presets</div>
+      <div class="preset-group-title">Sheet presets</div>
       <div class="pick presets compact">${paperPresets(['b-letter', 'b-letter-land', 'b-a4', 'b-a4-land'])}</div>
     </div>
     <div class="custom-presets-wrap">
@@ -10193,7 +10190,6 @@ function renderPresets() {
         <div class="custom-presets-empty">No saved presets.</div>
       `}
     </div>`;
-  $('#stockPresetGrid').innerHTML = `<div class="pick presets">${paperPresets(FOIL_IDS)}</div>`;
 }
 function pickSettings() { return Object.fromEntries(PRESET_KEYS.map(k => [k, S.settings[k]])); }
 async function saveCurrentPreset() {
@@ -10250,7 +10246,7 @@ async function onPresetClick(ev) {
   save(); renderAll();
   if (hadFocus) focusNavigationTarget($(`[data-preset="${CSS.escape(p.id)}"]`, ev.currentTarget));
 }
-$('#presetGrid').onclick = onPresetClick;$('#stockPresetGrid').onclick=onPresetClick;
+$('#presetGrid').onclick = onPresetClick;
 $('#printerGuide').addEventListener('click', onPresetClick);
 $('#customPaperDrawer')?.addEventListener('click', onPresetClick);
 
