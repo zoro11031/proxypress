@@ -1224,9 +1224,13 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
 #preflightBody{margin-top:8px;max-width:720px}
 #preflightBody .warn{margin:0;padding:8px 12px}
 #preflightBody .review-issues,#preflightBody .order-issues{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:2px}
-#preflightBody .review-issues li,#preflightBody .order-issues li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:3px 0;border-top:1px solid var(--hair)}
-#preflightBody .review-issues li .row{flex:none;gap:4px;margin:0}
-#preflightBody .review-issues button,#preflightBody .order-issues button{min-height:26px;padding:2px 8px;font-size:12px}
+#preflightBody .review-issues li,#preflightBody .order-issues li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:5px 0;border-top:1px solid var(--hair)}
+#preflightBody .review-issues li .row{flex:none;gap:6px;margin:0;flex-wrap:wrap}
+#preflightBody .review-issues button,#preflightBody .order-issues button{min-height:26px;padding:2px 9px;font-size:12px;margin-left:0}
+#preflightBody .warn-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#preflightBody .warn-hdr button{min-height:26px;padding:2px 9px;font-size:12px;margin-left:0}
+#settingsForm .warn .row{margin-top:6px;gap:6px;flex-wrap:wrap}
+#settingsForm .warn .row button{margin-left:0}
 body[data-mode=order] .preflight{margin:0 0 12px}
 body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
 @media(max-width:820px){
@@ -1601,6 +1605,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
             <div class="queue-issue-actions" id="queueIssueActions" hidden>
               <button type="button" id="btnMpcAuto">Fill missing art</button>
               <button type="button" id="btnFilterNeedsArt" class="tag" aria-pressed="false">Filter art issues</button>
+              <button type="button" id="btnTurnOffSharedBack" hidden>Turn off shared back</button>
             </div>
           </div>
         </div>
@@ -4949,7 +4954,10 @@ function renderQueueStatus(issues,slots) {
     filter.setAttribute('aria-pressed', String(!!S.filterNeedsArt));
   }
   const hasCardIssues = issues.some(issue => !issue.cardback);
+  const hasSharedBackIssue = issues.some(issue => issue.cardback);
   $('#btnMpcAuto').hidden = !hasCardIssues;
+  const turnOffBack = $('#btnTurnOffSharedBack');
+  if (turnOffBack) turnOffBack.hidden = !hasSharedBackIssue;
   const subRow = $('#queueSubRow'), actWrap = $('#queueIssueActions');
   if (subRow) {
     subRow.hidden = !n;
@@ -5773,18 +5781,31 @@ function reviewOrderExport(order, withImages, proceed) {
   const missing = order.skipped.length + order.noBack.length + order.uploads.length;
   const noBack = !order.cardback && orderBackCount(order) < order.slot;
   const uploadedBackExcluded = noBack && !withImages && order.sharedBack?.custom;
-  const warnings = orderArtGaps(order).map(gap => `${gap.text}. Those copies will be left out.`);
+  const gaps = orderArtGaps(order);
+  const warnings = gaps.map(gap => `${gap.text}. Those copies will be left out.`);
   if (order.uploads.length) warnings.push(`${order.uploads.length} ${order.uploads.length === 1 ? 'copy uses' : 'copies use'} uploaded artwork. Use the ZIP to include uploaded artwork.`);
   if (uploadedBackExcluded) warnings.push('Use the ZIP to include your uploaded cardback.');
-  else if (noBack) warnings.push('Add a shared cardback here or in the desktop tool.');
+  else if (noBack) warnings.push('No shared cardback chosen yet.');
   if (order.slot > 612) warnings.push('Split the order in the desktop tool.');
   if (!warnings.length) return false;
   const fromReview = !!$('#tab-order').closest('#modal');
+  const offerZip = !withImages && (order.uploads.length > 0 || uploadedBackExcluded);
+  const offerBack = noBack && !uploadedBackExcluded;
+  const offerFill = gaps.length > 0 && deck().entries.some(e => e.qty && !e.mpc && e.faces.some(isPreview));
   openModal(`<div class="hd"><b>Review ${withImages ? 'ZIP' : 'XML'} download</b><button data-close>Close</button></div><div class="bd">
     <p><b>${esc(order.d.name)}</b> · ${esc(order.settings.stock)} · ${order.settings.foil && order.settings.stock !== '(P10) Plastic' ? 'Foil' : 'Non-foil'}</p>
     <p>${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} to download${missing ? ` · ${missing} left out` : ''}</p>
     <ul class="review-issues">${warnings.map(warning => `<li>${esc(warning)}</li>`).join('')}</ul>
-    <div class="row" style="margin-top:12px">${fromReview ? '' : '<button id="orderReviewBack">Order settings</button>'}<button id="orderReviewExport" class="primary">${withImages ? 'Download ZIP' : 'Download XML'}</button></div></div>`, fromReview ? 'Back to order review' : '');
+    <div class="row" style="margin-top:12px;flex-wrap:wrap">
+      ${offerZip ? '<button type="button" id="orderReviewZip" class="primary">Download ZIP instead</button>' : ''}
+      ${offerBack ? '<button type="button" id="orderReviewChooseBack">Choose cardback</button>' : ''}
+      ${offerFill ? '<button type="button" id="orderReviewFillArt">Fill missing art</button>' : ''}
+      ${fromReview ? '' : '<button type="button" id="orderReviewBack">Order settings</button>'}
+      <button type="button" id="orderReviewExport" class="${offerZip ? '' : 'primary'}">${withImages ? 'Download ZIP' : 'Download XML'}</button>
+    </div></div>`, fromReview ? 'Back to order review' : '');
+  if ($('#orderReviewZip')) $('#orderReviewZip').onclick = () => { closeModal(); exportMpcZip(); };
+  if ($('#orderReviewChooseBack')) $('#orderReviewChooseBack').onclick = () => { closeModal(); openMpcPicker({cardback:true, backLabel:''}); };
+  if ($('#orderReviewFillArt')) $('#orderReviewFillArt').onclick = () => { closeModal(); mpcAutofill(); };
   if (!fromReview) $('#orderReviewBack').onclick = () => { closeModal(); switchTab('order'); };
   $('#orderReviewExport').onclick = () => { closeModal(); proceed(); };
   return true;
@@ -5792,7 +5813,15 @@ function reviewOrderExport(order, withImages, proceed) {
 
 async function exportMpcXml(reviewed = false, snapshot = null) {
   const order = snapshot || buildMpcOrder(false,structuredClone(deck()),{...S.settings});
-  if (!order.slot) return toast(order.uploads.length ? 'The basic order file leaves out uploaded images and custom cards. Download the full order (.zip) instead.' : 'No cards with high-res art yet. Use "Fill missing art" or "Change art" first.', 6000);
+  if (!order.slot) return toast(
+    order.uploads.length
+      ? 'The basic order file leaves out uploaded images and custom cards. Download the full order (.zip) instead.'
+      : 'No cards with high-res art yet.',
+    7000,
+    order.uploads.length
+      ? {label:'Download ZIP', fn:() => exportMpcZip()}
+      : {label:'Fill missing art', fn:() => mpcAutofill()}
+  );
   if (!reviewed && reviewOrderExport(order, false, () => exportMpcXml(true,order))) return;
   busy(true, 'Preparing order…');
   const info = await mpcCardInfo(order);
@@ -5827,7 +5856,7 @@ function makeZip(files) {
 
 async function exportMpcZip(reviewed = false, snapshot = null) {
   const order = snapshot || buildMpcOrder(true,structuredClone(deck()),{...S.settings});
-  if (!order.slot) return toast('No cards with high-res or uploaded art yet. Use "Fill missing art" or "Change art" first.', 6000);
+  if (!order.slot) return toast('No cards with high-res or uploaded art yet.', 7000, {label:'Fill missing art', fn:() => mpcAutofill()});
   if (!reviewed && reviewOrderExport(order, true, () => exportMpcZip(true,order))) return false;
   const all = [...order.fronts.values(), ...order.backs.values(), ...(order.cardback ? [order.cardback] : [])];
   const unique = [...new Map(all.map(c => [c.f.custom || c.f.drive, c])).values()];
@@ -6521,6 +6550,7 @@ $('#btnFilterNeedsArt').onclick = () => {
   S.filterNeedsArt = !S.filterNeedsArt;
   renderQueueStatus(issues,slots);applyDeckFilter();
 };
+$('#btnTurnOffSharedBack').onclick = () => turnOffSharedBack();
 $('#importDrawer').addEventListener('toggle', syncImportDrawer);
 $('#importDrawerSummary').addEventListener('click', ev => ev.preventDefault());
 $('#cardList').addEventListener('keydown', ev => {
@@ -6894,16 +6924,18 @@ function askChoice({title, hint = '', choices}) {
   });
 }
 const nativeConfirm = window.confirm;
-function askConfirm({title, message = '', ok = 'Continue', cancel = 'Cancel', danger = false}) {
+function askConfirm({title, message = '', ok = 'Continue', cancel = 'Cancel', danger = false, extra = null}) {
   if (typeof window.confirm === 'function' && window.confirm !== nativeConfirm) {
     return Promise.resolve(Boolean(window.confirm(message || title)));
   }
   return askDialog(title, `${message ? `<p class="hint" style="margin-top:0">${esc(message)}</p>` : ''}
     <div class="ask-actions">
       <button type="button" class="${danger ? 'danger' : 'primary'}" id="askConfirmOk">${esc(ok)}</button>
+      ${extra ? `<button type="button" id="askConfirmExtra">${esc(extra.label)}</button>` : ''}
       <button type="button" id="askConfirmCancel" data-close>${esc(cancel)}</button>
     </div>`, done => {
     $('#askConfirmOk').onclick = () => done(true);
+    if (extra) $('#askConfirmExtra').onclick = () => { done(false); extra.fn(); };
     $(danger ? '#askConfirmCancel' : '#askConfirmOk').focus();
   }, '').then(v => !!v);
 }
@@ -8808,7 +8840,20 @@ function openCardMatch(e, copy, faceIndex = 0, options = {}) {
       if (active()) closeModal();
       toast(options.upload && instanceArtAvailable()?'Card matched and artwork added to shared search.':'Card match updated.');
       if(options.upload)options.next?.();
-    } catch (err) { if (active()) find('#matchStatus').textContent = err.message; }
+    } catch (err) {
+      if (active()) {
+        const status = find('#matchStatus');
+        if (!options.upload && find('#matchKeepArt')?.checked && /Keep chosen artwork/.test(err.message)) {
+          status.innerHTML = `${esc(err.message)} <button type="button" id="matchUseWithoutKeep">Turn off &amp; use</button>`;
+          find('#matchUseWithoutKeep').onclick = () => {
+            find('#matchKeepArt').checked = false;
+            result.click();
+          };
+        } else {
+          status.textContent = err.message;
+        }
+      }
+    }
     finally { choosing = false; }
   });
   find('#matchQuery').focus(); search();
@@ -9720,12 +9765,15 @@ function renderSettings() {
   const panel=$('#printSettingsView'),scroll=panel.scrollTop,active=panel.contains(document.activeElement)?document.activeElement:null,focused=active?.dataset.k,focusedId=active?.id;
   const s = S.settings, L = layout();
   let warn = '';
-  if (!L.fits) warn += `<div class="warn">${L.cols} × ${L.rows} cards won’t fit. Try fewer rows or columns.</div>`;
-  if (s.silhouette && regConflict(L)) warn += `<div class="warn">Artwork overlaps the cutter’s registration marks. ${L.scm ? 'Choose another template.' : 'Adjust the page margin, bleed, or marks.'}</div>`;
+  if (!L.fits) warn += `<div class="warn">${L.cols} × ${L.rows} cards won’t fit on this page.<div class="row"><button type="button" data-fix-fit>Auto-fit cards</button></div></div>`;
+  if (s.silhouette && regConflict(L)) warn += `<div class="warn">Artwork overlaps the cutter’s registration marks.<div class="row"><button type="button" data-fix-cameo>Reset Cameo layout</button></div></div>`;
   // Only warn when the chosen printer is one we have a sheet list for. An unknown
   // printer stays silent rather than being told its paper is wrong.
-  if (sheetFeedable(S.printer, L.W, L.H) === false)
-    warn += `<div class="warn">${esc(printerOf(S.printer).name.replace(/ \(.*\)$/, ''))} can't feed this paper size. Choose a supported size or another printer.</div>`;
+  if (sheetFeedable(S.printer, L.W, L.H) === false) {
+    const fallbackPaper = preferredFeedablePaper(S.printer);
+    const fallbackLabel = fallbackPaper ? (FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === fallbackPaper) || [, fallbackPaper])[1].replace(/ \(.*\)$/, '') : '';
+    warn += `<div class="warn">${esc(printerOf(S.printer).name.replace(/ \(.*\)$/, ''))} can't feed this paper size.<div class="row">${fallbackPaper ? `<button type="button" data-fix-paper="${fallbackPaper}">Use ${esc(fallbackLabel)}</button>` : ''}<button type="button" data-open-printer>Change printer</button></div></div>`;
+  }
   const offsetUnit = s.backOffsetUnit === 'in' ? 'in' : 'mm';
   const offsetValue = k => offsetUnit === 'in' ? s[k] / 25.4 : s[k];
   const fieldHtml = f => {
@@ -10317,12 +10365,17 @@ $('#printSettingsView').addEventListener('click', async ev => {
     toast('Layout options reset.', 8000, {label:'Undo', fn:() => { Object.assign(S.settings, before); save(); renderAll(); }});
     return;
   }
+  if (ev.target.hasAttribute('data-fix-fit')) { fixGridFit(); return; }
+  if (ev.target.hasAttribute('data-fix-cameo')) { fixCameoLayoutWithUndo(); return; }
+  if (ev.target.hasAttribute('data-fix-paper')) { switchToFeedablePaper(ev.target.dataset.fixPaper); return; }
+  if (ev.target.hasAttribute('data-open-printer')) { openPrintSettings('printer'); requestAnimationFrame(() => $('#printerSel')?.focus()); return; }
   if (ev.target.hasAttribute('data-backup')) $('#fileBack').click();
   if (ev.target.hasAttribute('data-mpcback')) openMpcPicker({cardback:true});
   if (ev.target.hasAttribute('data-backclear')) {
     const old = [S.settings.backImage, !S.settings.backImage ? deck().cardback?.custom : null].filter(Boolean);
     S.settings.backImage = null;
     S.settings.backImageBleed = null;
+    S.settings.backs = false;
     if (!old.length || deck().cardback) deck().cardback = null;
     for (const key of old) await removeImageIfUnused(key);
     save(); renderAll();
@@ -11015,7 +11068,7 @@ async function runPreflight(options = {}) {
   }
 
   if (s.backs && slots.some(slot=>slot.bi === undefined && !slot.back)) {
-    errors.push({ type: 'back_image', tab: 'setup', message: 'Choose a shared cardback or turn it off in Layout.' });
+    warnings.push({ type: 'back_image', tab: 'printer', message: 'Shared cardback is on, but none is chosen. Single-faced cards will print without backs.' });
   }
 
   if (sheetFeedable(printer, L.W, L.H) === false) {
@@ -11098,7 +11151,7 @@ async function runPreflight(options = {}) {
       }
     }
     if (Object.values(activeGuides(s)).some(Boolean)) {
-      warnings.push({ type: 'guides_cameo', tab: 'cutting', message: 'Turn off cut guides for Cameo.' });
+      warnings.push({ type: 'guides_cameo', tab: 'cutting', message: 'Cut guides are on in Silhouette mode.' });
     }
   }
 
@@ -11133,7 +11186,7 @@ async function runPreflight(options = {}) {
       type: 'cal_estimated_front',
       tab: 'alignment',
       side: 'front',
-      message: `Front alignment: using ${calStat.front.source.toLowerCase()}. Check it in Print settings.`
+      message: `Front alignment is estimated (${calStat.front.source.toLowerCase()}).`
     });
   }
   if (calStat.hasBacks && calStat.back.status === 'Estimated') {
@@ -11141,7 +11194,7 @@ async function runPreflight(options = {}) {
       type: 'cal_estimated_back',
       tab: 'alignment',
       side: 'back',
-      message: `Back alignment: using ${calStat.back.source.toLowerCase()}. Check it in Print settings.`
+      message: `Back alignment is estimated (${calStat.back.source.toLowerCase()}).`
     });
   }
 
@@ -11199,13 +11252,22 @@ async function exportPrintJob(job, withCut = false) {
   }
   const soft = slots.reduce((n, x) => n + [x.front, x.back].filter(f => f && isPreview(f) && f.png).length, 0);
   if (soft) {
+    const firstSoft = slots.find(x => (x.front && isPreview(x.front) && x.front.png) || (x.back && isPreview(x.back) && x.back.png));
     const ok = window.confirm !== nativeConfirm
       ? window.confirm(`${soft} card image${soft === 1 ? ' is a Scryfall placeholder' : 's are Scryfall placeholders'}. They're low resolution and will print soft. Export anyway?`)
       : await askConfirm({
           title: 'Low-resolution artwork',
-          message: `${soft} card${soft === 1 ? ' uses' : 's use'} low-res art. Run Fill missing art for crisp prints.`,
+          message: `${soft} card${soft === 1 ? ' still uses' : 's still use'} low-res placeholder art and will print soft.`,
           ok: 'Export anyway',
-          cancel: 'Cancel'
+          cancel: 'Cancel',
+          extra: firstSoft ? {
+            label: 'Review artwork',
+            fn: () => {
+              const isFrontSoft = firstSoft.front && isPreview(firstSoft.front) && firstSoft.front.png;
+              const target = findIssueTarget({uid: firstSoft.e?.uid, copy: firstSoft.copy, faceIdx: isFrontSoft ? firstSoft.fi ?? 0 : firstSoft.bi ?? 1, side: isFrontSoft ? 'front' : 'back', cardback: !isFrontSoft && firstSoft.bi === undefined});
+              if (target) { showSheet(target.sheetIndex, target.side); selectCardCopy(target.entryId, firstSoft.copy ?? target.copyIndex, target.i); setWorkspaceView('proof'); openMpcPicker({...target, backLabel:''}); }
+            }
+          } : null
         });
     if (!ok) return;
   }
@@ -11333,7 +11395,7 @@ function whiteBaseRegPadBoxes(L, s) {
 async function exportWhiteBasePDF() {
   if (!window.jspdf) return toast('The PDF library could not load from this ProxyPress instance. Reload the page. If it still fails, check the server installation.', 8000);
   const job = buildPrintJob(), s = job.settings, L = job.layout;
-  if (s.stock !== 'foil' || s.whiteBase === 'off') return toast('Choose Foil stock and turn on White base first.');
+  if (s.stock !== 'foil' || s.whiteBase === 'off') return toast('Choose Foil stock and turn on White base first.', 6000, {label:'Open Color settings', fn:() => openPrintSettings('color')});
   const current = $('#exportScope').value === 'current';
   const sheets = current ? job.sheets.filter(sheet => sheet.index === exportSheetIndex()) : job.sheets;
   if (!sheets.length) return toast('Add cards before downloading a white base PDF.');
@@ -11441,8 +11503,8 @@ function registrationTestDoc(L, s) {
 function exportRegistrationTest() {
   if (!window.jspdf) return toast('The PDF library could not load from this ProxyPress instance. Reload the page. If it still fails, check the server installation.', 8000);
   const s = S.settings, L = layout(s);
-  if (!s.silhouette) return toast('Choose Silhouette cutter in Print settings → Cutting to add registration marks.', 6000);
-  if (regMarksClipped(L, s)) return toast('Registration marks extend off the PDF page. Increase the mark inset.', 7000);
+  if (!s.silhouette) return toast('Silhouette mode is off. Switch to Silhouette to add registration marks.', 7000, {label:'Switch to Silhouette', fn:() => applyCameoLayout()});
+  if (regMarksClipped(L, s)) return toast('Registration marks extend off the PDF page.', 7000, {label:'Fit marks on page', fn:fixRegMarksClipped});
   const {doc} = registrationTestDoc(L, s);
   const base = deck().name.replace(/[^\w\- ]+/g, '').trim() || 'proxies';
   doc.save(`${base}-registration-test-${L.W}x${L.H}mm.pdf`);
@@ -11494,10 +11556,120 @@ function schedulePrintReview() {
   setReviewPending();
   reviewTimer = setTimeout(renderGuideTab, 180);
 }
+function preferredFeedablePaper(printerId) {
+  const order = ['letter', 'a4', 'legal', 'a5', 'a6'];
+  return order.find(k => PAGE_SIZES[k] && sheetFeedable(printerId, PAGE_SIZES[k][0], PAGE_SIZES[k][1]) !== false) || null;
+}
+function applySettingFix(mutate, message) {
+  const before = structuredClone(S.settings), beforeShowCuts = S.showCuts, beforePreset = S.activePreset;
+  mutate();
+  S.activePreset = null; save(); renderAll();
+  toast(message, 8000, {label:'Undo', fn:() => {
+    S.settings = before; S.showCuts = beforeShowCuts; S.activePreset = beforePreset;
+    save(); renderAll();
+  }});
+}
+function turnOffSharedBack() {
+  applySettingFix(() => { S.settings.backs = false; }, 'Shared cardback turned off.');
+}
+function turnOffCutGuides() {
+  applySettingFix(() => { S.settings.guides = 'none'; setShowCuts(false); }, 'Cut guides turned off.');
+}
+function fixGridFit() {
+  applySettingFix(() => {
+    S.settings.cols = 0; S.settings.rows = 0;
+    if (!layout().fits) { S.settings.gap = 0; S.settings.cardRotation = 'auto'; }
+    if (!layout().fits) S.settings.bleed = bestCutBleed();
+  }, 'Card grid set to auto-fit.');
+}
+function fixRegMarksClipped() {
+  applySettingFix(() => {
+    const s = S.settings, L = layout(s);
+    let fixed = false;
+    if (L.scm) {
+      const cand = {...s, offsetX: 0, offsetY: 0};
+      if (!regMarksClipped(layout(cand), cand)) { s.offsetX = 0; s.offsetY = 0; fixed = true; }
+    } else {
+      const minInset = Math.max(3, Math.ceil((s.regInset || 0) * 2) / 2);
+      for (let inset = minInset; inset <= 25; inset += 0.5) {
+        const cand = {...s, regInset: inset};
+        if (!regMarksClipped(layout(cand), cand)) { s.regInset = inset; fixed = true; break; }
+      }
+      if (!fixed && (s.offsetX || s.offsetY)) {
+        const cand = {...s, offsetX: 0, offsetY: 0};
+        if (!regMarksClipped(layout(cand), cand)) { s.offsetX = 0; s.offsetY = 0; fixed = true; }
+      }
+    }
+    if (!fixed) {
+      const stock = preferredScmSettings({...s, scmTemplate: s.scmTemplate === 'custom' && !s.scmCustomChosen ? (scmVariantFor(s, s.orientation) || 'standard') : s.scmTemplate});
+      Object.assign(s, stock || {...cameoPaperLayout(s.orientation), scmTemplate: 'custom', guides: 'none', silhouette: true, regPattern: 3, regOrientation: 'auto', regThickness: 1});
+      if (stock) s.duplexFlip = 'long';
+      setShowCuts(false);
+    }
+  }, 'Registration marks adjusted to fit the page.');
+}
+function fixCameoLayoutWithUndo() {
+  const before = structuredClone(S.settings), beforeShowCuts = S.showCuts, beforePreset = S.activePreset;
+  applyCameoLayout(S.settings.scmTemplate === 'custom' && !S.settings.scmCustomChosen ? undefined : S.settings.scmTemplate);
+  toast('Cameo layout reset.', 8000, {label:'Undo', fn:() => {
+    S.settings = before; S.showCuts = beforeShowCuts; S.activePreset = beforePreset;
+    save(); renderAll();
+  }});
+}
+function switchToFeedablePaper(paperKey) {
+  if (!paperKey || !PAGE_SIZES[paperKey]) return;
+  const label = (FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === paperKey) || [, paperKey])[1].replace(/ \(.*\)$/, '');
+  applySettingFix(() => {
+    const s = S.settings;
+    s.pageSize = paperKey;
+    [s.pageW, s.pageH] = PAGE_SIZES[paperKey];
+    if (s.silhouette) {
+      if (!s.scmCustomChosen) s.scmTemplate = 'custom';
+      const stock = preferredScmSettings(s);
+      if (stock) Object.assign(s, stock);
+      else if (!s.scmCustomChosen) Object.assign(s, {...cameoPaperLayout(s.orientation), scmTemplate: 'custom', regOrientation: 'auto'});
+    } else {
+      s.cols = s.rows = 0;
+      s.bleed = bestCutBleed();
+    }
+    resolveAppliedCalibration();
+  }, `Paper size set to ${label}.`);
+}
+function issueQuickFix(issue) {
+  const s = S.settings, L = layout(s);
+  if (issue.type === 'back_image') return {label:'Turn off shared back', fn:turnOffSharedBack};
+  if (issue.type === 'guides_cameo') return {label:'Turn off cut guides', fn:turnOffCutGuides};
+  if (issue.type === 'scm_skip_all') return {label:'Clear skipped positions', fn:() => applySettingFix(() => { S.settings.scmSkip = ''; }, 'Skipped positions cleared.')};
+  if (issue.type === 'reg_clip') return {label:'Fit marks on page', fn:fixRegMarksClipped};
+  if (issue.type === 'reg_conflict') {
+    if (L.scm && (s.offsetX || s.offsetY)) {
+      return {label:'Reset front offset', fn:() => applySettingFix(() => { S.settings.offsetX = 0; S.settings.offsetY = 0; }, 'Front offset reset.')};
+    }
+    return {label:'Reset Cameo layout', fn:fixCameoLayoutWithUndo};
+  }
+  if (issue.type === 'trim_clip') {
+    if (!L.fits || s.cols || s.rows) return {label:'Auto-fit grid', fn:fixGridFit};
+    const isBack = issue.side === 'back';
+    return {
+      label: isBack ? 'Reset back alignment' : 'Reset front alignment',
+      fn: () => applySettingFix(() => {
+        for (const k of (isBack ? BACK_CAL_KEYS : FRONT_CAL_KEYS)) S.settings[k] = DEFAULTS[k];
+      }, isBack ? 'Back alignment reset.' : 'Front alignment reset.')
+    };
+  }
+  if (issue.type === 'feed') {
+    const paperKey = preferredFeedablePaper(S.printer);
+    if (!paperKey) return null;
+    const label = (FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === paperKey) || [, paperKey])[1].replace(/ \(.*\)$/, '');
+    return {label:`Use ${label}`, fn:() => switchToFeedablePaper(paperKey)};
+  }
+  return null;
+}
 function reviewIssueActions(issue, index) {
-  const labels = {alignment:'Review alignment', setup:'Review print setup', cutting:'Review cutting', cards:'Review artwork'};
+  const labels = {alignment:'Review alignment', setup:'Review print setup', cutting:'Review cutting', cards:'Review artwork', printer:'Review printing'};
   const label = issue.type === 'empty' ? 'Add cards' : issue.cardback || issue.type === 'back_image' ? 'Choose cardback' : labels[issue.tab];
-  return `<li>${esc(issue.message)}<div class="row">${label ? `<button type="button" data-review-issue="${index}">${label}</button>` : ''}${issue.retryable ? `<button type="button" data-retry-issue="${index}">Retry image</button>` : ''}</div></li>`;
+  const fix = issueQuickFix(issue);
+  return `<li><span>${esc(issue.message)}</span><div class="row">${fix ? `<button type="button" data-fix-issue="${index}">${esc(fix.label)}</button>` : ''}${label ? `<button type="button" data-review-issue="${index}">${label}</button>` : ''}${issue.retryable ? `<button type="button" data-retry-issue="${index}">Retry image</button>` : ''}</div></li>`;
 }
 function renderGuideTab() {
   clearTimeout(reviewTimer);
@@ -11570,7 +11742,8 @@ function renderGuideTab() {
       return;
     }
     if (pre.warnings.length) {
-      review.innerHTML = `<div class="warn"><b>Check before printing</b><ul class="review-issues">${pre.warnings.map(reviewIssueActions).join('')}</ul></div>`;
+      const canFillLowRes = pre.warnings.some(issue => issue.type === 'low_dpi') && deck().entries.some(e => e.qty && !e.mpc && e.faces.some(isPreview));
+      review.innerHTML = `<div class="warn"><div class="warn-hdr"><b>Check before printing</b>${canFillLowRes ? '<button type="button" data-fill-missing-art>Fill missing art</button>' : ''}</div><ul class="review-issues">${pre.warnings.map(reviewIssueActions).join('')}</ul></div>`;
     } else {
       review.innerHTML = '';
     }
@@ -13370,8 +13543,11 @@ async function downloadCutFile(fmt, sheet) {
   const scoped = sheet === undefined ? job.sheets : job.sheets.filter(item=>item.index === sheet);
   const available = fmt === 'studio3' ? await studio3AvailableSheets(job, scoped) : scoped;
   if (reviewKey() !== scopeKey) return toast('The project or sheet selection changed. Review it before downloading.');
-  if (!available.length) return toast(fmt === 'studio3' && scoped.length
-    ? 'Studio file unavailable for this sheet. Download DXF.' : 'Choose a sheet with cards before downloading.');
+  if (!available.length) return toast(
+    fmt === 'studio3' && scoped.length ? 'Studio file unavailable for this sheet.' : 'Choose a sheet with cards before downloading.',
+    7000,
+    fmt === 'studio3' && scoped.length ? {label:'Download DXF', fn:() => downloadCutFile('dxf', sheet)} : null
+  );
   if (sheet === undefined && available.length === 1) sheet = available[0].index;
   // A cut file describes one sheet. Without a choice, it is the sheet on screen.
   if (sheet === undefined && available.length > 1) sheet = (available.find(item => item.index === S.activeSheet) || available[0]).index;
@@ -13385,7 +13561,7 @@ async function downloadCutFile(fmt, sheet) {
   catch (e) { toast(e && e.message ? e.message : 'Could not build the cut file.', 7000); return; }
   if (reviewKey() !== scopeKey) return toast('The project or sheet selection changed. Review it before downloading.');
   download(new Blob([body], {type:f.mime}), `${projectName}-cut-lines-sheet-${(sheet ?? 0) + 1}.${f.ext}`);
-  if (!S.settings.silhouette) toast('Tip: choose Silhouette cutter in Print settings → Cutting to add registration marks so the cutter can align.', 6000);
+  if (!S.settings.silhouette) toast('Silhouette mode is off, so this sheet has no registration marks.', 7000, {label:'Switch to Silhouette', fn:() => applyCameoLayout()});
 }
 
 /* ---------- backup ---------- */
@@ -14226,9 +14402,13 @@ function openReviewSettings(page) {
 
 $('#exportReview').addEventListener('click', async ev => {
   if (ev.target.closest('[data-retry-preflight]')) { renderGuideTab(); return; }
-  const button = ev.target.closest('[data-review-issue],[data-retry-issue]');
+  if (ev.target.closest('[data-fill-missing-art]')) { mpcAutofill(); return; }
+  const button = ev.target.closest('[data-review-issue],[data-retry-issue],[data-fix-issue]');
   if (!button || latestPrintReview?.scopeKey !== reviewKey()) return;
-  const issue = latestPrintReview.issues[+(button.dataset.retryIssue ?? button.dataset.reviewIssue)]; if (!issue) return;
+  const issue = latestPrintReview.issues[+(button.dataset.fixIssue ?? button.dataset.retryIssue ?? button.dataset.reviewIssue)]; if (!issue) return;
+  if (button.dataset.fixIssue !== undefined) {
+    issueQuickFix(issue)?.fn(); return;
+  }
   if (button.dataset.retryIssue !== undefined) {
     retryArtworkIssue(issue); return;
   }
@@ -14238,7 +14418,7 @@ $('#exportReview').addEventListener('click', async ev => {
     openDeckImport();
   } else if (issue.type === 'back_image' || issue.cardback) {
     openMpcPicker({cardback:true, issue, backLabel:''});
-  } else if (['alignment','setup','cutting'].includes(issue.tab)) {
+  } else if (['alignment','setup','cutting','printer'].includes(issue.tab)) {
     const page = issue.tab === 'setup' ? 'layout' : issue.tab;
     openReviewSettings(page);
     if (page === 'alignment') requestAnimationFrame(() => {
@@ -14480,7 +14660,12 @@ function renderCutStatus() {
       if (!marksFit) why.push('registration marks extend off the PDF page');
       if (!noneOn) why.push('cut guides are on (should be None)');
       if (s.bleed > 1) why.push(`bleed ${+s.bleed.toFixed(2)} mm is too large for mark clearance`);
-      cEl.innerHTML = `<div class="warn"><b>Check cutter setup:</b> ${why.join(', ')}.</div><div class="row" style="margin-top:6px"><button class="primary" id="cameoApply">Reset Cameo layout</button></div>`;
+      const onlyGuidesOn = s.silhouette && L.fits && noConflict && marksFit && !noneOn && s.bleed <= 1;
+      cEl.innerHTML = onlyGuidesOn
+        ? `<div class="warn">Cut guides are on in Silhouette mode.</div><div class="row" style="margin-top:6px"><button class="primary" id="cameoGuidesOff">Turn off cut guides</button></div>`
+        : `<div class="warn"><b>Check cutter setup:</b> ${why.join(', ')}.</div><div class="row" style="margin-top:6px"><button class="primary" id="cameoApply">Reset Cameo layout</button></div>`;
+      const go = $('#cameoGuidesOff');
+      if (go) go.onclick = () => turnOffCutGuides();
       const cb = $('#cameoApply');
       if (cb) cb.onclick = () => applyCameoLayout(s.scmTemplate === 'custom' && !s.scmCustomChosen ? undefined : s.scmTemplate);
     }
