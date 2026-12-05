@@ -290,7 +290,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .comparison-col{min-width:0;display:grid;justify-items:center;gap:8px;text-align:center}
 .comparison-col .col-title{font-size:14px;font-weight:600;color:var(--text)}
 .card-crop-preview{position:relative;width:100%;max-width:180px;aspect-ratio:63/88;margin:0 auto;overflow:hidden;border-radius:var(--r-md);box-shadow:0 4px 14px rgba(0,0,0,.5);background:var(--sunk);display:flex;align-items:center;justify-content:center}
-.card-crop-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.card-crop-preview img,.card-crop-preview canvas{width:100%;height:100%;object-fit:cover;display:block}
 .card-trim-overlay{position:absolute;inset:4px;border:1.5px dashed rgb(var(--accent-rgb) / .85);border-radius:4px;pointer-events:none}
 .col-meta{overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
 .col-meta b{color:var(--text);font-weight:600}
@@ -330,6 +330,41 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
   .foil-cmp-grid:not(.show-art) .foil-art-col,
   .foil-cmp-grid:not(.show-sim) .foil-sim-col{display:none}
 }
+.modal.color-cal{width:min(960px,calc(100vw - 32px));max-height:calc(100vh - 36px)}
+.modal.color-cal .card-crop-preview{max-width:148px}
+.ccal-pairs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.ccal-pair-chip{display:inline-flex;align-items:center;border-radius:var(--r-md);background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.ccal-pair-chip.on{border-color:var(--accent);background:rgb(var(--accent-rgb) / .14)}
+.ccal-pair-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:0;background:none;min-height:28px;font-size:12px;color:var(--text);cursor:pointer}
+.ccal-pair-chip.on .ccal-pair-btn{color:var(--accent2);font-weight:600}
+.ccal-pair-btn .dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+.ccal-pair-btn .dot.ok{background:var(--ok)}
+.ccal-pair-chip .rm{border:0;background:none;padding:0 7px 0 2px;min-height:28px;color:var(--muted);font-size:14px;line-height:1;cursor:pointer}
+.ccal-pair-chip .rm:hover{color:var(--danger)}
+.ccal-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:0 0 10px}
+.ccal-toolbar .field{flex:1 1 180px;margin:0}
+.ccal-baseline{display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-radius:var(--r-sm);background:var(--panel2);border:1px solid var(--line);margin:0 0 10px;font-size:12px}
+.ccal-baseline[hidden]{display:none}
+.ccal-baseline label.check{font-size:12px;grid-column:auto;margin:0}
+.ccal-scan-drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:196px;border:1.5px dashed var(--field);border-radius:var(--r-sm);background:var(--sunk);cursor:pointer;text-align:center;padding:10px}
+.ccal-scan-drop.dragover{border-color:var(--accent);background:rgb(var(--accent-rgb) / .08)}
+.ccal-scan-drop canvas{max-width:100%;max-height:208px;width:auto;height:auto;display:block;border-radius:var(--r-sm);cursor:crosshair;touch-action:none}
+.ccal-scan-ctrls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ccal-scan-ctrls button{min-height:26px;padding:2px 8px;font-size:12px}
+.ccal-diag{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ccal-badge{font-size:12px;padding:3px 9px;border-radius:var(--r-sm);background:var(--panel2);border:1px solid var(--line);color:var(--text);white-space:nowrap}
+.ccal-badge.warn{color:var(--warning);border-color:rgb(var(--warning-rgb) / .4);background:rgb(var(--warning-rgb) / .09)}
+.ccal-badge.ok{color:var(--ok);border-color:rgb(161 215 170 / .4);background:rgb(161 215 170 / .09)}
+.ccal-results{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(220px,.75fr);gap:14px;align-items:start;margin-top:8px}
+@media (max-width:820px){.ccal-results{grid-template-columns:1fr}}
+.ccal-curve-box{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md);padding:10px}
+.ccal-curve-box svg{width:100%;height:auto;display:block}
+.ccal-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}
+.ccal-legend span{display:inline-flex;align-items:center;gap:4px}
+.ccal-legend i{width:12px;height:2px;display:inline-block;border-radius:1px}
+.ccal-diff{font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+.ccal-diff b{color:var(--accent2)}
+.ccal-footer{position:sticky;bottom:-16px;background:var(--panel);border-top:1px solid var(--line);margin:12px -18px -16px;padding:10px 18px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;z-index:2}
 #stage .toolbar input[type=range]{width:90px;vertical-align:middle;accent-color:var(--accent)}
 #zoomValue{font-variant-numeric:tabular-nums;min-width:36px;display:inline-block;text-align:right}
 .guide-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:var(--s3) 0}
@@ -915,8 +950,13 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 /* Saving and Saved take the same room, so the header never shifts as you edit;
    only the dot changes colour while a save is pending. */
 #saveStatus{min-width:7.2em}
-#saveStatus:not(.is-saved):not(.is-failed)::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--muted);display:inline-block}
+#saveStatus:not(.is-saved):not(.is-failed):not(.is-temp)::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--muted);display:inline-block}
 #saveStatus.is-failed{color:var(--danger)}
+#saveStatus.is-temp{color:var(--warning)}
+#saveStatus.is-temp::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--warning);display:inline-block}
+#deckSel.is-temp{border-color:rgb(var(--warning-rgb) / .5);color:var(--warning)}
+#btnSaveTempDeck{min-height:26px;padding:2px 9px;font-size:12px;white-space:nowrap}
+@media(max-width:1050px){#btnSaveTempDeck{display:none}}
 #tab-cards{padding:14px 16px 16px;overflow:auto}
 .queue-hd,.queue-title-row,.queue-sub-row{min-width:0}
 .queue-title-row,.queue-sub-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
@@ -1492,7 +1532,9 @@ body:not(.has-cards) #toggleSidebar{display:none}
       <details class="menu" id="deckMenu">
         <summary title="Deck options" aria-label="Deck options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
         <div class="menu-list" role="menu">
+          <button id="deckSaveTemp" role="menuitem" hidden>Save as deck…</button>
           <button id="deckNew" role="menuitem">New deck</button>
+          <button id="deckTemp" role="menuitem">Quick print</button>
           <button id="deckRename" role="menuitem">Rename deck</button>
           <button id="deckDup" role="menuitem">Duplicate deck</button>
           <hr role="separator">
@@ -1503,11 +1545,12 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <button id="btnUndoReplace" role="menuitem" style="display:none">Undo deck replacement</button>
           <hr role="separator">
           <button id="btnClear" role="menuitem" class="danger">Remove all cards</button>
+          <button id="deckCloseTemp" role="menuitem" hidden>Exit quick print</button>
           <button id="deckDel" role="menuitem" class="danger">Delete deck</button>
         </div>
       </details>
     </div>
-    <span class="stats" id="stats"></span><span id="saveStatus" class="is-saved" role="status">Saved</span><button id="retrySave" hidden>Retry save</button>
+    <span class="stats" id="stats"></span><span id="saveStatus" class="is-saved" role="status">Saved</span><button id="retrySave" hidden>Retry save</button><button type="button" id="btnSaveTempDeck" hidden>Save as deck…</button>
   </div>
   <div class="hzone hzone-act">
     <button id="btnHelp" class="icon round" title="Help" aria-label="Help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"/><circle cx="8" cy="11.6" r=".5"/></svg></button>
@@ -2082,6 +2125,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
             <p class="hint" id="whiteBaseHint" hidden></p>
           </div>
           <div class="row color-tools">
+            <button type="button" id="btnCalibrateColor">Calibrate from scan…</button>
             <button type="button" id="resetColors" hidden>Reset colors</button>
             <button type="button" id="btnInspFoilPreview" hidden>Preview foil…</button>
             <button type="button" id="btnInspFoilTestSheet" hidden>Print foil test sheet</button>
@@ -2489,22 +2533,61 @@ const store = (() => {
 })();
 
 /* ---------- state ---------- */
-const S = { decks:[], deckId:null, settings:{...DEFAULTS}, presets:[], activePreset:null, calibrationProfileId:null, calibrationProfiles:[], zoom:2.4, zoomMode:'fit', showBacks:false, orderShowBacks:false, foilColorDefaults:null, standardColorDefaults:null };
-const deck = () => S.decks.find(d => d.id === S.deckId);
+const TEMP_DECK_ID = '__temp__';
+const TEMP_ORPHANS_KEY = 'pp_temp_orphans';
+const S = { decks:[], deckId:null, tempDeck:null, lastSavedDeckId:null, settings:{...DEFAULTS}, presets:[], activePreset:null, calibrationProfileId:null, calibrationProfiles:[], zoom:2.4, zoomMode:'fit', showBacks:false, orderShowBacks:false, foilColorDefaults:null, standardColorDefaults:null };
+const isTempDeck = (d = deck()) => !!(d && (d.temp || d.id === TEMP_DECK_ID));
+const allDecks = () => S.tempDeck ? [...S.decks, S.tempDeck] : S.decks;
+const deck = () => S.deckId === TEMP_DECK_ID ? S.tempDeck : S.decks.find(d => d.id === S.deckId);
+function noteTempImageKey(key) {
+  if (!key) return;
+  try {
+    const list = JSON.parse(localStorage.getItem(TEMP_ORPHANS_KEY) || '[]');
+    if (Array.isArray(list) && !list.includes(key)) { list.push(key); localStorage.setItem(TEMP_ORPHANS_KEY, JSON.stringify(list)); }
+  } catch {}
+}
+function syncSaveStatus(state = 'saved') {
+  const el = $('#saveStatus');
+  if (!el) return;
+  if (isTempDeck()) {
+    el.textContent = 'Not saved';
+    el.title = 'Quick print — not saved to your decks and cleared on reload';
+    el.classList.add('is-temp');
+    el.classList.remove('is-saved', 'is-failed');
+    $('#retrySave').hidden = true;
+    const saveBtn = $('#btnSaveTempDeck');
+    if (saveBtn) saveBtn.hidden = !deck()?.entries.length;
+    return;
+  }
+  el.removeAttribute('title');
+  el.classList.remove('is-temp');
+  const saveBtn = $('#btnSaveTempDeck');
+  if (saveBtn) saveBtn.hidden = true;
+  if (state === 'saving') {
+    el.textContent = 'Saving…'; el.classList.remove('is-saved');
+  } else if (state === 'failed') {
+    el.textContent = 'Save failed'; el.classList.remove('is-saved'); el.classList.add('is-failed'); $('#retrySave').hidden = false;
+  } else {
+    el.textContent = 'Saved'; el.classList.add('is-saved'); el.classList.remove('is-failed'); $('#retrySave').hidden = true;
+  }
+}
 
 let saveTimer, saveGeneration = 0, saveQueue = Promise.resolve();
 function save(immediate = false) {
   rememberProjectSetup();
   clearTimeout(saveTimer);
   const generation = ++saveGeneration;
-  $('#saveStatus').textContent = 'Saving…'; $('#saveStatus').classList.remove('is-saved');
+  syncSaveStatus('saving');
   const flush = async () => {
     const d = deck(); if (d) d.updated = Date.now();
-    const entries = [['decks', structuredClone(S.decks)], ['ui', {deckId:S.deckId, settings:S.settings, activePreset:S.activePreset, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], ['presets', structuredClone(S.presets)]];
+    const persistedDeckId = isTempDeck() ? (S.decks.some(x => x.id === S.lastSavedDeckId) ? S.lastSavedDeckId : S.decks[0]?.id || null) : S.deckId;
+    const persistedSettings = isTempDeck() ? (S.decks.find(x => x.id === persistedDeckId)?.printSettings || S.settings) : S.settings;
+    const persistedMpc = isTempDeck() ? (S.decks.find(x => x.id === persistedDeckId)?.orderSettings || S.mpc) : S.mpc;
+    const entries = [['decks', structuredClone(S.decks)], ['ui', {deckId:persistedDeckId, settings:persistedSettings, activePreset:S.activePreset, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:persistedMpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], ['presets', structuredClone(S.presets)]];
     const snapshot = structuredClone(entries);
     saveQueue = saveQueue.catch(() => {}).then(() => store.commit(snapshot));
-    try { await saveQueue; if (generation === saveGeneration) { $('#saveStatus').textContent = 'Saved'; $('#saveStatus').classList.add('is-saved'); $('#saveStatus').classList.remove('is-failed'); $('#retrySave').hidden=true; } }
-    catch { if (generation === saveGeneration) { $('#saveStatus').textContent = 'Save failed'; $('#saveStatus').classList.remove('is-saved'); $('#saveStatus').classList.add('is-failed'); $('#retrySave').hidden=false; } }
+    try { await saveQueue; if (generation === saveGeneration) syncSaveStatus('saved'); }
+    catch { if (generation === saveGeneration) syncSaveStatus('failed'); }
   };
   if (immediate) flush();
   else saveTimer = setTimeout(flush, 250);
@@ -2548,12 +2631,20 @@ async function load() {
   }
   if (!S.decks.length) S.decks.push({id:uid(), name:'My deck', entries:[], updated:Date.now()});
   if (!deck()) S.deckId = S.decks[0].id;
+  S.lastSavedDeckId = S.deckId;
   for (const d of S.decks) {
     d.printSettings = cleanSettings(d.printSettings || S.settings);
     d.orderSettings = cleanOrderSettings(d.orderSettings || S.mpc);
   }
   S.settings = cleanSettings(deck().printSettings);
   Object.assign(S.mpc, deck().orderSettings);
+  try {
+    const orphans = JSON.parse(localStorage.getItem(TEMP_ORPHANS_KEY) || '[]');
+    if (Array.isArray(orphans) && orphans.length) {
+      localStorage.removeItem(TEMP_ORPHANS_KEY);
+      for (const key of orphans) removeImageIfUnused(key).catch(() => {});
+    }
+  } catch {}
 }
 
 /* ---------- images ---------- */
@@ -2758,7 +2849,7 @@ function hasPrintColors(s, opt = {}) {
   const con = s.contrast || 100, ft = !opt.sharedCardback && s.foilTint > 0 ? s.foilTint : 0;
   return bri !== 100 || mid !== 100 || shd > 0 || sat !== 100 || con !== 100 || ft > 0;
 }
-function applyPrintColors(ctx, w, h, s, opt = {}) {
+function applyPrintColorsToData(d, s, opt = {}) {
   if (!hasPrintColors(s, opt)) return;
   const bri = (s.brightness ?? 100) / 100;
   const mid = s.midtones || 100;
@@ -2805,7 +2896,6 @@ function applyPrintColors(ctx, w, h, s, opt = {}) {
   }
 
   const satDelta = sat - 1, satLinearThresh = 8 * satDelta;
-  const img = ctx.getImageData(0, 0, w, h), d = img.data;
   for (let i = 0; i < d.length; i += 4) {
     const dr = d[i], dg = d[i+1], db = d[i+2];
     let r = dr * inv255, g = dg * inv255, b = db * inv255;
@@ -2869,6 +2959,11 @@ function applyPrintColors(ctx, w, h, s, opt = {}) {
     d[i+1] = Math.round(g * 255);
     d[i+2] = Math.round(b * 255);
   }
+}
+function applyPrintColors(ctx, w, h, s, opt = {}) {
+  if (!hasPrintColors(s, opt)) return;
+  const img = ctx.getImageData(0, 0, w, h);
+  applyPrintColorsToData(img.data, s, opt);
   ctx.putImageData(img, 0, 0);
 }
 function printSourceBleed(face, s, assumedRatio = false) {
@@ -4085,7 +4180,7 @@ function matchesRevision(current, target) {
 }
 
 function findDeck(id) {
-  return S.decks.find(d => d.id === id);
+  return allDecks().find(d => d.id === id);
 }
 
 async function resolveDeckImport(text) {
@@ -4170,7 +4265,7 @@ function showImportNeedsReview(staged, target = deck()) {
   toast('Deck changed during lookup.', 10000, {
     label: `Switch to ${dName}`,
     fn: () => {
-      if (target?.id && S.decks.some(d => d.id === target.id)) {
+      if (target?.id && findDeck(target.id)) {
         activateDeck(target.id);
         save();
         renderAll();
@@ -4600,7 +4695,7 @@ $('#suggestionExplore').onclick=()=>{
 };
 
 /* ---------- uploads ---------- */
-async function storeImage(file) { const key = 'img-' + uid(); await store.set('images', key, file); return key; }
+async function storeImage(file) { const key = 'img-' + uid(); await store.set('images', key, file); if (isTempDeck()) noteTempImageKey(key); return key; }
 const instanceArtAvailable = () => serverAvailable();
 async function uploadedBleed(blob) {
   const url=URL.createObjectURL(blob);
@@ -4645,13 +4740,25 @@ async function uploadImages(files) {
   }
   save(); renderAll(); if (n) { toast(`Added ${n} custom image${n === 1 ? '' : 's'}.`); promptUploadedMatches(added); }
 }
+let tempUndo = null, tempUndoTimer = null;
+async function cleanupDeckImages(d) {
+  if (!d) return;
+  const orphanKeys = new Set([d.cardback?.custom, d.printSettings?.backImage]);
+  for (const e of d.entries || []) for (const f of e.faces || []) {
+    orphanKeys.add(f.custom);
+    if (f.template) { orphanKeys.add(f.template.artKey); orphanKeys.add(f.template.frameKey); orphanKeys.add(f.template.popKey); }
+  }
+  for (const key of orphanKeys) if (key) await removeImageIfUnused(key);
+}
 async function removeImageIfUnused(key) {
   if (!key || imageLeases.has(key)) return;
   const entryUsesKey = e => e?.faces?.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key);
+  const deckUsesKey = d => d && (d.printSettings?.backImage === key || d.cardback?.custom === key || (d.entries || []).some(entryUsesKey));
   if (cardUndo && (entryUsesKey(cardUndo.entry) || cardUndo.entries?.some(entryUsesKey))) return;
-  if (clearUndo && clearUndo.entries?.some(e => e.faces?.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key))) return;
-  if (deckUndo && (deckUndo.target?.cardback?.custom === key || deckUndo.target?.snapshot?.some(e => e.faces.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key)))) return;
-  const used = S.decks.some(d => d.printSettings?.backImage === key || d.cardback?.custom === key || d.entries.some(e => e.faces.some(f => f.custom === key || f.template?.artKey === key || f.template?.frameKey === key || f.template?.popKey === key))) || S.settings.backImage === key || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
+  if (clearUndo && clearUndo.entries?.some(entryUsesKey)) return;
+  if (deckUndo && (deckUndo.target?.cardback?.custom === key || deckUndo.target?.snapshot?.some(entryUsesKey))) return;
+  if (tempUndo && deckUsesKey(tempUndo)) return;
+  const used = allDecks().some(deckUsesKey) || S.settings.backImage === key || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
   if (!used) {
     await store.del('images', key);
     const oldUrl = blobUrls.get(key);
@@ -6037,6 +6144,7 @@ function rememberProjectSetup() {
 }
 function activateDeck(id, settings) {
   rememberProjectSetup();
+  if (id !== TEMP_DECK_ID && S.decks.some(d => d.id === id)) S.lastSavedDeckId = id;
   S.deckId = id;
   S.settings = cleanSettings(settings || deck().printSettings || S.settings);
   Object.assign(S.mpc, cleanOrderSettings(deck().orderSettings || S.mpc));
@@ -6047,20 +6155,114 @@ function activateDeck(id, settings) {
   $('#exportScope').value = 'all';
 }
 
+function openTempWorkspace() {
+  if (!abandonPrintSettings()) return;
+  rememberProjectSetup();
+  if (!isTempDeck() && S.decks.some(d => d.id === S.deckId)) S.lastSavedDeckId = S.deckId;
+  if (!S.tempDeck) {
+    S.tempDeck = {
+      id: TEMP_DECK_ID,
+      name: 'Quick print',
+      entries: [],
+      updated: Date.now(),
+      temp: true,
+      printSettings: cleanSettings(S.settings),
+      orderSettings: cleanOrderSettings(S.mpc)
+    };
+  }
+  activateDeck(TEMP_DECK_ID);
+  renderDeckSel();
+  viewTransition(async () => { renderAll(); await drawPreview(); }, 'deck');
+}
+
+async function saveTempAsDeck() {
+  if (!isTempDeck()) return;
+  const name = await askText({title:'Save as deck', label:'Deck name', value:'New deck', ok:'Save deck'});
+  if (!name || !abandonPrintSettings() || !isTempDeck()) return;
+  rememberProjectSetup();
+  const savedDeck = JSON.parse(JSON.stringify(S.tempDeck));
+  savedDeck.id = uid();
+  savedDeck.name = name;
+  delete savedDeck.temp;
+  savedDeck.updated = Date.now();
+  S.decks.push(savedDeck);
+  S.tempDeck = null;
+  activateDeck(savedDeck.id);
+  save();
+  renderAll();
+  toast(`Saved as "${name}".`);
+}
+
+function closeTempWorkspace() {
+  if (!isTempDeck() || !abandonPrintSettings()) return;
+  rememberProjectSetup();
+  const discarded = S.tempDeck;
+  const hasContent = !!(discarded && (discarded.entries.length || discarded.cardback));
+  const fallbackId = S.decks.some(d => d.id === S.lastSavedDeckId) ? S.lastSavedDeckId : S.decks[0]?.id;
+  if (tempUndo) { const prev = tempUndo; tempUndo = null; clearTimeout(tempUndoTimer); cleanupDeckImages(prev).catch(() => {}); }
+  S.tempDeck = null;
+  if (hasContent) {
+    tempUndo = discarded;
+    tempUndoTimer = setTimeout(() => {
+      const stale = tempUndo; tempUndo = null;
+      if (stale) cleanupDeckImages(stale).catch(() => {});
+    }, 10000);
+  } else {
+    cleanupDeckImages(discarded).catch(() => {});
+  }
+  if (fallbackId) activateDeck(fallbackId);
+  save();
+  viewTransition(async () => { renderAll(); await drawPreview(); }, 'deck');
+  if (hasContent) {
+    toast('Discarded quick print.', 9000, {
+      label: 'Undo',
+      fn: () => {
+        if (!tempUndo) return;
+        clearTimeout(tempUndoTimer);
+        S.tempDeck = tempUndo;
+        tempUndo = null;
+        activateDeck(TEMP_DECK_ID);
+        renderAll();
+        drawPreview();
+      }
+    });
+  }
+}
+
 /* ---------- UI: deck header ---------- */
 function renderDeckSel() {
+  const temp = isTempDeck();
+  const tempCount = S.tempDeck?.entries.reduce((n, e) => n + e.qty, 0) || 0;
+  const tempLabel = tempCount && !temp ? `Quick print (${tempCount})` : 'Quick print';
   // The window and tab say which deck is open.
   document.title = deck()?.name ? `${deck().name} — Proxy Press` : 'Proxy Press';
-  $('#deckSel').innerHTML = S.decks.slice().sort((a, b) => a.name.localeCompare(b.name))
+  const savedOpts = S.decks.slice().sort((a, b) => a.name.localeCompare(b.name))
     .map(d => `<option value="${esc(d.id)}" ${d.id === S.deckId ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
+  $('#deckSel').innerHTML = `<option value="${TEMP_DECK_ID}" ${temp ? 'selected' : ''}>${esc(tempLabel)}</option><optgroup label="Saved decks">${savedOpts}</optgroup>`;
+  $('#deckSel').classList.toggle('is-temp', temp);
+  $('#deckTemp').hidden = temp;
+  $('#deckSaveTemp').hidden = !temp;
+  const closeTemp = $('#deckCloseTemp');
+  closeTemp.hidden = !temp;
+  closeTemp.textContent = tempCount ? 'Discard quick print' : 'Exit quick print';
+  closeTemp.classList.toggle('danger', tempCount > 0);
+  $('#deckRename').hidden = temp;
+  $('#deckDup').hidden = temp;
+  $('#deckDel').hidden = temp;
+  syncSaveStatus();
 }
 $('#deckSel').onchange = e => {
   if (!abandonPrintSettings()) { e.target.value = S.deckId; return; }
+  if (e.target.value === TEMP_DECK_ID) { openTempWorkspace(); return; }
   // The deck's state switches at once (later edits must land on the new deck);
   // only the redraw runs inside the transition.
   activateDeck(e.target.value); save();
   viewTransition(async () => { renderAll(); await drawPreview(); }, 'deck');
 };
+$('#deckTemp').onclick = () => openTempWorkspace();
+$('#deckSaveTemp').onclick = () => saveTempAsDeck();
+$('#btnSaveTempDeck').onclick = () => saveTempAsDeck();
+$('#deckCloseTemp').onclick = () => closeTempWorkspace();
 $('#deckNew').onclick = async () => {
   const name = await askText({title:'New deck', label:'Deck name', value:'New deck', ok:'Create deck'}); if (!name || !abandonPrintSettings()) return;
   const d = {id:uid(), name, entries:[], updated:Date.now()}; S.decks.push(d); activateDeck(d.id); save(); renderAll();
@@ -6191,7 +6393,7 @@ function selectedArtTarget() {
 async function applyArtChoice(target, i, update) {
   if (target.deckId && target.deckId !== S.deckId) return;
   if (!target.copies) {
-    const owner = S.decks.find(d=>d.entries.includes(target.e));
+    const owner = allDecks().find(d=>d.entries.includes(target.e));
     if (owner && owner.id !== S.deckId) return;
     if (!owner) { await update(target.e.faces[i]); return; }
     target = {...target,deckId:owner.id,copies:[{uid:target.e.uid,copies:Array.from({length:target.e.qty},(_,copy)=>copy)}]};
@@ -6806,7 +7008,7 @@ const clearDeck = async () => {
     label: 'Undo',
     fn: () => {
       if (!clearUndo || clearUndo.deckId !== deckId) return;
-      const target = S.decks.find(x => x.id === deckId);
+      const target = findDeck(deckId);
       if (!target) return;
       target.entries = clearUndo.entries;
       clearUndo = null;
@@ -6883,7 +7085,7 @@ function openModal(html, backLabel = '') {
     modalBeforeClose = null;
   }
   $$('details.menu[open]').forEach(el => { el.open = false; });
-  $('#modal').innerHTML = html; $('#modal').classList.remove('narrow', 'duplex', 'ask', 'cc-modal', 'import-modal'); $('#overlay').classList.add('on');
+  $('#modal').innerHTML = html; $('#modal').classList.remove('narrow', 'duplex', 'ask', 'cc-modal', 'import-modal', 'color-cal'); $('#overlay').classList.add('on');
   const parent = modalParents.at(-1), back = $('#modal .hd [data-close]');
   if (parent && back) back.textContent = '← ' + parent.backLabel;
   labelModal();
@@ -7134,7 +7336,7 @@ async function loadServerAssets() {
 async function upgradeDrawnCards() {
   const pick = n => serverSets.find(f => f.name === n);
   let done = 0;
-  for (const d of S.decks) for (const e of d.entries) for (const f of e.faces) {
+  for (const d of allDecks()) for (const e of d.entries) for (const f of e.faces) {
     const tp = f.template; if (!tp?.artKey || !(tp.style === 'modern' || tp.style === 'retro' || !tp.style)) continue;
     const target = pick(tp.style === 'retro' ? 'magic-old' : 'magic-new'); if (!target) continue;
     try {
@@ -9610,6 +9812,775 @@ async function printFoilTestSheet() {
   }
 }
 
+const NEUTRAL_PRINT_COLORS = {brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0};
+function colorMedian(arr) {
+  if (!arr.length) return 0;
+  const s = Float32Array.from(arr).sort();
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) * 0.5;
+}
+function colorQuantile(arr, q) {
+  if (!arr.length) return 0;
+  const s = Float32Array.from(arr).sort();
+  const idx = Math.max(0, Math.min(s.length - 1, Math.round(q * (s.length - 1))));
+  return s[idx];
+}
+function detectScanCardBounds(cvs) {
+  const sw = Math.min(240, cvs.width), sh = Math.max(1, Math.round(cvs.height * sw / cvs.width));
+  const tmp = document.createElement('canvas'); tmp.width = sw; tmp.height = sh;
+  const ctx = tmp.getContext('2d'); ctx.drawImage(cvs, 0, 0, sw, sh);
+  const d = ctx.getImageData(0, 0, sw, sh).data;
+  const samplePatch = (x0, y0) => {
+    let r = 0, g = 0, b = 0, n = 0;
+    for (let y = y0; y < Math.min(sh, y0 + 5); y++) for (let x = x0; x < Math.min(sw, x0 + 5); x++) {
+      const i = (y * sw + x) * 4; r += d[i]; g += d[i+1]; b += d[i+2]; n++;
+    }
+    return [r / n, g / n, b / n];
+  };
+  const corners = [samplePatch(0, 0), samplePatch(Math.max(0, sw - 5), 0), samplePatch(0, Math.max(0, sh - 5)), samplePatch(Math.max(0, sw - 5), Math.max(0, sh - 5))];
+  const bg = [0, 1, 2].map(c => corners.reduce((a, p) => a + p[c], 0) / 4);
+  const maxCornerSpread = Math.max(...corners.map(p => Math.hypot(p[0] - bg[0], p[1] - bg[1], p[2] - bg[2])));
+  if (maxCornerSpread > 38) return {x:0, y:0, w:1, h:1};
+  const rowHit = new Uint16Array(sh), colHit = new Uint16Array(sw);
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    const i = (y * sw + x) * 4;
+    const dist = Math.abs(d[i] - bg[0]) + Math.abs(d[i+1] - bg[1]) + Math.abs(d[i+2] - bg[2]);
+    if (dist > 60) { rowHit[y]++; colHit[x]++; }
+  }
+  const minRow = Math.max(3, Math.floor(sw * 0.08)), minCol = Math.max(3, Math.floor(sh * 0.08));
+  let x0 = 0, x1 = sw - 1, y0 = 0, y1 = sh - 1;
+  while (x0 < sw && colHit[x0] < minCol) x0++;
+  while (x1 > x0 && colHit[x1] < minCol) x1--;
+  while (y0 < sh && rowHit[y0] < minRow) y0++;
+  while (y1 > y0 && rowHit[y1] < minRow) y1--;
+  const bw = (x1 - x0 + 1) / sw, bh = (y1 - y0 + 1) / sh;
+  const area = bw * bh, aspect = (bw * cvs.width) / Math.max(1, bh * cvs.height);
+  if (area < 0.04 || area > 0.97 || aspect < 0.42 || aspect > 2.35) return {x:0, y:0, w:1, h:1};
+  return {x: x0 / sw, y: y0 / sh, w: bw, h: bh};
+}
+function renderCroppedScanCanvas(scanCvs, crop, rotDeg, outW, outH) {
+  const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+  const ctx = c.getContext('2d');
+  const sx = crop.x * scanCvs.width, sy = crop.y * scanCvs.height;
+  const sw = Math.max(1, crop.w * scanCvs.width), sh = Math.max(1, crop.h * scanCvs.height);
+  const rad = ((rotDeg % 360) + 360) % 360 * Math.PI / 180;
+  ctx.save();
+  ctx.translate(outW / 2, outH / 2);
+  ctx.rotate(rad);
+  const swapped = ((rotDeg % 180) + 180) % 180 === 90;
+  ctx.drawImage(scanCvs, sx, sy, sw, sh, -(swapped ? outH : outW) / 2, -(swapped ? outW : outH) / 2, swapped ? outH : outW, swapped ? outW : outH);
+  ctx.restore();
+  return c;
+}
+function lumCorrelation(a, b, w, h, dx = 0, dy = 0, padX = 4, padY = 5) {
+  let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0, n = 0;
+  for (let y = padY; y < h - padY; y++) {
+    const sy = y + dy; if (sy < 0 || sy >= h) continue;
+    for (let x = padX; x < w - padX; x++) {
+      const sx = x + dx; if (sx < 0 || sx >= w) continue;
+      const ia = (y * w + x) * 4, ib = (sy * w + sx) * 4;
+      const la = 0.2126 * a[ia] + 0.7152 * a[ia+1] + 0.0722 * a[ia+2];
+      const lb = 0.2126 * b[ib] + 0.7152 * b[ib+1] + 0.0722 * b[ib+2];
+      sa += la; sb += lb; saa += la * la; sbb += lb * lb; sab += la * lb; n++;
+    }
+  }
+  if (n < 20) return 0;
+  const va = saa - sa * sa / n, vb = sbb - sb * sb / n;
+  return va > 1e-4 && vb > 1e-4 ? (sab - sa * sb / n) / Math.sqrt(va * vb) : 0;
+}
+function detectBestScanRotation(scanCvs, crop, origCvs) {
+  const W = 32, H = 44;
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+  oc.getContext('2d').drawImage(origCvs, 0, 0, W, H);
+  const od = oc.getContext('2d').getImageData(0, 0, W, H).data;
+  let bestRot = 0, bestScore = -2;
+  for (const rot of [0, 90, 180, 270]) {
+    const sc = renderCroppedScanCanvas(scanCvs, crop, rot, W, H);
+    const sd = sc.getContext('2d').getImageData(0, 0, W, H).data;
+    const score = lumCorrelation(od, sd, W, H, 0, 0, 3, 4);
+    if (score > bestScore) { bestScore = score; bestRot = rot; }
+  }
+  return bestRot;
+}
+function extractAlignedColorPair(origCvs, scanCvs, crop, rotDeg) {
+  const W = 64, H = 90, padX = 5, padY = 6;
+  const oc = document.createElement('canvas'); oc.width = W; oc.height = H;
+  oc.getContext('2d').drawImage(origCvs, 0, 0, W, H);
+  const od = oc.getContext('2d').getImageData(0, 0, W, H).data;
+  const sc = renderCroppedScanCanvas(scanCvs, crop, rotDeg, W, H);
+  const sd = sc.getContext('2d').getImageData(0, 0, W, H).data;
+  let bestDx = 0, bestDy = 0, bestCorr = -2;
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+    const corr = lumCorrelation(od, sd, W, H, dx, dy, padX, padY);
+    if (corr > bestCorr) { bestCorr = corr; bestDx = dx; bestDy = dy; }
+  }
+  const iw = W - 2 * padX, ih = H - 2 * padY;
+  const orig = new Uint8ClampedArray(iw * ih * 4), scan = new Uint8ClampedArray(iw * ih * 4);
+  let p = 0;
+  for (let y = padY; y < H - padY; y++) for (let x = padX; x < W - padX; x++) {
+    const ia = (y * W + x) * 4, ib = ((y + bestDy) * W + (x + bestDx)) * 4;
+    orig[p] = od[ia]; orig[p+1] = od[ia+1]; orig[p+2] = od[ia+2]; orig[p+3] = 255;
+    scan[p] = sd[ib]; scan[p+1] = sd[ib+1]; scan[p+2] = sd[ib+2]; scan[p+3] = 255;
+    p += 4;
+  }
+  return {orig, scan, correlation: bestCorr, dx: bestDx, dy: bestDy};
+}
+function fitColorTransferModel(alignedPairs, printedSettings) {
+  const BINS = 16, inv255 = 1 / 255;
+  const binX = Array.from({length: BINS}, () => []), binY = Array.from({length: BINS}, () => []);
+  const chromaRatios = [], satOrigRatios = [];
+  const origLums = [], scanLums = [];
+  let shdSum = 0, shdN = 0, midSum = 0, midN = 0, hiSum = 0, hiN = 0;
+  let errSum = 0, errN = 0, whiteDropSum = 0, whiteDropN = 0;
+
+  // Stratified pixel reservoir for fast solver evaluations (~640 pixels across all pairs).
+  const sampleOrig = [], sampleStride = Math.max(1, Math.floor(alignedPairs.reduce((n, p) => n + p.orig.length / 4, 0) / 640));
+  let pxCounter = 0;
+
+  for (const pair of alignedPairs) {
+    const sent = new Uint8ClampedArray(pair.orig);
+    applyPrintColorsToData(sent, printedSettings);
+    const orig = pair.orig, scan = pair.scan;
+    for (let i = 0; i < orig.length; i += 4) {
+      const or = orig[i] * inv255, og = orig[i+1] * inv255, ob = orig[i+2] * inv255;
+      const sr = sent[i] * inv255, sg = sent[i+1] * inv255, sb = sent[i+2] * inv255;
+      const cr = scan[i] * inv255, cg = scan[i+1] * inv255, cb = scan[i+2] * inv255;
+      const Lo = 0.2126 * or + 0.7152 * og + 0.0722 * ob;
+      const Ls = 0.2126 * sr + 0.7152 * sg + 0.0722 * sb;
+      const Lc = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
+      const Co = Math.max(or, og, ob) - Math.min(or, og, ob);
+      const Cs = Math.max(sr, sg, sb) - Math.min(sr, sg, sb);
+      const Cc = Math.max(cr, cg, cb) - Math.min(cr, cg, cb);
+
+      const bi = Math.min(BINS - 1, Math.max(0, Math.floor(Ls * BINS)));
+      binX[bi].push(Ls); binY[bi].push(Lc);
+      if (Cs > 0.08 && Ls > 0.06 && Ls < 0.94) chromaRatios.push(Math.max(0.25, Math.min(2.2, Cc / Cs)));
+      if (Co > 0.08 && Lo > 0.06 && Lo < 0.94) satOrigRatios.push(Math.max(0.25, Math.min(2.2, Cc / Co)));
+      if (Lo >= 0.05 && Lo < 0.25) { shdSum += Lc - Lo; shdN++; }
+      else if (Lo >= 0.25 && Lo < 0.72) { midSum += Lc - Lo; midN++; }
+      else if (Lo >= 0.72 && Lo <= 0.96) { hiSum += Lc - Lo; hiN++; }
+      if (Ls > 0.78 && Cs < 0.12) { whiteDropSum += Ls - Lc; whiteDropN++; }
+      origLums.push(Lo); scanLums.push(Lc);
+      const dL = Lc - Lo, dC = Cc - Co;
+      errSum += dL * dL + 0.45 * dC * dC; errN++;
+      if (pxCounter++ % sampleStride === 0) sampleOrig.push(orig[i], orig[i+1], orig[i+2], 255);
+    }
+  }
+
+  // Build knots from populated bins and enforce monotonicity with PAVA (isotonic regression).
+  const knots = [];
+  for (let b = 0; b < BINS; b++) {
+    if (binY[b].length >= 10) knots.push({x: colorMedian(binX[b]), y: colorMedian(binY[b]), w: binY[b].length});
+  }
+  const blocks = knots.map(k => ({x: k.x, y: k.y, w: k.w}));
+  for (let i = 1; i < blocks.length; ) {
+    if (blocks[i].y < blocks[i - 1].y) {
+      const w = blocks[i - 1].w + blocks[i].w;
+      blocks[i - 1] = {
+        x: (blocks[i - 1].x * blocks[i - 1].w + blocks[i].x * blocks[i].w) / w,
+        y: (blocks[i - 1].y * blocks[i - 1].w + blocks[i].y * blocks[i].w) / w,
+        w
+      };
+      blocks.splice(i, 1);
+      if (i > 1) i--;
+    } else i++;
+  }
+  // Anchor endpoints gently so the curve covers full [0, 1] without collapsing.
+  if (!blocks.length) blocks.push({x:0, y:0, w:1}, {x:1, y:1, w:1});
+  else {
+    if (blocks[0].x > 0.02) {
+      const y0 = Math.max(0, Math.min(blocks[0].y, blocks[0].y - blocks[0].x * 0.85));
+      blocks.unshift({x:0, y:y0, w:1});
+    }
+    const last = blocks[blocks.length - 1];
+    if (last.x < 0.98) {
+      const y1 = Math.min(1, Math.max(last.y, last.y + (1 - last.x) * 0.85));
+      blocks.push({x:1, y:y1, w:1});
+    }
+  }
+  const lumLut = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) {
+    const x = i / 1023;
+    let j = 0;
+    while (j < blocks.length - 2 && blocks[j + 1].x < x) j++;
+    const a = blocks[j], b = blocks[j + 1] || a;
+    const t = b.x > a.x + 1e-5 ? Math.max(0, Math.min(1, (x - a.x) / (b.x - a.x))) : 0;
+    lumLut[i] = Math.max(0, Math.min(1, a.y + (b.y - a.y) * t));
+  }
+  const chromaGain = chromaRatios.length >= 15 ? Math.max(0.35, Math.min(1.85, colorMedian(chromaRatios))) : 1;
+  const origRange = Math.max(0.05, colorQuantile(origLums, 0.85) - colorQuantile(origLums, 0.15));
+  const scanRange = Math.max(0.05, colorQuantile(scanLums, 0.85) - colorQuantile(scanLums, 0.15));
+
+  return {
+    lumLut,
+    chromaGain,
+    blocks,
+    sampleOrig: new Uint8ClampedArray(sampleOrig),
+    diag: {
+      shadowDelta: shdN ? shdSum / shdN : 0,
+      midDelta: midN ? midSum / midN : 0,
+      hiDelta: hiN ? hiSum / hiN : 0,
+      satRatio: satOrigRatios.length >= 15 ? colorMedian(satOrigRatios) : 1,
+      contrastRatio: scanRange / origRange,
+      whiteDrop: whiteDropN >= 10 ? whiteDropSum / whiteDropN : 0,
+      scanError: Math.sqrt(errSum / Math.max(1, errN)) * 100,
+      minCorrelation: Math.min(...alignedPairs.map(p => p.correlation))
+    }
+  };
+}
+function evaluateColorCandidate(model, cand, regWeight = 0.00018) {
+  const orig = model.sampleOrig, buf = new Uint8ClampedArray(orig);
+  applyPrintColorsToData(buf, cand);
+  const lut = model.lumLut, cg = model.chromaGain, inv255 = 1 / 255;
+  let loss = 0, n = 0;
+  for (let i = 0; i < orig.length; i += 4) {
+    const or = orig[i] * inv255, og = orig[i+1] * inv255, ob = orig[i+2] * inv255;
+    const Lo = 0.2126 * or + 0.7152 * og + 0.0722 * ob;
+    const Co = Math.max(or, og, ob) - Math.min(or, og, ob);
+    const pr = buf[i] * inv255, pg = buf[i+1] * inv255, pb = buf[i+2] * inv255;
+    const Lp = 0.2126 * pr + 0.7152 * pg + 0.0722 * pb;
+    const Lhat = lut[(Lp <= 0 ? 0 : Lp >= 1 ? 1023 : (Lp * 1023 + 0.5) | 0)];
+    const rr = Math.max(0, Math.min(1, Lhat + (pr - Lp) * cg));
+    const gg = Math.max(0, Math.min(1, Lhat + (pg - Lp) * cg));
+    const bb = Math.max(0, Math.min(1, Lhat + (pb - Lp) * cg));
+    const Chat = Math.max(rr, gg, bb) - Math.min(rr, gg, bb);
+    const dL = Lhat - Lo, dC = Chat - Co;
+    loss += dL * dL + 0.45 * dC * dC;
+    n++;
+  }
+  const mse = loss / Math.max(1, n);
+  if (!regWeight) return Math.sqrt(mse) * 100;
+  // Prefer endpoint-preserving Midtones/Shadows over linear Brightness (which clips highlights).
+  const briPen = 0.0025 * Math.pow((cand.brightness - 100) / 20, 2);
+  const midPen = regWeight * Math.pow((cand.midtones - 100) / 100, 2) * 0.25;
+  const shdPen = regWeight * Math.pow(cand.shadows / 100, 2) * 0.65;
+  const conPen = regWeight * Math.pow((cand.contrast - 100) / 100, 2) * 0.55;
+  const satPen = regWeight * Math.pow((cand.saturation - 100) / 100, 2) * 0.30;
+  return mse + briPen + midPen + shdPen + conPen + satPen;
+}
+function solveColorCalibration(model, printedSettings, isFoil = false) {
+  const keys = ['midtones', 'shadows', 'brightness', 'contrast', 'saturation'];
+  const bounds = Object.fromEntries(PRINT_COLOR_CONTROLS.map(c => [c.k, [c.min, c.max]]));
+  const optimizeFrom = start => {
+    const cur = {...NEUTRAL_PRINT_COLORS, ...start, foilTint: isFoil ? (start.foilTint ?? S.settings.foilTint ?? 0) : 0};
+    let bestLoss = evaluateColorCandidate(model, cur);
+    for (const step of [16, 8, 4, 2, 1]) {
+      let improved = true, guard = 0;
+      while (improved && guard++ < 16) {
+        improved = false;
+        for (const k of keys) {
+          const [lo, hi] = bounds[k];
+          for (const dir of [-step, step]) {
+            const v = Math.max(lo, Math.min(hi, cur[k] + dir));
+            if (v === cur[k]) continue;
+            const prev = cur[k]; cur[k] = v;
+            const l = evaluateColorCandidate(model, cur);
+            if (l < bestLoss - 1e-6) { bestLoss = l; improved = true; }
+            else cur[k] = prev;
+          }
+        }
+      }
+    }
+    return {settings: cur, loss: bestLoss};
+  };
+  const a = optimizeFrom(NEUTRAL_PRINT_COLORS);
+  const b = optimizeFrom(printedSettings);
+  const best = b.loss < a.loss ? b.settings : a.settings;
+  if (isFoil) {
+    // Keep foilTint in a sensible range; nudge slightly if white highlights printed dark on silver.
+    const baseTint = printedSettings.foilTint ?? S.settings.foilTint ?? DEFAULT_FOIL_COLORS.foilTint;
+    best.foilTint = Math.max(0, Math.min(30, Math.round(baseTint)));
+  } else {
+    best.foilTint = 0;
+  }
+  return {
+    suggested: best,
+    predictedError: evaluateColorCandidate(model, best, 0)
+  };
+}
+function renderPredictedPrint(origCvs, model, cand) {
+  const out = document.createElement('canvas'); out.width = origCvs.width; out.height = origCvs.height;
+  const ctx = out.getContext('2d'); ctx.drawImage(origCvs, 0, 0);
+  const img = ctx.getImageData(0, 0, out.width, out.height), d = img.data;
+  applyPrintColorsToData(d, cand);
+  const lut = model.lumLut, cg = model.chromaGain, inv255 = 1 / 255;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] * inv255, g = d[i+1] * inv255, b = d[i+2] * inv255;
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const Lhat = lut[L <= 0 ? 0 : L >= 1 ? 1023 : (L * 1023 + 0.5) | 0];
+    d[i] = Math.round(Math.max(0, Math.min(1, Lhat + (r - L) * cg)) * 255);
+    d[i+1] = Math.round(Math.max(0, Math.min(1, Lhat + (g - L) * cg)) * 255);
+    d[i+2] = Math.round(Math.max(0, Math.min(1, Lhat + (b - L) * cg)) * 255);
+  }
+  ctx.putImageData(img, 0, 0);
+  return out;
+}
+function colorCalCurveSvg(model, printedSettings, cand) {
+  const W = 240, H = 170, pad = 22, iw = W - 2 * pad, ih = H - 2 * pad;
+  const xOf = v => (pad + v * iw).toFixed(1), yOf = v => (pad + (1 - v) * ih).toFixed(1);
+  const curvePts = fn => Array.from({length: 33}, (_, i) => {
+    const v = i / 32;
+    return `${xOf(v)},${yOf(fn(v))}`;
+  }).join(' ');
+  const evalGrey = (v, settings) => {
+    const px = new Uint8ClampedArray([Math.round(v * 255), Math.round(v * 255), Math.round(v * 255), 255]);
+    applyPrintColorsToData(px, settings);
+    const L = px[0] / 255;
+    return model.lumLut[L <= 0 ? 0 : L >= 1 ? 1023 : (L * 1023 + 0.5) | 0];
+  };
+  const scanPts = curvePts(v => evalGrey(v, printedSettings));
+  const nextPts = curvePts(v => evalGrey(v, cand));
+  return `<svg viewBox="0 0 ${W} ${H}" aria-label="Tone curve comparison">
+    <rect x="${pad}" y="${pad}" width="${iw}" height="${ih}" fill="none" stroke="var(--line)" stroke-width="1"/>
+    <line x1="${xOf(0.5)}" y1="${yOf(0)}" x2="${xOf(0.5)}" y2="${yOf(1)}" stroke="var(--hair)" stroke-width="1"/>
+    <line x1="${xOf(0)}" y1="${yOf(0.5)}" x2="${xOf(1)}" y2="${yOf(0.5)}" stroke="var(--hair)" stroke-width="1"/>
+    <line x1="${xOf(0)}" y1="${yOf(0)}" x2="${xOf(1)}" y2="${yOf(1)}" stroke="var(--muted)" stroke-dasharray="4 3" stroke-width="1.2"/>
+    <polyline fill="none" stroke="var(--warning)" stroke-width="2" points="${scanPts}"/>
+    <polyline fill="none" stroke="var(--accent)" stroke-width="2.2" points="${nextPts}"/>
+    <text x="${pad}" y="${H - 5}" font-size="9" fill="var(--muted)">Dark</text>
+    <text x="${W - pad}" y="${H - 5}" font-size="9" fill="var(--muted)" text-anchor="end">Light (original)</text>
+    <text x="${pad}" y="13" font-size="9" fill="var(--muted)">Printed brightness</text>
+  </svg>`;
+}
+function colorCalDiagnosisHtml(model, predictedError) {
+  const {shadowDelta, midDelta, hiDelta, satRatio, contrastRatio, scanError, minCorrelation} = model.diag;
+  const badges = [];
+  const pct = v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
+  if (minCorrelation < 0.35) badges.push(`<span class="ccal-badge warn">Low alignment match — drag on scan to crop or rotate</span>`);
+  if (Math.abs(shadowDelta) >= 0.04) badges.push(`<span class="ccal-badge warn">Shadows ${shadowDelta < 0 ? 'dark' : 'washed'} (${pct(shadowDelta)})</span>`);
+  else badges.push(`<span class="ccal-badge ok">Shadows on target</span>`);
+  if (Math.abs(midDelta) >= 0.04) badges.push(`<span class="ccal-badge warn">Midtones ${midDelta < 0 ? 'dark' : 'light'} (${pct(midDelta)})</span>`);
+  else badges.push(`<span class="ccal-badge ok">Midtones on target</span>`);
+  if (Math.abs(hiDelta) >= 0.05) badges.push(`<span class="ccal-badge warn">Highlights ${hiDelta < 0 ? 'dim' : 'bright'} (${pct(hiDelta)})</span>`);
+  if (Math.abs(satRatio - 1) >= 0.1) badges.push(`<span class="ccal-badge warn">Color ${satRatio < 1 ? 'muted' : 'strong'} (${pct(satRatio - 1)})</span>`);
+  else badges.push(`<span class="ccal-badge ok">Saturation on target</span>`);
+  if (Math.abs(contrastRatio - 1) >= 0.12) badges.push(`<span class="ccal-badge warn">Contrast ${contrastRatio < 1 ? 'flat' : 'steep'}</span>`);
+  const matchPct = err => Math.max(0, Math.min(100, Math.round(100 - err)));
+  badges.push(`<span class="ccal-badge">Match: <b>${matchPct(scanError)}%</b> → <b>${matchPct(predictedError)}%</b></span>`);
+  return badges.join('');
+}
+
+async function openColorCalModal() {
+  const d = deck(), s = S.settings;
+  const foil = s.stock === 'foil', sName = foil ? 'Foil' : 'Standard';
+  // Gather unique printable faces from the current deck.
+  const deckFaces = [], seenFace = new Set();
+  for (const e of d.entries) {
+    if (!e.qty) continue;
+    for (let fi = 0; fi < e.faces.length; fi++) {
+      const f = e.faces[fi]; if (!f) continue;
+      const k = (artworkKey(f) || f.name) + ':' + fi;
+      if (seenFace.has(k)) continue;
+      seenFace.add(k);
+      deckFaces.push({id: `${e.uid}:${fi}`, label: e.faces.length > 1 ? `${f.name} (${fi ? 'back' : 'front'})` : f.name, face: f});
+    }
+  }
+  const hasNonNeutral = hasPrintColors(s);
+  const currentColors = Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, s[k] ?? DEFAULTS[k]]));
+
+  let baselineMode = hasNonNeutral ? 'current' : 'neutral';
+  let activePairIdx = 0;
+  let lastModel = null, lastSolved = null;
+  const working = {...currentColors};
+  const pairs = [{
+    faceId: deckFaces[0]?.id || '__custom__',
+    customOrigCvs: null,
+    origCvs: null,
+    scanCvs: null,
+    crop: {x:0, y:0, w:1, h:1},
+    rot: 0,
+    aligned: null
+  }];
+
+  openModal(`<div class="hd"><b>Calibrate ${esc(sName.toLowerCase())} color from scan</b><button data-close>Close</button></div>
+    <div class="bd">
+      <div class="ccal-pairs" id="ccalPairs"></div>
+      <div class="ccal-baseline" role="radiogroup" aria-label="Settings used to print this scan"${hasNonNeutral ? '' : ' hidden'}>
+        <b>Printed with:</b>
+        <label class="check"><input type="radio" name="ccalBase" value="neutral"${baselineMode === 'neutral' ? ' checked' : ''}> Default colors</label>
+        <label class="check"><input type="radio" name="ccalBase" value="current"${baselineMode === 'current' ? ' checked' : ''}> My current settings</label>
+      </div>
+      <div class="ccal-toolbar">
+        <div class="field">
+          <label for="ccalCardSel">Original card artwork</label>
+          <select id="ccalCardSel">
+            ${deckFaces.map(item => `<option value="${esc(item.id)}">${esc(item.label)}</option>`).join('')}
+            <option value="__custom__">Upload original image…</option>
+          </select>
+        </div>
+        <button type="button" id="ccalUploadOrigBtn"${deckFaces.length ? ' hidden' : ''}>Choose original…</button>
+        <input type="file" id="ccalOrigFile" accept="image/*" hidden>
+        <button type="button" class="primary" id="ccalUploadScanBtn">Load printed scan…</button>
+        <input type="file" id="ccalScanFile" accept="image/*" hidden>
+      </div>
+
+      <div class="foil-cmp-grid show-sim" id="ccalCmpGrid">
+        <div class="foil-cmp-col">
+          <b>Original art</b>
+          <div class="card-crop-preview"><canvas id="ccalOrigCvs"></canvas></div>
+        </div>
+        <div class="foil-cmp-col">
+          <b>Printed scan</b>
+          <div class="ccal-scan-drop" id="ccalScanDrop" tabindex="0" role="button" aria-label="Load or drop printed card scan">
+            <canvas id="ccalScanCvs" hidden></canvas>
+            <div id="ccalScanEmpty">
+              <b>Drop, paste, or load a scan</b>
+              <p class="hint" style="margin:4px 0 0">Single card or full sheet — drag to crop if needed.</p>
+            </div>
+          </div>
+          <div class="ccal-scan-ctrls" id="ccalScanCtrls" hidden>
+            <button type="button" id="ccalRotBtn" title="Rotate scan 90°">Rotate 90°</button>
+            <button type="button" id="ccalAutoCropBtn">Auto-crop</button>
+            <button type="button" id="ccalFullCropBtn">Reset crop</button>
+          </div>
+        </div>
+        <div class="foil-cmp-col">
+          <b>Predicted next print</b>
+          <div class="card-crop-preview"><canvas id="ccalPredCvs"></canvas></div>
+        </div>
+      </div>
+
+      <div id="ccalDiag" class="ccal-diag" hidden></div>
+
+      <div class="ccal-results" id="ccalResults" hidden>
+        <div class="foil-ctrl-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <b style="font-size:12px;color:var(--accent2)">Suggested ${esc(sName.toLowerCase())} settings</b>
+            <button type="button" id="ccalResetSuggested" style="min-height:24px;padding:2px 8px;font-size:11px">Reset to suggested</button>
+          </div>
+          <div id="ccalSliders"></div>
+        </div>
+        <div class="ccal-curve-box">
+          <b style="font-size:12px;display:block;margin-bottom:4px">Tone response</b>
+          <div id="ccalCurve"></div>
+          <div class="ccal-legend">
+            <span><i style="background:var(--muted)"></i>Ideal</span>
+            <span><i style="background:var(--warning)"></i>Scan</span>
+            <span><i style="background:var(--accent)"></i>Next print</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ccal-footer">
+        <span class="hint" id="ccalStatus" role="status" style="margin:0">Load a scan of a printed card to compare against the original art.</span>
+        <div class="row" style="gap:6px">
+          <button type="button" id="ccalApplySave" disabled>Apply &amp; save ${esc(sName.toLowerCase())} default</button>
+          <button type="button" class="primary" id="ccalApply" disabled>Apply to deck</button>
+        </div>
+      </div>
+    </div>`);
+  $('#modal').classList.add('color-cal');
+  const bd = $('#modal .bd');
+
+  const printedSettings = () => baselineMode === 'current' ? {...currentColors} : {...NEUTRAL_PRINT_COLORS};
+  const activePair = () => pairs[activePairIdx];
+
+  function renderPairPills() {
+    const wrap = $('#ccalPairs', bd);
+    wrap.innerHTML = pairs.map((p, i) => {
+      const lbl = p.faceId === '__custom__' ? `Custom card ${i + 1}` : (deckFaces.find(f => f.id === p.faceId)?.label || `Card ${i + 1}`);
+      return `<div class="ccal-pair-chip ${i === activePairIdx ? 'on' : ''}"><button type="button" class="ccal-pair-btn" data-ccal-pair="${i}" aria-pressed="${i === activePairIdx}"><span class="dot ${p.scanCvs ? 'ok' : ''}"></span>${esc(lbl.slice(0, 26))}</button>${pairs.length > 1 ? `<button type="button" class="rm" data-ccal-rm="${i}" aria-label="Remove ${esc(lbl)}">&times;</button>` : ''}</div>`;
+    }).join('') + (pairs.length < 6 ? '<button type="button" id="ccalAddPair" style="min-height:28px;padding:2px 9px;font-size:12px">+ Add card scan</button>' : '');
+  }
+
+  async function loadPairOriginal(pair) {
+    if (pair.faceId === '__custom__') {
+      pair.origCvs = pair.customOrigCvs;
+    } else {
+      const item = deckFaces.find(f => f.id === pair.faceId);
+      if (item) {
+        try { pair.origCvs = await renderPrintColors(item.face, {...s, ...NEUTRAL_PRINT_COLORS}, 150, false); }
+        catch { pair.origCvs = null; }
+      }
+    }
+    if (pair === activePair()) drawOrigCanvas();
+  }
+
+  function drawOrigCanvas() {
+    const p = activePair(), cvs = $('#ccalOrigCvs', bd);
+    if (!cvs) return;
+    if (!p.origCvs) { cvs.width = 180; cvs.height = 250; cvs.getContext('2d').clearRect(0, 0, 180, 250); return; }
+    cvs.width = p.origCvs.width; cvs.height = p.origCvs.height;
+    cvs.getContext('2d').drawImage(p.origCvs, 0, 0);
+  }
+
+  let dragRect = null;
+  function drawScanCanvas() {
+    const p = activePair(), cvs = $('#ccalScanCvs', bd), empty = $('#ccalScanEmpty', bd), ctrls = $('#ccalScanCtrls', bd);
+    if (!cvs) return;
+    if (!p.scanCvs) {
+      cvs.hidden = true; empty.hidden = false; ctrls.hidden = true; return;
+    }
+    cvs.hidden = false; empty.hidden = true; ctrls.hidden = false;
+    const cropped = renderCroppedScanCanvas(p.scanCvs, p.crop, p.rot, 240, 335);
+    cvs.width = cropped.width; cvs.height = cropped.height;
+    const ctx = cvs.getContext('2d');
+    ctx.drawImage(cropped, 0, 0);
+    if (dragRect) {
+      ctx.save();
+      ctx.strokeStyle = '#3daee9'; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+      ctx.fillStyle = 'rgba(61, 174, 233, 0.14)';
+      ctx.fillRect(dragRect.x, dragRect.y, dragRect.w, dragRect.h);
+      ctx.strokeRect(dragRect.x, dragRect.y, dragRect.w, dragRect.h);
+      ctx.restore();
+    }
+  }
+
+  function renderCalSliders() {
+    const wrap = $('#ccalSliders', bd);
+    const controls = PRINT_COLOR_CONTROLS.filter(c => foil || c.k !== 'foilTint');
+    wrap.innerHTML = controls.map(({k, label, min, max}) => {
+      const cur = currentColors[k], val = working[k];
+      const changed = val !== cur;
+      return `<div class="insp-field" style="margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <label for="ccal-${k}" style="margin:0">${label}</label>
+          <span class="ccal-diff">${changed ? `${cur}% → ` : ''}<b>${val}%</b></span>
+        </div>
+        <input type="range" class="slider-bar" id="ccal-${k}" data-ccal-k="${k}" min="${min}" max="${max}" value="${val}">
+      </div>`;
+    }).join('');
+  }
+
+  function updatePredictionView() {
+    const p = activePair(), predCvs = $('#ccalPredCvs', bd);
+    if (!lastModel || !p.origCvs || !predCvs) return;
+    const predicted = renderPredictedPrint(p.origCvs, lastModel, working);
+    predCvs.width = predicted.width; predCvs.height = predicted.height;
+    predCvs.getContext('2d').drawImage(predicted, 0, 0);
+    const predErr = evaluateColorCandidate(lastModel, working, 0);
+    $('#ccalDiag', bd).innerHTML = colorCalDiagnosisHtml(lastModel, predErr);
+    $('#ccalCurve', bd).innerHTML = colorCalCurveSvg(lastModel, printedSettings(), working);
+  }
+
+  function recomputeCalibration(resetWorking = true) {
+    const readyPairs = [];
+    for (const p of pairs) {
+      if (p.origCvs && p.scanCvs) {
+        p.aligned = extractAlignedColorPair(p.origCvs, p.scanCvs, p.crop, p.rot);
+        readyPairs.push(p.aligned);
+      } else {
+        p.aligned = null;
+      }
+    }
+    const diagEl = $('#ccalDiag', bd), resEl = $('#ccalResults', bd), statusEl = $('#ccalStatus', bd);
+    const applyBtn = $('#ccalApply', bd), saveBtn = $('#ccalApplySave', bd);
+    if (!readyPairs.length) {
+      lastModel = null; lastSolved = null;
+      diagEl.hidden = true; resEl.hidden = true;
+      applyBtn.disabled = saveBtn.disabled = true;
+      const predCvs = $('#ccalPredCvs', bd);
+      if (predCvs) { predCvs.width = 180; predCvs.height = 250; predCvs.getContext('2d').clearRect(0, 0, 180, 250); }
+      statusEl.textContent = 'Load a scan of a printed card to compare against the original art.';
+      return;
+    }
+    lastModel = fitColorTransferModel(readyPairs, printedSettings());
+    lastSolved = solveColorCalibration(lastModel, printedSettings(), foil);
+    if (resetWorking) Object.assign(working, lastSolved.suggested);
+    diagEl.hidden = false; resEl.hidden = false;
+    applyBtn.disabled = saveBtn.disabled = false;
+    renderCalSliders();
+    updatePredictionView();
+    statusEl.textContent = `Analyzed ${readyPairs.length} card${readyPairs.length === 1 ? '' : 's'}. Fine-tune sliders or apply.`;
+  }
+
+  async function loadScanFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImage(url);
+      if (!bd.isConnected) return;
+      const maxDim = 1200;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const p = activePair();
+      p.scanCvs = c;
+      p.crop = detectScanCardBounds(c);
+      p.rot = p.origCvs ? detectBestScanRotation(c, p.crop, p.origCvs) : 0;
+      renderPairPills();
+      drawScanCanvas();
+      recomputeCalibration(true);
+    } catch {
+      toast('Could not read that scan image.');
+    } finally {
+      imgCache.delete(url); URL.revokeObjectURL(url);
+    }
+  }
+
+  async function loadOrigFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await loadImage(url);
+      if (!bd.isConnected) return;
+      const c = document.createElement('canvas'); c.width = 372; c.height = 520;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const p = activePair();
+      p.faceId = '__custom__'; p.customOrigCvs = c; p.origCvs = c;
+      if (p.scanCvs) p.rot = detectBestScanRotation(p.scanCvs, p.crop, p.origCvs);
+      renderPairPills(); drawOrigCanvas(); drawScanCanvas(); recomputeCalibration(true);
+    } catch {
+      toast('Could not read that original image.');
+    } finally {
+      imgCache.delete(url); URL.revokeObjectURL(url);
+    }
+  }
+
+  function syncActivePairUI() {
+    const p = activePair();
+    $('#ccalCardSel', bd).value = p.faceId;
+    $('#ccalUploadOrigBtn', bd).hidden = p.faceId !== '__custom__';
+    renderPairPills();
+    drawOrigCanvas();
+    drawScanCanvas();
+    if (lastModel && p.origCvs) updatePredictionView();
+  }
+
+  $('#ccalPairs', bd).addEventListener('click', async ev => {
+    const rm = ev.target.closest('[data-ccal-rm]');
+    if (rm) {
+      ev.stopPropagation();
+      const idx = +rm.dataset.ccalRm;
+      pairs.splice(idx, 1);
+      activePairIdx = Math.min(activePairIdx, pairs.length - 1);
+      syncActivePairUI();
+      recomputeCalibration(true);
+      return;
+    }
+    const pill = ev.target.closest('[data-ccal-pair]');
+    if (pill) {
+      activePairIdx = +pill.dataset.ccalPair;
+      syncActivePairUI();
+      return;
+    }
+    if (ev.target.id === 'ccalAddPair' && pairs.length < 6) {
+      const usedIds = new Set(pairs.map(p => p.faceId));
+      const nextFace = deckFaces.find(f => !usedIds.has(f.id)) || deckFaces[0];
+      pairs.push({faceId: nextFace?.id || '__custom__', customOrigCvs: null, origCvs: null, scanCvs: null, crop: {x:0, y:0, w:1, h:1}, rot: 0, aligned: null});
+      activePairIdx = pairs.length - 1;
+      await loadPairOriginal(activePair());
+      syncActivePairUI();
+    }
+  });
+
+  $('#ccalCardSel', bd).onchange = async ev => {
+    const p = activePair();
+    p.faceId = ev.target.value;
+    $('#ccalUploadOrigBtn', bd).hidden = p.faceId !== '__custom__';
+    await loadPairOriginal(p);
+    if (p.origCvs && p.scanCvs) p.rot = detectBestScanRotation(p.scanCvs, p.crop, p.origCvs);
+    renderPairPills(); drawScanCanvas(); recomputeCalibration(true);
+  };
+  $('#ccalUploadOrigBtn', bd).onclick = () => $('#ccalOrigFile', bd).click();
+  $('#ccalOrigFile', bd).onchange = ev => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) loadOrigFile(f); };
+  $('#ccalUploadScanBtn', bd).onclick = () => $('#ccalScanFile', bd).click();
+  $('#ccalScanFile', bd).onchange = ev => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) loadScanFile(f); };
+
+  const drop = $('#ccalScanDrop', bd), scanCvsEl = $('#ccalScanCvs', bd);
+  drop.onclick = ev => { if (ev.target === scanCvsEl) return; $('#ccalScanFile', bd).click(); };
+  drop.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); $('#ccalScanFile', bd).click(); } };
+  drop.ondragover = ev => { ev.preventDefault(); drop.classList.add('dragover'); };
+  drop.ondragleave = () => drop.classList.remove('dragover');
+  drop.ondrop = ev => { ev.preventDefault(); drop.classList.remove('dragover'); const f = ev.dataTransfer?.files?.[0]; if (f) loadScanFile(f); };
+
+  // Interactive drag-to-crop on the scan canvas (handles full-sheet scans or custom framing).
+  let dragStart = null;
+  scanCvsEl.addEventListener('pointerdown', ev => {
+    const p = activePair(); if (!p.scanCvs) return;
+    const r = scanCvsEl.getBoundingClientRect();
+    dragStart = {x: (ev.clientX - r.left) * scanCvsEl.width / r.width, y: (ev.clientY - r.top) * scanCvsEl.height / r.height};
+    scanCvsEl.setPointerCapture(ev.pointerId);
+  });
+  scanCvsEl.addEventListener('pointermove', ev => {
+    if (!dragStart) return;
+    const r = scanCvsEl.getBoundingClientRect();
+    const cx = Math.max(0, Math.min(scanCvsEl.width, (ev.clientX - r.left) * scanCvsEl.width / r.width));
+    const cy = Math.max(0, Math.min(scanCvsEl.height, (ev.clientY - r.top) * scanCvsEl.height / r.height));
+    dragRect = {x: Math.min(dragStart.x, cx), y: Math.min(dragStart.y, cy), w: Math.abs(cx - dragStart.x), h: Math.abs(cy - dragStart.y)};
+    drawScanCanvas();
+  });
+  scanCvsEl.addEventListener('pointerup', () => {
+    if (!dragStart) return;
+    const rect = dragRect; dragStart = null; dragRect = null;
+    const p = activePair();
+    if (rect && rect.w >= 16 && rect.h >= 16 && p.scanCvs) {
+      // Map drawn selection in rotated cropped view back into source crop coordinates.
+      const fx0 = rect.x / scanCvsEl.width, fy0 = rect.y / scanCvsEl.height;
+      const fx1 = (rect.x + rect.w) / scanCvsEl.width, fy1 = (rect.y + rect.h) / scanCvsEl.height;
+      const rot = ((p.rot % 360) + 360) % 360;
+      const mapPt = (u, v) => rot === 90 ? [v, 1 - u] : rot === 180 ? [1 - u, 1 - v] : rot === 270 ? [1 - v, u] : [u, v];
+      const pts = [[fx0, fy0], [fx1, fy0], [fx1, fy1], [fx0, fy1]].map(([u, v]) => mapPt(u, v));
+      const u0 = Math.min(...pts.map(a => a[0])), u1 = Math.max(...pts.map(a => a[0]));
+      const v0 = Math.min(...pts.map(a => a[1])), v1 = Math.max(...pts.map(a => a[1]));
+      p.crop = {x: p.crop.x + u0 * p.crop.w, y: p.crop.y + v0 * p.crop.h, w: (u1 - u0) * p.crop.w, h: (v1 - v0) * p.crop.h};
+      drawScanCanvas();
+      recomputeCalibration(true);
+    } else {
+      drawScanCanvas();
+    }
+  });
+
+  $('#ccalRotBtn', bd).onclick = () => { const p = activePair(); if (!p.scanCvs) return; p.rot = (p.rot + 90) % 360; drawScanCanvas(); recomputeCalibration(true); };
+  $('#ccalAutoCropBtn', bd).onclick = () => { const p = activePair(); if (!p.scanCvs) return; p.crop = detectScanCardBounds(p.scanCvs); if (p.origCvs) p.rot = detectBestScanRotation(p.scanCvs, p.crop, p.origCvs); drawScanCanvas(); recomputeCalibration(true); };
+  $('#ccalFullCropBtn', bd).onclick = () => { const p = activePair(); if (!p.scanCvs) return; p.crop = {x:0, y:0, w:1, h:1}; drawScanCanvas(); recomputeCalibration(true); };
+
+  for (const radio of $$('input[name="ccalBase"]', bd)) radio.onchange = () => {
+    baselineMode = radio.value;
+    recomputeCalibration(true);
+  };
+
+  $('#ccalSliders', bd).addEventListener('input', ev => {
+    const k = ev.target.dataset.ccalK; if (!k) return;
+    working[k] = Number(ev.target.value);
+    const diff = ev.target.closest('.insp-field')?.querySelector('.ccal-diff');
+    if (diff) {
+      const cur = currentColors[k];
+      diff.innerHTML = `${working[k] !== cur ? `${cur}% → ` : ''}<b>${working[k]}%</b>`;
+    }
+    updatePredictionView();
+  });
+  $('#ccalResetSuggested', bd).onclick = () => {
+    if (!lastSolved) return;
+    Object.assign(working, lastSolved.suggested);
+    renderCalSliders();
+    updatePredictionView();
+  };
+
+  const applyResult = (saveAsDefault = false) => {
+    const before = Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, S.settings[k]]));
+    const defKey = stockDefaultKey(), prevDef = S[defKey];
+    Object.assign(S.settings, Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, working[k]])));
+    if (saveAsDefault) S[defKey] = cleanFoilColors(S.settings);
+    S.activePreset = null;
+    save(); renderColorState(); renderPreview();
+    closeModal(true);
+    toast(saveAsDefault ? `Applied and saved as ${sName.toLowerCase()} default.` : 'Color calibration applied.', 8000, {
+      label: 'Undo',
+      fn: () => {
+        Object.assign(S.settings, before);
+        if (saveAsDefault) S[defKey] = prevDef;
+        save(); renderColorState(); renderPreview();
+      }
+    });
+  };
+  $('#ccalApply', bd).onclick = () => applyResult(false);
+  $('#ccalApplySave', bd).onclick = () => applyResult(true);
+
+  const onPaste = ev => {
+    if (!bd.isConnected) { removeEventListener('paste', onPaste); return; }
+    const f = [...(ev.clipboardData?.items || [])].find(i => i.type.startsWith('image/'))?.getAsFile();
+    if (f) { ev.preventDefault(); loadScanFile(f); }
+  };
+  addEventListener('paste', onPaste);
+  modalAfterClose = () => removeEventListener('paste', onPaste);
+
+  await loadPairOriginal(activePair());
+  syncActivePairUI();
+}
+
 const PRINT_COLOR_CONTROLS = [
   {k:'brightness', label:'Brightness', min:50, max:150},
   {k:'midtones', label:'Midtones', min:50, max:200},
@@ -9688,6 +10659,7 @@ function renderColorSliders(editing = null) {
   reset.hidden = matchesPrintColors(base);
   reset.textContent = `Reset to ${name} default`;
 }
+$('#btnCalibrateColor').onclick = () => openColorCalModal();
 $('#btnInspFoilPreview').onclick = () => openFoilToneModal();
 $('#resetColors').onclick = () => {
   const before = Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, S.settings[k]]));
@@ -10620,9 +11592,10 @@ function syncProofViewButtons() {
   }
 }
 function emptyWorkspaceHtml(order = false) {
+  const temp = isTempDeck();
   return `<div class="empty">
-    <h2>${order ? 'No cards to order yet' : 'No cards to preview yet'}</h2>
-    <p class="hint">Search a card, paste a decklist, or drop card images anywhere on this window.</p>
+    <h2>${temp ? 'Quick print' : order ? 'No cards to order yet' : 'No cards to preview yet'}</h2>
+    <p class="hint">${temp ? 'Add cards without saving a deck. Clears on reload.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
     <button class="primary empty-add" data-start="paste">Add cards</button>
     <div class="empty-shortcuts">
       <button type="button" data-start="link">Import link or file…</button>

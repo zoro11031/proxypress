@@ -44,6 +44,9 @@ const core=[
   ['sheet-exports','sheet-export-probe.js'],
   ['cut-exports','cut-sheet-export-probe.js'],
   ['foil-isolation','foil-export-isolation-probe.js'],
+  ['actionable-warnings','actionable-warnings-probe.js'],
+  ['quick-print','quick-print-probe.js'],
+  ['color-calibration','color-calibration-probe.js'],
   ['cube','cube-performance-probe.js']
 ];
 const full=[
