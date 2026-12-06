@@ -18,8 +18,12 @@
     "dist:linux": "electron-builder --linux AppImage deb rpm pacman"
   },
   "devDependencies": {
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.1.3",
+    "minimatch@>=7": "^11.0.10"
   },
   "build": {
     "appId": "io.github.zoro11031.proxypress",
