@@ -98,7 +98,9 @@
       "executableName": "proxypress",
       "artifactName": "Proxy-Press-${version}.${ext}",
       "desktop": {
-        "Name": "Proxy Press"
+        "entry": {
+          "Name": "Proxy Press"
+        }
       },
       "synopsis": "A browser-based MTG proxy maker",
       "description": "Turn a decklist into print-ready Magic proxies. Print at home with bleed and cut guides, or order from MakePlayingCards."
