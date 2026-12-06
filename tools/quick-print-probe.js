@@ -10,70 +10,87 @@
   let key;
   try {
     S.welcomed = true; closeModal(true); S.mode = 'print'; applyMode();
-    const origDeck = deck();
-    const origCount = S.decks.length;
-    S.settings = cleanSettings({...DEFAULTS, pageSize:'letter', orientation:'landscape', cols:4, rows:2, brightness:112, backs:false});
-    save(true); await saveQueue;
 
-    // 1. Open Quick print via deck selector.
-    $('#deckSel').value = TEMP_DECK_ID;
-    $('#deckSel').dispatchEvent(new Event('change'));
-    await waitFor(() => isTempDeck() && $('#pages').textContent.includes('Quick print'));
-    check('selecting Quick print activates temp deck', isTempDeck() && S.deckId === TEMP_DECK_ID);
-    check('quick print inherits current print settings', S.settings.brightness === 112 && S.settings.orientation === 'landscape');
-    check('quick print is NOT added to S.decks', S.decks.length === origCount && !S.decks.some(d => d.id === TEMP_DECK_ID));
-    check('saveStatus shows Not saved with is-temp class', $('#saveStatus').textContent === 'Not saved' && $('#saveStatus').classList.contains('is-temp'));
-    check('empty quick print hides header Save as deck button', $('#btnSaveTempDeck').hidden);
-    check('deckMenu shows quick print actions and hides Rename/Duplicate/Delete', !$('#deckSaveTemp').hidden && !$('#deckCloseTemp').hidden && $('#deckCloseTemp').textContent === 'Exit quick print' && $('#deckTemp').hidden && $('#deckRename').hidden && $('#deckDup').hidden && $('#deckDel').hidden);
-    check('empty workspace explains quick print mode', $('#pages').textContent.includes('Quick print'));
+    // 1. Fresh load starts in Quick print by default (never mutating saved decks or spawning a zombie "My deck").
+    check('fresh load starts in Quick print by default', isTempDeck() && S.deckId === TEMP_DECK_ID);
+    check('deck picker trigger shows Quick print with temp styling', $('#deckPickerName').textContent === 'Quick print' && $('#deckPicker').classList.contains('is-temp'));
+    check('saveStatus shows Not saved in Quick print', $('#saveStatus').textContent === 'Not saved' && $('#saveStatus').classList.contains('is-temp'));
+    check('empty Quick print hides header Save as deck button', $('#btnSaveTempDeck').hidden);
 
-    // 2. Add a card + custom image and trigger durable save: quick print must NOT persist to kv:decks or kv:ui.deckId.
+    // 2. Create a saved deck inline via the Deck Picker popover (no modal) and configure non-default settings.
+    $('#deckPicker').open = true;
+    $('#dpNewBtn').click();
+    $('#dpNewInput').value = 'Configured Deck';
+    $('#dpNewForm').dispatchEvent(new Event('submit', {cancelable: true}));
+    await waitFor(() => !isTempDeck() && deck()?.name === 'Configured Deck');
+    const cfgDeck = deck();
     const c = document.createElement('canvas'); c.width = 744; c.height = 1039;
     const ctx = c.getContext('2d'); ctx.fillStyle = '#446688'; ctx.fillRect(0, 0, c.width, c.height);
     key = await storeImage(await new Promise(r => c.toBlob(r, 'image/png')));
+    S.printer = 'mf753';
+    S.presets = [{id:'pr-test', name:'Foil Cameo', settings:{...DEFAULTS, orientation:'landscape', pageSize:'letter'}}];
+    S.activePreset = 'pr-test';
+    S.settings = cleanSettings({...DEFAULTS, pageSize:'letter', orientation:'landscape', silhouette:true, scmTemplate:'standard', stock:'foil', ...DEFAULT_FOIL_COLORS, whiteBase:'smart', whiteBaseStrength:80, backs:true, backImage:key, offsetX:1.2, offsetY:-0.5});
+    cfgDeck.cardback = {name:'Shared Back', custom:key};
+    cfgDeck.calibrationState = {front:{kind:'measured', scope:calibrationScope(S.settings, S.printer, false), values:{offsetX:1.2, offsetY:-0.5, scaleX:100, scaleY:100, printRotate:0}}};
+    save(true); await saveQueue; renderAll();
+
+    // 3. Switch from Configured Deck into Quick print: inherits workshop preferences (cutting, color, alignment, stock, printer, preset), NOT deck cardback.
+    $('#deckPicker').open = true;
+    $(`[data-dp-pick="${TEMP_DECK_ID}"]`).click();
+    await waitFor(() => isTempDeck() && !!$('[data-open-deck]'));
+    check('entering Quick print preserves alignment, color, cutting tool, stock, and printer', S.settings.silhouette === true && S.settings.stock === 'foil' && S.settings.whiteBase === 'smart' && S.settings.brightness === DEFAULT_FOIL_COLORS.brightness && S.settings.offsetX === 1.2 && S.printer === 'mf753' && S.activePreset === 'pr-test' && deck().calibrationState?.front?.kind === 'measured');
+    check('entering Quick print does NOT inherit deck-specific cardback', S.settings.backs === false && !S.settings.backImage && !deck().cardback);
+    check('empty Quick print shows recent saved deck shortcut on canvas', !!$('[data-open-deck]') && $('#pages').textContent.includes('Configured Deck'));
+
+    // 4. Add temporary cards & tweak print settings in Quick print, then simulate reload (await load()):
+    //    print settings stay saved, temporary cards are cleared, and S.decks stays untouched!
     deck().entries.push({uid:uid(), name:'Quick Proxy', qty:3, faces:[{name:'Quick Proxy', custom:key}]});
-    S.settings.brightness = 125;
-    save(true); await saveQueue;
-    renderAll();
+    S.settings.midtones = 128;
+    save(true); await saveQueue; renderAll();
     const storedDecks = await store.get('kv', 'decks');
-    const storedUi = await store.get('kv', 'ui');
-    check('header Save as deck button appears once quick print has cards', !$('#btnSaveTempDeck').hidden);
-    check('populated quick print menu says Discard quick print', $('#deckCloseTemp').textContent === 'Discard quick print');
-    check('saveStatus remains Not saved after save()', $('#saveStatus').textContent === 'Not saved' && $('#saveStatus').classList.contains('is-temp'));
-    check('durable decks never include quick print', storedDecks.length === origCount && !storedDecks.some(d => d.id === TEMP_DECK_ID));
-    check('durable ui.deckId stays on saved deck', storedUi.deckId === origDeck.id);
-    check('editing settings in quick print does not mutate saved deck', origDeck.printSettings.brightness === 112);
+    check('header Save as deck button appears once Quick print has cards', !$('#btnSaveTempDeck').hidden);
+    check('durable decks never include Quick print', !storedDecks.some(d => d.id === TEMP_DECK_ID));
 
-    // 3. Switching to saved deck keeps quick print cards in memory for this session and shows count in selector.
-    $('#deckSel').value = origDeck.id;
-    $('#deckSel').dispatchEvent(new Event('change'));
-    await waitFor(() => !isTempDeck() && $(`#deckSel option[value="${TEMP_DECK_ID}"]`)?.textContent === 'Quick print (3)');
-    const tempOpt = $(`#deckSel option[value="${TEMP_DECK_ID}"]`);
-    check('switching back restores saved deck and shows quick print count', S.deckId === origDeck.id && tempOpt?.textContent === 'Quick print (3)');
+    await load(); renderAll();
+    check('reload opens in Quick print with cards cleared', isTempDeck() && deck().entries.length === 0);
+    check('reload preserves print settings changed in Quick print', S.settings.midtones === 128 && S.settings.stock === 'foil' && S.settings.silhouette === true && S.printer === 'mf753');
+    check('saved deck remains intact after reload', S.decks.some(d => d.id === cfgDeck.id && d.name === 'Configured Deck'));
 
-    // 4. Re-enter via #deckTemp menu item and close with Undo.
-    $('#deckTemp').click();
-    await waitFor(() => isTempDeck());
-    check('re-entering temp preserves session cards', deck().entries.length === 1 && deck().entries[0].qty === 3);
-    $('#deckCloseTemp').click();
-    await waitFor(() => !isTempDeck() && S.deckId === origDeck.id);
-    check('closing temp returns to last saved deck', S.deckId === origDeck.id && !S.tempDeck);
-    check('closing non-empty temp offers Undo', !$('#toastAction').hidden && $('#toastAction').textContent === 'Undo');
+    // 5. Manage saved decks directly inside the Deck Picker without switching into them (Rename, Copy, Delete + Undo).
+    $('#deckPicker').open = true;
+    $(`[data-dp-rename="${cfgDeck.id}"]`).click();
+    const renForm = $(`[data-dp-rename-form="${cfgDeck.id}"]`);
+    $('input', renForm).value = 'Renamed Deck';
+    renForm.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+    check('inline rename updates deck without switching away from Quick print', isTempDeck() && S.decks.find(d => d.id === cfgDeck.id)?.name === 'Renamed Deck');
+
+    $(`[data-dp-dup="${cfgDeck.id}"]`).click();
+    check('duplicate creates a copy without switching', isTempDeck() && S.decks.some(d => d.name === 'Renamed Deck (copy)'));
+
+    const copyDeck = S.decks.find(d => d.name === 'Renamed Deck (copy)');
+    $(`[data-dp-del="${copyDeck.id}"]`).click();
+    check('delete removes deck with Undo toast', !S.decks.some(d => d.id === copyDeck.id) && !$('#toastAction').hidden && $('#toastAction').textContent === 'Undo');
     $('#toastAction').click();
-    await waitFor(() => isTempDeck() && deck().entries.length === 1);
-    check('Undo restores closed temp workspace', isTempDeck() && deck().entries[0].name === 'Quick Proxy');
+    check('Undo restores deleted deck', S.decks.some(d => d.id === copyDeck.id));
 
-    // 5. Promote temp workspace via Save as deck.
+    // 6. Deleting the last saved deck drops cleanly into Quick print without creating a zombie "My deck".
+    for (const d of [...S.decks]) deleteSavedDeckWithUndo(d);
+    check('deleting all saved decks leaves S.decks empty and active in Quick print', S.decks.length === 0 && isTempDeck());
+
+    // 7. Promote Quick print via Save as deck.
+    deck().entries.push({uid:uid(), name:'Promoted Bolt', qty:4, faces:[{name:'Promoted Bolt', custom:key}]});
+    renderAll();
     const origAskText = askText;
     askText = async () => 'Promoted Quick Print';
-    try {
-      await saveTempAsDeck();
-    } finally { askText = origAskText; }
+    try { await saveTempAsDeck(); } finally { askText = origAskText; }
     await saveQueue;
-    check('Save as deck promotes temp into S.decks and clears tempDeck', !isTempDeck() && !S.tempDeck && S.decks.length === origCount + 1 && deck().name === 'Promoted Quick Print' && deck().entries.length === 1);
+    check('Save as deck promotes Quick print into S.decks', !isTempDeck() && S.decks.length === 1 && deck().name === 'Promoted Quick Print' && deck().entries.length === 1);
     check('saveStatus returns to Saved after promoting', $('#saveStatus').textContent === 'Saved' && $('#saveStatus').classList.contains('is-saved'));
 
     return fails.length ? {failed: fails} : true;
+  } catch (err) {
+    return {failed: [...fails, err.stack || err.message || String(err)]};
   } finally {
     S.tempDeck = null;
     S.decks = savedDecks;

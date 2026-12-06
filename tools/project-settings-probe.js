@@ -8,6 +8,7 @@
     await store.commit([['decks',legacy],['ui',{deckId:'legacy-a',settings:legacySettings,mpc:MPC_DEFAULTS,welcomed:true}]]);
     await load();renderAll();
     check('legacy projects inherit their prior effective setup',S.decks.every(d=>d.printSettings.pageSize==='letter'&&d.printSettings.brightness===107));
+    $('#deckSel').value='legacy-a';$('#deckSel').dispatchEvent(new Event('change'));
     S.settings.pageSize='a4';S.settings.brightness=119;save();
     $('#deckSel').value='legacy-b';$('#deckSel').dispatchEvent(new Event('change'));
     check('switch restores other project setup',S.settings.pageSize==='letter'&&S.settings.brightness===107);
@@ -15,6 +16,7 @@
     $('#deckSel').value='legacy-a';$('#deckSel').dispatchEvent(new Event('change'));
     check('switch before debounce preserves outgoing setup',S.settings.pageSize==='a4'&&S.settings.brightness===119);
     save();await flush();await load();renderAll();
+    activateDeck('legacy-a');
     check('reload preserves active project setup',S.settings.pageSize==='a4'&&S.settings.brightness===119);
     activateDeck('legacy-b');
     check('reload preserves inactive project setup and stock',S.settings.brightness===92&&S.mpc.foil);

@@ -3,14 +3,17 @@
   const original=structuredClone(S), confirmOriginal=window.confirm;
   try {
     S.welcomed=true;closeModal(true);
+    if(!S.decks.length){const seed={id:uid(),name:'Existing deck',entries:[],updated:Date.now()};S.decks.push(seed);activateDeck(seed.id);renderAll();}
+    else if(isTempDeck()){activateDeck(S.decks[0].id);renderAll();}
+    const activeId=deck().id;
     const c=document.createElement('canvas');c.width=63;c.height=88;
     const blob=await new Promise(r=>c.toBlob(r)),key='colliding-backup-key';await store.set('images',key,blob);
-    const data={app:'proxy-press',version:1,decks:[{id:deck().id,name:'Restored',entries:[{uid:uid(),qty:1,name:'Card',faces:[{name:'Front',custom:key,template:{artKey:key,style:'modern'}}]}],printSettings:{...DEFAULTS,backImage:key}}],settings:DEFAULTS,images:{[key]:c.toDataURL()}};
+    const data={app:'proxy-press',version:1,decks:[{id:activeId,name:'Restored',entries:[{uid:uid(),qty:1,name:'Card',faces:[{name:'Front',custom:key,template:{artKey:key,style:'modern'}}]}],printSettings:{...DEFAULTS,backImage:key}}],settings:DEFAULTS,images:{[key]:c.toDataURL()}};
     const count=S.decks.length;window.confirm=()=>false;
     const f=new File([JSON.stringify(data)],'backup.json',{type:'application/json'});
     await $('#fileBackup').onchange({target:{files:[f],value:''}});
     await $('#confirmBackupRestore').onclick();
-    check('restore merges without replacing existing deck',S.decks.length===count+1&&deck().id===original.deckId);
+    check('restore merges without replacing existing deck',S.decks.length===count+1&&deck().id===activeId);
     const restored=S.decks.at(-1),newKey=restored.entries[0].faces[0].custom;
     check('colliding artwork gets a fresh ID',newKey!==key&&!!await store.get('images',newKey));
     check('existing artwork is unchanged',(await store.get('images',key)).size===blob.size);

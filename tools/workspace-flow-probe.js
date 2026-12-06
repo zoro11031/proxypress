@@ -31,6 +31,11 @@
 
   setPreviewFocus(false);
   setWorkspaceView('cards');
+  if (isTempDeck()) {
+    const seed = {id:uid(), name:'My deck', entries:[], updated:Date.now()};
+    S.decks.push(seed);
+    activateDeck(seed.id);
+  }
   deck().entries = [];
   S.settings = {...DEFAULTS,orientation:'landscape',cardRotation:'upright',bleed:0.625};
   renderAll();

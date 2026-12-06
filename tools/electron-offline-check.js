@@ -55,7 +55,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
       return checks;
     })()`);
     await send('Page.reload',{ignoreCache:true});
-    let reopened=false;for(let i=0;i<100;i++){try{reopened=await evaluate("typeof S !== 'undefined' && !!S.deckId && deck().name==='Offline Electron fixture' && !!deck().entries[0].faces[0].template?.artKey");if(reopened)break;}catch{}await sleep(100);}
+      let reopened=false;for(let i=0;i<100;i++){try{reopened=await evaluate("typeof S !== 'undefined' && S.decks.some(d => d.name==='Offline Electron fixture' && !!d.entries[0]?.faces[0]?.template?.artKey)");if(reopened)break;}catch{}await sleep(100);}
     if(!reopened)throw Error('Offline project did not reopen with edit sources');
     for(const check of checks)console.log('PASS '+check);console.log('PASS Electron reload retains local project and edit sources');
     if(collision){if(foreignRequests)throw Error('Renderer reached the foreign service on port 8642');console.log('PASS occupied port preserves storage origin and never contacts foreign service');}

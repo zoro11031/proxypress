@@ -26,7 +26,7 @@
   openDuplexWizard();$('#duplexWizardZero').click();check('wizard clear removes the back correction',getCalibrationStatus().back.label==='Not adjusted');closeModal(true);
   openSetupGroup('calibration');enter('offsetX',1.5);enter('backOffsetX',-.5);commitAlignmentInputs();
   save();await sleep(500);await saveQueue;await load();check('durable reopen retains active manual alignment',getCalibrationStatus().front.status==='Manual'&&getCalibrationStatus().back.status==='Manual');
-  deck().entries[0].faces.splice(1);status=getCalibrationStatus();check('simplex main summary omits the back',!status.label.includes('Back:')&&!status.values.includes('Back:'));
+  deck().entries=[{uid:uid(),name:'Calibration status',qty:1,faces:[{name:'Front',custom:key}]}];status=getCalibrationStatus();check('simplex main summary omits the back',!status.label.includes('Back:')&&!status.values.includes('Back:'));
   window.__probeArtifacts={outputs};return failed.length?{failed}:true;
  }catch(err){return {failed:[...failed,err.stack||err.message]};}finally{window.confirm=oldConfirm;window.jspdf={...window.jspdf,jsPDF:Real};Object.assign(S,original);closeModal(true);save();applyMode();renderAll();}
 })();

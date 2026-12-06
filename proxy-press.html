@@ -955,8 +955,56 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 #saveStatus.is-temp{color:var(--warning)}
 #saveStatus.is-temp::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--warning);display:inline-block}
 #deckSel.is-temp{border-color:rgb(var(--warning-rgb) / .5);color:var(--warning)}
-#btnSaveTempDeck{min-height:26px;padding:2px 9px;font-size:12px;white-space:nowrap}
-@media(max-width:1050px){#btnSaveTempDeck{display:none}}
+#btnSaveTempDeck{min-height:28px;padding:3px 10px;font-size:12px;white-space:nowrap;border-color:rgb(var(--accent-rgb) / .45);background:rgb(var(--accent-rgb) / .1);color:var(--accent2);font-weight:600}
+#btnSaveTempDeck:hover{background:rgb(var(--accent-rgb) / .2);border-color:var(--accent)}
+@media(max-width:820px){#btnSaveTempDeck{display:none}}
+.deck-picker{position:relative}
+.deck-picker>summary{display:inline-flex;align-items:center;gap:7px;min-height:var(--ctl);max-width:240px;padding:0 10px 0 11px;border:1px solid var(--field);border-radius:var(--r-md);background:var(--panel2);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;list-style:none}
+.deck-picker>summary::-webkit-details-marker{display:none}
+.deck-picker>summary:hover{border-color:var(--accent)}
+.deck-picker.is-temp>summary{border-color:rgb(var(--warning-rgb) / .48);color:var(--warning);background:rgb(var(--warning-rgb) / .08)}
+.deck-picker .dp-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok)}
+.deck-picker.is-temp .dp-dot{background:var(--warning)}
+.deck-picker.is-failed .dp-dot{background:var(--danger)}
+.deck-picker .dp-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.deck-picker .dp-chev{width:13px;height:13px;flex:none;opacity:.7}
+.deck-picker-pop{position:absolute;left:0;top:calc(100% + 5px);z-index:60;width:min(340px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--field);border-radius:var(--r-md);box-shadow:var(--elevation);padding:8px;display:flex;flex-direction:column;gap:6px}
+.dp-top{display:flex;gap:6px;align-items:center}
+.dp-top[hidden]{display:none}
+.dp-top input{flex:1 1 auto;min-width:0;min-height:32px;padding:4px 9px;font-size:13px}
+.dp-new-form{display:flex;gap:6px;align-items:center}
+.dp-new-form[hidden]{display:none}
+.dp-new-form input{flex:1 1 auto;min-width:0;min-height:32px;padding:4px 9px;font-size:13px}
+.dp-new-form button{flex:none;min-height:32px;padding:4px 10px;font-size:12px}
+.dp-sec-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 0 6px}
+.dp-sec-hd{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.dp-sec-row button{min-height:24px;padding:2px 8px;font-size:12px;font-weight:600}
+.dp-list{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto}
+.dp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;border-radius:var(--r-sm);padding:2px 4px;transition:background .12s}
+.dp-row:hover,.dp-row:focus-within{background:var(--fill)}
+.dp-row.on{background:rgb(var(--accent-rgb) / .13)}
+.dp-row.is-quick.on{background:rgb(var(--warning-rgb) / .11)}
+.dp-row-main{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:0;background:none;text-align:left;padding:5px 6px;min-height:0;min-width:0;width:100%;cursor:pointer;color:var(--text)}
+.dp-row-main:hover{background:none}
+.dp-row-title{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp-row.is-quick .dp-row-title{color:var(--warning)}
+.dp-row.on:not(.is-quick) .dp-row-title{color:var(--accent2)}
+.dp-row-meta{font-size:11px;color:var(--muted)}
+.dp-row-acts{display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .12s}
+.dp-row:hover .dp-row-acts,.dp-row:focus-within .dp-row-acts,.dp-row.on .dp-row-acts{opacity:1}
+@media (hover:none){.dp-row-acts{opacity:1}}
+.dp-row-acts button{border:0;background:none;min-height:26px;padding:2px 6px;border-radius:var(--r-sm);font-size:11px;color:var(--muted);cursor:pointer}
+.dp-row-acts button:hover{background:var(--panel2);color:var(--text)}
+.dp-row-acts button.danger:hover{color:var(--danger);background:rgb(var(--danger-rgb) / .12)}
+.dp-rename-form{grid-column:1/-1;display:flex;gap:4px;padding:3px 4px;align-items:center}
+.dp-rename-form input{flex:1 1 auto;min-width:0;min-height:28px;padding:2px 7px;font-size:12px}
+.dp-rename-form button{flex:none;min-height:28px;padding:2px 8px;font-size:12px}
+.dp-empty{font-size:12px;color:var(--muted);padding:6px 8px;margin:0}
+.empty-recent{margin-top:16px;padding-top:14px;border-top:1px solid var(--hair);display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.empty-recent-lbl{font-size:12px;color:var(--muted)}
+.empty-recent-list{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.empty-recent-list button{min-height:30px;padding:4px 10px;font-size:12px}
+.empty-recent-list .cnt{color:var(--muted);margin-left:4px;font-variant-numeric:tabular-nums}
 #tab-cards{padding:14px 16px 16px;overflow:auto}
 .queue-hd,.queue-title-row,.queue-sub-row{min-width:0}
 .queue-title-row,.queue-sub-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
@@ -1283,7 +1331,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
   #btnSettings{grid-row:1;grid-column:5}
   .hzone-deck{grid-row:2;grid-column:1/3;min-width:0}
   #exportSplit{grid-row:2;grid-column:3/6;justify-self:end}
-  #saveStatus.is-saved{display:none}
+  #saveStatus.is-saved,#saveStatus.is-temp{display:none}
   body[data-mode=print] .stage-controls+.preflight{margin:0 0 28px}
 }
 /* Stage controls: one row. Side is a choice, guides are a switch. */
@@ -1298,7 +1346,9 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
 /* The header gives way before it overlaps: the counts go first, then the name. */
 header .deckbar{min-width:0}
 header .deckbar select{min-width:0}
+@media(min-width:821px) and (max-width:1400px){.hzone-deck:has(#btnSaveTempDeck:not([hidden])) #stats{display:none}}
 @media(min-width:821px) and (max-width:1250px){#stats{display:none}}
+@media(min-width:821px) and (max-width:1180px){#saveStatus.is-temp{display:none}}
 @media(min-width:821px) and (max-width:1000px){header h1{font-size:0;gap:0}#saveStatus.is-saved{display:none}}
 @media(min-width:821px) and (max-width:1250px){#toggleSidebar{display:inline-flex;align-items:center;justify-content:center;font-size:0;width:var(--ctl);padding:0}#toggleSidebar::before{content:'';width:16px;height:12px;border:1.5px solid currentColor;border-left-width:5px;border-radius:2px;font-size:12px}}
 /* Selecting needs no mode on a mouse: a row's thumbnail turns into its checkbox on
@@ -1528,16 +1578,33 @@ body:not(.has-cards) #toggleSidebar{display:none}
   </div>
   <div class="hzone hzone-deck">
     <div class="deckbar">
-      <select id="deckSel" aria-label="Deck"></select>
+      <select id="deckSel" aria-label="Deck" hidden></select>
+      <details class="menu deck-picker is-temp" id="deckPicker">
+        <summary id="deckPickerBtn" aria-label="Switch or manage decks"><span class="dp-dot" aria-hidden="true"></span><span class="dp-name" id="deckPickerName">Quick print</span><svg class="ico dp-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+        <div class="deck-picker-pop" id="deckPickerPop" role="dialog" aria-label="Decks">
+          <div class="dp-top" id="dpTop" hidden>
+            <input type="search" id="dpSearch" placeholder="Find a deck…" aria-label="Find a deck">
+          </div>
+          <div id="dpQuickSlot"></div>
+          <div class="dp-sec-row">
+            <span class="dp-sec-hd" id="dpSavedHd">Saved decks</span>
+            <button type="button" id="dpNewBtn">+ New deck</button>
+          </div>
+          <form class="dp-new-form" id="dpNewForm" hidden>
+            <input type="text" id="dpNewInput" placeholder="Deck name…" aria-label="New deck name" maxlength="100">
+            <button type="submit" class="primary">Create</button>
+          </form>
+          <div class="dp-list" id="dpList"></div>
+        </div>
+      </details>
       <details class="menu" id="deckMenu">
-        <summary title="Deck options" aria-label="Deck options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
+        <summary title="Card list options" aria-label="Card list options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
         <div class="menu-list" role="menu">
           <button id="deckSaveTemp" role="menuitem" hidden>Save as deck…</button>
-          <button id="deckNew" role="menuitem">New deck</button>
-          <button id="deckTemp" role="menuitem">Quick print</button>
-          <button id="deckRename" role="menuitem">Rename deck</button>
-          <button id="deckDup" role="menuitem">Duplicate deck</button>
-          <hr role="separator">
+          <button id="deckNew" role="menuitem" hidden>New deck</button>
+          <button id="deckTemp" role="menuitem" hidden>Quick print</button>
+          <button id="deckRename" role="menuitem" hidden>Rename deck</button>
+          <button id="deckDup" role="menuitem" hidden>Duplicate deck</button>
           <button id="btnTokens" role="menuitem" hidden>Add needed tokens</button>
           <button id="btnCopyList" role="menuitem">Copy decklist</button>
           <button id="btnExportCustomPngs" role="menuitem" hidden>Export custom cards (PNG)</button>
@@ -1546,7 +1613,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <hr role="separator">
           <button id="btnClear" role="menuitem" class="danger">Remove all cards</button>
           <button id="deckCloseTemp" role="menuitem" hidden>Exit quick print</button>
-          <button id="deckDel" role="menuitem" class="danger">Delete deck</button>
+          <button id="deckDel" role="menuitem" class="danger" hidden>Delete deck</button>
         </div>
       </details>
     </div>
@@ -2538,7 +2605,13 @@ const TEMP_ORPHANS_KEY = 'pp_temp_orphans';
 const S = { decks:[], deckId:null, tempDeck:null, lastSavedDeckId:null, settings:{...DEFAULTS}, presets:[], activePreset:null, calibrationProfileId:null, calibrationProfiles:[], zoom:2.4, zoomMode:'fit', showBacks:false, orderShowBacks:false, foilColorDefaults:null, standardColorDefaults:null };
 const isTempDeck = (d = deck()) => !!(d && (d.temp || d.id === TEMP_DECK_ID));
 const allDecks = () => S.tempDeck ? [...S.decks, S.tempDeck] : S.decks;
-const deck = () => S.deckId === TEMP_DECK_ID ? S.tempDeck : S.decks.find(d => d.id === S.deckId);
+const deck = () => {
+  if (S.deckId === TEMP_DECK_ID) {
+    if (!S.tempDeck) S.tempDeck = {id:TEMP_DECK_ID, name:'Quick print', entries:[], updated:Date.now(), temp:true, cardback:null, printSettings:cleanSettings({...S.settings, backs:false, backImage:null, backImageBleed:null}), orderSettings:cleanOrderSettings(S.mpc)};
+    return S.tempDeck;
+  }
+  return S.decks.find(d => d.id === S.deckId) || S.tempDeck || S.decks[0];
+};
 function noteTempImageKey(key) {
   if (!key) return;
   try {
@@ -2547,13 +2620,15 @@ function noteTempImageKey(key) {
   } catch {}
 }
 function syncSaveStatus(state = 'saved') {
-  const el = $('#saveStatus');
+  const el = $('#saveStatus'), picker = $('#deckPicker');
   if (!el) return;
   if (isTempDeck()) {
     el.textContent = 'Not saved';
-    el.title = 'Quick print — not saved to your decks and cleared on reload';
+    el.title = 'Quick print — cards are temporary; print settings stay saved';
     el.classList.add('is-temp');
     el.classList.remove('is-saved', 'is-failed');
+    picker?.classList.add('is-temp');
+    picker?.classList.remove('is-failed');
     $('#retrySave').hidden = true;
     const saveBtn = $('#btnSaveTempDeck');
     if (saveBtn) saveBtn.hidden = !deck()?.entries.length;
@@ -2561,14 +2636,18 @@ function syncSaveStatus(state = 'saved') {
   }
   el.removeAttribute('title');
   el.classList.remove('is-temp');
+  picker?.classList.remove('is-temp');
   const saveBtn = $('#btnSaveTempDeck');
   if (saveBtn) saveBtn.hidden = true;
   if (state === 'saving') {
     el.textContent = 'Saving…'; el.classList.remove('is-saved');
+    picker?.classList.remove('is-failed');
   } else if (state === 'failed') {
     el.textContent = 'Save failed'; el.classList.remove('is-saved'); el.classList.add('is-failed'); $('#retrySave').hidden = false;
+    picker?.classList.add('is-failed');
   } else {
     el.textContent = 'Saved'; el.classList.add('is-saved'); el.classList.remove('is-failed'); $('#retrySave').hidden = true;
+    picker?.classList.remove('is-failed');
   }
 }
 
@@ -2581,9 +2660,8 @@ function save(immediate = false) {
   const flush = async () => {
     const d = deck(); if (d) d.updated = Date.now();
     const persistedDeckId = isTempDeck() ? (S.decks.some(x => x.id === S.lastSavedDeckId) ? S.lastSavedDeckId : S.decks[0]?.id || null) : S.deckId;
-    const persistedSettings = isTempDeck() ? (S.decks.find(x => x.id === persistedDeckId)?.printSettings || S.settings) : S.settings;
-    const persistedMpc = isTempDeck() ? (S.decks.find(x => x.id === persistedDeckId)?.orderSettings || S.mpc) : S.mpc;
-    const entries = [['decks', structuredClone(S.decks)], ['ui', {deckId:persistedDeckId, settings:persistedSettings, activePreset:S.activePreset, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:persistedMpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], ['presets', structuredClone(S.presets)]];
+    const lastCalibrationState = d?.calibrationState ? structuredClone(d.calibrationState) : null;
+    const entries = [['decks', structuredClone(S.decks)], ['ui', {deckId:persistedDeckId, settings:S.settings, activePreset:S.activePreset, lastCalibrationState, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], ['presets', structuredClone(S.presets)]];
     const snapshot = structuredClone(entries);
     saveQueue = saveQueue.catch(() => {}).then(() => store.commit(snapshot));
     try { await saveQueue; if (generation === saveGeneration) syncSaveStatus('saved'); }
@@ -2629,15 +2707,30 @@ async function load() {
     S.mpc.stock = MPC_DEFAULTS.stock;
     await store.set('kv', 'ui', {...ui, mpc:S.mpc, orderStockVersion:1});
   }
-  if (!S.decks.length) S.decks.push({id:uid(), name:'My deck', entries:[], updated:Date.now()});
-  if (!deck()) S.deckId = S.decks[0].id;
-  S.lastSavedDeckId = S.deckId;
+  S.lastSavedDeckId = S.decks.some(d => d.id === ui?.deckId) ? ui.deckId : (S.decks[0]?.id || null);
   for (const d of S.decks) {
     d.printSettings = cleanSettings(d.printSettings || S.settings);
     d.orderSettings = cleanOrderSettings(d.orderSettings || S.mpc);
   }
-  S.settings = cleanSettings(deck().printSettings);
-  Object.assign(S.mpc, deck().orderSettings);
+  const refDeck = S.decks.find(d => d.id === S.lastSavedDeckId) || null;
+  const startSettings = cleanSettings({...(ui?.settings || refDeck?.printSettings || S.settings), backs:false, backImage:null, backImageBleed:null});
+  const startMpc = cleanOrderSettings(ui?.mpc || refDeck?.orderSettings || S.mpc);
+  const startCalState = ui && Object.hasOwn(ui, 'lastCalibrationState') ? ui.lastCalibrationState : (refDeck?.calibrationState || null);
+  S.tempDeck = {
+    id: TEMP_DECK_ID,
+    name: 'Quick print',
+    entries: [],
+    updated: Date.now(),
+    temp: true,
+    cardback: null,
+    ...(startCalState ? {calibrationState: structuredClone(startCalState)} : {}),
+    activePreset: S.activePreset || null,
+    printSettings: startSettings,
+    orderSettings: startMpc
+  };
+  S.deckId = TEMP_DECK_ID;
+  S.settings = cleanSettings(startSettings);
+  Object.assign(S.mpc, startMpc);
   try {
     const orphans = JSON.parse(localStorage.getItem(TEMP_ORPHANS_KEY) || '[]');
     if (Array.isArray(orphans) && orphans.length) {
@@ -4740,7 +4833,7 @@ async function uploadImages(files) {
   }
   save(); renderAll(); if (n) { toast(`Added ${n} custom image${n === 1 ? '' : 's'}.`); promptUploadedMatches(added); }
 }
-let tempUndo = null, tempUndoTimer = null;
+let tempUndo = null, tempUndoTimer = null, deletedDeckUndo = null, deletedDeckUndoTimer = null;
 async function cleanupDeckImages(d) {
   if (!d) return;
   const orphanKeys = new Set([d.cardback?.custom, d.printSettings?.backImage]);
@@ -4758,6 +4851,7 @@ async function removeImageIfUnused(key) {
   if (clearUndo && clearUndo.entries?.some(entryUsesKey)) return;
   if (deckUndo && (deckUndo.target?.cardback?.custom === key || deckUndo.target?.snapshot?.some(entryUsesKey))) return;
   if (tempUndo && deckUsesKey(tempUndo)) return;
+  if (deletedDeckUndo && deckUsesKey(deletedDeckUndo.deck)) return;
   const used = allDecks().some(deckUsesKey) || S.settings.backImage === key || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
   if (!used) {
     await store.del('images', key);
@@ -6141,14 +6235,17 @@ function rememberProjectSetup() {
   const d = deck(); if (!d) return;
   d.printSettings = cleanSettings(S.settings);
   d.orderSettings = cleanOrderSettings(S.mpc);
+  d.activePreset = S.activePreset || null;
 }
 function activateDeck(id, settings) {
   rememberProjectSetup();
   if (id !== TEMP_DECK_ID && S.decks.some(d => d.id === id)) S.lastSavedDeckId = id;
   S.deckId = id;
-  S.settings = cleanSettings(settings || deck().printSettings || S.settings);
-  Object.assign(S.mpc, cleanOrderSettings(deck().orderSettings || S.mpc));
-  S.activeSheet = 0; S.exportSheet = null; S.activePreset = null;
+  const target = deck();
+  S.settings = cleanSettings(settings || target?.printSettings || S.settings);
+  Object.assign(S.mpc, cleanOrderSettings(target?.orderSettings || S.mpc));
+  S.activeSheet = 0; S.exportSheet = null;
+  S.activePreset = target?.activePreset ?? null;
   restoreDeckImport();
   $('#deckFilter').value = '';
   S.filterNeedsArt = false;
@@ -6158,17 +6255,25 @@ function activateDeck(id, settings) {
 function openTempWorkspace() {
   if (!abandonPrintSettings()) return;
   rememberProjectSetup();
+  const prev = deck();
   if (!isTempDeck() && S.decks.some(d => d.id === S.deckId)) S.lastSavedDeckId = S.deckId;
+  const inheritSetup = !S.tempDeck || !S.tempDeck.entries.length;
   if (!S.tempDeck) {
     S.tempDeck = {
       id: TEMP_DECK_ID,
       name: 'Quick print',
       entries: [],
       updated: Date.now(),
-      temp: true,
-      printSettings: cleanSettings(S.settings),
-      orderSettings: cleanOrderSettings(S.mpc)
+      temp: true
     };
+  }
+  if (inheritSetup) {
+    S.tempDeck.printSettings = cleanSettings({...S.settings, backs:false, backImage:null, backImageBleed:null});
+    S.tempDeck.orderSettings = cleanOrderSettings(S.mpc);
+    S.tempDeck.activePreset = S.activePreset || null;
+    S.tempDeck.cardback = null;
+    if (prev?.calibrationState) S.tempDeck.calibrationState = structuredClone(prev.calibrationState);
+    else delete S.tempDeck.calibrationState;
   }
   activateDeck(TEMP_DECK_ID);
   renderDeckSel();
@@ -6177,7 +6282,8 @@ function openTempWorkspace() {
 
 async function saveTempAsDeck() {
   if (!isTempDeck()) return;
-  const name = await askText({title:'Save as deck', label:'Deck name', value:'New deck', ok:'Save deck'});
+  const suggested = deck()?.entries[0]?.name || 'New deck';
+  const name = await askText({title:'Save as deck', label:'Deck name', value:suggested, ok:'Save deck'});
   if (!name || !abandonPrintSettings() || !isTempDeck()) return;
   rememberProjectSetup();
   const savedDeck = JSON.parse(JSON.stringify(S.tempDeck));
@@ -6193,14 +6299,30 @@ async function saveTempAsDeck() {
   toast(`Saved as "${name}".`);
 }
 
-function closeTempWorkspace() {
-  if (!isTempDeck() || !abandonPrintSettings()) return;
-  rememberProjectSetup();
+function discardQuickPrint(switchOut = true) {
   const discarded = S.tempDeck;
-  const hasContent = !!(discarded && (discarded.entries.length || discarded.cardback));
-  const fallbackId = S.decks.some(d => d.id === S.lastSavedDeckId) ? S.lastSavedDeckId : S.decks[0]?.id;
+  if (!discarded) return;
+  const wasInTemp = isTempDeck();
+  if (wasInTemp && !abandonPrintSettings()) return;
+  rememberProjectSetup();
+  const hasContent = !!(discarded.entries.length || discarded.cardback);
+  const keepSettings = cleanSettings(S.settings);
+  const keepMpc = cleanOrderSettings(S.mpc);
+  const keepPreset = S.activePreset || null;
+  const keepCalState = discarded.calibrationState ? structuredClone(discarded.calibrationState) : null;
   if (tempUndo) { const prev = tempUndo; tempUndo = null; clearTimeout(tempUndoTimer); cleanupDeckImages(prev).catch(() => {}); }
-  S.tempDeck = null;
+  const freshTemp = {
+    id: TEMP_DECK_ID,
+    name: 'Quick print',
+    entries: [],
+    updated: Date.now(),
+    temp: true,
+    cardback: null,
+    ...(keepCalState ? {calibrationState: keepCalState} : {}),
+    activePreset: keepPreset,
+    printSettings: keepSettings,
+    orderSettings: keepMpc
+  };
   if (hasContent) {
     tempUndo = discarded;
     tempUndoTimer = setTimeout(() => {
@@ -6210,7 +6332,14 @@ function closeTempWorkspace() {
   } else {
     cleanupDeckImages(discarded).catch(() => {});
   }
-  if (fallbackId) activateDeck(fallbackId);
+  const fallbackId = switchOut && S.decks.some(d => d.id === S.lastSavedDeckId) ? S.lastSavedDeckId : (switchOut ? S.decks[0]?.id : null);
+  if (wasInTemp && fallbackId) {
+    S.tempDeck = null;
+    activateDeck(fallbackId);
+  } else {
+    S.tempDeck = freshTemp;
+    if (wasInTemp) activateDeck(TEMP_DECK_ID);
+  }
   save();
   viewTransition(async () => { renderAll(); await drawPreview(); }, 'deck');
   if (hasContent) {
@@ -6228,27 +6357,190 @@ function closeTempWorkspace() {
     });
   }
 }
+function closeTempWorkspace() { discardQuickPrint(true); }
 
-/* ---------- UI: deck header ---------- */
+function createSavedDeck(name) {
+  const trimmed = String(name || '').trim();
+  if (!trimmed || !abandonPrintSettings()) return null;
+  rememberProjectSetup();
+  const prev = deck();
+  const d = {
+    id: uid(),
+    name: trimmed,
+    entries: [],
+    updated: Date.now(),
+    cardback: null,
+    ...(prev?.calibrationState ? {calibrationState: structuredClone(prev.calibrationState)} : {}),
+    activePreset: S.activePreset || null,
+    printSettings: cleanSettings({...S.settings, backs:false, backImage:null, backImageBleed:null}),
+    orderSettings: cleanOrderSettings(S.mpc)
+  };
+  S.decks.push(d);
+  activateDeck(d.id);
+  save();
+  renderAll();
+  return d;
+}
+
+function duplicateSavedDeck(source, switchTo = true) {
+  if (!source) return null;
+  if (switchTo && !abandonPrintSettings()) return null;
+  if (source === deck()) rememberProjectSetup();
+  const c = JSON.parse(JSON.stringify(source));
+  c.id = uid();
+  c.name = source.name + ' (copy)';
+  c.updated = Date.now();
+  delete c.temp;
+  c.entries.forEach(e => e.uid = uid());
+  S.decks.push(c);
+  if (switchTo) activateDeck(c.id);
+  save();
+  renderAll();
+  if (!switchTo) toast(`Duplicated "${source.name}".`);
+  return c;
+}
+
+function deleteSavedDeckWithUndo(target) {
+  if (!target || isTempDeck(target)) return;
+  const idx = S.decks.indexOf(target);
+  if (idx < 0) return;
+  const wasActive = target.id === S.deckId;
+  if (wasActive && !abandonPrintSettings()) return;
+  if (deletedDeckUndo) {
+    const prev = deletedDeckUndo.deck;
+    deletedDeckUndo = null;
+    clearTimeout(deletedDeckUndoTimer);
+    cleanupDeckImages(prev).catch(() => {});
+  }
+  const removed = S.decks.splice(idx, 1)[0];
+  deletedDeckUndo = {deck: removed, index: idx, wasActive};
+  deletedDeckUndoTimer = setTimeout(() => {
+    const stale = deletedDeckUndo; deletedDeckUndo = null;
+    if (stale) cleanupDeckImages(stale.deck).catch(() => {});
+  }, 10000);
+  if (S.lastSavedDeckId === removed.id) S.lastSavedDeckId = S.decks[0]?.id || null;
+  if (wasActive) {
+    if (S.decks.length) {
+      activateDeck(S.decks[Math.min(idx, S.decks.length - 1)].id);
+    } else {
+      openTempWorkspace();
+    }
+  }
+  save();
+  renderAll();
+  toast(`Deleted "${removed.name}".`, 9000, {
+    label: 'Undo',
+    fn: () => {
+      if (!deletedDeckUndo) return;
+      clearTimeout(deletedDeckUndoTimer);
+      const {deck: restored, index, wasActive: restoreActive} = deletedDeckUndo;
+      deletedDeckUndo = null;
+      S.decks.splice(Math.min(index, S.decks.length), 0, restored);
+      if (restoreActive) activateDeck(restored.id);
+      save();
+      renderAll();
+      toast(`Restored "${restored.name}".`);
+    }
+  });
+}
+
+function relativeDeckTime(ts) {
+  if (!ts) return '';
+  const mins = Math.floor((Date.now() - ts) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(ts).toLocaleDateString(undefined, {month:'short', day:'numeric'});
+}
+
+/* ---------- UI: deck header & deck picker ---------- */
+let dpEditingId = null;
+function sortedSavedDecks() {
+  return S.decks.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0) || a.name.localeCompare(b.name));
+}
+function renderDeckPicker() {
+  const temp = isTempDeck();
+  const tempCount = S.tempDeck?.entries.reduce((n, e) => n + e.qty, 0) || 0;
+  const query = ($('#dpSearch')?.value || '').trim().toLowerCase();
+  const topEl = $('#dpTop');
+  if (topEl) topEl.hidden = S.decks.length < 5;
+
+  const quickSlot = $('#dpQuickSlot');
+  if (quickSlot) {
+    const quickMeta = tempCount ? `${tempCount} card${tempCount === 1 ? '' : 's'} · unsaved` : 'Not saved · clears on reload';
+    quickSlot.innerHTML = `<div class="dp-row is-quick ${temp ? 'on' : ''}">
+      <button type="button" class="dp-row-main" data-dp-pick="${TEMP_DECK_ID}" aria-current="${temp ? 'true' : 'false'}">
+        <span class="dp-row-title">Quick print</span>
+        <span class="dp-row-meta">${esc(quickMeta)}</span>
+      </button>
+      ${tempCount ? `<div class="dp-row-acts"><button type="button" data-dp-save-quick title="Save quick print as a deck">Save</button><button type="button" class="danger" data-dp-discard-quick title="Discard quick print cards">Discard</button></div>` : ''}
+    </div>`;
+  }
+
+  const saved = sortedSavedDecks();
+  const hd = $('#dpSavedHd');
+  if (hd) hd.textContent = saved.length ? `Saved decks (${saved.length})` : 'Saved decks';
+  const filtered = query ? saved.filter(d => d.name.toLowerCase().includes(query)) : saved;
+  const list = $('#dpList');
+  if (!list) return;
+  if (!saved.length) {
+    list.innerHTML = '<p class="dp-empty">No saved decks yet. Add cards in Quick print, then click Save as deck.</p>';
+    return;
+  }
+  if (!filtered.length) {
+    list.innerHTML = `<p class="dp-empty">No decks matching "${esc(query)}".</p>`;
+    return;
+  }
+  list.innerHTML = filtered.map(d => {
+    const on = !temp && d.id === S.deckId;
+    const count = d.entries.reduce((n, e) => n + e.qty, 0);
+    const when = relativeDeckTime(d.updated);
+    const meta = `${count} card${count === 1 ? '' : 's'}${when ? ` · ${when}` : ''}`;
+    if (dpEditingId === d.id) {
+      return `<div class="dp-row ${on ? 'on' : ''}">
+        <form class="dp-rename-form" data-dp-rename-form="${esc(d.id)}">
+          <input type="text" value="${esc(d.name)}" maxlength="100" aria-label="Deck name">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" data-dp-rename-cancel>Cancel</button>
+        </form>
+      </div>`;
+    }
+    return `<div class="dp-row ${on ? 'on' : ''}">
+      <button type="button" class="dp-row-main" data-dp-pick="${esc(d.id)}" aria-current="${on ? 'true' : 'false'}">
+        <span class="dp-row-title">${esc(d.name)}</span>
+        <span class="dp-row-meta">${esc(meta)}</span>
+      </button>
+      <div class="dp-row-acts">
+        <button type="button" data-dp-rename="${esc(d.id)}" title="Rename deck">Rename</button>
+        <button type="button" data-dp-dup="${esc(d.id)}" title="Duplicate deck">Copy</button>
+        <button type="button" class="danger" data-dp-del="${esc(d.id)}" title="Delete deck">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 function renderDeckSel() {
   const temp = isTempDeck();
   const tempCount = S.tempDeck?.entries.reduce((n, e) => n + e.qty, 0) || 0;
   const tempLabel = tempCount && !temp ? `Quick print (${tempCount})` : 'Quick print';
+  const curName = deck()?.name || 'Quick print';
   // The window and tab say which deck is open.
-  document.title = deck()?.name ? `${deck().name} — Proxy Press` : 'Proxy Press';
+  document.title = `${curName} — Proxy Press`;
   const savedOpts = S.decks.slice().sort((a, b) => a.name.localeCompare(b.name))
     .map(d => `<option value="${esc(d.id)}" ${d.id === S.deckId ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
   $('#deckSel').innerHTML = `<option value="${TEMP_DECK_ID}" ${temp ? 'selected' : ''}>${esc(tempLabel)}</option><optgroup label="Saved decks">${savedOpts}</optgroup>`;
   $('#deckSel').classList.toggle('is-temp', temp);
-  $('#deckTemp').hidden = temp;
+  const pickerName = $('#deckPickerName');
+  if (pickerName) pickerName.textContent = curName;
   $('#deckSaveTemp').hidden = !temp;
   const closeTemp = $('#deckCloseTemp');
-  closeTemp.hidden = !temp;
-  closeTemp.textContent = tempCount ? 'Discard quick print' : 'Exit quick print';
-  closeTemp.classList.toggle('danger', tempCount > 0);
-  $('#deckRename').hidden = temp;
-  $('#deckDup').hidden = temp;
-  $('#deckDel').hidden = temp;
+  closeTemp.hidden = !temp || !tempCount;
+  closeTemp.textContent = 'Discard quick print';
+  closeTemp.classList.add('danger');
+  renderDeckPicker();
   syncSaveStatus();
 }
 $('#deckSel').onchange = e => {
@@ -6259,23 +6551,135 @@ $('#deckSel').onchange = e => {
   activateDeck(e.target.value); save();
   viewTransition(async () => { renderAll(); await drawPreview(); }, 'deck');
 };
+$('#deckPicker').addEventListener('toggle', () => {
+  const picker = $('#deckPicker');
+  if (!picker.open) {
+    dpEditingId = null;
+    if ($('#dpNewForm')) $('#dpNewForm').hidden = true;
+    if ($('#dpSearch')) $('#dpSearch').value = '';
+    return;
+  }
+  renderDeckPicker();
+  requestAnimationFrame(() => {
+    const top = $('#dpTop'), search = $('#dpSearch');
+    if (top && !top.hidden && search) search.focus();
+    else $('#dpList .dp-row.on .dp-row-main, #dpQuickSlot .dp-row-main')?.focus();
+  });
+});
+$('#deckPickerPop').addEventListener('keydown', ev => {
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(ev.key)) return;
+  if (ev.target.matches('input,textarea,select')) {
+    if (ev.target.id === 'dpSearch' && ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      $('#deckPickerPop .dp-row-main')?.focus();
+    }
+    return;
+  }
+  const rows = $$('#deckPickerPop .dp-row-main');
+  if (!rows.length) return;
+  ev.preventDefault();
+  const at = rows.indexOf(document.activeElement);
+  const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? rows.length - 1 : (at + (ev.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+  rows[next]?.focus();
+});
+addEventListener('click', ev => {
+  const picker = $('#deckPicker');
+  if (picker?.open && !picker.contains(ev.target)) picker.removeAttribute('open');
+});
+$('#dpSearch').addEventListener('input', () => renderDeckPicker());
+$('#dpNewBtn').onclick = () => {
+  const form = $('#dpNewForm'), input = $('#dpNewInput');
+  form.hidden = !form.hidden;
+  if (!form.hidden) { input.value = ''; input.focus(); }
+};
+$('#dpNewForm').onsubmit = ev => {
+  ev.preventDefault();
+  const input = $('#dpNewInput'), name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  $('#dpNewForm').hidden = true;
+  $('#deckPicker').removeAttribute('open');
+  createSavedDeck(name);
+};
+$('#deckPickerPop').addEventListener('click', ev => {
+  const pick = ev.target.closest('[data-dp-pick]');
+  if (pick) {
+    const id = pick.dataset.dpPick;
+    $('#deckPicker').removeAttribute('open');
+    if (id === S.deckId) return;
+    if (id === TEMP_DECK_ID) { openTempWorkspace(); return; }
+    if (!abandonPrintSettings()) return;
+    activateDeck(id); save();
+    viewTransition(async () => { renderAll(); await drawPreview(); }, 'deck');
+    return;
+  }
+  if (ev.target.closest('[data-dp-save-quick]')) {
+    ev.stopPropagation();
+    $('#deckPicker').removeAttribute('open');
+    if (!isTempDeck()) openTempWorkspace();
+    saveTempAsDeck();
+    return;
+  }
+  if (ev.target.closest('[data-dp-discard-quick]')) {
+    ev.stopPropagation();
+    $('#deckPicker').removeAttribute('open');
+    discardQuickPrint(false);
+    return;
+  }
+  const ren = ev.target.closest('[data-dp-rename]');
+  if (ren) {
+    ev.stopPropagation();
+    dpEditingId = ren.dataset.dpRename;
+    renderDeckPicker();
+    requestAnimationFrame(() => { const inp = $('.dp-rename-form input', $('#dpList')); inp?.focus(); inp?.select(); });
+    return;
+  }
+  if (ev.target.closest('[data-dp-rename-cancel]')) {
+    ev.stopPropagation();
+    dpEditingId = null;
+    renderDeckPicker();
+    return;
+  }
+  const dup = ev.target.closest('[data-dp-dup]');
+  if (dup) {
+    ev.stopPropagation();
+    const src = S.decks.find(d => d.id === dup.dataset.dpDup);
+    if (src) duplicateSavedDeck(src, false);
+    return;
+  }
+  const del = ev.target.closest('[data-dp-del]');
+  if (del) {
+    ev.stopPropagation();
+    const target = S.decks.find(d => d.id === del.dataset.dpDel);
+    if (target) deleteSavedDeckWithUndo(target);
+  }
+});
+$('#dpList').addEventListener('submit', ev => {
+  const form = ev.target.closest('[data-dp-rename-form]');
+  if (!form) return;
+  ev.preventDefault();
+  const id = form.dataset.dpRenameForm, d = S.decks.find(x => x.id === id);
+  const nextName = $('input', form)?.value.trim();
+  dpEditingId = null;
+  if (d && nextName && nextName !== d.name) {
+    d.name = nextName;
+    save(); renderDeckSel(); schedulePrintReview();
+  } else {
+    renderDeckPicker();
+  }
+});
 $('#deckTemp').onclick = () => openTempWorkspace();
 $('#deckSaveTemp').onclick = () => saveTempAsDeck();
 $('#btnSaveTempDeck').onclick = () => saveTempAsDeck();
 $('#deckCloseTemp').onclick = () => closeTempWorkspace();
 $('#deckNew').onclick = async () => {
-  const name = await askText({title:'New deck', label:'Deck name', value:'New deck', ok:'Create deck'}); if (!name || !abandonPrintSettings()) return;
-  const d = {id:uid(), name, entries:[], updated:Date.now()}; S.decks.push(d); activateDeck(d.id); save(); renderAll();
+  const name = await askText({title:'New deck', label:'Deck name', value:'New deck', ok:'Create deck'}); if (!name) return;
+  createSavedDeck(name);
 };
-$('#deckRename').onclick = async () => { const d = deck(); const n = await askText({title:'Rename deck', label:'Deck name', value:d.name, ok:'Rename'}); if (n && deck() === d) { d.name = n; save(); renderDeckSel(); schedulePrintReview(); } };
-$('#deckDup').onclick = () => {
-  if (!abandonPrintSettings()) return;
-  rememberProjectSetup();
-  const d = deck(); const c = JSON.parse(JSON.stringify(d)); c.id = uid(); c.name = d.name + ' (copy)';
-  c.entries.forEach(e => e.uid = uid()); S.decks.push(c); activateDeck(c.id); save(); renderAll();
-};
+$('#deckRename').onclick = async () => { const d = deck(); if (!d || isTempDeck(d)) return; const n = await askText({title:'Rename deck', label:'Deck name', value:d.name, ok:'Rename'}); if (n && deck() === d) { d.name = n; save(); renderDeckSel(); schedulePrintReview(); } };
+$('#deckDup').onclick = () => { const d = deck(); if (d && !isTempDeck(d)) duplicateSavedDeck(d, true); };
 $('#deckDel').onclick = async () => {
   const d = deck();
+  if (!d || isTempDeck(d)) return;
   const ok = window.confirm !== nativeConfirm
     ? window.confirm(`Delete deck "${d.name}"? This cannot be undone.`)
     : await askConfirm({
@@ -6288,14 +6692,10 @@ $('#deckDel').onclick = async () => {
   if (!ok) return;
   if (!abandonPrintSettings()) return;
   S.decks = S.decks.filter(x => x !== d);
-  if (!S.decks.length) S.decks.push({id:uid(), name:'My deck', entries:[], updated:Date.now()});
-  activateDeck(S.decks[0].id); save(); renderAll();
-  const orphanKeys = new Set([d.cardback?.custom, d.printSettings?.backImage]);
-  for (const e of d.entries) for (const f of e.faces) {
-    orphanKeys.add(f.custom);
-    if (f.template) { orphanKeys.add(f.template.artKey); orphanKeys.add(f.template.frameKey); orphanKeys.add(f.template.popKey); }
-  }
-  for (const key of orphanKeys) if (key) await removeImageIfUnused(key);
+  if (S.decks.length) activateDeck(S.decks[0].id);
+  else openTempWorkspace();
+  save(); renderAll();
+  await cleanupDeckImages(d);
 };
 
 /* ---------- UI: card list ---------- */
@@ -7200,10 +7600,11 @@ $('#overlay').onclick = e => { if (e.target.id === 'overlay' || e.target.hasAttr
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
   if ($('#overlay').classList.contains('on')) { e.preventDefault(); closeModal(); return; }
-  if ($('#ctx').classList.contains('on') || $('#deckMenu').open) {
-    const wasDeckMenu = $('#deckMenu').open;
-    e.preventDefault(); closeCtx(true); $('#deckMenu').removeAttribute('open');
-    if (wasDeckMenu) $('#deckMenu > summary')?.focus();
+  if ($('#ctx').classList.contains('on') || $('#deckMenu').open || $('#deckPicker').open) {
+    const wasDeckMenu = $('#deckMenu').open, wasDeckPicker = $('#deckPicker').open;
+    e.preventDefault(); closeCtx(true); $('#deckMenu').removeAttribute('open'); $('#deckPicker').removeAttribute('open');
+    if (wasDeckPicker) $('#deckPickerBtn')?.focus();
+    else if (wasDeckMenu) $('#deckMenu > summary')?.focus();
     return;
   }
   if (!$('details.menu[open]') && selectedCopies.size) {
@@ -11593,15 +11994,27 @@ function syncProofViewButtons() {
 }
 function emptyWorkspaceHtml(order = false) {
   const temp = isTempDeck();
+  const recent = temp ? sortedSavedDecks().slice(0, 3) : [];
+  const recentHtml = recent.length ? `<div class="empty-recent">
+    <span class="empty-recent-lbl">Or open a saved deck</span>
+    <div class="empty-recent-list">
+      ${recent.map(d => {
+        const count = d.entries.reduce((n, e) => n + e.qty, 0);
+        return `<button type="button" data-open-deck="${esc(d.id)}">${esc(d.name)}<span class="cnt">${count}</span></button>`;
+      }).join('')}
+      ${S.decks.length > 3 ? '<button type="button" data-open-deck-picker>All decks…</button>' : ''}
+    </div>
+  </div>` : '';
   return `<div class="empty">
     <h2>${temp ? 'Quick print' : order ? 'No cards to order yet' : 'No cards to preview yet'}</h2>
-    <p class="hint">${temp ? 'Add cards without saving a deck. Clears on reload.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
+    <p class="hint">${temp ? 'Add cards without saving a deck. Clears on reload; print settings stay saved.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
     <button class="primary empty-add" data-start="paste">Add cards</button>
     <div class="empty-shortcuts">
       <button type="button" data-start="link">Import link or file…</button>
       <button type="button" data-start="upload">Upload images…</button>
       <button type="button" data-start="maker">Create a card…</button>
     </div>
+    ${recentHtml}
   </div>`;
 }
 // With no cards, the sheet still lies on the mat: its outline, rulers and empty card slots at fit scale.
@@ -15709,6 +16122,20 @@ $('#rotarySection').addEventListener('click', ev => {
   S.activePreset = null; save(); renderAll();
 });
 $('#pages').addEventListener('click', ev => {
+  const openDeck = ev.target.closest('[data-open-deck]');
+  if (openDeck) {
+    const id = openDeck.dataset.openDeck;
+    if (S.decks.some(d => d.id === id) && abandonPrintSettings()) {
+      activateDeck(id); save();
+      viewTransition(async () => { renderAll(); await drawPreview(); }, 'deck');
+    }
+    return;
+  }
+  if (ev.target.closest('[data-open-deck-picker]')) {
+    const picker = $('#deckPicker');
+    if (picker) { picker.open = true; }
+    return;
+  }
   const start = ev.target.closest('[data-start]'); if (!start) return;
   if (start.dataset.start === 'paste') openDeckImport();
   else if (start.dataset.start === 'upload') $('#btnUpload').click();
