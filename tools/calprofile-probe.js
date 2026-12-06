@@ -91,8 +91,16 @@
     eq('and picks the copy', S.calibrationProfileId, S.calibrationProfiles[1].id);
 
     // A built-in can be applied, not changed.
-    sel.value = BUILTIN_CAL_PROFILES[0].id; sel.dispatchEvent(new Event('change'));
-    eq('a built-in is applied', S.calibrationProfileId, BUILTIN_CAL_PROFILES[0].id);
+    S.settings = cleanSettings({...DEFAULTS, pageSize:'letter', orientation:'landscape', duplexMethod:'manual', duplexFlip:'long'});
+    renderAll();
+    sel.value = 'c-mf753-310-auto'; sel.dispatchEvent(new Event('change'));
+    eq('310gsm built-in is applied', S.calibrationProfileId, 'c-mf753-310-auto');
+    eq('310gsm built-in sets auto long duplex and front neutral',
+      [S.settings.duplexMethod, S.settings.duplexFlip, S.settings.offsetX, S.settings.offsetY, S.settings.scaleX, S.settings.scaleY, S.settings.printRotate].join(','),
+      'auto,long,0,0,100,100,0');
+    eq('310gsm built-in sets measured back offsets, scale and rotation',
+      [S.settings.backOffsetX, S.settings.backOffsetY, S.settings.backScaleX, S.settings.backScaleY, S.settings.backRotate].join(','),
+      '-2.61,-1.26,100.55,100.08,-0.61');
     eq('and cannot be renamed, deleted or overwritten', $('#profileUpdate').disabled && $('#profileRename').disabled && $('#profileDelete').disabled, true);
 
     // Delete with undo, not a confirmation.

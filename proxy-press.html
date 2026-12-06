@@ -11570,18 +11570,31 @@ function applyCalProfile(p) {
   if (got.from === 'turned') return toast(`"${p.name}" has no ${here} set. Turned its ${calSlotName(got.key)} numbers to match \u2014 arithmetic, not a measurement, so print the double-sided test.`, 10000);
   return toast(`Loaded "${p.name}". It does not say which sheet or orientation it was measured on.`, 9000);
 }
-// Offsets read off a double-sided test sheet on one machine. A starting point that
-// saves a first pass of the wizard, not a fact about the model: print the test and
-// read it anyway.
+// Offsets read off double-sided calibration sheets and full-coverage card scans
+// on one machine. A starting point that saves a first pass of the wizard, not a
+// fact about the model: print the test and read it anyway.
 //
 // A back offset belongs to one flip and does not carry to the other. The flip
 // decides which axis the back page is mirrored in, and it also sends the sheet
 // back through on a different edge, so the drift itself is a different number.
-// The same machine and stock measured +1.5 mm X on a short-edge flip and -1.8 mm
-// on a long-edge one. There is no entry for a heavy coated stock here because the
-// two readings taken on 310gsm were taken on different flips, so neither confirms
-// the other.
 const BUILTIN_CAL_PROFILES = [
+  {id:'c-mf753-310-auto', builtin:true, printer:'mf753',
+    name:'Canon MF753Cdw II \u00b7 ProxyJak 310gsm \u00b7 automatic duplex, long edge (measured 2026-11-27)',
+    settings:{
+      'letter/landscape': {
+        duplexMethod:'auto', duplexFlip:'long',
+        offsetX:0, offsetY:0, scaleX:100, scaleY:100, printRotate:0,
+        backOffsetUnit:'mm', backOffsetX:-2.61, backOffsetY:-1.26,
+        backScaleX:100.55, backScaleY:100.08, backRotate:-0.61,
+        byDuplex:{
+          'auto/long': {
+            duplexMethod:'auto', duplexFlip:'long',
+            backOffsetX:-2.61, backOffsetY:-1.26,
+            backScaleX:100.55, backScaleY:100.08, backRotate:-0.61,
+          },
+        },
+      },
+    }},
   {id:'c-mf753-auto', builtin:true, printer:'mf753',
     name:'Canon MF753Cdw II \u00b7 any paper \u00b7 automatic duplex, short edge (measured 2026-11-12)',
     settings:{duplexFlip:'short', backOffsetUnit:'mm', backOffsetX:0, backOffsetY:1}},
