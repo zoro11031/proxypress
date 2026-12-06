@@ -12175,8 +12175,8 @@ function emptyWorkspaceHtml(order = false) {
     </div>
   </div>` : '';
   return `<div class="empty">
-    <h2>${temp ? 'Quick print' : order ? 'No cards to order yet' : 'No cards to preview yet'}</h2>
-    <p class="hint">${temp ? 'Temporary sheet — clears on reload. Add cards on the left, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
+    <h2>${order ? 'No cards to order yet' : temp ? 'Quick print' : 'No cards to preview yet'}</h2>
+    <p class="hint">${order ? 'Search a card, paste a decklist, or drop card images anywhere on this window.' : temp ? 'Temporary sheet — clears on reload. Add cards on the left, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
     <button class="primary empty-add" data-start="paste">Add cards</button>
     <div class="empty-shortcuts">
       <button type="button" data-start="link">Import link or file…</button>
