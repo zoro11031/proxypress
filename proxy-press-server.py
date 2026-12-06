@@ -23,6 +23,13 @@ Environment:
   SHARE_STORAGE_MB  total stored share artwork budget (default 20480)
   SHARE_DECK_MB  artwork budget per shared deck (default 1024)
   ACCOUNT_STORAGE_MB  stored artwork budget per user account (default 2048)
+  RATE_LIMIT_ENABLED  set to 0 to disable built-in DDoS/rate limiting (default 1)
+  RATE_LIMIT_RPM      max general requests/min per IP (default 600)
+  RATE_LIMIT_API_RPM  max API/relay requests/min per IP (default 180)
+  RATE_LIMIT_AUTH_RPM max auth requests/min per IP (default 40)
+  RATE_LIMIT_GLOBAL_RPM max total requests/min across all IPs (default 3000)
+  RATE_LIMIT_MAX_CONNS max concurrent sockets per non-proxy IP (default 16)
+  DDOS_BAN_SECONDS    temporary IP ban duration after repeated 429s (default 300)
 """
 import base64
 import collections
@@ -37,6 +44,7 @@ import os
 import re
 import secrets
 import signal
+import socket
 import sqlite3
 import sys
 import threading
@@ -55,8 +63,22 @@ UPSTREAM = "https://mpcfill.com/"
 ALLOWED = {"2/editorSearch/", "2/cards/", "2/sources/", "2/cardbacks/", "2/languages/", "2/DFCPairs/"}
 MAX_BODY = 256 * 1024
 MAX_UPSTREAM = 20 * 1024 * 1024
-MAX_CONNECTIONS = 64
+MAX_CONNECTIONS = max(8, int(os.environ.get("MAX_CONNECTIONS", 64)))
+MAX_CONNS_PER_IP = max(1, int(os.environ.get("RATE_LIMIT_MAX_CONNS", 16)))
 MAX_FAILURE_IPS = 4096
+MAX_RATE_IPS = 8192
+MAX_URI_LEN = 4096
+MAX_HEADERS = 64
+MAX_REQUESTS_PER_CONN = 100
+SOCKET_TIMEOUT = max(2, int(os.environ.get("SOCKET_TIMEOUT", 15)))
+BODY_READ_TIMEOUT = max(2, int(os.environ.get("BODY_READ_TIMEOUT", 30)))
+RATE_LIMIT_ENABLED = os.environ.get("RATE_LIMIT_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off")
+RATE_LIMIT_RPM = max(1, int(os.environ.get("RATE_LIMIT_RPM", 600)))
+RATE_LIMIT_API_RPM = max(1, int(os.environ.get("RATE_LIMIT_API_RPM", 180)))
+RATE_LIMIT_AUTH_RPM = max(1, int(os.environ.get("RATE_LIMIT_AUTH_RPM", 40)))
+RATE_LIMIT_GLOBAL_RPM = max(1, int(os.environ.get("RATE_LIMIT_GLOBAL_RPM", 3000)))
+DDOS_BAN_SECONDS = max(0, int(os.environ.get("DDOS_BAN_SECONDS", 300)))
+DDOS_BAN_STRIKES = max(1, int(os.environ.get("DDOS_BAN_STRIKES", 10)))
 SESSION_DAYS = 30
 PORT = int(os.environ.get("PORT", 8642))
 HOST = os.environ.get("HOST", "127.0.0.1")
@@ -883,6 +905,114 @@ def record_failure(ip):
         failures.setdefault(ip, []).append(now)
 
 
+def _tier_burst(rpm, cap, div=3):
+    return max(1, min(cap, max(rpm // div, min(rpm, 10))))
+
+
+class RateLimiter:
+    """In-memory multi-tier token-bucket rate limiter with global circuit breaker and auto-ban."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._tiers = {
+            "general": (float(RATE_LIMIT_RPM), float(_tier_burst(RATE_LIMIT_RPM, 200, 3))),
+            "api": (float(RATE_LIMIT_API_RPM), float(_tier_burst(RATE_LIMIT_API_RPM, 60, 3))),
+            "auth": (float(RATE_LIMIT_AUTH_RPM), float(max(1, min(25, RATE_LIMIT_AUTH_RPM)))),
+        }
+        self._global_rpm = float(RATE_LIMIT_GLOBAL_RPM)
+        self._global_burst = float(_tier_burst(RATE_LIMIT_GLOBAL_RPM, 600, 5))
+        self._global = [self._global_burst, time.monotonic()]
+        self._buckets = collections.OrderedDict()
+        self._strikes = collections.OrderedDict()
+        self._bans = collections.OrderedDict()
+
+    def is_banned(self, ip):
+        if not RATE_LIMIT_ENABLED or DDOS_BAN_SECONDS <= 0:
+            return False
+        now = time.monotonic()
+        with self._lock:
+            until = self._bans.get(ip)
+            if until is None:
+                return False
+            if until > now:
+                return True
+            del self._bans[ip]
+            return False
+
+    def _refill_and_take(self, key, rpm, burst, now):
+        rate = rpm / 60.0
+        entry = self._buckets.get(key)
+        if entry is None:
+            tokens = burst
+        else:
+            tokens = min(burst, entry[0] + max(0.0, now - entry[1]) * rate)
+            self._buckets.move_to_end(key)
+        if tokens < 1.0:
+            self._buckets[key] = [tokens, now]
+            if len(self._buckets) > MAX_RATE_IPS * 3:
+                self._buckets.popitem(last=False)
+            return False, max(1, int((1.0 - tokens) / rate) + 1)
+        self._buckets[key] = [tokens - 1.0, now]
+        if len(self._buckets) > MAX_RATE_IPS * 3:
+            self._buckets.popitem(last=False)
+        return True, 0
+
+    def _record_strike(self, ip, now):
+        if DDOS_BAN_SECONDS <= 0:
+            return False
+        hist = [t for t in self._strikes.get(ip, []) if now - t < 60.0]
+        hist.append(now)
+        self._strikes[ip] = hist
+        self._strikes.move_to_end(ip)
+        if len(self._strikes) > MAX_RATE_IPS:
+            self._strikes.popitem(last=False)
+        if len(hist) >= DDOS_BAN_STRIKES:
+            self._bans[ip] = now + DDOS_BAN_SECONDS
+            self._bans.move_to_end(ip)
+            if len(self._bans) > MAX_RATE_IPS:
+                self._bans.popitem(last=False)
+            del self._strikes[ip]
+            return True
+        return False
+
+    def check(self, ip, tier="general"):
+        if not RATE_LIMIT_ENABLED:
+            return True, 0, False
+        now = time.monotonic()
+        with self._lock:
+            until = self._bans.get(ip)
+            if until is not None:
+                if until > now:
+                    return False, max(1, int(until - now) + 1), True
+                del self._bans[ip]
+
+            # Global circuit breaker across all IPs
+            g_rate = self._global_rpm / 60.0
+            g_tokens = min(self._global_burst, self._global[0] + max(0.0, now - self._global[1]) * g_rate)
+            if g_tokens < 1.0:
+                self._global[0], self._global[1] = g_tokens, now
+                return False, max(1, int((1.0 - g_tokens) / g_rate) + 1), False
+
+            rpm, burst = self._tiers.get(tier, self._tiers["general"])
+            ok, retry = self._refill_and_take((ip, tier), rpm, burst, now)
+            if not ok:
+                banned = self._record_strike(ip, now)
+                return False, (DDOS_BAN_SECONDS if banned else retry), banned
+
+            if tier != "general":
+                g_ip_rpm, g_ip_burst = self._tiers["general"]
+                ok_gen, retry_gen = self._refill_and_take((ip, "general"), g_ip_rpm, g_ip_burst, now)
+                if not ok_gen:
+                    banned = self._record_strike(ip, now)
+                    return False, (DDOS_BAN_SECONDS if banned else retry_gen), banned
+
+            self._global[0], self._global[1] = g_tokens - 1.0, now
+            return True, 0, False
+
+
+rate_limiter = RateLimiter()
+
+
 def make_session(days=SESSION_DAYS, hours=None):
     ttl = int(hours * 3600) if hours is not None else int(days * 86400)
     exp = str(int(time.time()) + ttl)
@@ -987,34 +1117,130 @@ LOGIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-
 
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 128
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+        self.ip_conns = {}
+        self.ip_conns_lock = threading.Lock()
+
+    def _release_ip_conn(self, peer):
+        if not peer:
+            return
+        with self.ip_conns_lock:
+            cur = self.ip_conns.get(peer, 0)
+            if cur <= 1:
+                self.ip_conns.pop(peer, None)
+            else:
+                self.ip_conns[peer] = cur - 1
 
     def process_request(self, request, client_address):
+        peer = client_address[0] if client_address else ""
+        track_ip = bool(RATE_LIMIT_ENABLED and peer and not _is_trusted_proxy_ip(peer))
+        if track_ip and peer not in ("127.0.0.1", "::1") and rate_limiter.is_banned(peer):
+            self.shutdown_request(request)
+            return
+        if track_ip:
+            with self.ip_conns_lock:
+                cur = self.ip_conns.get(peer, 0)
+                if cur >= MAX_CONNS_PER_IP:
+                    self.shutdown_request(request)
+                    return
+                self.ip_conns[peer] = cur + 1
         if not self.slots.acquire(blocking=False):
+            if track_ip:
+                self._release_ip_conn(peer)
             self.shutdown_request(request)
             return
         try:
             super().process_request(request, client_address)
         except Exception:
             self.slots.release()
+            if track_ip:
+                self._release_ip_conn(peer)
             self.shutdown_request(request)
             raise
 
     def process_request_thread(self, request, client_address):
+        peer = client_address[0] if client_address else ""
+        track_ip = bool(RATE_LIMIT_ENABLED and peer and not _is_trusted_proxy_ip(peer))
         try:
             super().process_request_thread(request, client_address)
         finally:
             self.slots.release()
+            if track_ip:
+                self._release_ip_conn(peer)
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    timeout = 30
+    timeout = SOCKET_TIMEOUT
     server_version = "ProxyPress"
     sys_version = ""
+
+    def setup(self):
+        super().setup()
+        self._req_count = 0
+
+    def handle_one_request(self):
+        self._req_count = getattr(self, "_req_count", 0) + 1
+        if self._req_count >= MAX_REQUESTS_PER_CONN:
+            self.close_connection = True
+        try:
+            super().handle_one_request()
+        except (TimeoutError, socket.timeout, ConnectionResetError, BrokenPipeError):
+            self.close_connection = True
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        if len(self.path) > MAX_URI_LEN:
+            self.close_connection = True
+            self.send_error(414, "Request-URI Too Long")
+            return False
+        if len(self.headers) > MAX_HEADERS:
+            self.close_connection = True
+            self.send_error(431, "Request Header Fields Too Large")
+            return False
+        return True
+
+    def _rate_tier(self, route, method):
+        if route in ("/login", "/logout", "/account/login", "/account/register", "/account/logout", "/account/password"):
+            return "auth"
+        if (
+            route.startswith(("/sf/", "/mpc/", "/suggest/"))
+            or route == "/deck"
+            or route == "/account/state"
+            or (method == "POST" and (
+                route in ("/shares", "/art")
+                or (route.startswith("/shares/") and not route.endswith("/images"))
+                or (route.startswith("/art/") and route.endswith("/delete"))
+            ))
+        ):
+            return "api"
+        return "general"
+
+    def _enforce_rate_limit(self, route, method):
+        client_addr = getattr(self, "client_address", None)
+        if not RATE_LIMIT_ENABLED or not client_addr:
+            return True
+        if route == "/healthz" and client_addr[0] in ("127.0.0.1", "::1"):
+            return True
+        ip = self.client_ip()
+        tier = self._rate_tier(route, method)
+        allowed, retry_after, banned = rate_limiter.check(ip, tier)
+        if allowed:
+            return True
+        self.close_connection = True
+        extra = [("Retry-After", str(retry_after))]
+        msg = "Temporarily blocked due to excessive requests. Try again later." if banned else "Too many requests. Please slow down and try again."
+        if route.startswith(("/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account", "/suggest/")):
+            self.send(429, json.dumps({"name": "Rate limited", "message": msg}).encode(), "application/json", extra)
+        else:
+            self.send(429, msg.encode(), "text/plain", extra)
+        return False
 
     def behind_proxy(self):
         return _is_trusted_proxy_ip(self.client_address[0])
@@ -1057,6 +1283,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
             not origin or urllib.parse.urlsplit(origin).netloc == self.headers.get("Host")
         )
 
+    def _read_exact_deadline(self, length, timeout_s):
+        deadline = time.monotonic() + timeout_s
+        chunks = []
+        remaining = length
+        try:
+            while remaining > 0:
+                if time.monotonic() > deadline:
+                    self.close_connection = True
+                    return None, "timeout"
+                chunk = self.rfile.read(min(remaining, 65536))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+        except (TimeoutError, socket.timeout):
+            self.close_connection = True
+            return None, "timeout"
+        body = b"".join(chunks)
+        self._body_consumed = True
+        if len(body) != length:
+            self.close_connection = True
+            return None, "incomplete"
+        return body, None
+
     def _read_body(self, limit, too_large_msg="Request body too large."):
         raw_len = self.headers.get("Content-Length")
         if raw_len is None or raw_len == "":
@@ -1073,10 +1323,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if length > limit:
             self.close_connection = True
             return None, (413, {"message": too_large_msg})
-        body = self.rfile.read(length)
-        self._body_consumed = True
-        if len(body) != length:
-            self.close_connection = True
+        timeout_s = BODY_READ_TIMEOUT * 2 if limit > MAX_BODY * 4 else BODY_READ_TIMEOUT
+        body, err = self._read_exact_deadline(length, timeout_s)
+        if err == "timeout":
+            return None, (408, {"message": "Request body timed out. Try again."})
+        if err == "incomplete":
             return None, (400, {"message": "The upload was interrupted. Try again."})
         return body, None
 
@@ -1810,8 +2061,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not 0 <= length <= 4096:
             self.close_connection = True
             return self.send(413, b"Too large", "text/plain")
-        raw = self.rfile.read(length)
-        self._body_consumed = True
+        raw, err = self._read_exact_deadline(length, BODY_READ_TIMEOUT)
+        if err == "timeout":
+            return self.send(408, b"Request timed out", "text/plain")
+        if err == "incomplete":
+            return self.send(400, b"Incomplete request", "text/plain")
         form = urllib.parse.parse_qs(raw.decode("utf-8", "replace"))
         given = form.get("password", [""])[0]
         if hmac.compare_digest(given.encode(), PASSWORD.encode()):
@@ -1846,8 +2100,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not 0 <= length <= MAX_BODY:
                 self.close_connection = True
                 return self.send(413, b'{"name":"Too large","message":"Request body too large"}', "application/json")
-            body = self.rfile.read(length)
-            self._body_consumed = True
+            body, err = self._read_exact_deadline(length, BODY_READ_TIMEOUT)
+            if err == "timeout":
+                return self.send(408, b'{"name":"Timeout","message":"Request body timed out"}', "application/json")
+            if err == "incomplete":
+                return self.send(400, b'{"name":"Bad request","message":"Incomplete request body"}', "application/json")
         key = "mpc:" + method + ":" + path + ":" + hashlib.sha256(body or b"").hexdigest()
         hit = cache_get(key, MPC_TTL)
         if hit is not None:
@@ -2014,8 +2271,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not 0 < length <= MAX_BODY:
                 self.close_connection = True
                 return self.send(413 if length > MAX_BODY else 400, b'{"object":"error","details":"Bad identifiers"}', "application/json")
-            raw = self.rfile.read(length)
-            self._body_consumed = True
+            raw, err = self._read_exact_deadline(length, BODY_READ_TIMEOUT)
+            if err == "timeout":
+                return self.send(408, b'{"object":"error","details":"Request body timed out"}', "application/json")
+            if err == "incomplete":
+                return self.send(400, b'{"object":"error","details":"Bad identifiers"}', "application/json")
             try:
                 ids = json.loads(raw).get("identifiers")
             except (ValueError, AttributeError):
@@ -2078,6 +2338,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         route = self.path.split("?")[0]
         cmd = getattr(self, "command", "GET")
+        if not self._enforce_rate_limit(route, cmd):
+            return
         if route == "/healthz":
             return self.send(200, b"ok", "text/plain")
         if route == "/og.png":
@@ -2147,6 +2409,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         self._body_consumed = False
         route = self.path.split("?")[0]
+        if not self._enforce_rate_limit(route, "POST"):
+            return
         if route == "/login" and PASSWORD:
             return self.login()
         if route == "/logout":
