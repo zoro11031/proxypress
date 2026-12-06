@@ -22,6 +22,7 @@ Environment:
               "1"/"private", "cloudflare", or comma-separated proxy IPs/CIDRs
   SHARE_STORAGE_MB  total stored share artwork budget (default 20480)
   SHARE_DECK_MB  artwork budget per shared deck (default 1024)
+  ACCOUNT_STORAGE_MB  stored artwork budget per user account (default 2048)
 """
 import base64
 import collections
@@ -34,6 +35,7 @@ import ipaddress
 import json
 import os
 import re
+import secrets
 import signal
 import sqlite3
 import sys
@@ -62,6 +64,18 @@ AUTH = os.environ.get("BASIC_AUTH", "")
 PASSWORD = os.environ.get("PASSWORD", "")
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 COOKIE = "pp_session"
+ACCOUNT_COOKIE = "pp_account"
+ACCOUNT_REMEMBER_DAYS = 30
+ACCOUNT_SESSION_HOURS = 24
+ACCOUNT_PBKDF2_ITERS = 310000
+ACCOUNT_MAX_STATE_BYTES = 16 * 1024 * 1024
+ACCOUNT_STORAGE_BYTES = max(1, int(os.environ.get("ACCOUNT_STORAGE_MB", 2048))) * 1048576
+ACCOUNT_ASSET_MIMES = {
+    "image/png", "image/jpeg", "image/gif", "image/bmp", "image/webp", "image/avif", "image/svg+xml",
+    "font/ttf", "font/otf", "font/woff", "font/woff2",
+    "application/octet-stream", "application/x-font-ttf", "application/x-font-otf",
+    "application/font-woff", "application/font-woff2", "application/vnd.ms-fontobject",
+}
 ASSETS = os.path.realpath(os.environ.get("ASSETS") or os.path.join(APP_DIR, "assets"))
 JSPDF_ASSET = "vendor/jspdf.umd.min.js"
 ASSET_TYPES = {".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff", ".woff2": "font/woff2",
@@ -388,6 +402,163 @@ def art_image(mime, body):
             "image/svg+xml": head.startswith((b"<svg", b"<?xml")) and b"<svg" in head}.get(mime, False)
 
 
+def account_asset_valid(mime, body):
+    if not body or mime not in ACCOUNT_ASSET_MIMES:
+        return False
+    if mime.startswith("image/"):
+        return art_image(mime, body)
+    return len(body) <= 15 * 1024 * 1024
+
+
+_account_db_ready = False
+_account_db_init_lock = threading.Lock()
+account_lock = threading.Lock()
+_DUMMY_PASSWORD_HASH = "pbkdf2_sha256$310000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000"
+
+
+@contextlib.contextmanager
+def account_db():
+    global _account_db_ready
+    os.makedirs(CACHE, exist_ok=True)
+    db_path = os.path.join(CACHE, "accounts.sqlite3")
+    is_new = not os.path.exists(db_path) or os.path.getsize(db_path) == 0
+    db = sqlite3.connect(db_path, timeout=30)
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA busy_timeout=5000")
+        db.execute("PRAGMA temp_store=MEMORY")
+        if not _account_db_ready:
+            with _account_db_init_lock:
+                if not _account_db_ready:
+                    try:
+                        if is_new:
+                            db.execute("PRAGMA auto_vacuum=INCREMENTAL")
+                        db.execute("PRAGMA journal_mode=WAL")
+                    except sqlite3.Error:
+                        pass
+                    with db:
+                        db.execute(
+                            "CREATE TABLE IF NOT EXISTS users ("
+                            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                            "username TEXT NOT NULL UNIQUE COLLATE NOCASE, "
+                            "password_hash TEXT NOT NULL, "
+                            "created INTEGER NOT NULL)"
+                        )
+                        db.execute(
+                            "CREATE TABLE IF NOT EXISTS account_sessions ("
+                            "token_hash TEXT PRIMARY KEY, "
+                            "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, "
+                            "remember INTEGER NOT NULL DEFAULT 0, "
+                            "created INTEGER NOT NULL, "
+                            "expires INTEGER NOT NULL)"
+                        )
+                        db.execute(
+                            "CREATE TABLE IF NOT EXISTS account_state ("
+                            "user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, "
+                            "revision INTEGER NOT NULL DEFAULT 0, "
+                            "updated INTEGER NOT NULL, "
+                            "data TEXT NOT NULL)"
+                        )
+                        db.execute(
+                            "CREATE TABLE IF NOT EXISTS account_images ("
+                            "hash TEXT PRIMARY KEY, "
+                            "mime TEXT NOT NULL, "
+                            "data BLOB NOT NULL, "
+                            "size INTEGER NOT NULL)"
+                        )
+                        db.execute(
+                            "CREATE TABLE IF NOT EXISTS account_image_refs ("
+                            "user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, "
+                            "image TEXT NOT NULL REFERENCES account_images(hash), "
+                            "created INTEGER NOT NULL DEFAULT 0, "
+                            "PRIMARY KEY (user_id, image))"
+                        )
+                        db.execute("CREATE INDEX IF NOT EXISTS idx_account_sessions_user ON account_sessions(user_id)")
+                        db.execute("CREATE INDEX IF NOT EXISTS idx_account_sessions_expires ON account_sessions(expires)")
+                        db.execute("CREATE INDEX IF NOT EXISTS idx_account_image_refs_image ON account_image_refs(image)")
+                    _account_db_ready = True
+        with db:
+            yield db
+    finally:
+        db.close()
+
+
+def hash_password(password):
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, ACCOUNT_PBKDF2_ITERS)
+    return f"pbkdf2_sha256${ACCOUNT_PBKDF2_ITERS}${salt.hex()}${dk.hex()}"
+
+
+def verify_password(password, stored):
+    try:
+        algo, iters_s, salt_hex, dk_hex = stored.split("$", 3)
+        if algo != "pbkdf2_sha256":
+            return False
+        iters = int(iters_s)
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(dk_hex)
+        if not (10000 <= iters <= 5000000) or len(salt) < 8 or len(expected) != 32:
+            return False
+        actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iters)
+        return hmac.compare_digest(actual, expected)
+    except Exception:
+        return False
+
+
+def valid_username(username):
+    return isinstance(username, str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{1,31}", username))
+
+
+def valid_password(password):
+    return isinstance(password, str) and 8 <= len(password) <= 128
+
+
+def valid_account_state(state):
+    if not isinstance(state, dict) or state.get("version") != 1:
+        return False
+    decks = state.get("decks")
+    settings = state.get("settings")
+    images = state.get("images")
+    if not isinstance(decks, list) or len(decks) > 500:
+        return False
+    if not isinstance(settings, dict):
+        return False
+    if not isinstance(images, dict) or len(images) > 10000:
+        return False
+    if not all(isinstance(k, str) and re.fullmatch(r"[\w-]{1,64}", k) and isinstance(v, str) and re.fullmatch(r"[a-f0-9]{64}", v) for k, v in images.items()):
+        return False
+    for list_field in ("presets", "calibrationProfiles", "frameSets"):
+        val = state.get(list_field)
+        if val is not None and (not isinstance(val, list) or len(val) > 500):
+            return False
+    for d in decks:
+        if not isinstance(d, dict) or not isinstance(d.get("id"), str) or not isinstance(d.get("entries"), list) or len(d["entries"]) > 2000:
+            return False
+    return True
+
+
+def prune_account_data(db, user_id=None, keep_hashes=None):
+    now = int(time.time())
+    c1 = db.execute("DELETE FROM account_sessions WHERE expires <= ?", (now,))
+    c2_count = 0
+    if user_id is not None and keep_hashes is not None:
+        cutoff = now - 300
+        rows = db.execute("SELECT image FROM account_image_refs WHERE user_id=? AND created < ?", (user_id, cutoff)).fetchall()
+        stale = [(user_id, r[0]) for r in rows if r[0] not in keep_hashes]
+        if stale:
+            c2 = db.executemany("DELETE FROM account_image_refs WHERE user_id=? AND image=?", stale)
+            c2_count = c2.rowcount or 0
+    c3 = db.execute(
+        "DELETE FROM account_images WHERE NOT EXISTS ("
+        "SELECT 1 FROM account_image_refs WHERE account_image_refs.image=account_images.hash)"
+    )
+    if (c1.rowcount or 0) + c2_count + (c3.rowcount or 0) > 0:
+        try:
+            db.execute("PRAGMA incremental_vacuum(64)")
+        except sqlite3.Error:
+            pass
+
+
 def shared_document(token):
     with share_db() as db:
         row = db.execute("SELECT document FROM shares WHERE id=? AND document IS NOT NULL", (token,)).fetchone()
@@ -682,8 +853,9 @@ def record_failure(ip):
         failures.setdefault(ip, []).append(now)
 
 
-def make_session():
-    exp = str(int(time.time()) + SESSION_DAYS * 86400)
+def make_session(days=SESSION_DAYS, hours=None):
+    ttl = int(hours * 3600) if hours is not None else int(days * 86400)
+    exp = str(int(time.time()) + ttl)
     return exp + "." + hmac.new(get_secret(), exp.encode(), hashlib.sha256).hexdigest()
 
 
@@ -770,11 +942,15 @@ h1{font-size:19px;margin:0 0 4px}h1 span{color:#ad9ff2}p{color:#afc0cf;font-size
 label{display:block;margin-bottom:6px;font-size:13px}input:focus-visible,button:focus-visible{outline:2px solid #d0c5ff;outline-offset:3px}input{width:100%%;box-sizing:border-box;background:#111a24;border:1px solid #364b5e;border-radius:7px;padding:9px 10px;color:inherit;font:inherit}
 button{margin-top:12px;width:100%%;background:#543eaa;color:#f7f3ff;border:1px solid #8a75db;border-radius:7px;padding:9px;font:inherit;font-weight:600;cursor:pointer}
 button:hover{background:#624ac2}
+.rem{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;color:#afc0cf;cursor:pointer}
+.rem input{width:auto;margin:0}
 .err{color:#ffaaaa;font-size:13px;margin:10px 0 0}</style></head><body>
 <form method="post" action="/login"><h1>Proxy<span>Press</span></h1><p>Enter the password to continue.</p>
 <input type="text" name="username" value="user" autocomplete="username" style="display:none" aria-hidden="true" tabindex="-1">
+<input type="hidden" name="remember_present" value="1">
 <label for="password">Password</label>
 <input id="password" type="password" name="password" autocomplete="current-password" aria-label="Password" autofocus required>
+<label class="rem"><input type="checkbox" name="remember" value="1" checked> Remember me</label>
 <button type="submit">Sign in</button>%s</form></body></html>"""
 LOGIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 
@@ -959,14 +1135,370 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def refuse(self):
         if AUTH and not PASSWORD and getattr(self, "_rate_limited", False):
             return self.send(429, b"Too many failed login attempts. Try again in 15 minutes.", "text/plain")
-        if self.path.startswith(("/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art")):
+        if self.path.startswith(("/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account")):
             return self.send(401, b'{"name":"Signed out","message":"Sign in again"}', "application/json")
         if PASSWORD:
             return self.login_page(200)
         self.send(401, b"Login required", "text/plain", [("WWW-Authenticate", 'Basic realm="Proxy Press", charset="UTF-8"')])
 
-    def share_json(self, status, data):
-        return self.send(status, json.dumps(data, ensure_ascii=True).encode(), "application/json")
+    def share_json(self, status, data, extra=()):
+        return self.send(status, json.dumps(data, ensure_ascii=True).encode(), "application/json", extra)
+
+    def _cookie_value(self, target):
+        for part in self.headers.get("Cookie", "").split(";"):
+            name, _, value = part.strip().partition("=")
+            if name == target:
+                return value
+        return ""
+
+    def _account_cookie_header(self, token, remember):
+        secure = "; Secure" if self.https() else ""
+        if not token:
+            return ("Set-Cookie", f"{ACCOUNT_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax{secure}")
+        max_age = f"; Max-Age={ACCOUNT_REMEMBER_DAYS * 86400}" if remember else ""
+        return ("Set-Cookie", f"{ACCOUNT_COOKIE}={token}{max_age}; Path=/; HttpOnly; SameSite=Lax{secure}")
+
+    def _current_account(self, db):
+        raw_token = self._cookie_value(ACCOUNT_COOKIE)
+        if not raw_token:
+            return None, False
+        token_hash = hashlib.sha256(raw_token.encode("utf-8", "replace")).hexdigest()
+        now = int(time.time())
+        row = db.execute(
+            "SELECT u.id, u.username, u.created, s.remember, s.expires, s.token_hash "
+            "FROM account_sessions s JOIN users u ON u.id = s.user_id "
+            "WHERE s.token_hash=? AND s.expires > ?",
+            (token_hash, now),
+        ).fetchone()
+        if not row:
+            return None, True
+        return {
+            "id": row[0],
+            "username": row[1],
+            "created": row[2],
+            "remember": bool(row[3]),
+            "expires": row[4],
+            "token_hash": row[5],
+        }, False
+
+    def _account_me_payload(self, db, acct):
+        st_row = db.execute(
+            "SELECT revision, updated, json_array_length(data, '$.decks') FROM account_state WHERE user_id=?",
+            (acct["id"],),
+        ).fetchone()
+        return {
+            "accountsEnabled": True,
+            "authenticated": True,
+            "user": {"id": acct["id"], "username": acct["username"], "created": acct["created"]},
+            "remember": acct["remember"],
+            "expires": acct["expires"],
+            "hasData": st_row is not None,
+            "revision": st_row[0] if st_row else 0,
+            "updated": st_row[1] if st_row else None,
+            "deckCount": int(st_row[2] or 0) if st_row else 0,
+        }
+
+    def _create_account_session(self, db, user_id, remember):
+        now = int(time.time())
+        ttl = ACCOUNT_REMEMBER_DAYS * 86400 if remember else ACCOUNT_SESSION_HOURS * 3600
+        expires = now + ttl
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        db.execute(
+            "INSERT INTO account_sessions (token_hash, user_id, remember, created, expires) VALUES (?,?,?,?,?)",
+            (token_hash, user_id, 1 if remember else 0, now, expires),
+        )
+        return raw_token, expires
+
+    def account_api(self, route):
+        try:
+            img_match = re.fullmatch(r"/account/images/([a-f0-9]{64})", route)
+            if self.command in ("GET", "HEAD"):
+                if route == "/account/me":
+                    with account_db() as db:
+                        acct, stale = self._current_account(db)
+                        if not acct:
+                            extra = [self._account_cookie_header("", False)] if stale else []
+                            return self.share_json(200, {"accountsEnabled": True, "authenticated": False}, extra)
+                        return self.share_json(200, self._account_me_payload(db, acct))
+                if route == "/account/state":
+                    with account_db() as db:
+                        acct, stale = self._current_account(db)
+                        if not acct:
+                            extra = [self._account_cookie_header("", False)] if stale else []
+                            return self.share_json(401, {"message": "Sign in to access your saved decks and settings."}, extra)
+                        row = db.execute("SELECT revision, updated, data FROM account_state WHERE user_id=?", (acct["id"],)).fetchone()
+                        if not row:
+                            return self.share_json(200, {"revision": 0, "updated": None, "state": None})
+                        try:
+                            state = json.loads(row[2])
+                        except ValueError:
+                            state = None
+                        return self.share_json(200, {"revision": row[0], "updated": row[1], "state": state})
+                if img_match:
+                    digest = img_match.group(1)
+                    with account_db() as db:
+                        acct, stale = self._current_account(db)
+                        if not acct:
+                            extra = [self._account_cookie_header("", False)] if stale else []
+                            return self.share_json(401, {"message": "Sign in to access account artwork."}, extra)
+                        row = db.execute(
+                            "SELECT i.mime, i.data FROM account_images i "
+                            "JOIN account_image_refs r ON r.image = i.hash "
+                            "WHERE r.user_id=? AND i.hash=?",
+                            (acct["id"], digest),
+                        ).fetchone()
+                    if not row:
+                        return self.share_json(404, {"message": "Asset not found."})
+                    etag = f'"{digest}"'
+                    return self.send(200, row[1], row[0], [
+                        ("ETag", etag),
+                        ("Cache-Control", "private, max-age=31536000, immutable"),
+                        ("Content-Security-Policy", "default-src 'none'; sandbox"),
+                    ])
+                return self.share_json(404, {"message": "Account endpoint not found."})
+
+            if not self._same_origin():
+                return self.share_json(403, {"message": "Open Proxy Press on this server to use accounts."})
+
+            if route == "/account/register":
+                ip = self.client_ip()
+                if too_many_failures(ip):
+                    return self.share_json(429, {"message": "Too many attempts. Try again in 15 minutes."})
+                body, err = self._read_body(16 * 1024, "Request body too large.")
+                if err:
+                    return self.share_json(*err)
+                try:
+                    payload = json.loads(body)
+                except (ValueError, UnicodeError):
+                    payload = None
+                if not isinstance(payload, dict):
+                    return self.share_json(400, {"message": "Invalid registration request."})
+                username = (payload.get("username") or "").strip()
+                password = payload.get("password")
+                remember = bool(payload.get("remember"))
+                if not valid_username(username):
+                    return self.share_json(400, {"message": "Username must be 2–32 characters using letters, numbers, dots, hyphens, or underscores."})
+                if not valid_password(password):
+                    return self.share_json(400, {"message": "Password must be at least 8 characters long."})
+                pw_hash = hash_password(password)
+                now = int(time.time())
+                with account_lock, account_db() as db:
+                    prune_account_data(db)
+                    if db.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+                        return self.share_json(409, {"message": "That username is already taken."})
+                    cur = db.execute("INSERT INTO users (username, password_hash, created) VALUES (?,?,?)", (username, pw_hash, now))
+                    user_id = cur.lastrowid
+                    raw_token, expires = self._create_account_session(db, user_id, remember)
+                    acct = {"id": user_id, "username": username, "created": now, "remember": remember, "expires": expires}
+                    resp_body = self._account_me_payload(db, acct)
+                return self.share_json(201, resp_body, [self._account_cookie_header(raw_token, remember)])
+
+            if route == "/account/login":
+                ip = self.client_ip()
+                if too_many_failures(ip):
+                    return self.share_json(429, {"message": "Too many failed sign-in attempts. Try again in 15 minutes."})
+                body, err = self._read_body(16 * 1024, "Request body too large.")
+                if err:
+                    return self.share_json(*err)
+                try:
+                    payload = json.loads(body)
+                except (ValueError, UnicodeError):
+                    payload = None
+                if not isinstance(payload, dict):
+                    return self.share_json(400, {"message": "Invalid sign-in request."})
+                username = (payload.get("username") or "").strip()
+                password = payload.get("password") or ""
+                remember = bool(payload.get("remember"))
+                with account_db() as db:
+                    row = db.execute("SELECT id, username, password_hash, created FROM users WHERE username=?", (username,)).fetchone()
+                stored_hash = row[2] if row else _DUMMY_PASSWORD_HASH
+                ok = isinstance(password, str) and verify_password(password, stored_hash) and row is not None
+                if not ok:
+                    record_failure(ip)
+                    return self.share_json(401, {"message": "Wrong username or password."})
+                user_id, canonical_name, created = row[0], row[1], row[3]
+                with account_lock, account_db() as db:
+                    prune_account_data(db)
+                    raw_token, expires = self._create_account_session(db, user_id, remember)
+                    acct = {"id": user_id, "username": canonical_name, "created": created, "remember": remember, "expires": expires}
+                    resp_body = self._account_me_payload(db, acct)
+                return self.share_json(200, resp_body, [self._account_cookie_header(raw_token, remember)])
+
+            if route == "/account/logout":
+                body, err = self._read_body(4096, "Request body too large.")
+                if err:
+                    return self.share_json(*err)
+                try:
+                    payload = json.loads(body) if body else {}
+                except (ValueError, UnicodeError):
+                    payload = {}
+                revoke_all = bool(isinstance(payload, dict) and payload.get("all"))
+                with account_lock, account_db() as db:
+                    acct, _ = self._current_account(db)
+                    if acct:
+                        if revoke_all:
+                            db.execute("DELETE FROM account_sessions WHERE user_id=?", (acct["id"],))
+                        else:
+                            db.execute("DELETE FROM account_sessions WHERE token_hash=?", (acct["token_hash"],))
+                    prune_account_data(db)
+                return self.share_json(200, {"authenticated": False}, [self._account_cookie_header("", False)])
+
+            if route == "/account/password":
+                ip = self.client_ip()
+                if too_many_failures(ip):
+                    return self.share_json(429, {"message": "Too many failed attempts. Try again in 15 minutes."})
+                body, err = self._read_body(16 * 1024, "Request body too large.")
+                if err:
+                    return self.share_json(*err)
+                try:
+                    payload = json.loads(body)
+                except (ValueError, UnicodeError):
+                    payload = None
+                if not isinstance(payload, dict):
+                    return self.share_json(400, {"message": "Invalid password change request."})
+                current_pw = payload.get("currentPassword") or ""
+                new_pw = payload.get("newPassword")
+                if not valid_password(new_pw):
+                    return self.share_json(400, {"message": "New password must be at least 8 characters long."})
+                with account_db() as db:
+                    acct, stale = self._current_account(db)
+                    if not acct:
+                        extra = [self._account_cookie_header("", False)] if stale else []
+                        return self.share_json(401, {"message": "Sign in to change your password."}, extra)
+                    stored = db.execute("SELECT password_hash FROM users WHERE id=?", (acct["id"],)).fetchone()[0]
+                if not isinstance(current_pw, str) or not verify_password(current_pw, stored):
+                    record_failure(ip)
+                    return self.share_json(401, {"message": "Current password is incorrect."})
+                new_hash = hash_password(new_pw)
+                with account_lock, account_db() as db:
+                    db.execute("UPDATE users SET password_hash=? WHERE id=?", (new_hash, acct["id"]))
+                    db.execute("DELETE FROM account_sessions WHERE user_id=? AND token_hash<>?", (acct["id"], acct["token_hash"]))
+                return self.share_json(200, {"updated": True})
+
+            if route == "/account/images":
+                mime = self.headers.get("Content-Type", "").split(";")[0].lower()
+                if mime not in ACCOUNT_ASSET_MIMES:
+                    return self.share_json(400, {"message": "Unsupported image or font format."})
+                with account_db() as db:
+                    acct, stale = self._current_account(db)
+                    if not acct:
+                        extra = [self._account_cookie_header("", False)] if stale else []
+                        return self.share_json(401, {"message": "Sign in to sync artwork."}, extra)
+                body, err = self._read_body(MAX_UPSTREAM, "Artwork must be 20 MB or smaller.")
+                if err:
+                    return self.share_json(*err)
+                if not account_asset_valid(mime, body):
+                    return self.share_json(400, {"message": "Invalid image or font data."})
+                digest = hashlib.sha256(body).hexdigest()
+                length = len(body)
+                now = int(time.time())
+                with account_lock, account_db() as db:
+                    linked = db.execute("SELECT 1 FROM account_image_refs WHERE user_id=? AND image=?", (acct["id"], digest)).fetchone()
+                    if not linked:
+                        used = db.execute(
+                            "SELECT COALESCE(SUM(i.size),0) FROM account_images i "
+                            "JOIN account_image_refs r ON r.image = i.hash WHERE r.user_id=?",
+                            (acct["id"],),
+                        ).fetchone()[0]
+                        if used + length > ACCOUNT_STORAGE_BYTES:
+                            return self.share_json(507, {"message": "Account storage limit reached. Remove unused decks or artwork."})
+                    if not db.execute("SELECT 1 FROM account_images WHERE hash=?", (digest,)).fetchone():
+                        db.execute("INSERT INTO account_images (hash, mime, data, size) VALUES (?,?,?,?)", (digest, mime, body, length))
+                    db.execute("INSERT OR REPLACE INTO account_image_refs (user_id, image, created) VALUES (?,?,?)", (acct["id"], digest, now))
+                return self.share_json(200, {"hash": digest})
+
+            if route == "/account/images/check":
+                body, err = self._read_body(2 * 1024 * 1024, "Request body too large.")
+                if err:
+                    return self.share_json(*err)
+                try:
+                    payload = json.loads(body)
+                except (ValueError, UnicodeError):
+                    payload = None
+                hashes = payload.get("hashes") if isinstance(payload, dict) else None
+                if not isinstance(hashes, list) or len(hashes) > 10000 or not all(isinstance(h, str) and re.fullmatch(r"[a-f0-9]{64}", h) for h in hashes):
+                    return self.share_json(400, {"message": "Invalid image hash list."})
+                now = int(time.time())
+                present, missing = [], []
+                with account_lock, account_db() as db:
+                    acct, stale = self._current_account(db)
+                    if not acct:
+                        extra = [self._account_cookie_header("", False)] if stale else []
+                        return self.share_json(401, {"message": "Sign in to sync artwork."}, extra)
+                    used = db.execute(
+                        "SELECT COALESCE(SUM(i.size),0) FROM account_images i "
+                        "JOIN account_image_refs r ON r.image = i.hash WHERE r.user_id=?",
+                        (acct["id"],),
+                    ).fetchone()[0]
+                    for digest in dict.fromkeys(hashes):
+                        row = db.execute("SELECT size FROM account_images WHERE hash=?", (digest,)).fetchone()
+                        if not row:
+                            missing.append(digest)
+                            continue
+                        linked = db.execute("SELECT 1 FROM account_image_refs WHERE user_id=? AND image=?", (acct["id"], digest)).fetchone()
+                        if linked:
+                            db.execute("UPDATE account_image_refs SET created=? WHERE user_id=? AND image=?", (now, acct["id"], digest))
+                            present.append(digest)
+                        elif used + row[0] <= ACCOUNT_STORAGE_BYTES:
+                            db.execute("INSERT OR REPLACE INTO account_image_refs (user_id, image, created) VALUES (?,?,?)", (acct["id"], digest, now))
+                            used += row[0]
+                            present.append(digest)
+                        else:
+                            return self.share_json(507, {"message": "Account storage limit reached. Remove unused decks or artwork."})
+                return self.share_json(200, {"present": present, "missing": missing})
+
+            if route == "/account/state":
+                body, err = self._read_body(ACCOUNT_MAX_STATE_BYTES, "Account data exceeds the 16 MB metadata limit.")
+                if err:
+                    return self.share_json(*err)
+                try:
+                    payload = json.loads(body)
+                except (ValueError, UnicodeError):
+                    payload = None
+                if not isinstance(payload, dict) or not valid_account_state(payload.get("state")):
+                    return self.share_json(400, {"message": "Invalid account data payload."})
+                state = payload["state"]
+                base_rev = payload.get("baseRevision")
+                force = bool(payload.get("force"))
+                if base_rev is not None and (type(base_rev) is not int or base_rev < 0):
+                    return self.share_json(400, {"message": "Invalid revision number."})
+                now = int(time.time())
+                needed = set(state["images"].values())
+                with account_lock, account_db() as db:
+                    acct, stale = self._current_account(db)
+                    if not acct:
+                        extra = [self._account_cookie_header("", False)] if stale else []
+                        return self.share_json(401, {"message": "Sign in to save your decks and settings."}, extra)
+                    cur_row = db.execute("SELECT revision, updated FROM account_state WHERE user_id=?", (acct["id"],)).fetchone()
+                    cur_rev = cur_row[0] if cur_row else 0
+                    cur_updated = cur_row[1] if cur_row else None
+                    if base_rev is not None and not force and base_rev != cur_rev:
+                        return self.share_json(409, {
+                            "message": "Your account was updated on another device.",
+                            "revision": cur_rev,
+                            "updated": cur_updated,
+                        })
+                    if needed:
+                        refs = {r[0] for r in db.execute("SELECT image FROM account_image_refs WHERE user_id=?", (acct["id"],))}
+                        if not needed <= refs:
+                            return self.share_json(400, {"message": "Some artwork has not finished uploading. Try again."})
+                    new_rev = cur_rev + 1
+                    serialized = json.dumps(state, ensure_ascii=True)
+                    db.execute(
+                        "INSERT INTO account_state (user_id, revision, updated, data) VALUES (?,?,?,?) "
+                        "ON CONFLICT(user_id) DO UPDATE SET revision=excluded.revision, updated=excluded.updated, data=excluded.data",
+                        (acct["id"], new_rev, now, serialized),
+                    )
+                    prune_account_data(db, user_id=acct["id"], keep_hashes=needed)
+                return self.share_json(200, {"revision": new_rev, "updated": now, "deckCount": len(state["decks"])})
+
+            return self.share_json(404, {"message": "Account endpoint not found."})
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except sqlite3.Error as err:
+            sys.stderr.write(f"[proxypress] account_api {route}: {type(err).__name__}: {err}\n")
+            return self.share_json(503, {"message": "Could not access account storage. Try again."})
 
     def share_api(self, route):
         try:
@@ -1243,10 +1775,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(413, b"Too large", "text/plain")
         raw = self.rfile.read(length)
         self._body_consumed = True
-        given = urllib.parse.parse_qs(raw.decode("utf-8", "replace")).get("password", [""])[0]
+        form = urllib.parse.parse_qs(raw.decode("utf-8", "replace"))
+        given = form.get("password", [""])[0]
         if hmac.compare_digest(given.encode(), PASSWORD.encode()):
             secure = "; Secure" if self.https() else ""
-            cookie = f"{COOKIE}={make_session()}; Max-Age={SESSION_DAYS * 86400}; Path=/; HttpOnly; SameSite=Lax{secure}"
+            remember = True if "remember_present" not in form else form.get("remember", [""])[0] == "1"
+            if remember:
+                token = make_session(days=SESSION_DAYS)
+                cookie = f"{COOKIE}={token}; Max-Age={SESSION_DAYS * 86400}; Path=/; HttpOnly; SameSite=Lax{secure}"
+            else:
+                token = make_session(hours=ACCOUNT_SESSION_HOURS)
+                cookie = f"{COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax{secure}"
             return self.send(303, b"", "text/plain", [("Location", "/"), ("Set-Cookie", cookie)])
         record_failure(ip)
         self.login_page(401, '<p class="err" role="alert">Wrong password.</p>')
@@ -1523,6 +2062,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.art_api(route)
         if route == "/shares":
             return self.share_api(route)
+        if route == "/account" or route.startswith("/account/"):
+            return self.account_api(route)
         if route.startswith("/mpc/"):
             if cmd == "HEAD":
                 return self.send(405, b"Method not allowed", "text/plain", [("Allow", "GET, POST")])
@@ -1585,6 +2126,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.art_api(route)
         if route == "/shares" or route.startswith("/shares/"):
             return self.share_api(route)
+        if route == "/account" or route.startswith("/account/"):
+            return self.account_api(route)
         if route.startswith("/mpc/"):
             return self.relay("POST")
         if route.startswith("/sf/"):

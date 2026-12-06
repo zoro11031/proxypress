@@ -13,6 +13,7 @@ services:
       TRUST_PROXY: "${TRUST_PROXY:-}"
       SHARE_STORAGE_MB: "${SHARE_STORAGE_MB:-20480}"
       SHARE_DECK_MB: "${SHARE_DECK_MB:-1024}"
+      ACCOUNT_STORAGE_MB: "${ACCOUNT_STORAGE_MB:-2048}"
     read_only: true
     tmpfs:
       - /tmp

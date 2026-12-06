@@ -60,10 +60,10 @@ button.primary:active{transform:scale(.98)}
 button.danger{color:var(--danger)}
 button:disabled{opacity:.4;cursor:not-allowed;pointer-events:none}
 button.icon{padding:3px 7px;font-size:14px}
-input[type=number],input[type=text],input[type=search],select,textarea{background:var(--sunk);border:1px solid var(--field);border-radius:var(--r-sm);padding:6px 9px;width:100%;transition:border-color .15s ease,box-shadow .15s ease}
-input[type=number],input[type=text],input[type=search],select{min-height:var(--ctl)}
+input[type=number],input[type=text],input[type=password],input[type=search],select,textarea{background:var(--sunk);border:1px solid var(--field);border-radius:var(--r-sm);padding:6px 9px;width:100%;transition:border-color .15s ease,box-shadow .15s ease}
+input[type=number],input[type=text],input[type=password],input[type=search],select{min-height:var(--ctl)}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
-input[type=number]:focus,input[type=text]:focus,input[type=search]:focus,select:focus,textarea:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0 2px rgb(var(--focus-rgb) / .15)}
+input[type=number]:focus,input[type=text]:focus,input[type=password]:focus,input[type=search]:focus,select:focus,textarea:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0 2px rgb(var(--focus-rgb) / .15)}
 input[type=color]{width:100%;height:var(--ctl);background:var(--sunk);border:1px solid var(--field);border-radius:var(--r-sm);padding:2px;cursor:pointer;transition:border-color .15s ease}
 ::placeholder{color:var(--placeholder);opacity:1}
 input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -72,12 +72,20 @@ header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:ce
 .hzone{display:flex;align-items:center;gap:var(--s2);min-width:0}
 .hzone-deck{justify-content:center}
 .hzone-act{justify-content:flex-end}
-.share-btn{gap:6px}
-.share-btn .ico{width:15px;height:15px}
+.share-btn,.account-btn{gap:6px}
+.share-btn .ico,.account-btn .ico{width:15px;height:15px}
+.account-btn[hidden]{display:none}
+.account-btn .acct-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none;display:none}
+.account-btn.signed-in .acct-dot{display:inline-block}
+.account-btn.syncing .acct-dot{background:var(--accent)}
+.account-btn.sync-error .acct-dot{background:var(--warning)}
+.account-btn .lbl{max-width:120px;overflow:hidden;text-overflow:ellipsis}
 /* Under 1250px the label would take the deck name's room: an icon, like Help. */
 @media(max-width:1250px){
-  #btnShare{width:var(--ctl);min-width:var(--ctl);height:var(--ctl);min-height:0;padding:0;border-radius:50%;justify-content:center;background:none;border-color:var(--hair);color:var(--muted)}
-  #btnShare .lbl{display:none}
+  #btnShare,#btnAccount{width:var(--ctl);min-width:var(--ctl);height:var(--ctl);min-height:0;padding:0;border-radius:50%;justify-content:center;background:none;border-color:var(--hair);color:var(--muted)}
+  #btnShare .lbl,#btnAccount .lbl{display:none}
+  #btnAccount.signed-in{position:relative;color:var(--text);border-color:var(--field)}
+  #btnAccount.signed-in .acct-dot{position:absolute;top:5px;right:5px}
 }
 header h1{font-size:18px;margin:0 2px 0 0;letter-spacing:.2px;display:flex;align-items:center;gap:8px;white-space:nowrap}
 header h1 span{color:inherit}
@@ -1075,6 +1083,29 @@ body[data-mode=order] .gal .tile .qty{bottom:unset;top:14px;right:14px}
 #tab-data .data-group:first-child{padding-top:0}
 #tab-data .data-group:last-child{border-bottom:0}
 #tab-data .data-group h3,#tab-data .data-group .hint{margin:0}
+#tab-data .data-group[hidden]{display:none}
+.acct-form{display:grid;gap:12px}
+.acct-form .field{margin:0}
+.acct-form .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.acct-form .err{color:var(--danger);font-size:12px;margin:0}
+.acct-form .err:empty{display:none}
+.acct-tabs{display:flex;gap:2px;margin:0 0 14px;padding:3px;background:var(--sunk);border:1px solid var(--field);border-radius:var(--r-md)}
+.acct-tabs button{flex:1;min-height:32px;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);font-weight:600;padding:0 10px}
+.acct-tabs button.on{background:var(--action);color:var(--action-ink)}
+.acct-summary{display:grid;gap:6px;padding:0 0 12px;border-bottom:1px solid var(--hair);margin-bottom:12px}
+.acct-summary-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.acct-user{font-size:16px;font-weight:650;overflow-wrap:anywhere}
+.acct-badge{font-size:12px;font-family:var(--mono);color:var(--muted)}
+.acct-badge.ok{color:var(--ok)}
+.acct-badge.warn{color:var(--warning)}
+.mig-list{display:grid;gap:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);margin:8px 0;max-height:220px;overflow:auto}
+.mig-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair)}
+.mig-row:last-child{border-bottom:0}
+.mig-row label{display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer;margin:0}
+.mig-row .mig-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mig-row .mig-meta{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap;flex:none}
+.mig-sec{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--hair)}
+.mig-sec:first-child{border-top:0;padding-top:0}
 #separateCutFiles>.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr))}
 #separateCutFiles>.row button{width:100%;white-space:normal}
 #cutSheetPicker{margin:8px 0}
@@ -1322,15 +1353,16 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
 body[data-mode=order] .preflight{margin:0 0 12px}
 body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
 @media(max-width:820px){
-  header{grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-rows:auto auto;column-gap:8px}
+  header{grid-template-columns:auto minmax(0,1fr) auto auto auto auto;grid-template-rows:auto auto;column-gap:6px}
   header h1{grid-row:1;grid-column:1}
   .hzone-brand,.hzone-act{display:contents}
   #modeSeg{grid-row:1;grid-column:2;justify-self:start}
-  #btnShare{grid-row:1;grid-column:3}
-  #btnHelp{grid-row:1;grid-column:4}
-  #btnSettings{grid-row:1;grid-column:5}
+  #btnAccount{grid-row:1;grid-column:3}
+  #btnShare{grid-row:1;grid-column:4}
+  #btnHelp{grid-row:1;grid-column:5}
+  #btnSettings{grid-row:1;grid-column:6}
   .hzone-deck{grid-row:2;grid-column:1/3;min-width:0}
-  #exportSplit{grid-row:2;grid-column:3/6;justify-self:end}
+  #exportSplit{grid-row:2;grid-column:3/7;justify-self:end}
   #saveStatus.is-saved,#saveStatus.is-temp{display:none}
   body[data-mode=print] .stage-controls+.preflight{margin:0 0 28px}
 }
@@ -1620,6 +1652,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
     <span class="stats" id="stats"></span><span id="saveStatus" class="is-saved" role="status">Saved</span><button id="retrySave" hidden>Retry save</button><button type="button" id="btnSaveTempDeck" hidden>Save as deck…</button>
   </div>
   <div class="hzone hzone-act">
+    <button type="button" id="btnAccount" class="account-btn" hidden title="Account" aria-label="Account"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.8"/><path d="M3 13.5c.8-2.6 2.7-4 5-4s4.2 1.4 5 4"/></svg><span class="acct-dot" aria-hidden="true"></span><span class="lbl" id="btnAccountLabel">Sign in</span></button>
     <button id="btnHelp" class="icon round" title="Help" aria-label="Help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"/><circle cx="8" cy="11.6" r=".5"/></svg></button>
     <button id="btnSettings" class="icon round" title="Backups and data" aria-label="Backups and data"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg></button>
     <button type="button" id="btnShare" class="share-btn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.5M5 5.2 8 2.2l3 3M3.5 8.5v5h9v-5"/></svg><span class="lbl">Share</span></button>
@@ -1963,6 +1996,11 @@ body:not(.has-cards) #toggleSidebar{display:none}
     </div>
 
     <div class="pane" id="tab-data">
+      <section class="data-group" id="accountDataGroup" aria-labelledby="accountHeading" hidden>
+        <h3 id="accountHeading">Account</h3>
+        <p class="hint" id="accountDataInfo"></p>
+        <div class="row" id="accountDataActions"></div>
+      </section>
       <section class="data-group" aria-labelledby="backupHeading">
         <h3 id="backupHeading">Backups</h3>
         <p class="hint">A backup includes all decks, artwork, and print settings.</p>
@@ -2599,6 +2637,12 @@ const store = (() => {
   };
 })();
 
+/* ---------- account & sync state ---------- */
+const ACC = { available:false, user:null, remember:false, expires:null, revision:0, updated:null, syncStatus:'idle', syncError:'', dirty:false, suppressSync:false };
+const kvKey = base => ACC.user ? `acct:${ACC.user.id}:${base}` : base;
+let protectedGuestImageKeys = new Set();
+const assetHashCache = new Map();
+
 /* ---------- state ---------- */
 const TEMP_DECK_ID = '__temp__';
 const TEMP_ORPHANS_KEY = 'pp_temp_orphans';
@@ -2661,10 +2705,14 @@ function save(immediate = false) {
     const d = deck(); if (d) d.updated = Date.now();
     const persistedDeckId = isTempDeck() ? (S.decks.some(x => x.id === S.lastSavedDeckId) ? S.lastSavedDeckId : S.decks[0]?.id || null) : S.deckId;
     const lastCalibrationState = d?.calibrationState ? structuredClone(d.calibrationState) : null;
-    const entries = [['decks', structuredClone(S.decks)], ['ui', {deckId:persistedDeckId, settings:S.settings, activePreset:S.activePreset, lastCalibrationState, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], ['presets', structuredClone(S.presets)]];
+    const entries = [[kvKey('decks'), structuredClone(S.decks)], [kvKey('ui'), {deckId:persistedDeckId, settings:S.settings, activePreset:S.activePreset, lastCalibrationState, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], [kvKey('presets'), structuredClone(S.presets)]];
     const snapshot = structuredClone(entries);
     saveQueue = saveQueue.catch(() => {}).then(() => store.commit(snapshot));
-    try { await saveQueue; if (generation === saveGeneration) syncSaveStatus('saved'); }
+    try {
+      await saveQueue;
+      if (generation === saveGeneration) syncSaveStatus('saved');
+      if (ACC.user && !ACC.suppressSync) { ACC.dirty = true; scheduleAccountSync(); }
+    }
     catch { if (generation === saveGeneration) syncSaveStatus('failed'); }
   };
   if (immediate) flush();
@@ -2672,28 +2720,32 @@ function save(immediate = false) {
 }
 
 $('#retrySave').onclick=()=>save();
-async function load() {
+async function load(opts = {}) {
   const [decks, presets, ui, cachedAssets, mpcC, cc] = await Promise.all([
-    store.get('kv', 'decks'), store.get('kv', 'presets'), store.get('kv', 'ui'),
-    store.get('kv', 'server_assets'), store.get('kv', 'mpc_cache'), store.get('kv', 'card_cache')
+    store.get('kv', kvKey('decks')), store.get('kv', kvKey('presets')), store.get('kv', kvKey('ui')),
+    opts.reloadOnly ? null : store.get('kv', 'server_assets'),
+    opts.reloadOnly ? null : store.get('kv', 'mpc_cache'),
+    opts.reloadOnly ? null : store.get('kv', 'card_cache')
   ]);
   S.decks = decks || [];
   if (!store.persistent) $('#saveStatus').textContent = 'Save failed — browser storage unavailable';
   S.presets = presets || [];
-  if (cachedAssets?.sets?.length) {
-    serverAssetsSig = cachedAssets.sig;
-    serverSets.push(...cachedAssets.sets);
-    Object.assign(serverFonts, cachedAssets.fonts || {});
-  }
-  const now = Date.now();
-  if (mpcC) {
-    if (mpcC.sources) mpcSources = mpcC.sources;
-    if (mpcC.details) for (const [k, v] of Object.entries(mpcC.details)) {
-      if (v && (!v._ts || now - v._ts < MPC_CACHE_TTL_MS)) mpcDetails.set(k, v);
+  if (!opts.reloadOnly) {
+    if (cachedAssets?.sets?.length) {
+      serverAssetsSig = cachedAssets.sig;
+      serverSets.push(...cachedAssets.sets);
+      Object.assign(serverFonts, cachedAssets.fonts || {});
     }
-  }
-  if (Array.isArray(cc)) for (const c of cc) {
-    if (c?.id && (!c._ts || now - c._ts < CARD_CACHE_TTL_MS)) cacheCard(c);
+    const now = Date.now();
+    if (mpcC) {
+      if (mpcC.sources) mpcSources = mpcC.sources;
+      if (mpcC.details) for (const [k, v] of Object.entries(mpcC.details)) {
+        if (v && (!v._ts || now - v._ts < MPC_CACHE_TTL_MS)) mpcDetails.set(k, v);
+      }
+    }
+    if (Array.isArray(cc)) for (const c of cc) {
+      if (c?.id && (!c._ts || now - c._ts < CARD_CACHE_TTL_MS)) cacheCard(c);
+    }
   }
   if (ui) {
     S.foilColorDefaults = cleanFoilColors(ui.foilColorDefaults);
@@ -2701,11 +2753,12 @@ async function load() {
     S.deckId = ui.deckId; S.settings = cleanSettings(ui.settings); S.calibrationProfileId = typeof ui.calibrationProfileId === 'string' ? ui.calibrationProfileId : null;
     S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) || BUILTIN_PRESETS.some(p => p.id === ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || 'et2800'; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
   } else {
-    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings}; S.activePreset = null; S.printer = 'et2800'; S.mpc = {...MPC_DEFAULTS};
+    S.foilColorDefaults = null; S.standardColorDefaults = null; S.calibrationProfileId = null; S.calibrationProfiles = []; S.ccFonts = {}; S.ccFontNames = {}; S.frameSets = []; S.ccStyle = null;
+    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings}; S.activePreset = null; S.printer = 'et2800'; S.printerByKind = {}; S.mpc = {...MPC_DEFAULTS}; S.showCuts = false;
   }
   if (ui && !ui.orderStockVersion) {
     S.mpc.stock = MPC_DEFAULTS.stock;
-    await store.set('kv', 'ui', {...ui, mpc:S.mpc, orderStockVersion:1});
+    await store.set('kv', kvKey('ui'), {...ui, mpc:S.mpc, orderStockVersion:1});
   }
   S.lastSavedDeckId = S.decks.some(d => d.id === ui?.deckId) ? ui.deckId : (S.decks[0]?.id || null);
   for (const d of S.decks) {
@@ -2728,16 +2781,25 @@ async function load() {
     printSettings: startSettings,
     orderSettings: startMpc
   };
-  S.deckId = TEMP_DECK_ID;
-  S.settings = cleanSettings(startSettings);
-  Object.assign(S.mpc, startMpc);
-  try {
-    const orphans = JSON.parse(localStorage.getItem(TEMP_ORPHANS_KEY) || '[]');
-    if (Array.isArray(orphans) && orphans.length) {
-      localStorage.removeItem(TEMP_ORPHANS_KEY);
-      for (const key of orphans) removeImageIfUnused(key).catch(() => {});
-    }
-  } catch {}
+  if (opts.openSavedDeck && S.lastSavedDeckId && refDeck) {
+    S.deckId = S.lastSavedDeckId;
+    S.settings = cleanSettings(refDeck.printSettings || ui?.settings || S.settings);
+    Object.assign(S.mpc, cleanOrderSettings(refDeck.orderSettings || startMpc));
+    S.activePreset = refDeck.activePreset ?? S.activePreset ?? null;
+  } else {
+    S.deckId = TEMP_DECK_ID;
+    S.settings = cleanSettings(startSettings);
+    Object.assign(S.mpc, startMpc);
+  }
+  if (!opts.reloadOnly) {
+    try {
+      const orphans = JSON.parse(localStorage.getItem(TEMP_ORPHANS_KEY) || '[]');
+      if (Array.isArray(orphans) && orphans.length) {
+        localStorage.removeItem(TEMP_ORPHANS_KEY);
+        for (const key of orphans) removeImageIfUnused(key).catch(() => {});
+      }
+    } catch {}
+  }
 }
 
 /* ---------- images ---------- */
@@ -4852,6 +4914,7 @@ async function removeImageIfUnused(key) {
   if (deckUndo && (deckUndo.target?.cardback?.custom === key || deckUndo.target?.snapshot?.some(entryUsesKey))) return;
   if (tempUndo && deckUsesKey(tempUndo)) return;
   if (deletedDeckUndo && deckUsesKey(deletedDeckUndo.deck)) return;
+  if (ACC.user && protectedGuestImageKeys.has(key)) return;
   const used = allDecks().some(deckUsesKey) || S.settings.backImage === key || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
   if (!used) {
     await store.del('images', key);
@@ -15450,6 +15513,7 @@ $('#resetSettings').onclick = () => {
 };
 $('#wipe').onclick = () => {
   const proceed = async () => {
+    ACC.suppressSync = true;
     await store.clear(); location.reload();
   };
   if (window.confirm !== nativeConfirm) {
@@ -15459,7 +15523,9 @@ $('#wipe').onclick = () => {
   } else {
     askConfirm({
       title: 'Erase all local data',
-      message: 'Erase every deck, preset, setting, and uploaded image stored on this device? This cannot be undone.',
+      message: ACC.user
+        ? 'Erase all local data cached in this browser? Your synced account data on the server stays saved.'
+        : 'Erase every deck, preset, setting, and uploaded image stored on this device? This cannot be undone.',
       ok: 'Erase all data',
       cancel: 'Cancel',
       danger: true
@@ -15468,10 +15534,940 @@ $('#wipe').onclick = () => {
 };
 async function renderStorage() {
   $('#signOut').hidden = !location.protocol.startsWith('http') || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  let txt = store.persistent ? 'Saved in this browser.' : 'Storage is unavailable. Save a backup before closing.';
+  let txt = store.persistent ? (ACC.user ? `Synced to account ${ACC.user.username} and cached in this browser.` : 'Saved in this browser.') : 'Storage is unavailable. Save a backup before closing.';
   try { const e = await navigator.storage?.estimate(); if (e) txt += ` About ${(e.usage/1048576).toFixed(1)} MB used.`; } catch {}
   $('#storageInfo').textContent = txt;
+  renderAccountDataSection();
 }
+
+/* ---------- accounts, remember me, cloud sync & migration ---------- */
+let accountSyncTimer = null, accountSyncQueue = Promise.resolve();
+let pendingQuickPrintMigration = null;
+function closeAllModals() { modalParents.length = 0; closeModal(true); }
+
+async function accountRequest(path, body, type = 'application/json') {
+  const opts = body === undefined
+    ? {method:'GET', credentials:'same-origin'}
+    : {method:'POST', credentials:'same-origin', headers:{'Content-Type':type}, body:body instanceof Blob ? body : JSON.stringify(body)};
+  const response = await fetch(path, opts);
+  const data = await response.json().catch(() => ({}));
+  return {ok:response.ok, status:response.status, data};
+}
+
+function collectWorkspaceImageKeys(decks, settings, presets, ccFonts, frameSets) {
+  const keys = new Set();
+  if (settings?.backImage) keys.add(settings.backImage);
+  for (const d of Array.isArray(decks) ? decks : []) {
+    if (!d) continue;
+    for (const k of printDeckKeys(d, d.printSettings || {})) keys.add(k);
+  }
+  for (const p of Array.isArray(presets) ? presets : []) {
+    if (p?.settings?.backImage) keys.add(p.settings.backImage);
+  }
+  for (const k of Object.values(ccFonts || {})) if (k) keys.add(k);
+  for (const f of Array.isArray(frameSets) ? frameSets : []) {
+    for (const k of Object.values(f?.images || {})) if (k) keys.add(k);
+  }
+  return [...keys];
+}
+
+async function refreshProtectedGuestImageKeys() {
+  if (!ACC.user) { protectedGuestImageKeys.clear(); return; }
+  const [gDecks, gPresets, gUi] = await Promise.all([
+    store.get('kv', 'decks'), store.get('kv', 'presets'), store.get('kv', 'ui')
+  ]);
+  protectedGuestImageKeys = new Set(collectWorkspaceImageKeys(
+    gDecks, gUi?.settings, gPresets, gUi?.ccFonts, gUi?.frameSets
+  ));
+}
+
+async function hashBlobSha256(blob) {
+  if (!globalThis.crypto?.subtle?.digest) return null;
+  try {
+    const buf = await blob.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+}
+
+async function uploadAccountAssets(keys) {
+  const unique = [...new Set(keys.filter(Boolean))];
+  const release = retainImageKeys(unique);
+  const map = Object.create(null);
+  try {
+    const items = [];
+    for (const key of unique) {
+      const blob = await store.get('images', key);
+      if (!blob?.size) continue;
+      const rev = imageRevisions.get(key) || 0;
+      const cached = assetHashCache.get(key);
+      let hash = cached && cached.rev === rev ? cached.hash : null;
+      if (!hash) hash = await hashBlobSha256(blob);
+      if (hash) assetHashCache.set(key, {rev, hash});
+      items.push({key, blob, rev, hash});
+    }
+    const knownHashes = [...new Set(items.map(x => x.hash).filter(Boolean))];
+    const present = new Set();
+    if (knownHashes.length) {
+      const chk = await accountRequest('/account/images/check', {hashes: knownHashes});
+      if (chk.status === 401) throw Object.assign(new Error('Sign in again to sync your account.'), {authExpired:true});
+      if (!chk.ok) throw new Error(chk.data?.message || 'Could not verify synced artwork.');
+      for (const h of chk.data.present || []) present.add(h);
+    }
+    for (const item of items) {
+      if (item.hash && present.has(item.hash)) {
+        map[item.key] = item.hash;
+        continue;
+      }
+      const mime = item.blob.type || 'application/octet-stream';
+      const up = await accountRequest('/account/images', item.blob, mime);
+      if (up.status === 401) throw Object.assign(new Error('Sign in again to sync your account.'), {authExpired:true});
+      if (!up.ok) throw new Error(up.data?.message || 'Could not upload artwork to your account.');
+      assetHashCache.set(item.key, {rev: item.rev, hash: up.data.hash});
+      present.add(up.data.hash);
+      map[item.key] = up.data.hash;
+    }
+    return map;
+  } finally { await release(); }
+}
+
+async function downloadAccountAssets(imagesMap) {
+  const entries = Object.entries(imagesMap || {});
+  const byHash = new Map();
+  for (const [key, hash] of entries) {
+    if (!/^[a-f0-9]{64}$/.test(hash || '')) continue;
+    const existing = await store.get('images', key);
+    if (existing?.size) {
+      const rev = imageRevisions.get(key) || 0;
+      const cached = assetHashCache.get(key);
+      let curHash = cached && cached.rev === rev ? cached.hash : await hashBlobSha256(existing);
+      if (curHash === hash) {
+        assetHashCache.set(key, {rev, hash});
+        byHash.set(hash, existing);
+        continue;
+      }
+    }
+    let blob = byHash.get(hash);
+    if (!blob) {
+      const res = await fetch('/account/images/' + hash, {credentials:'same-origin'});
+      if (!res.ok) continue;
+      blob = await res.blob();
+      if (!blob.size) continue;
+      byHash.set(hash, blob);
+    }
+    await store.set('images', key, blob);
+    assetHashCache.set(key, {rev: imageRevisions.get(key) || 0, hash});
+  }
+}
+
+function buildAccountStatePayload(imagesMap) {
+  rememberProjectSetup();
+  const d = deck();
+  const persistedDeckId = isTempDeck()
+    ? (S.decks.some(x => x.id === S.lastSavedDeckId) ? S.lastSavedDeckId : S.decks[0]?.id || null)
+    : S.deckId;
+  const lastCalibrationState = d?.calibrationState ? structuredClone(d.calibrationState) : null;
+  return {
+    version: 1,
+    decks: structuredClone(S.decks),
+    settings: cleanSettings(S.settings),
+    presets: structuredClone(S.presets),
+    activePreset: S.activePreset || null,
+    deckId: persistedDeckId,
+    lastCalibrationState,
+    calibrationProfiles: structuredClone(S.calibrationProfiles || []),
+    calibrationProfileId: S.calibrationProfileId || null,
+    foilColorDefaults: cleanFoilColors(S.foilColorDefaults),
+    standardColorDefaults: cleanFoilColors(S.standardColorDefaults),
+    printer: S.printer || 'et2800',
+    printerByKind: structuredClone(S.printerByKind || {}),
+    mpc: cleanOrderSettings(S.mpc),
+    showCuts: !!S.showCuts,
+    mode: S.mode === 'order' ? 'order' : 'print',
+    ccFonts: structuredClone(S.ccFonts || {}),
+    ccFontNames: structuredClone(S.ccFontNames || {}),
+    frameSets: structuredClone(S.frameSets || []),
+    ccStyle: typeof S.ccStyle === 'string' ? S.ccStyle : null,
+    images: imagesMap,
+  };
+}
+
+async function storeServerStateLocally(state) {
+  const settings = cleanSettings(state.settings);
+  const decks = (Array.isArray(state.decks) ? state.decks : []).map(raw => {
+    const d = cleanDeck(raw);
+    d.printSettings = cleanSettings(d.printSettings || settings);
+    d.orderSettings = cleanOrderSettings(d.orderSettings || state.mpc);
+    return d;
+  });
+  const presets = (Array.isArray(state.presets) ? state.presets : [])
+    .filter(p => p && typeof p === 'object')
+    .map(p => ({id:String(p.id || uid()), name:String(p.name || 'Saved preset'), settings:cleanSettings(p.settings)}));
+  const calibrationProfiles = (Array.isArray(state.calibrationProfiles) ? state.calibrationProfiles : [])
+    .filter(p => p && typeof p === 'object' && p.settings && typeof p.settings === 'object')
+    .map(p => structuredClone(p));
+  const ui = {
+    deckId: typeof state.deckId === 'string' ? state.deckId : (decks[0]?.id || null),
+    settings,
+    activePreset: typeof state.activePreset === 'string' ? state.activePreset : null,
+    lastCalibrationState: cleanCalibrationState(state.lastCalibrationState),
+    calibrationProfiles,
+    calibrationProfileId: typeof state.calibrationProfileId === 'string' ? state.calibrationProfileId : null,
+    foilColorDefaults: cleanFoilColors(state.foilColorDefaults),
+    standardColorDefaults: cleanFoilColors(state.standardColorDefaults),
+    zoom: S.zoom,
+    zoomMode: S.zoomMode,
+    orderDensity: S.orderDensity,
+    showBacks: false,
+    proofViewVersion: 1,
+    orderShowBacks: false,
+    advOpen: S.advOpen,
+    printer: typeof state.printer === 'string' ? state.printer : 'et2800',
+    printerByKind: state.printerByKind && typeof state.printerByKind === 'object' ? structuredClone(state.printerByKind) : {},
+    mpc: cleanOrderSettings(state.mpc),
+    orderStockVersion: 1,
+    showCuts: !!state.showCuts,
+    mode: state.mode === 'order' ? 'order' : 'print',
+    welcomed: true,
+    manaAdv: S.manaAdv,
+    ccFonts: state.ccFonts && typeof state.ccFonts === 'object' ? structuredClone(state.ccFonts) : {},
+    ccFontNames: state.ccFontNames && typeof state.ccFontNames === 'object' ? structuredClone(state.ccFontNames) : {},
+    frameSets: Array.isArray(state.frameSets) ? structuredClone(state.frameSets) : [],
+    ccStyle: typeof state.ccStyle === 'string' ? state.ccStyle : null,
+  };
+  const entries = [[kvKey('decks'), decks], [kvKey('ui'), ui], [kvKey('presets'), presets]];
+  if (store.persistent) await store.commit(entries);
+  else for (const [k, v] of entries) await store.set('kv', k, v);
+}
+
+async function pullAccountFromServer({reload = true, openSavedDeck = true} = {}) {
+  if (!ACC.user) return false;
+  const res = await accountRequest('/account/state');
+  if (res.status === 401) {
+    handleAccountSessionExpired();
+    return false;
+  }
+  if (!res.ok) throw new Error(res.data?.message || 'Could not load account data.');
+  ACC.revision = res.data.revision || 0;
+  ACC.updated = res.data.updated || null;
+  const serverState = res.data.state;
+  if (serverState && typeof serverState === 'object') {
+    await downloadAccountAssets(serverState.images || {});
+    await storeServerStateLocally(serverState);
+    ACC.syncStatus = 'synced';
+    ACC.syncError = '';
+    ACC.dirty = false;
+    if (reload) {
+      ACC.suppressSync = true;
+      try {
+        await load({reloadOnly:true, openSavedDeck});
+        restoreDeckImport();
+        applyMode();
+        $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#showCuts').checked = !!S.showCuts;
+        renderAll();
+      } finally { ACC.suppressSync = false; }
+    }
+    renderAccountUi();
+    return true;
+  }
+  ACC.syncStatus = 'synced';
+  ACC.syncError = '';
+  ACC.dirty = false;
+  if (reload) {
+    ACC.suppressSync = true;
+    try {
+      await load({reloadOnly:true, openSavedDeck:false});
+      restoreDeckImport();
+      applyMode();
+      renderAll();
+    } finally { ACC.suppressSync = false; }
+  }
+  renderAccountUi();
+  return false;
+}
+
+function handleAccountSessionExpired() {
+  ACC.user = null; ACC.remember = false; ACC.expires = null; ACC.revision = 0; ACC.updated = null;
+  ACC.syncStatus = 'idle'; ACC.syncError = ''; ACC.dirty = false;
+  protectedGuestImageKeys.clear();
+  renderAccountUi();
+  toast('Your account session expired. Sign in again to keep syncing.', 7000, {label:'Sign in', fn:() => openAuthModal('login')});
+}
+
+function scheduleAccountSync() {
+  if (!ACC.user || ACC.suppressSync) return;
+  clearTimeout(accountSyncTimer);
+  accountSyncTimer = setTimeout(() => { syncAccountNow({quiet:true}); }, 800);
+}
+
+function syncAccountNow({force = false, quiet = true} = {}) {
+  clearTimeout(accountSyncTimer);
+  if (!ACC.user) return Promise.resolve(false);
+  const run = async () => {
+    if (!ACC.user) return false;
+    ACC.syncStatus = 'syncing'; ACC.syncError = '';
+    renderAccountUi();
+    try {
+      const keys = collectWorkspaceImageKeys(S.decks, S.settings, S.presets, S.ccFonts, S.frameSets);
+      const imagesMap = await uploadAccountAssets(keys);
+      const state = buildAccountStatePayload(imagesMap);
+      const res = await accountRequest('/account/state', {state, baseRevision: ACC.revision, force});
+      if (res.status === 401) { handleAccountSessionExpired(); return false; }
+      if (res.status === 409) {
+        ACC.syncStatus = 'conflict';
+        ACC.syncError = res.data?.message || 'Your account was updated on another device.';
+        renderAccountUi();
+        toast('Account updated on another device.', 9000, {label:'Resolve', fn:() => openSyncConflictModal()});
+        return false;
+      }
+      if (!res.ok) throw new Error(res.data?.message || 'Could not sync to your account.');
+      ACC.revision = res.data.revision;
+      ACC.updated = res.data.updated;
+      ACC.syncStatus = 'synced';
+      ACC.syncError = '';
+      ACC.dirty = false;
+      renderAccountUi();
+      if (!quiet) toast('Decks and print settings synced to your account.');
+      return true;
+    } catch (err) {
+      if (err?.authExpired) { handleAccountSessionExpired(); return false; }
+      ACC.syncStatus = 'error';
+      ACC.syncError = err?.message || 'Sync failed.';
+      renderAccountUi();
+      if (!quiet) toast('Sync failed: ' + ACC.syncError, 8000);
+      return false;
+    }
+  };
+  accountSyncQueue = accountSyncQueue.catch(() => {}).then(run);
+  return accountSyncQueue;
+}
+
+function openSyncConflictModal() {
+  openModal(`<div class="hd"><b>Sync conflict</b><button data-close>Close</button></div><div class="bd">
+    <p>Your account has newer changes saved from another device or tab.</p>
+    <p class="hint">Choose which version to keep.</p>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap">
+      <button type="button" id="conflictPull" class="primary">Load latest from account</button>
+      <button type="button" id="conflictPush">Keep this device’s changes</button>
+    </div>
+    <p class="hint" id="conflictStatus" role="status"></p>
+  </div>`);
+  $('#modal').classList.add('narrow');
+  const status = $('#conflictStatus');
+  $('#conflictPull').onclick = async () => {
+    $('#conflictPull').disabled = $('#conflictPush').disabled = true;
+    status.textContent = 'Loading account data…';
+    try { await pullAccountFromServer({reload:true, openSavedDeck:true}); closeModal(true); toast('Loaded latest decks and settings from your account.'); }
+    catch (err) { status.textContent = err.message; $('#conflictPull').disabled = $('#conflictPush').disabled = false; }
+  };
+  $('#conflictPush').onclick = async () => {
+    $('#conflictPull').disabled = $('#conflictPush').disabled = true;
+    status.textContent = 'Saving this device’s version…';
+    const ok = await syncAccountNow({force:true, quiet:true});
+    if (ok) { closeModal(true); toast('Saved this device’s decks and settings to your account.'); }
+    else { status.textContent = ACC.syncError || 'Could not save changes.'; $('#conflictPull').disabled = $('#conflictPush').disabled = false; }
+  };
+}
+
+function formatSyncTime(ts) {
+  if (!ts) return 'Not synced yet';
+  try {
+    return new Date(ts * 1000).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+  } catch { return 'Synced'; }
+}
+
+function renderAccountUi() {
+  const btn = $('#btnAccount'), lbl = $('#btnAccountLabel');
+  if (!btn) return;
+  btn.hidden = !ACC.available;
+  if (!ACC.available) { renderAccountDataSection(); return; }
+  const signedIn = !!ACC.user;
+  btn.classList.toggle('signed-in', signedIn);
+  btn.classList.toggle('syncing', signedIn && ACC.syncStatus === 'syncing');
+  btn.classList.toggle('sync-error', signedIn && (ACC.syncStatus === 'error' || ACC.syncStatus === 'conflict'));
+  if (signedIn) {
+    lbl.textContent = ACC.user.username;
+    const st = ACC.syncStatus === 'syncing' ? 'Syncing…' : ACC.syncStatus === 'conflict' ? 'Sync conflict' : ACC.syncStatus === 'error' ? 'Sync paused' : 'Synced';
+    btn.title = `Account: ${ACC.user.username} (${st})`;
+    btn.setAttribute('aria-label', `Account ${ACC.user.username}, ${st}`);
+  } else {
+    lbl.textContent = 'Sign in';
+    btn.title = 'Sign in or create an account';
+    btn.setAttribute('aria-label', 'Sign in or create an account');
+  }
+  renderAccountDataSection();
+}
+
+function renderAccountDataSection() {
+  const grp = $('#accountDataGroup'), info = $('#accountDataInfo'), acts = $('#accountDataActions');
+  if (!grp || !info || !acts) return;
+  grp.hidden = !ACC.available;
+  if (!ACC.available) return;
+  if (!ACC.user) {
+    info.textContent = 'Sign in to store your decks, artwork, and printing & alignment settings on this server.';
+    acts.innerHTML = '<button type="button" id="dataAcctSignIn" class="primary">Sign in / Create account</button>';
+    $('#dataAcctSignIn').onclick = () => openAuthModal('login', $('#tab-data').closest('#modal') ? 'Back to backups & data' : '');
+    return;
+  }
+  const sessionTxt = ACC.remember ? 'Remembered on this browser' : 'This browser session only';
+  const syncTxt = ACC.syncStatus === 'syncing' ? 'Syncing…'
+    : ACC.syncStatus === 'conflict' ? 'Sync conflict — action needed'
+    : ACC.syncStatus === 'error' ? `Sync error: ${ACC.syncError}`
+    : ACC.updated ? `Last synced ${formatSyncTime(ACC.updated)}` : 'Ready to sync';
+  info.textContent = `Signed in as ${ACC.user.username} · ${sessionTxt} · ${syncTxt}.`;
+  acts.innerHTML = `<button type="button" id="dataAcctManage">Account settings…</button><button type="button" id="dataAcctMigrate">Import stored decks…</button><button type="button" id="dataAcctSync">Sync now</button><button type="button" id="dataAcctOut">Sign out</button>`;
+  const backLabel = $('#tab-data').closest('#modal') ? 'Back to backups & data' : '';
+  $('#dataAcctManage').onclick = () => openAccountModal(backLabel);
+  $('#dataAcctMigrate').onclick = async () => openMigrationModal(await readLocalMigrationSource(), {backLabel});
+  $('#dataAcctSync').onclick = () => syncAccountNow({quiet:false});
+  $('#dataAcctOut').onclick = () => signOutAccount();
+}
+
+/* ---------- stored-deck & print/alignment settings migration ---------- */
+function settingsDifferFromDefault(raw) {
+  if (!raw || typeof raw !== 'object') return false;
+  const base = cleanSettings({...DEFAULTS, ...BUILTIN_PRESETS[0].settings});
+  const cur = cleanSettings(raw);
+  const keys = [...CALIBRATION_KEYS, 'pageSize', 'pageW', 'pageH', 'orientation', 'cardPreset', 'bleed', 'margin', 'silhouette', 'scmTemplate', 'duplexMethod', 'duplexFlip', 'stock', 'brightness', 'midtones', 'shadows', 'saturation', 'contrast', 'foilTint', 'whiteBase', 'backImage'];
+  return keys.some(k => cur[k] !== base[k]);
+}
+
+function summarizeLocalSettings(mig) {
+  const parts = [];
+  if (mig.hasAlignmentOverrides) parts.push('alignment offsets/scale');
+  if (mig.hasPrintOverrides) parts.push('print & layout settings');
+  if (mig.calibrationProfiles.length) parts.push(`${mig.calibrationProfiles.length} calibration ${mig.calibrationProfiles.length === 1 ? 'profile' : 'profiles'}`);
+  if (mig.presets.length) parts.push(`${mig.presets.length} saved ${mig.presets.length === 1 ? 'preset' : 'presets'}`);
+  if (mig.foilColorDefaults || mig.standardColorDefaults) parts.push('color defaults');
+  if (Object.keys(mig.ccFonts || {}).length || (mig.frameSets || []).length) parts.push('custom fonts/frames');
+  return parts.length ? parts.join(', ') : 'print & alignment settings';
+}
+
+async function readLocalMigrationSource(extraTempDeck = null) {
+  const [gDecks, gPresets, gUi] = await Promise.all([
+    store.get('kv', 'decks'), store.get('kv', 'presets'), store.get('kv', 'ui')
+  ]);
+  const existingIds = new Set(S.decks.map(d => d.id));
+  const rawDecks = Array.isArray(gDecks) ? gDecks.filter(d => d && typeof d === 'object') : [];
+  const decks = rawDecks.map(d => ({
+    raw: structuredClone(d),
+    id: String(d.id || ''),
+    name: String(d.name || 'Untitled deck'),
+    cards: (Array.isArray(d.entries) ? d.entries : []).reduce((n, e) => n + (Math.max(0, Math.floor(+e?.qty) || 0)), 0),
+    alreadyInAccount: existingIds.has(String(d.id || '')),
+    isQuickPrint: false,
+  }));
+  if (extraTempDeck && Array.isArray(extraTempDeck.entries) && extraTempDeck.entries.length) {
+    decks.unshift({
+      raw: structuredClone({...extraTempDeck, id: uid(), temp: false, name: 'Quick print deck'}),
+      id: '__quick_print__',
+      name: 'Quick print (unsaved)',
+      cards: extraTempDeck.entries.reduce((n, e) => n + (Math.max(0, Math.floor(+e?.qty) || 0)), 0),
+      alreadyInAccount: false,
+      isQuickPrint: true,
+    });
+  }
+  const settings = gUi?.settings ? cleanSettings(gUi.settings) : null;
+  const calibrationProfiles = Array.isArray(gUi?.calibrationProfiles) ? structuredClone(gUi.calibrationProfiles) : [];
+  const presets = Array.isArray(gPresets) ? structuredClone(gPresets) : [];
+  const foilColorDefaults = cleanFoilColors(gUi?.foilColorDefaults);
+  const standardColorDefaults = cleanFoilColors(gUi?.standardColorDefaults);
+  const hasAlignmentOverrides = !!(settings && CALIBRATION_KEYS.some(k => settings[k] !== DEFAULTS[k]));
+  const hasPrintOverrides = settingsDifferFromDefault(gUi?.settings);
+  const hasCustomSettings = !!(hasPrintOverrides || hasAlignmentOverrides || calibrationProfiles.length || presets.length || foilColorDefaults || standardColorDefaults || Object.keys(gUi?.ccFonts || {}).length || (gUi?.frameSets || []).length);
+  return {
+    decks,
+    newDeckCount: decks.filter(d => !d.alreadyInAccount).length,
+    settings,
+    calibrationProfiles,
+    calibrationProfileId: typeof gUi?.calibrationProfileId === 'string' ? gUi.calibrationProfileId : null,
+    lastCalibrationState: cleanCalibrationState(gUi?.lastCalibrationState),
+    presets,
+    activePreset: typeof gUi?.activePreset === 'string' ? gUi.activePreset : null,
+    foilColorDefaults,
+    standardColorDefaults,
+    printer: typeof gUi?.printer === 'string' ? gUi.printer : null,
+    printerByKind: gUi?.printerByKind && typeof gUi.printerByKind === 'object' ? structuredClone(gUi.printerByKind) : null,
+    mpc: gUi?.mpc ? cleanOrderSettings(gUi.mpc) : null,
+    showCuts: gUi ? !!gUi.showCuts : null,
+    ccFonts: gUi?.ccFonts && typeof gUi.ccFonts === 'object' ? structuredClone(gUi.ccFonts) : {},
+    ccFontNames: gUi?.ccFontNames && typeof gUi.ccFontNames === 'object' ? structuredClone(gUi.ccFontNames) : {},
+    frameSets: Array.isArray(gUi?.frameSets) ? structuredClone(gUi.frameSets) : [],
+    ccStyle: typeof gUi?.ccStyle === 'string' ? gUi.ccStyle : null,
+    hasAlignmentOverrides,
+    hasPrintOverrides,
+    hasCustomSettings,
+  };
+}
+
+async function cloneImageKeysForMigration(oldKeys) {
+  const keyMap = new Map(), written = [];
+  for (const oldKey of new Set(oldKeys.filter(Boolean))) {
+    const blob = await store.get('images', oldKey);
+    if (!blob?.size) continue;
+    const newKey = 'img-' + uid();
+    await store.set('images', newKey, blob);
+    keyMap.set(oldKey, newKey);
+    written.push(newKey);
+  }
+  return {keyMap, written};
+}
+
+function remapAssetFields(obj, keyMap, fields) {
+  if (!obj) return;
+  for (const field of fields) {
+    if (obj[field] && keyMap.has(obj[field])) obj[field] = keyMap.get(obj[field]);
+  }
+}
+
+async function runLocalMigration(mig, {selectedIds, includeSettings, clearLocal}) {
+  const picked = mig.decks.filter(item => selectedIds.has(item.id));
+  const rawDecks = picked.map(item => structuredClone(item.raw));
+  const neededKeys = collectWorkspaceImageKeys(
+    rawDecks,
+    includeSettings ? mig.settings : null,
+    includeSettings ? mig.presets : [],
+    includeSettings ? mig.ccFonts : {},
+    includeSettings ? mig.frameSets : []
+  );
+  const {keyMap, written} = await cloneImageKeysForMigration(neededKeys);
+  try {
+    const existingIds = new Set(S.decks.map(d => d.id));
+    const addedDecks = [];
+    for (const raw of rawDecks) {
+      const d = cleanDeck(raw);
+      if (existingIds.has(d.id)) {
+        d.id = uid();
+        d.name = (d.name || 'Imported deck') + ' (imported)';
+      }
+      existingIds.add(d.id);
+      d.printSettings = cleanSettings(d.printSettings || mig.settings || S.settings);
+      d.orderSettings = cleanOrderSettings(d.orderSettings || mig.mpc || S.mpc);
+      remapAssetFields(d.printSettings, keyMap, ['backImage']);
+      for (const face of [...d.entries.flatMap(e => e.faces), ...(d.cardback ? [d.cardback] : [])]) {
+        remapAssetFields(face, keyMap, ['custom']);
+        remapAssetFields(face.template, keyMap, ['artKey', 'frameKey', 'popKey']);
+      }
+      S.decks.push(d);
+      addedDecks.push(d);
+    }
+
+    if (includeSettings) {
+      if (mig.settings) {
+        const nextSettings = cleanSettings(mig.settings);
+        remapAssetFields(nextSettings, keyMap, ['backImage']);
+        S.settings = nextSettings;
+        if (mig.showCuts !== null) S.showCuts = mig.showCuts;
+      }
+      const existingCalIds = new Set((S.calibrationProfiles || []).map(p => p.id));
+      for (const rawProfile of mig.calibrationProfiles || []) {
+        if (!rawProfile || typeof rawProfile !== 'object' || !rawProfile.settings) continue;
+        const p = structuredClone(rawProfile);
+        if (!p.id || existingCalIds.has(p.id)) p.id = uid();
+        existingCalIds.add(p.id);
+        S.calibrationProfiles.push(p);
+      }
+      if (mig.calibrationProfileId && S.calibrationProfiles.some(p => p.id === mig.calibrationProfileId)) {
+        S.calibrationProfileId = mig.calibrationProfileId;
+      }
+      const existingPresetIds = new Set((S.presets || []).map(p => p.id));
+      for (const rawPreset of mig.presets || []) {
+        if (!rawPreset || typeof rawPreset !== 'object') continue;
+        const p = {id:String(rawPreset.id || uid()), name:String(rawPreset.name || 'Imported preset'), settings:cleanSettings(rawPreset.settings)};
+        remapAssetFields(p.settings, keyMap, ['backImage']);
+        if (!existingPresetIds.has(p.id)) { existingPresetIds.add(p.id); S.presets.push(p); }
+      }
+      if (mig.foilColorDefaults) S.foilColorDefaults = cleanFoilColors(mig.foilColorDefaults);
+      if (mig.standardColorDefaults) S.standardColorDefaults = cleanFoilColors(mig.standardColorDefaults);
+      if (mig.printer) S.printer = mig.printer;
+      if (mig.printerByKind) S.printerByKind = {...S.printerByKind, ...mig.printerByKind};
+      if (mig.mpc) Object.assign(S.mpc, cleanOrderSettings(mig.mpc));
+      for (const [slot, oldKey] of Object.entries(mig.ccFonts || {})) {
+        if (!S.ccFonts?.[slot] && keyMap.has(oldKey)) {
+          S.ccFonts = {...S.ccFonts, [slot]: keyMap.get(oldKey)};
+          S.ccFontNames = {...S.ccFontNames, [slot]: String(mig.ccFontNames?.[slot] || 'Imported font')};
+        }
+      }
+      const existingFrameIds = new Set((S.frameSets || []).map(f => f.id));
+      for (const rawFrame of mig.frameSets || []) {
+        if (!rawFrame || typeof rawFrame !== 'object') continue;
+        const f = structuredClone(rawFrame);
+        if (!f.id || existingFrameIds.has(f.id)) f.id = uid();
+        existingFrameIds.add(f.id);
+        for (const [name, oldKey] of Object.entries(f.images || {})) {
+          if (keyMap.has(oldKey)) f.images[name] = keyMap.get(oldKey);
+        }
+        S.frameSets.push(f);
+      }
+      if (mig.ccStyle && !S.ccStyle) S.ccStyle = mig.ccStyle;
+      if (mig.lastCalibrationState && S.tempDeck) S.tempDeck.calibrationState = structuredClone(mig.lastCalibrationState);
+    }
+
+    if (addedDecks.length) {
+      const target = addedDecks[0];
+      activateDeck(target.id, includeSettings ? S.settings : target.printSettings);
+      if (includeSettings) target.printSettings = cleanSettings(S.settings);
+    }
+    ACC.suppressSync = true;
+    try {
+      save(true);
+      await saveQueue;
+    } finally { ACC.suppressSync = false; }
+    renderAll();
+
+    const synced = await syncAccountNow({quiet:true});
+    if (!synced) throw new Error(ACC.syncError || 'Imported locally, but could not sync to the server yet.');
+
+    if (ACC.user) rememberUi('account.migDismissed.' + ACC.user.id, true);
+    pendingQuickPrintMigration = null;
+
+    if (clearLocal) {
+      const oldGuestKeys = [...protectedGuestImageKeys];
+      await Promise.all([store.del('kv', 'decks'), store.del('kv', 'ui'), store.del('kv', 'presets')]);
+      await refreshProtectedGuestImageKeys();
+      for (const k of oldGuestKeys) removeImageIfUnused(k).catch(() => {});
+    }
+    return {deckCount: addedDecks.length, includeSettings};
+  } catch (err) {
+    for (const k of written) removeImageIfUnused(k).catch(() => {});
+    throw err;
+  }
+}
+
+function openMigrationModal(mig, {auto = false, backLabel = ''} = {}) {
+  const hasBrowserItems = mig.decks.length > 0 || mig.hasCustomSettings;
+  const settingsDesc = summarizeLocalSettings(mig);
+  const defaultCheckSettings = mig.hasCustomSettings && (ACC.revision === 0 || mig.hasAlignmentOverrides || mig.calibrationProfiles.length > 0);
+  const deckRows = mig.decks.length
+    ? `<div class="mig-list" id="migDeckList">${mig.decks.map(item => `
+        <div class="mig-row">
+          <label><input type="checkbox" data-mig-deck="${esc(item.id)}" ${item.alreadyInAccount ? '' : 'checked'}><span class="mig-name">${esc(item.name)}</span></label>
+          <span class="mig-meta">${item.cards} ${item.cards === 1 ? 'card' : 'cards'}${item.alreadyInAccount ? ' · in account' : ''}</span>
+        </div>`).join('')}</div>`
+    : '<p class="hint">No saved decks found in this browser’s local storage.</p>';
+
+  openModal(`<div class="hd"><b>Import stored decks &amp; settings</b><button data-close>Close</button></div><div class="bd">
+    <div class="mig-sec">
+      <p class="hint">${auto ? `Welcome, ${esc(ACC.user?.username || '')}. We found decks or print settings stored on this browser. Choose what to import into your account.` : 'Import decks and printing/alignment settings stored in this browser into your account.'}</p>
+      ${deckRows}
+      ${mig.hasCustomSettings ? `<label class="check"><input type="checkbox" id="migIncludeSettings" ${defaultCheckSettings ? 'checked' : ''}> Import ${esc(settingsDesc)}</label>` : ''}
+      ${hasBrowserItems ? `<label class="check"><input type="checkbox" id="migClearLocal"> Remove the old local browser copy after importing</label>` : ''}
+      ${hasBrowserItems ? `<div class="row" style="margin-top:4px;flex-wrap:wrap"><button type="button" id="migConfirm" class="primary">Import to account</button>${auto ? '<button type="button" id="migSkip">Skip for now</button>' : ''}</div>` : ''}
+      <p class="hint" id="migStatus" role="status"></p>
+    </div>
+    <div class="mig-sec">
+      <b>Or import from a saved file</b>
+      <p class="hint">Have an exported deck copy or full backup (.json) from another browser or device? Import it straight into your account.</p>
+      <div class="row"><button type="button" id="migFromFile">Choose backup or deck file (.json)…</button></div>
+    </div>
+  </div>`, backLabel);
+  $('#modal').classList.add('narrow');
+
+  const status = $('#migStatus'), confirmBtn = $('#migConfirm'), skipBtn = $('#migSkip');
+  if (confirmBtn) {
+    modalBeforeClose = () => !confirmBtn.disabled;
+    confirmBtn.onclick = async () => {
+      const selectedIds = new Set($$('[data-mig-deck]:checked', $('#modal')).map(el => el.dataset.migDeck));
+      const includeSettings = !!$('#migIncludeSettings')?.checked;
+      const clearLocal = !!$('#migClearLocal')?.checked;
+      if (!selectedIds.size && !includeSettings) {
+        status.textContent = 'Select at least one deck or settings to import.';
+        return;
+      }
+      confirmBtn.disabled = true;
+      if (skipBtn) skipBtn.disabled = true;
+      status.textContent = '';
+      busy(true, 'Importing stored decks to your account…');
+      try {
+        const res = await runLocalMigration(mig, {selectedIds, includeSettings, clearLocal});
+        closeAllModals();
+        const parts = [];
+        if (res.deckCount) parts.push(`${res.deckCount} ${res.deckCount === 1 ? 'deck' : 'decks'}`);
+        if (res.includeSettings) parts.push('print & alignment settings');
+        toast(`Imported ${parts.join(' and ')} to your account.`, 6000);
+      } catch (err) {
+        status.textContent = err?.message || 'Migration failed.';
+        confirmBtn.disabled = false;
+        if (skipBtn) skipBtn.disabled = false;
+      } finally { busy(false); }
+    };
+  }
+  if (skipBtn) {
+    skipBtn.onclick = () => {
+      if (ACC.user) rememberUi('account.migDismissed.' + ACC.user.id, true);
+      pendingQuickPrintMigration = null;
+      closeAllModals();
+      toast('Skipped for now. You can import stored decks anytime from Account.');
+    };
+  }
+  $('#migFromFile').onclick = () => {
+    closeAllModals();
+    $('#fileBackup').click();
+  };
+}
+
+function openAuthModal(initialTab = 'login', backLabel = '') {
+  const lastUser = recallUi('account.lastUser') || '';
+  const rememberPref = recallUi('account.rememberPref') === true;
+  const localDecksCount = !ACC.user ? S.decks.length + (S.tempDeck?.entries?.length ? 1 : 0) : 0;
+
+  openModal(`<div class="hd"><b>Account</b><button data-close>Close</button></div><div class="bd">
+    <div class="acct-tabs" role="tablist" aria-label="Account mode">
+      <button type="button" id="acctTabLogin" role="tab" aria-selected="true" class="on">Sign in</button>
+      <button type="button" id="acctTabReg" role="tab" aria-selected="false">Create account</button>
+    </div>
+    <form class="acct-form" id="acctLoginForm">
+      <div class="field"><label for="acctUser">Username</label><input id="acctUser" type="text" autocomplete="username" maxlength="32" required></div>
+      <div class="field"><label for="acctPass">Password</label><input id="acctPass" type="password" autocomplete="current-password" maxlength="128" required></div>
+      <label class="check"><input type="checkbox" id="acctRemember"> Remember me on this browser (30 days)</label>
+      <p class="hint">Leave unchecked on a shared computer to sign out when you close the browser.</p>
+      <button type="submit" id="acctLoginSubmit" class="primary">Sign in</button>
+      <p class="err" id="acctLoginErr" role="alert"></p>
+    </form>
+    <form class="acct-form" id="acctRegForm" hidden>
+      <div class="field"><label for="acctRegUser">Username</label><input id="acctRegUser" type="text" autocomplete="username" maxlength="32" required><span class="hint">2–32 letters, numbers, dots, hyphens, or underscores.</span></div>
+      <div class="field"><label for="acctRegPass">Password</label><input id="acctRegPass" type="password" autocomplete="new-password" minlength="8" maxlength="128" required><span class="hint">At least 8 characters.</span></div>
+      <div class="field"><label for="acctRegPass2">Confirm password</label><input id="acctRegPass2" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+      <label class="check"><input type="checkbox" id="acctRegRemember"> Remember me on this browser (30 days)</label>
+      <button type="submit" id="acctRegSubmit" class="primary">Create account</button>
+      <p class="err" id="acctRegErr" role="alert"></p>
+    </form>
+    ${localDecksCount ? `<p class="hint" style="margin-top:12px">You have ${localDecksCount} ${localDecksCount === 1 ? 'deck' : 'decks'} stored on this browser. After signing in, you can import them into your account.</p>` : ''}
+  </div>`, backLabel);
+  $('#modal').classList.add('narrow');
+
+  $('#acctUser').value = typeof lastUser === 'string' ? lastUser : '';
+  $('#acctRemember').checked = rememberPref;
+  $('#acctRegRemember').checked = rememberPref;
+
+  const setTab = tab => {
+    const isReg = tab === 'register';
+    $('#acctTabLogin').classList.toggle('on', !isReg);
+    $('#acctTabLogin').setAttribute('aria-selected', String(!isReg));
+    $('#acctTabReg').classList.toggle('on', isReg);
+    $('#acctTabReg').setAttribute('aria-selected', String(isReg));
+    $('#acctLoginForm').hidden = isReg;
+    $('#acctRegForm').hidden = !isReg;
+    (isReg ? $('#acctRegUser') : ($('#acctUser').value ? $('#acctPass') : $('#acctUser'))).focus();
+  };
+  $('#acctTabLogin').onclick = () => setTab('login');
+  $('#acctTabReg').onclick = () => setTab('register');
+  setTab(initialTab);
+
+  async function completeAuth(endpoint, payload, errEl, submitBtn, isRegister) {
+    errEl.textContent = '';
+    submitBtn.disabled = true;
+    // Save any active guest changes before switching namespaces so migration sees them.
+    if (!ACC.user) {
+      pendingQuickPrintMigration = S.tempDeck?.entries?.length ? structuredClone(S.tempDeck) : null;
+      save(true);
+      await saveQueue.catch(() => {});
+    }
+    try {
+      const res = await accountRequest(endpoint, payload);
+      if (!res.ok) {
+        errEl.textContent = res.data?.message || (isRegister ? 'Could not create account.' : 'Could not sign in.');
+        submitBtn.disabled = false;
+        return;
+      }
+      if (payload.remember) {
+        rememberUi('account.lastUser', res.data.user.username);
+        rememberUi('account.rememberPref', true);
+      } else {
+        rememberUi('account.lastUser', null);
+        rememberUi('account.rememberPref', false);
+      }
+      ACC.user = res.data.user;
+      ACC.remember = !!res.data.remember;
+      ACC.expires = res.data.expires || null;
+      ACC.revision = res.data.revision || 0;
+      ACC.updated = res.data.updated || null;
+      await refreshProtectedGuestImageKeys();
+      const hadServerData = await pullAccountFromServer({reload:true, openSavedDeck:true});
+      closeAllModals();
+      renderAccountUi();
+
+      const mig = await readLocalMigrationSource(pendingQuickPrintMigration);
+      const shouldPromptMigration = isRegister
+        ? (mig.decks.length > 0 || mig.hasCustomSettings)
+        : (mig.newDeckCount > 0 || (!hadServerData && mig.hasCustomSettings && !recallUi('account.migDismissed.' + ACC.user.id)));
+      if (shouldPromptMigration) {
+        openMigrationModal(mig, {auto:true});
+      } else {
+        pendingQuickPrintMigration = null;
+        toast(isRegister ? `Account created for ${ACC.user.username}.` : `Signed in as ${ACC.user.username}.`);
+      }
+    } catch (err) {
+      errEl.textContent = err?.message || 'Could not reach the server.';
+      submitBtn.disabled = false;
+    }
+  }
+
+  $('#acctLoginForm').onsubmit = ev => {
+    ev.preventDefault();
+    const username = $('#acctUser').value.trim(), password = $('#acctPass').value, remember = $('#acctRemember').checked;
+    if (!username || !password) { $('#acctLoginErr').textContent = 'Enter your username and password.'; return; }
+    completeAuth('/account/login', {username, password, remember}, $('#acctLoginErr'), $('#acctLoginSubmit'), false);
+  };
+  $('#acctRegForm').onsubmit = ev => {
+    ev.preventDefault();
+    const username = $('#acctRegUser').value.trim(), password = $('#acctRegPass').value, password2 = $('#acctRegPass2').value, remember = $('#acctRegRemember').checked;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,31}$/.test(username)) { $('#acctRegErr').textContent = 'Username must be 2–32 characters using letters, numbers, dots, hyphens, or underscores.'; return; }
+    if (password.length < 8) { $('#acctRegErr').textContent = 'Password must be at least 8 characters long.'; return; }
+    if (password !== password2) { $('#acctRegErr').textContent = 'Passwords do not match.'; return; }
+    completeAuth('/account/register', {username, password, remember}, $('#acctRegErr'), $('#acctRegSubmit'), true);
+  };
+}
+
+async function openAccountModal(backLabel = '') {
+  if (!ACC.user) { openAuthModal('login', backLabel); return; }
+  const mig = await readLocalMigrationSource();
+  const syncBadgeClass = ACC.syncStatus === 'error' || ACC.syncStatus === 'conflict' ? 'warn' : 'ok';
+  const syncLabel = ACC.syncStatus === 'syncing' ? 'Syncing…'
+    : ACC.syncStatus === 'conflict' ? 'Conflict'
+    : ACC.syncStatus === 'error' ? 'Sync paused'
+    : ACC.updated ? `Synced · ${formatSyncTime(ACC.updated)}` : 'Ready';
+  const sessionDesc = ACC.remember ? 'Remembered on this browser (30 days)' : 'This browser session only';
+  const calCount = (S.calibrationProfiles || []).length;
+
+  openModal(`<div class="hd"><b>Account</b><button data-close>Close</button></div><div class="bd">
+    <div class="acct-summary">
+      <div class="acct-summary-head"><span class="acct-user">${esc(ACC.user.username)}</span><span class="acct-badge ${syncBadgeClass}" id="acctModalSyncBadge">${esc(syncLabel)}</span></div>
+      <p class="hint">${esc(sessionDesc)}</p>
+      <p class="hint">${S.decks.length} ${S.decks.length === 1 ? 'deck' : 'decks'} · ${calCount} calibration ${calCount === 1 ? 'profile' : 'profiles'} · ${S.presets.length} ${S.presets.length === 1 ? 'preset' : 'presets'}</p>
+    </div>
+    <div class="row" style="flex-wrap:wrap;margin-bottom:12px">
+      <button type="button" id="acctSyncNow" class="primary">Sync now</button>
+      <button type="button" id="acctPullLatest">Reload from account</button>
+      <button type="button" id="acctOpenMigrate">Import stored decks…${mig.newDeckCount ? ` (${mig.newDeckCount})` : ''}</button>
+    </div>
+    ${ACC.syncStatus === 'conflict' ? '<div class="row" style="margin-bottom:12px"><button type="button" id="acctResolveConflict">Resolve sync conflict…</button></div>' : ''}
+    <details class="adv" style="margin:12px 0">
+      <summary>Change password</summary>
+      <form class="acct-form" id="acctPwForm" style="margin-top:10px">
+        <div class="field"><label for="acctCurPw">Current password</label><input id="acctCurPw" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="acctNewPw">New password</label><input id="acctNewPw" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+        <div class="field"><label for="acctNewPw2">Confirm new password</label><input id="acctNewPw2" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+        <button type="submit" id="acctPwSubmit">Update password</button>
+        <p class="err" id="acctPwErr" role="alert"></p>
+        <p class="hint" id="acctPwOk" role="status"></p>
+      </form>
+    </details>
+    <div class="row" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);flex-wrap:wrap">
+      <button type="button" id="acctSignOut">Sign out</button>
+      <button type="button" id="acctSignOutAll" class="danger">Sign out all devices</button>
+    </div>
+    <p class="hint" id="acctModalStatus" role="status"></p>
+  </div>`, backLabel);
+  $('#modal').classList.add('narrow');
+
+  const status = $('#acctModalStatus');
+  $('#acctSyncNow').onclick = async () => {
+    $('#acctSyncNow').disabled = true; status.textContent = 'Syncing…';
+    const ok = await syncAccountNow({quiet:true});
+    $('#acctSyncNow').disabled = false;
+    status.textContent = ok ? 'All decks and print/alignment settings are synced.' : (ACC.syncError || 'Sync failed.');
+    if ($('#acctModalSyncBadge')) $('#acctModalSyncBadge').textContent = ok ? `Synced · ${formatSyncTime(ACC.updated)}` : 'Sync paused';
+  };
+  $('#acctPullLatest').onclick = async () => {
+    $('#acctPullLatest').disabled = true; status.textContent = 'Loading from account…';
+    try {
+      await pullAccountFromServer({reload:true, openSavedDeck:true});
+      status.textContent = 'Loaded latest decks and settings from your account.';
+    } catch (err) { status.textContent = err.message; }
+    finally { $('#acctPullLatest').disabled = false; }
+  };
+  $('#acctOpenMigrate').onclick = async () => openMigrationModal(await readLocalMigrationSource(), {backLabel: 'Back to account'});
+  if ($('#acctResolveConflict')) $('#acctResolveConflict').onclick = () => openSyncConflictModal();
+  $('#acctPwForm').onsubmit = async ev => {
+    ev.preventDefault();
+    const errEl = $('#acctPwErr'), okEl = $('#acctPwOk');
+    errEl.textContent = ''; okEl.textContent = '';
+    const currentPassword = $('#acctCurPw').value, newPassword = $('#acctNewPw').value, newPassword2 = $('#acctNewPw2').value;
+    if (newPassword.length < 8) { errEl.textContent = 'New password must be at least 8 characters long.'; return; }
+    if (newPassword !== newPassword2) { errEl.textContent = 'New passwords do not match.'; return; }
+    $('#acctPwSubmit').disabled = true;
+    try {
+      const res = await accountRequest('/account/password', {currentPassword, newPassword});
+      if (!res.ok) { errEl.textContent = res.data?.message || 'Could not update password.'; }
+      else { $('#acctPwForm').reset(); okEl.textContent = 'Password updated. Other devices were signed out.'; }
+    } catch { errEl.textContent = 'Could not reach the server.'; }
+    finally { $('#acctPwSubmit').disabled = false; }
+  };
+  $('#acctSignOut').onclick = () => signOutAccount({all:false});
+  $('#acctSignOutAll').onclick = () => signOutAccount({all:true});
+}
+
+async function signOutAccount({all = false} = {}) {
+  if (!ACC.user) return;
+  if (ACC.dirty) await syncAccountNow({quiet:true});
+  const oldUserId = ACC.user.id;
+  const oldKeys = collectWorkspaceImageKeys(S.decks, S.settings, S.presets, S.ccFonts, S.frameSets);
+  try { await accountRequest('/account/logout', {all}); } catch {}
+  clearTimeout(accountSyncTimer);
+  ACC.user = null; ACC.remember = false; ACC.expires = null; ACC.revision = 0; ACC.updated = null;
+  ACC.syncStatus = 'idle'; ACC.syncError = ''; ACC.dirty = false;
+  protectedGuestImageKeys.clear();
+  // Remove cached private account state from this browser on explicit sign-out.
+  await Promise.all([
+    store.del('kv', `acct:${oldUserId}:decks`),
+    store.del('kv', `acct:${oldUserId}:ui`),
+    store.del('kv', `acct:${oldUserId}:presets`)
+  ]).catch(() => {});
+  ACC.suppressSync = true;
+  try {
+    await load({reloadOnly:true});
+    restoreDeckImport();
+    applyMode();
+    $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#showCuts').checked = !!S.showCuts;
+    renderAll();
+  } finally { ACC.suppressSync = false; }
+  for (const k of oldKeys) removeImageIfUnused(k).catch(() => {});
+  closeAllModals();
+  renderAccountUi();
+  toast(all ? 'Signed out on all devices.' : 'Signed out.');
+}
+
+async function initAccount() {
+  if (!serverAvailable()) {
+    ACC.available = false;
+    renderAccountUi();
+    return {authenticated:false, openSavedDeck:false};
+  }
+  try {
+    const res = await accountRequest('/account/me');
+    if (!res.ok || !res.data?.accountsEnabled) {
+      ACC.available = false;
+      renderAccountUi();
+      return {authenticated:false, openSavedDeck:false};
+    }
+    ACC.available = true;
+    if (res.data.authenticated && res.data.user) {
+      ACC.user = res.data.user;
+      ACC.remember = !!res.data.remember;
+      ACC.expires = res.data.expires || null;
+      ACC.revision = res.data.revision || 0;
+      ACC.updated = res.data.updated || null;
+      await refreshProtectedGuestImageKeys();
+      if (res.data.hasData) {
+        try { await pullAccountFromServer({reload:false}); }
+        catch { ACC.syncStatus = 'error'; ACC.syncError = 'Offline — using cached copy.'; }
+      } else {
+        ACC.syncStatus = 'synced';
+      }
+      renderAccountUi();
+      return {authenticated:true, openSavedDeck:!!res.data.hasData};
+    }
+    renderAccountUi();
+    return {authenticated:false, openSavedDeck:false};
+  } catch {
+    ACC.available = false;
+    renderAccountUi();
+    return {authenticated:false, openSavedDeck:false};
+  }
+}
+
+$('#btnAccount').onclick = () => ACC.user ? openAccountModal() : openAuthModal('login');
 
 /* ---------- misc UI ---------- */
 function setWorkspaceView(view, {redraw = true} = {}) {
@@ -16240,7 +17236,8 @@ $('#dfcSeparate').onclick = () => { S.settings.dfcMode = 'separate'; S.settings.
 function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); renderCards(); renderSuggestions(); renderSettings(); renderPresets(); renderPrinter(); renderGuideTab(); renderPreview(); renderStats(); }
 
 (async () => {
-  await load();
+  const acctBoot = await initAccount();
+  await load({openSavedDeck: acctBoot.openSavedDeck});
   restoreDeckImport();
   S.mode = S.mode || 'print'; applyMode();
   serverAssetsP = loadServerAssets();
@@ -16248,6 +17245,7 @@ function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); render
   $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks;
   $('#showCuts').checked = !!S.showCuts;
   renderAll();
+  renderAccountUi();
   if (SHARE_TOKEN) await openServerDeck(SHARE_TOKEN);
   (window.requestIdleCallback || (cb => setTimeout(cb, 1000)))(precacheStaples);
 })();

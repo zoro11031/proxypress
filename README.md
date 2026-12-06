@@ -47,11 +47,13 @@ Switch to **Order prints**. Pick a cardstock and a shared cardback in **Order se
 
 ![Order gallery](screenshots/order-mode.png)
 
-## Backups and sharing
+## Accounts, backups, and sharing
 
-Decks are saved in your browser. **Project files** saves a backup of everything. **Share or save a deck copy** exports one deck with its artwork.
+Decks are saved in your browser by default. **Backups & data** saves a backup of everything, and **Share or save a deck copy** exports one deck with its artwork.
 
-On a self-hosted server you can also **Create share link**, and anyone with the link can open that copy. Artwork you upload and match to a card becomes searchable for other users on the same server.
+On a self-hosted server you can also **Sign in** or create an account to store your decks, custom artwork, and printing/alignment settings (including calibration profiles and presets) on the server across devices. Check **Remember me** to stay signed in for 30 days, or leave it unchecked for a browser-session login. When you create or sign into an account on a browser with existing stored decks or print/alignment settings, Proxy Press prompts you to migrate them into your account (or you can import stored browser decks and `.json` backup/deck files anytime from **Account → Import stored decks…**).
+
+You can also **Create share link**, and anyone with the link can open that copy. Artwork you upload and match to a card becomes searchable for other users on the same server.
 
 ## Credits and license
 
