@@ -67,6 +67,8 @@ COOKIE = "pp_session"
 ACCOUNT_COOKIE = "pp_account"
 ACCOUNT_REMEMBER_DAYS = 30
 ACCOUNT_SESSION_HOURS = 24
+ACCOUNT_MAX_SESSIONS_PER_USER = 32
+ACCOUNT_MAX_USERS = 10000
 ACCOUNT_PBKDF2_ITERS = 310000
 ACCOUNT_MAX_STATE_BYTES = 16 * 1024 * 1024
 ACCOUNT_STORAGE_BYTES = max(1, int(os.environ.get("ACCOUNT_STORAGE_MB", 2048))) * 1048576
@@ -413,7 +415,30 @@ def account_asset_valid(mime, body):
 _account_db_ready = False
 _account_db_init_lock = threading.Lock()
 account_lock = threading.Lock()
+registrations, registrations_lock = collections.OrderedDict(), threading.Lock()
 _DUMMY_PASSWORD_HASH = "pbkdf2_sha256$310000$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000"
+
+
+def too_many_registrations(ip):
+    now = time.time()
+    with registrations_lock:
+        for k in list(registrations):
+            kept = [t for t in registrations[k] if now - t < 3600]
+            if kept:
+                registrations[k] = kept
+            else:
+                del registrations[k]
+        return len(registrations.get(ip, [])) >= 10 or sum(map(len, registrations.values())) >= 100
+
+
+def record_registration(ip):
+    now = time.time()
+    with registrations_lock:
+        if ip in registrations:
+            registrations.move_to_end(ip)
+        elif len(registrations) >= MAX_FAILURE_IPS:
+            registrations.popitem(last=False)
+        registrations.setdefault(ip, []).append(now)
 
 
 @contextlib.contextmanager
@@ -423,6 +448,11 @@ def account_db():
     db_path = os.path.join(CACHE, "accounts.sqlite3")
     is_new = not os.path.exists(db_path) or os.path.getsize(db_path) == 0
     db = sqlite3.connect(db_path, timeout=30)
+    if is_new:
+        try:
+            os.chmod(db_path, 0o600)
+        except OSError:
+            pass
     try:
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA busy_timeout=5000")
@@ -1204,9 +1234,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         expires = now + ttl
         raw_token = secrets.token_urlsafe(32)
         token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        # Revoke any previously held account session cookie on this client when switching/re-authenticating.
+        prev_token = self._cookie_value(ACCOUNT_COOKIE)
+        if prev_token:
+            prev_hash = hashlib.sha256(prev_token.encode("utf-8", "replace")).hexdigest()
+            db.execute("DELETE FROM account_sessions WHERE token_hash=?", (prev_hash,))
         db.execute(
             "INSERT INTO account_sessions (token_hash, user_id, remember, created, expires) VALUES (?,?,?,?,?)",
             (token_hash, user_id, 1 if remember else 0, now, expires),
+        )
+        # Bound active sessions per user to prevent unbounded table growth.
+        db.execute(
+            "DELETE FROM account_sessions WHERE user_id=? AND token_hash NOT IN ("
+            "SELECT token_hash FROM account_sessions WHERE user_id=? ORDER BY created DESC LIMIT ?)",
+            (user_id, user_id, ACCOUNT_MAX_SESSIONS_PER_USER),
         )
         return raw_token, expires
 
@@ -1263,8 +1304,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
             if route == "/account/register":
                 ip = self.client_ip()
-                if too_many_failures(ip):
-                    return self.share_json(429, {"message": "Too many attempts. Try again in 15 minutes."})
+                if too_many_failures(ip) or too_many_registrations(ip):
+                    return self.share_json(429, {"message": "Too many attempts. Try again later."})
                 body, err = self._read_body(16 * 1024, "Request body too large.")
                 if err:
                     return self.share_json(*err)
@@ -1280,18 +1321,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not valid_username(username):
                     return self.share_json(400, {"message": "Username must be 2–32 characters using letters, numbers, dots, hyphens, or underscores."})
                 if not valid_password(password):
-                    return self.share_json(400, {"message": "Password must be at least 8 characters long."})
+                    return self.share_json(400, {"message": "Password must be 8–128 characters long."})
                 pw_hash = hash_password(password)
                 now = int(time.time())
                 with account_lock, account_db() as db:
                     prune_account_data(db)
                     if db.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
                         return self.share_json(409, {"message": "That username is already taken."})
+                    if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] >= ACCOUNT_MAX_USERS:
+                        return self.share_json(409, {"message": "Account registration limit reached on this server."})
                     cur = db.execute("INSERT INTO users (username, password_hash, created) VALUES (?,?,?)", (username, pw_hash, now))
                     user_id = cur.lastrowid
                     raw_token, expires = self._create_account_session(db, user_id, remember)
                     acct = {"id": user_id, "username": username, "created": now, "remember": remember, "expires": expires}
                     resp_body = self._account_me_payload(db, acct)
+                record_registration(ip)
                 return self.share_json(201, resp_body, [self._account_cookie_header(raw_token, remember)])
 
             if route == "/account/login":
@@ -1307,13 +1351,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     payload = None
                 if not isinstance(payload, dict):
                     return self.share_json(400, {"message": "Invalid sign-in request."})
-                username = (payload.get("username") or "").strip()
-                password = payload.get("password") or ""
+                username = (payload.get("username") or "").strip() if isinstance(payload.get("username"), str) else ""
+                password = payload.get("password")
                 remember = bool(payload.get("remember"))
+                if not isinstance(password, str) or len(password) > 128:
+                    record_failure(ip)
+                    return self.share_json(401, {"message": "Wrong username or password."})
                 with account_db() as db:
                     row = db.execute("SELECT id, username, password_hash, created FROM users WHERE username=?", (username,)).fetchone()
                 stored_hash = row[2] if row else _DUMMY_PASSWORD_HASH
-                ok = isinstance(password, str) and verify_password(password, stored_hash) and row is not None
+                ok = verify_password(password, stored_hash) and row is not None
                 if not ok:
                     record_failure(ip)
                     return self.share_json(401, {"message": "Wrong username or password."})
@@ -1357,17 +1404,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     payload = None
                 if not isinstance(payload, dict):
                     return self.share_json(400, {"message": "Invalid password change request."})
-                current_pw = payload.get("currentPassword") or ""
+                current_pw = payload.get("currentPassword")
                 new_pw = payload.get("newPassword")
                 if not valid_password(new_pw):
-                    return self.share_json(400, {"message": "New password must be at least 8 characters long."})
+                    return self.share_json(400, {"message": "New password must be 8–128 characters long."})
                 with account_db() as db:
                     acct, stale = self._current_account(db)
                     if not acct:
                         extra = [self._account_cookie_header("", False)] if stale else []
                         return self.share_json(401, {"message": "Sign in to change your password."}, extra)
                     stored = db.execute("SELECT password_hash FROM users WHERE id=?", (acct["id"],)).fetchone()[0]
-                if not isinstance(current_pw, str) or not verify_password(current_pw, stored):
+                if not isinstance(current_pw, str) or len(current_pw) > 128 or not verify_password(current_pw, stored):
                     record_failure(ip)
                     return self.share_json(401, {"message": "Current password is incorrect."})
                 new_hash = hash_password(new_pw)
@@ -1426,26 +1473,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if not acct:
                         extra = [self._account_cookie_header("", False)] if stale else []
                         return self.share_json(401, {"message": "Sign in to sync artwork."}, extra)
-                    used = db.execute(
-                        "SELECT COALESCE(SUM(i.size),0) FROM account_images i "
-                        "JOIN account_image_refs r ON r.image = i.hash WHERE r.user_id=?",
-                        (acct["id"],),
-                    ).fetchone()[0]
+                    # Only report hashes already owned by this user (prevents cross-user existence oracle / unverified linking).
+                    owned = {r[0] for r in db.execute("SELECT image FROM account_image_refs WHERE user_id=?", (acct["id"],))}
                     for digest in dict.fromkeys(hashes):
-                        row = db.execute("SELECT size FROM account_images WHERE hash=?", (digest,)).fetchone()
-                        if not row:
-                            missing.append(digest)
-                            continue
-                        linked = db.execute("SELECT 1 FROM account_image_refs WHERE user_id=? AND image=?", (acct["id"], digest)).fetchone()
-                        if linked:
+                        if digest in owned:
                             db.execute("UPDATE account_image_refs SET created=? WHERE user_id=? AND image=?", (now, acct["id"], digest))
                             present.append(digest)
-                        elif used + row[0] <= ACCOUNT_STORAGE_BYTES:
-                            db.execute("INSERT OR REPLACE INTO account_image_refs (user_id, image, created) VALUES (?,?,?)", (acct["id"], digest, now))
-                            used += row[0]
-                            present.append(digest)
                         else:
-                            return self.share_json(507, {"message": "Account storage limit reached. Remove unused decks or artwork."})
+                            missing.append(digest)
                 return self.share_json(200, {"present": present, "missing": missing})
 
             if route == "/account/state":
@@ -1763,6 +1798,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return False
 
     def login(self):
+        if not self._same_origin():
+            return self.send(403, b"Cross-origin login rejected", "text/plain")
         ip = self.client_ip()
         if too_many_failures(ip):
             return self.login_page(429, '<p class="err" role="alert">Too many wrong passwords. Try again in 15 minutes.</p>')

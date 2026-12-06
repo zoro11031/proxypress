@@ -141,13 +141,32 @@ def main():
             st, _, raw = req("POST", "/account/state", {"state": state_v1, "baseRevision": 0, "force": True}, cookie=alice_remember_cookie)
             check(st == 200 and json.loads(raw)["revision"] == 2, "force=True resolves conflict")
 
-            # 8. Second user isolation & quota enforcement
+            # 8. Second user isolation, cross-user check oracle blocked, & quota enforcement
             st, hdrs, _ = req("POST", "/account/register", {"username": "bob", "password": "bobpassword1", "remember": False})
             check(st == 201, "register second user bob")
             bob_cookie = hdrs["set-cookie"].split(";")[0]
             check(req("GET", f"/account/images/{h1}", cookie=bob_cookie)[0] == 404, "bob cannot read alice's unlinked image")
+            st, _, raw = req("POST", "/account/images/check", {"hashes": [h1]}, cookie=bob_cookie)
+            bob_chk = json.loads(raw)
+            check(st == 200 and bob_chk["present"] == [] and bob_chk["missing"] == [h1], "images/check does not leak or link another user's hash")
+            check(req("GET", f"/account/images/{h1}", cookie=bob_cookie)[0] == 404, "bob still cannot read alice's image after probing hash")
             st, _, raw = req("GET", "/account/state", cookie=bob_cookie)
             check(st == 200 and json.loads(raw)["state"] is None, "bob sees empty state isolated from alice")
+
+            # Oversized password rejected immediately
+            check(req("POST", "/account/login", {"username": "Alice", "password": "x" * 500})[0] == 401, "oversized login password rejected")
+            check(req("POST", "/account/password", {"currentPassword": "x" * 500, "newPassword": "newpassword123"}, cookie=alice_remember_cookie)[0] == 401, "oversized currentPassword rejected")
+
+            # Switching users while sending old cookie revokes old session
+            st, hdrs, _ = req("POST", "/account/login", {"username": "bob", "password": "bobpassword1", "remember": False}, cookie=alice_session_cookie)
+            check(st == 200, "re-login with previous session cookie succeeds")
+            check(json.loads(req("GET", "/account/me", cookie=alice_session_cookie)[2])["authenticated"] is False, "previous session cookie revoked on re-login")
+            bob_cookie = hdrs["set-cookie"].split(";")[0]
+
+            # Re-create second alice session to test password change revoking other sessions
+            st, hdrs, _ = req("POST", "/account/login", {"username": "Alice", "password": "password123", "remember": False})
+            check(st == 200, "create second alice session")
+            alice_session_cookie = hdrs["set-cookie"].split(";")[0]
 
             # Quota test for bob (1 MB limit)
             big1 = PNG + b"a" * (600 * 1024)
@@ -194,10 +213,18 @@ def main():
             check(req("POST", f"/shares/{tok}", pub)[0] == 200, "publish share")
             check(req("GET", f"/share/{tok}/account/me")[0] == 404, "share token cannot reach /account/me")
 
-            # 13. Verify DB schema integrity
-            with sqlite3.connect(Path(cache) / "accounts.sqlite3") as db:
+            # 13. Verify DB schema integrity & file permissions (0o600)
+            db_file = Path(cache) / "accounts.sqlite3"
+            check((db_file.stat().st_mode & 0o777) == 0o600, "accounts.sqlite3 permissions are 0600")
+            with sqlite3.connect(db_file) as db:
                 user_count = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
                 check(user_count == 2, "two users persisted in accounts.sqlite3")
+
+            # 13b. Registration rate limit (10 registrations/hour per IP since restart)
+            for idx in range(10):
+                st, _, _ = req("POST", "/account/register", {"username": f"rateuser{idx}", "password": "password123"})
+                check(st == 201, f"registration {idx + 1} within limit succeeds")
+            check(req("POST", "/account/register", {"username": "rateuser_over", "password": "password123"})[0] == 429, "11th registration from same IP rate-limited with 429")
         finally:
             server.terminate()
             server.wait(timeout=10)
@@ -217,6 +244,7 @@ def main():
         try:
             wait_ready()
             check(req("GET", "/account/me")[0] == 401, "PASSWORD gate blocks /account/me when signed out of site")
+            check(req("POST", "/login", b"password=site-secret", mime="application/x-www-form-urlencoded", extra={"Origin": "https://evil.example"})[0] == 403, "cross-origin /login rejected")
             # Remember unchecked on form -> session cookie
             st, hdrs, _ = req("POST", "/login", b"password=site-secret&remember_present=1", mime="application/x-www-form-urlencoded")
             check(st == 303 and "Max-Age=" not in hdrs.get("set-cookie", ""), "/login without remember sets session cookie")

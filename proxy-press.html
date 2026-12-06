@@ -15692,6 +15692,45 @@ function buildAccountStatePayload(imagesMap) {
   };
 }
 
+function sanitizePlainMap(raw, keyRe, valFilter) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (keyRe && !keyRe.test(k)) continue;
+    const cleaned = valFilter(v);
+    if (cleaned !== undefined) out[k] = cleaned;
+  }
+  return out;
+}
+
+function cleanCalibrationProfile(raw) {
+  if (!raw || typeof raw !== 'object' || !raw.settings || typeof raw.settings !== 'object') return null;
+  const out = {
+    id: String(raw.id || uid()).slice(0, 64),
+    name: String(raw.name || 'Saved profile').slice(0, 120),
+    printer: typeof raw.printer === 'string' ? raw.printer.slice(0, 64) : undefined,
+    settings: sanitizePlainMap(raw.settings, /^[a-zA-Z0-9_]{1,40}$/, v => {
+      if (typeof v === 'number' && Number.isFinite(v)) return v;
+      if (typeof v === 'boolean') return v;
+      if (typeof v === 'string') return v.slice(0, 64);
+      return undefined;
+    }),
+  };
+  if (raw.slots && typeof raw.slots === 'object' && !Array.isArray(raw.slots)) {
+    out.slots = sanitizePlainMap(raw.slots, /^[\w:.-]{1,120}$/, slot => {
+      if (!slot || typeof slot !== 'object' || Array.isArray(slot)) return undefined;
+      return sanitizePlainMap(slot, /^[a-zA-Z0-9_]{1,40}$/, v => {
+        if (typeof v === 'number' && Number.isFinite(v)) return v;
+        if (typeof v === 'boolean') return v;
+        if (typeof v === 'string') return v.slice(0, 64);
+        return undefined;
+      });
+    });
+  }
+  return out;
+}
+
 async function storeServerStateLocally(state) {
   const settings = cleanSettings(state.settings);
   const decks = (Array.isArray(state.decks) ? state.decks : []).map(raw => {
@@ -15702,17 +15741,28 @@ async function storeServerStateLocally(state) {
   });
   const presets = (Array.isArray(state.presets) ? state.presets : [])
     .filter(p => p && typeof p === 'object')
-    .map(p => ({id:String(p.id || uid()), name:String(p.name || 'Saved preset'), settings:cleanSettings(p.settings)}));
+    .map(p => ({id:String(p.id || uid()).slice(0, 64), name:String(p.name || 'Saved preset').slice(0, 120), settings:cleanSettings(p.settings)}));
   const calibrationProfiles = (Array.isArray(state.calibrationProfiles) ? state.calibrationProfiles : [])
-    .filter(p => p && typeof p === 'object' && p.settings && typeof p.settings === 'object')
-    .map(p => structuredClone(p));
+    .map(cleanCalibrationProfile).filter(Boolean);
+  const ccFonts = sanitizePlainMap(state.ccFonts, /^[a-zA-Z0-9_-]{1,32}$/, v => typeof v === 'string' && /^[\w-]{1,64}$/.test(v) ? v : undefined);
+  const ccFontNames = sanitizePlainMap(state.ccFontNames, /^[a-zA-Z0-9_-]{1,32}$/, v => typeof v === 'string' ? v.slice(0, 120) : undefined);
+  const printerByKind = sanitizePlainMap(state.printerByKind, /^[a-zA-Z0-9 _-]{1,32}$/, v => typeof v === 'string' ? v.slice(0, 64) : undefined);
+  const frameSets = (Array.isArray(state.frameSets) ? state.frameSets : [])
+    .filter(f => f && typeof f === 'object' && !Array.isArray(f))
+    .slice(0, 200)
+    .map(f => ({
+      id: String(f.id || uid()).slice(0, 64),
+      name: String(f.name || 'Custom frames').slice(0, 120),
+      style: typeof f.style === 'string' ? f.style.slice(0, 200000) : '',
+      images: sanitizePlainMap(f.images, /^[\w. -]{1,120}$/, v => typeof v === 'string' && /^[\w-]{1,64}$/.test(v) ? v : undefined),
+    }));
   const ui = {
-    deckId: typeof state.deckId === 'string' ? state.deckId : (decks[0]?.id || null),
+    deckId: typeof state.deckId === 'string' ? state.deckId.slice(0, 64) : (decks[0]?.id || null),
     settings,
-    activePreset: typeof state.activePreset === 'string' ? state.activePreset : null,
+    activePreset: typeof state.activePreset === 'string' ? state.activePreset.slice(0, 64) : null,
     lastCalibrationState: cleanCalibrationState(state.lastCalibrationState),
     calibrationProfiles,
-    calibrationProfileId: typeof state.calibrationProfileId === 'string' ? state.calibrationProfileId : null,
+    calibrationProfileId: typeof state.calibrationProfileId === 'string' ? state.calibrationProfileId.slice(0, 64) : null,
     foilColorDefaults: cleanFoilColors(state.foilColorDefaults),
     standardColorDefaults: cleanFoilColors(state.standardColorDefaults),
     zoom: S.zoom,
@@ -15722,18 +15772,18 @@ async function storeServerStateLocally(state) {
     proofViewVersion: 1,
     orderShowBacks: false,
     advOpen: S.advOpen,
-    printer: typeof state.printer === 'string' ? state.printer : 'et2800',
-    printerByKind: state.printerByKind && typeof state.printerByKind === 'object' ? structuredClone(state.printerByKind) : {},
+    printer: typeof state.printer === 'string' ? state.printer.slice(0, 64) : 'et2800',
+    printerByKind,
     mpc: cleanOrderSettings(state.mpc),
     orderStockVersion: 1,
     showCuts: !!state.showCuts,
     mode: state.mode === 'order' ? 'order' : 'print',
     welcomed: true,
     manaAdv: S.manaAdv,
-    ccFonts: state.ccFonts && typeof state.ccFonts === 'object' ? structuredClone(state.ccFonts) : {},
-    ccFontNames: state.ccFontNames && typeof state.ccFontNames === 'object' ? structuredClone(state.ccFontNames) : {},
-    frameSets: Array.isArray(state.frameSets) ? structuredClone(state.frameSets) : [],
-    ccStyle: typeof state.ccStyle === 'string' ? state.ccStyle : null,
+    ccFonts,
+    ccFontNames,
+    frameSets,
+    ccStyle: typeof state.ccStyle === 'string' ? state.ccStyle.slice(0, 64) : null,
   };
   const entries = [[kvKey('decks'), decks], [kvKey('ui'), ui], [kvKey('presets'), presets]];
   if (store.persistent) await store.commit(entries);
