@@ -77,13 +77,11 @@
   renderAll();
   await drawPreview();
   check(!$('#btnExport').disabled && !$('#btnTokens').hidden, 'Download and token actions should become available after adding cards.');
-  type('#deckFilter', 'no matching cards');
-  check(visible('#btnClearDeckFilters'), 'A search with no results should offer Clear filters.');
-  click('#btnClearDeckFilters');
-  check(!visible('#deckFilterEmpty') && visible('#cardList .card') && document.activeElement === $('#deckFilter'), 'Clearing filters should restore the card list and focus search.');
+  check(!$('#deckFilter') && visible('#quickAddCard') && !!$('#quickAddCard').closest('#tab-cards .deck-manage'), 'Sidebar should show Quick add a card directly in the card list header instead of a filter box.');
   $('#btnAddCards').focus();
   click('#btnAddCards');
   check(!!$('#importDrawer').closest('#modal') && document.activeElement === $('#listIn'), 'Add cards should open the import dialog at the decklist box.');
+  check(!!$('#importNote').closest('#modal'), 'Unmatched card warnings and suggestions should render inside the Add cards dialog, not behind it.');
   check(!$('#importDrawer').closest('#tab-cards'), 'With cards in the deck, the sidebar holds only the list.');
   closeModal();
   check(!$('#importDrawer').closest('#modal') && document.activeElement === $('#btnAddCards'), 'Closing the import dialog should return focus to Add cards.');

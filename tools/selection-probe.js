@@ -7,8 +7,8 @@
   const waitFor = async fn => { for (let i = 0; i < 100; i++) { if (fn()) return; await sleep(30); } throw new Error('Timed out waiting for selection UI'); };
   try {
     closeModal(true); closeCtx(); sf = async () => ({data:[], has_more:false});
-    const c = document.createElement('canvas'); c.width = 63; c.height = 88;
-    c.getContext('2d').fillRect(0, 0, 63, 88);
+    const c = document.createElement('canvas'); c.width = 900; c.height = 1260;
+    c.getContext('2d').fillRect(0, 0, 900, 1260);
     const blob = await new Promise(r => c.toBlob(r)), key = await storeImage(blob); created.add(key);
     const entry = {uid:uid(), name:'Repeated card', qty:4, faces:[{name:'Front', custom:key}, {name:'Back', custom:key}]};
     const other = {uid:uid(), name:'Other card', qty:1, faces:[{name:'Other', custom:key}]};
@@ -78,13 +78,17 @@
     await waitFor(() => buildSlots().length === 5);
     eq('undo restores all deleted entries', d.entries.length, 3);
 
-    // Filter-scoped Select all
-    $('#deckFilter').value = 'Other';
+    // Filter-scoped Select all (art issues filter)
+    const liveOther = d.entries.find(e => e.uid === other.uid);
+    const savedOtherFace = liveOther.faces[0].custom;
+    liveOther.faces[0].custom = null;
+    S.filterNeedsArt = true;
     applyDeckFilter();
     $('#selectAllCards').click();
     eq('filtered select all selects only matching cards', selectedCopies.size, 1);
-    eq('filtered select all picks Other card', selectedCopies.has(copyKey(other, 0)), true);
-    $('#deckFilter').value = '';
+    eq('filtered select all picks Other card', selectedCopies.has(copyKey(liveOther, 0)), true);
+    liveOther.faces[0].custom = savedOtherFace;
+    S.filterNeedsArt = false;
     applyDeckFilter();
 
     // Delete key works even while focused on a .card-select checkbox, and Undo restores
@@ -113,7 +117,7 @@
   } catch (err) { fails.push(`${err.message}\n${err.stack}`); }
   finally {
     closeModal(true); closeCtx(); sf = originalSf; mpcApi = api; mpcSearch = search; mpcCards = cards; localIndex.splice(0, localIndex.length, ...index);
-    $('#deckFilter').value = '';
+    S.filterNeedsArt = false;
     Object.assign(S, original); selectedCopies = new Set(originalSelection); selectionDeck = originalDeck; selectionAnchor = originalAnchor;
     applyMode(); renderAll(); await drawPreview();
     await sleep(50);

@@ -138,6 +138,8 @@ h3+.hint{margin-top:-6px}
 .warn li{margin:4px 0}
 .warn button{background:var(--sunk);color:var(--warning);border:1px solid rgb(var(--warning-rgb) / .5);border-radius:var(--r-md);font-weight:600;padding:3px 9px;margin-left:6px;cursor:pointer;display:inline-flex;align-items:center;vertical-align:middle}
 .warn button:hover{background:var(--warning);color:var(--bg);border-color:var(--warning)}
+.warn-sug-actions{display:flex;gap:6px;margin-top:8px}
+.warn-sug-actions button{margin-left:0}
 #importNote .warn{animation:warnPop .22s cubic-bezier(.16,1,.3,1);transform-origin:top center}
 @keyframes warnPop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 .warn-sug{animation:sugIn .18s cubic-bezier(.16,1,.3,1)}
@@ -145,7 +147,7 @@ h3+.hint{margin-top:-6px}
 .cards{margin-top:var(--s2);display:flex;flex-direction:column;gap:var(--s1)}
 .deck-manage h3{margin-top:var(--s5)}
 .deck-manage .hint{margin:0 0 var(--s2)}
-.deck-manage #deckFilter{margin:0}
+.deck-manage .quick-add-box{margin:0;padding:0;border:0}
 .card{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:var(--s2);align-items:center;background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:5px 7px;transition:border-color .15s,background .15s}
 .card:hover{border-color:var(--field);background:var(--fill)}
 .card img{width:34px;height:48px;object-fit:cover;border-radius:var(--r-sm);cursor:pointer;background:#000;transition:transform .12s ease}
@@ -770,7 +772,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--f
 body[data-mode=print] .order-only, body[data-mode=order] .print-only{display:none !important}
 .seg{display:inline-flex;border:1px solid var(--field);border-radius:var(--r-md);overflow:hidden;background:var(--sunk)}
 .seg button{border:0;border-radius:0;background:none;color:var(--muted);padding:6px 12px;transition:background .15s,color .15s}
-.seg button.on{background:var(--action);color:var(--action-ink);font-weight:600}
+.seg button.on{background:var(--accent-wash);color:var(--accent2);font-weight:600;box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .45)}
 .deckbar{display:flex;align-items:center;gap:4px}
 .menu{position:relative}
 .menu summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:var(--r-md);padding:5px 10px;background:var(--panel2);user-select:none;transition:border-color .15s,background .15s}
@@ -797,6 +799,7 @@ body.preview-focus .empty-add{display:inline-flex}
 .empty-shortcuts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
 .empty-shortcuts button{min-height:30px;padding:4px 10px;font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
 .empty-shortcuts button:hover{color:var(--text);border-color:var(--field);background:var(--panel2)}
+@media (min-width:821px){body:not(.preview-focus) .empty-shortcuts{display:none}}
 @media (max-width:820px){.empty-add{display:inline-flex}.empty-shortcuts{display:none}}
 .gal{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
 .gal .tile{position:relative;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:6px}
@@ -844,6 +847,7 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 body{padding-bottom:0!important}
 .deck-manage>h3{display:none}
 body:not(.has-cards) .queue-hd{display:none}
+body:not(.has-cards) .deck-manage{margin-bottom:var(--s3)}
 .tabs{margin:8px;min-width:0}
 .tabs .step-index{display:none}
 .queue-hd{margin-bottom:8px}
@@ -1207,9 +1211,11 @@ summary{min-height:24px}
 .bar-actions{display:flex;gap:8px;flex-shrink:0}
 /* A pasted deck name can be any length; the picker never pushes the header apart. */
 header .deckbar select{max-width:min(34vw,340px);text-overflow:ellipsis}
-#btnSettings{width:var(--ctl);padding:0}#btnSettings .ico{display:block}
+#btnSettings,#btnHelp{display:inline-flex;align-items:center;gap:5px;width:auto;padding:0 10px;font-size:12px}#btnSettings .ico,#btnHelp .ico{display:block;flex:none}
+@media(max-width:1520px){#stats{display:none}}
+@media(max-width:1280px){#btnSettings,#btnHelp{width:var(--ctl);padding:0}#btnSettings .lbl,#btnHelp .lbl{display:none}}
 @media(max-width:360px){header h1{display:none}#modeSeg{grid-column:1/3}}
-@media(max-width:480px){#btnSettings{width:var(--ctl);padding:0}#btnSettings .ico{display:block}#btnSettings span{display:none}#modeSeg button{font-size:12px;padding-inline:6px}header .deckbar select{max-width:none}}
+@media(max-width:480px){#btnSettings,#btnHelp{width:var(--ctl);padding:0}#btnSettings .ico,#btnHelp .ico{display:block}#btnSettings span,#btnHelp span{display:none}#modeSeg button{font-size:12px;padding-inline:6px}header .deckbar select{max-width:none}}
 /* Presets are a ruled table: hairlines between cells in any arrangement. */
 #printSettingsView .pick{gap:1px;background:var(--line);border-block:1px solid var(--line);border-top:0}
 #printSettingsView .pick button,#printSettingsView .pick .preset-item{background:var(--bg);border:0;border-radius:0}
@@ -1491,7 +1497,7 @@ html[data-vt]::view-transition-new(stage){animation:vtRise 200ms var(--ease-out)
 .seg-pill{position:absolute;left:0;top:0;z-index:0;pointer-events:none;opacity:0}
 .seg-pill.ready{transition:transform var(--motion-panel) var(--ease-out),width var(--motion-panel) var(--ease-out),opacity var(--motion-quick)}
 #modeSeg .seg-pill{background:var(--accent-wash);box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .23);border-radius:var(--r-md)}
-#proofViewSeg .seg-pill{background:var(--action);border-radius:var(--r-sm)}
+#proofViewSeg .seg-pill{background:var(--accent-wash);box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .35);border-radius:var(--r-sm)}
 /* A dialog's fading copy: scrim and box, never interactive. */
 .overlay-ghost{position:fixed;inset:0;z-index:51;background:var(--scrim);pointer-events:none}
 /* Phone toolbar: one flowing row, sheet nav and sides first, then guides and zoom. */
@@ -1544,7 +1550,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .seg-fill>*{flex:1 1 0;min-width:0}
 .seg-fill button{min-height:var(--ctl);padding:0 8px}
 .seg-radio label{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--ctl);padding:0 8px;margin:0;color:var(--muted);font-size:13px;cursor:pointer;transition:background .15s,color .15s}
-.seg-radio label.on{background:var(--action);color:var(--action-ink);font-weight:600}
+.seg-radio label.on{background:var(--accent-wash);color:var(--accent2);font-weight:600;box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .45)}
 .seg-radio input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
 .seg-radio label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .sheet-result{margin:0;font-size:12px;line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -1572,11 +1578,13 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .src-badge.measured,.sec-val.align-state.measured{color:var(--ok)}
 .src-badge.estimated,.sec-val.align-state.estimated{color:var(--warning)}
 .sec-val.align-state{font-family:inherit}
-#calibrateView{display:flex;flex-direction:column;gap:12px;padding-bottom:16px}
+#calibrateView{display:flex;flex-direction:column;gap:12px;padding-bottom:0}
 .cal-hdr{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0 0}
 .cal-hdr h3{margin:4px 0 0;font-size:15px;outline:none}
 #calibrateView .alignment-split-grid{grid-template-columns:minmax(0,1fr);gap:12px}
-.cal-save{display:flex;flex-direction:column;align-items:flex-start;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.cal-single-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 10px;border:1px dashed var(--line);border-radius:var(--r-md);font-size:12px;color:var(--muted)}
+.cal-single-note[hidden]{display:none}
+.cal-save{position:sticky;bottom:0;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:var(--panel);border-top:1px solid var(--line);margin:4px -16px -24px;padding:10px 16px 14px}
 #printSettingsView .color-sliders{background:none;border:0;padding:0;margin:0;gap:4px}
 #printSettingsView .slider-row{display:grid;grid-template-columns:6.4em minmax(0,1fr) auto 26px;align-items:center;gap:8px;min-height:30px}
 #printSettingsView .slider-row[hidden]{display:none}
@@ -1593,8 +1601,8 @@ body:not(.has-cards) #toggleSidebar{display:none}
 #sidesForm{display:flex;flex-direction:column;gap:10px}
 #cutStatus:empty,#cameoStatus:empty{display:none}
 #printSettingsView .guide-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
-#printSettingsView .guide-presets button{flex-direction:row;justify-content:flex-start;align-items:center;gap:6px;padding:5px 7px;min-height:34px;text-align:left}
-#printSettingsView .guide-presets svg{width:14px;height:18px;flex:none}
+#printSettingsView .guide-presets button{flex-direction:row;justify-content:flex-start;align-items:center;gap:5px;padding:4px 6px;min-height:30px;font-size:11.5px;text-align:left}
+#printSettingsView .guide-presets svg{width:13px;height:16px;flex:none}
 #setupGroup-color{grid-template-columns:6.2em minmax(0,1fr) auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -1653,8 +1661,8 @@ body:not(.has-cards) #toggleSidebar{display:none}
   </div>
   <div class="hzone hzone-act">
     <button type="button" id="btnAccount" class="account-btn" hidden title="Account" aria-label="Account"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.8"/><path d="M3 13.5c.8-2.6 2.7-4 5-4s4.2 1.4 5 4"/></svg><span class="acct-dot" aria-hidden="true"></span><span class="lbl" id="btnAccountLabel">Sign in</span></button>
-    <button id="btnHelp" class="icon round" title="Help" aria-label="Help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"/><circle cx="8" cy="11.6" r=".5"/></svg></button>
-    <button id="btnSettings" class="icon round" title="Backups and data" aria-label="Backups and data"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg></button>
+    <button id="btnHelp" title="Help" aria-label="Help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"/><circle cx="8" cy="11.6" r=".5"/></svg><span class="lbl">Help</span></button>
+    <button id="btnSettings" title="Backups and data" aria-label="Backups and data"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg><span class="lbl">Backups</span></button>
     <button type="button" id="btnShare" class="share-btn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.5M5 5.2 8 2.2l3 3M3.5 8.5v5h9v-5"/></svg><span class="lbl">Share</span></button>
     <div class="split" id="exportSplit">
       <button type="button" id="btnExport" class="primary">Download PDF</button>
@@ -1671,17 +1679,6 @@ body:not(.has-cards) #toggleSidebar{display:none}
       <details class="adv" id="importDrawer" open style="margin-top:0;margin-bottom:var(--s3)">
         <summary id="importDrawerSummary" style="font-weight:600">Add cards…</summary>
         <div class="import-panel">
-        <div class="quick-add-box">
-          <label for="quickAddCard">Quick add a card</label>
-          <div class="quick-add-row">
-            <div class="cc-ac-wrap">
-              <input type="text" id="quickAddCard" placeholder="Card name…" autocomplete="off" aria-autocomplete="list" aria-controls="quickAddAc">
-              <div class="cc-ac-list" id="quickAddAc" role="listbox" hidden></div>
-            </div>
-            <input type="number" id="quickAddQty" min="1" max="99" value="1" aria-label="Copies to add" title="Copies to add">
-            <button type="button" id="btnQuickAdd" title="Add card to deck" aria-label="Add card to deck">+</button>
-          </div>
-        </div>
         <div class="list-hd">
           <label for="listIn">Paste a decklist</label>
           <div class="list-hd-right">
@@ -1694,6 +1691,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <button id="btnImport" class="primary">Add to deck</button>
           <button id="btnAddInstead" hidden>Add instead</button>
         </div>
+        <div id="importNote" aria-live="polite"></div>
         <div class="source-actions">
           <button id="btnLink" class="source-wide">Import from link or file…</button>
           <button id="btnUpload">Upload images…</button>
@@ -1727,7 +1725,6 @@ body:not(.has-cards) #toggleSidebar{display:none}
         </details>
         </div>
       </details>
-      <div id="importNote" aria-live="polite"></div>
       <button type="button" id="btnResumeImport" hidden>Resume import</button>
       <input type="file" id="fileUpload" accept="image/*" multiple hidden>
       <input type="file" id="fileMpc" accept=".xml,text/xml,application/xml" multiple hidden>
@@ -1753,7 +1750,16 @@ body:not(.has-cards) #toggleSidebar{display:none}
           </div>
         </div>
         <span id="deckCount" hidden></span><span id="deckHealth" hidden></span>
-        <input type="search" id="deckFilter" placeholder="Filter cards…" aria-label="Filter cards" hidden>
+        <div class="quick-add-box">
+          <div class="quick-add-row">
+            <div class="cc-ac-wrap">
+              <input type="text" id="quickAddCard" placeholder="Quick add a card…" aria-label="Quick add a card" autocomplete="off" aria-autocomplete="list" aria-controls="quickAddAc">
+              <div class="cc-ac-list" id="quickAddAc" role="listbox" hidden></div>
+            </div>
+            <input type="number" id="quickAddQty" min="1" max="99" value="1" aria-label="Copies to add" title="Copies to add">
+            <button type="button" id="btnQuickAdd" title="Add card to deck" aria-label="Add card to deck">+</button>
+          </div>
+        </div>
       </div>
       <div id="cardSelection" aria-label="Card selection" role="group" hidden>
         <button type="button" id="deleteSelectedCards" class="danger-solid" disabled>Delete selected</button>
@@ -2088,7 +2094,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
     </div>
     <div class="insp-note" id="inspSidesNote" role="status" hidden><p>A double-faced card made this job double-sided.</p><div class="row"><button type="button" id="dfcKeep">Keep double-sided</button><button type="button" id="dfcSeparate">Print backs as separate cards</button></div></div>
     <div class="profile-bar print-only">
-      <label for="panelProfile">Profile</label>
+      <label for="panelProfile">Alignment profile</label>
       <select id="panelProfile" aria-describedby="profileState"></select>
       <details class="menu" id="profileMenu">
         <summary title="Profile actions" aria-label="Profile actions"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
@@ -2283,6 +2289,11 @@ body:not(.has-cards) #toggleSidebar{display:none}
               <button type="button" id="btnCal" class="test-action-btn">Print alignment sheet (1 page)</button>
               <p class="hint" style="margin-top:4px">Use a ruler to check the printed size and position.</p>
             </div>
+          </div>
+
+          <div class="cal-single-note" id="alignSingleSidedNote" hidden>
+            <span>Single-sided — turn on card backs to align backs.</span>
+            <button type="button" class="link-btn" id="btnShowBackAlign">Show back fields</button>
           </div>
 
           <div class="alignment-col" id="alignBackCol">
@@ -2750,7 +2761,7 @@ async function load(opts = {}) {
   if (ui) {
     S.foilColorDefaults = cleanFoilColors(ui.foilColorDefaults);
     S.standardColorDefaults = cleanFoilColors(ui.standardColorDefaults);
-    S.deckId = ui.deckId; S.settings = cleanSettings(ui.settings); S.calibrationProfileId = typeof ui.calibrationProfileId === 'string' ? ui.calibrationProfileId : null;
+    S.deckId = ui.deckId; S.settings = applyStockDefaults(cleanSettings(ui.settings)); S.calibrationProfileId = typeof ui.calibrationProfileId === 'string' ? ui.calibrationProfileId : null;
     S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) || BUILTIN_PRESETS.some(p => p.id === ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || 'et2800'; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
   } else {
     S.foilColorDefaults = null; S.standardColorDefaults = null; S.calibrationProfileId = null; S.calibrationProfiles = []; S.ccFonts = {}; S.ccFontNames = {}; S.frameSets = []; S.ccStyle = null;
@@ -2762,11 +2773,11 @@ async function load(opts = {}) {
   }
   S.lastSavedDeckId = S.decks.some(d => d.id === ui?.deckId) ? ui.deckId : (S.decks[0]?.id || null);
   for (const d of S.decks) {
-    d.printSettings = cleanSettings(d.printSettings || S.settings);
+    d.printSettings = applyStockDefaults(cleanSettings(d.printSettings || S.settings));
     d.orderSettings = cleanOrderSettings(d.orderSettings || S.mpc);
   }
   const refDeck = S.decks.find(d => d.id === S.lastSavedDeckId) || null;
-  const startSettings = cleanSettings({...(ui?.settings || refDeck?.printSettings || S.settings), backs:false, backImage:null, backImageBleed:null});
+  const startSettings = applyStockDefaults(cleanSettings({...(ui?.settings || refDeck?.printSettings || S.settings), backs:false, backImage:null, backImageBleed:null}));
   const startMpc = cleanOrderSettings(ui?.mpc || refDeck?.orderSettings || S.mpc);
   const startCalState = ui && Object.hasOwn(ui, 'lastCalibrationState') ? ui.lastCalibrationState : (refDeck?.calibrationState || null);
   S.tempDeck = {
@@ -2783,12 +2794,12 @@ async function load(opts = {}) {
   };
   if (opts.openSavedDeck && S.lastSavedDeckId && refDeck) {
     S.deckId = S.lastSavedDeckId;
-    S.settings = cleanSettings(refDeck.printSettings || ui?.settings || S.settings);
+    S.settings = applyStockDefaults(cleanSettings(refDeck.printSettings || ui?.settings || S.settings));
     Object.assign(S.mpc, cleanOrderSettings(refDeck.orderSettings || startMpc));
     S.activePreset = refDeck.activePreset ?? S.activePreset ?? null;
   } else {
     S.deckId = TEMP_DECK_ID;
-    S.settings = cleanSettings(startSettings);
+    S.settings = applyStockDefaults(cleanSettings(startSettings));
     Object.assign(S.mpc, startMpc);
   }
   if (!opts.reloadOnly) {
@@ -4589,7 +4600,18 @@ async function importList(text, replace, correction = null) {
   }
   const unresolved = staged.unresolved || [];
   let remaining = unresolved.map(row=>row.sourceLine || `${row.qty} ${row.name}${row.set ? ` (${row.set})${row.cn ? ' ' + row.cn : ''}` : ''}`).join('\n');
-  if (correction) { const lines=correction.sourceText.split('\n'); lines.splice(correction.lineIndex,1,...(remaining ? remaining.split('\n') : [])); remaining=lines.join('\n'); }
+  let removedLineIndexes = [];
+  if (correction) {
+    const lines = correction.sourceText.split('\n');
+    const idxs = (Array.isArray(correction.lineIndexes) ? correction.lineIndexes : [correction.lineIndex])
+      .filter(n => Number.isInteger(n) && n >= 0 && n < lines.length)
+      .sort((a, b) => b - a);
+    removedLineIndexes = [...idxs].sort((a, b) => a - b);
+    for (let i = 0; i < idxs.length; i++) {
+      lines.splice(idxs[i], 1, ...(i === idxs.length - 1 && remaining ? remaining.split('\n') : []));
+    }
+    remaining = lines.filter((l, idx) => l.trim() || lines.some((x, j) => j > idx && x.trim())).join('\n').trim();
+  }
   current.importDraft = remaining ? makeImportDraft(remaining) : null;
   $('#listIn').value = remaining;
   if (remaining) openDeckImport();
@@ -4604,7 +4626,21 @@ async function importList(text, replace, correction = null) {
       if (change?.unchanged === before) change.unchanged = JSON.stringify(entry);
     })});
   }
-  if (unresolved.length) suggestMissingCards(unresolved, true); else { activeMissingSuggestions = []; suggestMissingRun++; }
+  if (unresolved.length) {
+    suggestMissingCards(unresolved, true);
+  } else if (correction && remaining && activeMissingSuggestions.length) {
+    const removedSet = new Set(removedLineIndexes);
+    const nextDraftId = current.importDraft?.id;
+    activeMissingSuggestions = activeMissingSuggestions
+      .filter(it => !removedSet.has(it.lineIndex) && it.projectId === current.id)
+      .map(it => {
+        const shift = removedLineIndexes.filter(i => i < it.lineIndex).length;
+        return {...it, lineIndex: it.lineIndex - shift, sourceText: remaining, draftId: nextDraftId};
+      });
+    paintMissingSuggestions(true);
+  } else {
+    activeMissingSuggestions = []; suggestMissingRun++;
+  }
 }
 function undoCardImport(project, changes) {
   if (findDeck(project.id) !== project) return;
@@ -4668,16 +4704,16 @@ function paintMissingSuggestions(box) {
   const header = box
     ? `Couldn't find ${total} card${total === 1 ? '' : 's'}. Check the names in your decklist.`
     : `Couldn't find: ${esc(items.map(it => it.req.name).join(', '))}.`;
-  const choiceHtml = (c, ci, ii, req) => `<b>${esc(c.name)}</b>${box ? ` <button type="button" data-suggest-replace="${esc(c.name)}" data-item="${ii}" data-choice="${ci}" data-orig="${esc(req.name)}">Use</button>` : ''}${replacing ? '' : ` <button type="button" data-suggest-add="${ci}" data-item="${ii}">Add</button>`}`;
+  const choiceHtml = (c, ci, ii, req) => `<b>${esc(c.name)}</b>${box && replacing ? ` <button type="button" data-suggest-replace="${esc(c.name)}" data-item="${ii}" data-choice="${ci}" data-orig="${esc(req.name)}">Use</button>` : ''}${replacing ? '' : ` <button type="button" data-suggest-add="${ci}" data-item="${ii}">Add</button>`}`;
   let body = '';
   if (items.length === 1 && total === 1) {
     const it = items[0], ii = activeMissingSuggestions.indexOf(it);
-    body = `<div class="warn-sug" style="margin-top:6px">Did you mean ${it.choices.map((c, ci) => choiceHtml(c, ci, ii, it.req)).join(' or ')}?</div>`;
+    body = `<div class="warn-sug" style="margin-top:6px">Did you mean ${it.choices.map((c, ci) => choiceHtml(c, ci, ii, it.req)).join(' or ')}</div>`;
   } else {
     body = `<ul class="warn-sug">${items.map(it => {
       const ii = activeMissingSuggestions.indexOf(it);
-      return `<li>“${esc(it.req.name)}” — did you mean ${it.choices.map((c, ci) => choiceHtml(c, ci, ii, it.req)).join(' or ')}?</li>`;
-    }).join('')}</ul>`;
+      return `<li>“${esc(it.req.name)}” — did you mean ${it.choices.map((c, ci) => choiceHtml(c, ci, ii, it.req)).join(' or ')}</li>`;
+    }).join('')}</ul>${!replacing && items.length > 1 ? `<div class="warn-sug-actions"><button type="button" data-suggest-add-all>Add all ${items.length} suggestions</button></div>` : ''}`;
   }
   const warn = note.querySelector('.warn');
   if (warn) warn.innerHTML = `${header}${body}`;
@@ -6305,12 +6341,11 @@ function activateDeck(id, settings) {
   if (id !== TEMP_DECK_ID && S.decks.some(d => d.id === id)) S.lastSavedDeckId = id;
   S.deckId = id;
   const target = deck();
-  S.settings = cleanSettings(settings || target?.printSettings || S.settings);
+  S.settings = applyStockDefaults(cleanSettings(settings || target?.printSettings || S.settings));
   Object.assign(S.mpc, cleanOrderSettings(target?.orderSettings || S.mpc));
   S.activeSheet = 0; S.exportSheet = null;
   S.activePreset = target?.activePreset ?? null;
   restoreDeckImport();
-  $('#deckFilter').value = '';
   S.filterNeedsArt = false;
   $('#exportScope').value = 'all';
 }
@@ -6331,7 +6366,7 @@ function openTempWorkspace() {
     };
   }
   if (inheritSetup) {
-    S.tempDeck.printSettings = cleanSettings({...S.settings, backs:false, backImage:null, backImageBleed:null});
+    S.tempDeck.printSettings = applyStockDefaults(cleanSettings({...S.settings, backs:false, backImage:null, backImageBleed:null}));
     S.tempDeck.orderSettings = cleanOrderSettings(S.mpc);
     S.tempDeck.activePreset = S.activePreset || null;
     S.tempDeck.cardback = null;
@@ -6435,7 +6470,7 @@ function createSavedDeck(name) {
     cardback: null,
     ...(prev?.calibrationState ? {calibrationState: structuredClone(prev.calibrationState)} : {}),
     activePreset: S.activePreset || null,
-    printSettings: cleanSettings({...S.settings, backs:false, backImage:null, backImageBleed:null}),
+    printSettings: applyStockDefaults(cleanSettings({...S.settings, backs:false, backImage:null, backImageBleed:null})),
     orderSettings: cleanOrderSettings(S.mpc)
   };
   S.decks.push(d);
@@ -6784,8 +6819,7 @@ function updateProofCardSummary(slots = buildSlots(), settings = S.settings) {
 }
 function selectableCopyKeys() {
   const stageBar = $('#cardSelection')?.parentElement === $('#stage');
-  const filterIn = $('#deckFilter');
-  const filtered = !stageBar && (S.filterNeedsArt || (filterIn && !filterIn.hidden && filterIn.value.trim()));
+  const filtered = !stageBar && !!S.filterNeedsArt;
   const visibleUids = filtered ? new Set($$('#cardList .card:not([hidden])').map(r => r.dataset.uid)) : null;
   const entries = visibleUids ? deck().entries.filter(e => visibleUids.has(e.uid)) : deck().entries;
   return entries.flatMap(e => Array.from({length:e.qty}, (_, q) => copyKey(e, q)));
@@ -6964,7 +6998,6 @@ async function renderCards() {
   homeImportDrawer();
   syncImportDrawer();
   $('#suggestionDrawer').hidden = !any;
-  $('#deckFilter').hidden = !any;
   const allIssues = getPrintJobIssues();
   $('#deckHealth').innerHTML = allIssues.length ? `<span style="color:#ff9c95">${allIssues.length} need${allIssues.length === 1 ? 's' : ''} attention</span>` : '';
   const qCopies = $('#queueCopyCount'); if (qCopies) qCopies.innerHTML = cardCountHtml(total);
@@ -6992,7 +7025,7 @@ async function renderCards() {
         <button class="icon more" data-act="more" title="Card options" aria-label="Options for ${esc(e.name)}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></button>
       </div>
     </div>`;
-  }).join('') + `<div class="deck-total"><b>${total}</b><span>${tokens ? `Cards, ${tokens} token${tokens === 1 ? '' : 's'}` : 'Cards'}</span><span>${d.entries.length} ${d.entries.length === 1 ? 'name' : 'names'}</span></div>`;
+  }).join('');
   for (const e of d.entries) {
     const f = e.faces[0];
     if (f?.custom && !blobUrls.has(f.custom)) {
@@ -7010,27 +7043,22 @@ async function renderCards() {
   }
 }
 function applyDeckFilter() {
-  const q = $('#deckFilter').hidden ? '' : $('#deckFilter').value.trim().toLowerCase();
   const rows = $$('#cardList .card');
   const d = deck(), s = queueSettings();
   const slots = S.filterNeedsArt ? buildSlots(d, s) : [];
   rows.forEach(r => {
-    const matchesSearch = !q || r.querySelector('.nm').title.toLowerCase().includes(q);
     const matchesNeedsArt = !S.filterNeedsArt || getCardIssues(d.entries.find(e => e.uid === r.dataset.uid), slots, s).length > 0;
-    r.hidden = !matchesSearch || !matchesNeedsArt;
+    r.hidden = !matchesNeedsArt;
   });
-  $('#deckFilterEmpty').hidden = !q && !S.filterNeedsArt ? true : rows.some(r => !r.hidden);
+  $('#deckFilterEmpty').hidden = !S.filterNeedsArt ? true : rows.some(r => !r.hidden);
   if (!$('#cardSelection').hidden) syncCardSelection();
 }
-$('#deckFilter').oninput = applyDeckFilter;
 $('#btnClearDeckFilters').onclick = () => {
-  const search = $('#deckFilter');
-  search.value = '';
   S.filterNeedsArt = false;
   const filter = $('#btnFilterNeedsArt');
   if (filter.hasAttribute('aria-pressed')) filter.setAttribute('aria-pressed', 'false');
   applyDeckFilter();
-  search.focus();
+  $('#quickAddCard')?.focus();
 };
 function restoreDeckImport() {
   const current = deck(), draft = current.importDraft, textDraft = draft?.format !== 'order-xml' ? draft : null;
@@ -7065,7 +7093,8 @@ function syncImportDrawer() {
   $('#importDrawerSummary').textContent = replace ? 'Replace from decklist' : 'Add cards…';
   const resume = $('#btnResumeImport');
   resume.hidden = !draft?.text || (open && draft.format !== 'order-xml');
-  resume.textContent = replace ? 'Resume replacement' : draft?.format === 'order-xml' ? 'Resume order import' : 'Resume import';
+  const draftCount = draft?.text && draft.format !== 'order-xml' ? parseList(draft.text).length : 0;
+  resume.textContent = replace ? 'Resume replacement' : draft?.format === 'order-xml' ? 'Resume order import' : draftCount ? `Finish import (${draftCount} left)` : 'Resume import';
   $('#btnImport').textContent = replace ? 'Review replacement' : 'Add to deck';
   $('#btnAddInstead').hidden = !replace;
   updateListInSummary();
@@ -7122,7 +7151,7 @@ $('#btnClearListIn').onclick = () => {
   $('#importNote').replaceChildren();
   syncImportDrawer(); save(); $('#listIn').focus();
 };
-async function quickAddSingleCard(name, qty = 1) {
+async function quickAddSingleCard(name, qty = 1, fallbackName = null) {
   const q = (name || '').trim();
   const count = Math.max(1, Math.min(99, parseInt(qty) || 1));
   if (!q) { $('#quickAddCard')?.focus(); return; }
@@ -7132,7 +7161,14 @@ async function quickAddSingleCard(name, qty = 1) {
   try {
     let card;
     try { card = await sf(`${SF}/cards/named?exact=${encodeURIComponent(q)}`); }
-    catch { card = await sf(`${SF}/cards/named?fuzzy=${encodeURIComponent(q)}`); }
+    catch {
+      try { card = await sf(`${SF}/cards/named?fuzzy=${encodeURIComponent(q)}`); }
+      catch (fuzzyErr) {
+        if (fallbackName && fallbackName.toLowerCase() !== q.toLowerCase()) {
+          card = await sf(`${SF}/cards/named?exact=${encodeURIComponent(fallbackName)}`);
+        } else throw fuzzyErr;
+      }
+    }
     if (S.deckId !== current.id) return;
     const entry = toEntry(card, count);
     const existing = current.entries.find(e => e.scryId === entry.scryId && e.scryFace === entry.scryFace && e.faces.length === entry.faces.length);
@@ -7177,7 +7213,7 @@ async function quickAddSingleCard(name, qty = 1) {
         if (my !== seq || document.activeElement !== inp) return;
         items = (j.data || []).slice(0, 8); idx = -1; render();
       } catch { if (my === seq) close(); }
-    }, 200);
+    }, 150);
   });
   list.addEventListener('mousedown', ev => {
     const b = ev.target.closest('[data-qac]'); if (!b) return;
@@ -7194,10 +7230,10 @@ async function quickAddSingleCard(name, qty = 1) {
       if (ev.key === 'Escape') { ev.preventDefault(); return close(); }
       if (ev.key === 'Enter' && idx >= 0) { ev.preventDefault(); const chosen = items[idx]; close(); return quickAddSingleCard(chosen, qty?.value); }
     }
-    if (ev.key === 'Enter') { ev.preventDefault(); close(); quickAddSingleCard(inp.value, qty?.value); }
+    if (ev.key === 'Enter') { ev.preventDefault(); const top = items[0] || null; close(); quickAddSingleCard(inp.value, qty?.value, top); }
   });
-  if (qty) qty.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); close(); quickAddSingleCard(inp.value, qty.value); } });
-  if (btn) btn.onclick = () => { close(); quickAddSingleCard(inp.value, qty?.value); };
+  if (qty) qty.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); const top = items[0] || null; close(); quickAddSingleCard(inp.value, qty.value, top); } });
+  if (btn) btn.onclick = () => { const top = items[0] || null; close(); quickAddSingleCard(inp.value, qty?.value, top); };
 })();
 $('#btnAddInstead').onclick = () => {
   const text = $('#listIn').value;
@@ -7390,19 +7426,34 @@ $('#btnReplace').onclick = () => {
 };
 if ($('#btnUndoReplace')) $('#btnUndoReplace').onclick = () => undoDeckReplacement();
 $('#importNote').addEventListener('click', async ev => {
+  const addAll = ev.target.closest('[data-suggest-add-all]');
+  if (addAll && !addAll.disabled) {
+    const items = activeMissingSuggestions.filter(it => !it.added && it.choices?.[0] && S.deckId === it.projectId && deck().importDraft?.id === it.draftId && $('#listIn').value === it.sourceText);
+    if (!items.length) return;
+    const batchLines = items.map(it => `${it.req.qty || 1} ${it.choices[0].name}${it.req.set ? ' ('+it.req.set+')'+(it.req.cn ? ' '+it.req.cn : '') : ''}`).join('\n');
+    addAll.disabled = true;
+    try { await importList(batchLines, false, {sourceText: items[0].sourceText, lineIndexes: items.map(it => it.lineIndex)}); }
+    finally { if (addAll.isConnected) addAll.disabled = false; }
+    return;
+  }
   const button=ev.target.closest('[data-suggest-replace],[data-suggest-add]'); if(!button || button.disabled)return;
   const item=activeMissingSuggestions[+button.dataset.item];
   if(!item || S.deckId!==item.projectId || deck().importDraft?.id!==item.draftId || $('#listIn').value!==item.sourceText)return;
   const choice=item.choices[+(button.dataset.choice ?? button.dataset.suggestAdd)];if(!choice)return;
   const line=`${item.req.qty || 1} ${choice.name}${item.req.set ? ' ('+item.req.set+')'+(item.req.cn ? ' '+item.req.cn : '') : ''}`;
   if(button.hasAttribute('data-suggest-replace')){
-    const lines=item.sourceText.split('\n');lines[item.lineIndex]=line;$('#listIn').value=lines.join('\n');
-    $('#listIn').dispatchEvent(new Event('input',{bubbles:true}));$('#importNote').innerHTML='';return;
+    const lines=item.sourceText.split('\n');lines[item.lineIndex]=line;const nextText=lines.join('\n');$('#listIn').value=nextText;
+    $('#listIn').dispatchEvent(new Event('input',{bubbles:true}));
+    const nextDraftId = deck().importDraft?.id;
+    activeMissingSuggestions = activeMissingSuggestions
+      .filter(it => it !== item && it.projectId === item.projectId)
+      .map(it => ({...it, sourceText: nextText, draftId: nextDraftId}));
+    paintMissingSuggestions(true);
+    return;
   }
   button.disabled=true;
   try { await importList(line,false,{sourceText:item.sourceText,lineIndex:item.lineIndex}); }
   finally { if(button.isConnected)button.disabled=false; }
-
 });
 $('#btnLink').onclick = () => {
   openModal(`<div class="hd"><b>Import deck</b><button data-close>Close</button></div><div class="bd">
@@ -9777,11 +9828,41 @@ const FIELDS = [
 ];
 const CAL_KEYS = ['backOffsetUnit', 'scaleX', 'scaleY', 'offsetX', 'offsetY', 'printRotate', 'backOffsetX', 'backOffsetY', 'backScaleX', 'backScaleY', 'backRotate'];
 const PRESET_IMAGE_KEYS = ['brightness', 'midtones', 'shadows', 'saturation', 'contrast', 'foilTint'];
+const BUILTIN_STANDARD_COLORS = Object.fromEntries(PRESET_IMAGE_KEYS.map(key => [key, DEFAULTS[key]]));
+const builtinStockColors = stock => stock === 'foil' ? DEFAULT_FOIL_COLORS : BUILTIN_STANDARD_COLORS;
+const colorsEqual = (a, b) => !!(a && b && PRESET_IMAGE_KEYS.every(key => (a[key] ?? DEFAULTS[key]) === (b[key] ?? DEFAULTS[key])));
 const foilColors = () => S.foilColorDefaults || DEFAULT_FOIL_COLORS;
-const standardColors = () => S.standardColorDefaults || Object.fromEntries(PRESET_IMAGE_KEYS.map(key=>[key, DEFAULTS[key]]));
+const standardColors = () => S.standardColorDefaults || BUILTIN_STANDARD_COLORS;
 const stockColors = (s = S.settings) => s.stock === 'foil' ? foilColors() : standardColors();
 const stockName = (s = S.settings) => s.stock === 'foil' ? 'Foil' : 'Standard';
 const matchesPrintColors = colors => PRESET_IMAGE_KEYS.every(key=>S.settings[key] === (colors[key] ?? DEFAULTS[key]));
+function applyStockDefaults(settings, {prevDefault = null} = {}) {
+  if (!settings) return settings;
+  const stock = settings.stock === 'foil' ? 'foil' : 'standard';
+  const saved = stock === 'foil' ? S.foilColorDefaults : S.standardColorDefaults;
+  if (!saved) return settings;
+  const factory = builtinStockColors(stock);
+  const usesDefault = colorsEqual(settings, factory)
+    || (stock === 'foil' && colorsEqual(settings, BUILTIN_STANDARD_COLORS))
+    || (prevDefault && colorsEqual(settings, prevDefault));
+  if (usesDefault) Object.assign(settings, saved);
+  return settings;
+}
+function saveStockColorDefault(stock, nextColors) {
+  const kind = stock === 'foil' ? 'foil' : 'standard';
+  const key = kind === 'foil' ? 'foilColorDefaults' : 'standardColorDefaults';
+  const prevDefault = S[key];
+  const cleaned = cleanFoilColors(nextColors);
+  S[key] = cleaned;
+  if (cleaned) {
+    for (const d of allDecks()) {
+      if (d?.printSettings && (d.printSettings.stock === 'foil' ? 'foil' : 'standard') === kind) {
+        applyStockDefaults(d.printSettings, {prevDefault});
+      }
+    }
+  }
+  return prevDefault;
+}
 function cleanFoilColors(raw) {
   const value = key => raw?.[key] ?? DEFAULTS[key];
   if (!raw || !PRESET_IMAGE_KEYS.every(key=>Number.isFinite(value(key)))) return null;
@@ -11016,17 +11097,21 @@ async function openColorCalModal() {
   const applyResult = (saveAsDefault = false) => {
     const before = Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, S.settings[k]]));
     const defKey = stockDefaultKey(), prevDef = S[defKey];
+    const deckBackups = saveAsDefault ? allDecks().map(d => [d, d?.printSettings ? Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, d.printSettings[k]])) : null]) : [];
     Object.assign(S.settings, Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, working[k]])));
-    if (saveAsDefault) S[defKey] = cleanFoilColors(S.settings);
+    if (saveAsDefault) saveStockColorDefault(S.settings.stock, S.settings);
     S.activePreset = null;
-    save(); renderColorState(); renderPreview();
+    save(saveAsDefault); renderColorState(); renderPreview();
     closeModal(true);
     toast(saveAsDefault ? `Applied and saved as ${sName.toLowerCase()} default.` : 'Color calibration applied.', 8000, {
       label: 'Undo',
       fn: () => {
         Object.assign(S.settings, before);
-        if (saveAsDefault) S[defKey] = prevDef;
-        save(); renderColorState(); renderPreview();
+        if (saveAsDefault) {
+          S[defKey] = prevDef;
+          for (const [d, snap] of deckBackups) if (d?.printSettings && snap) Object.assign(d.printSettings, snap);
+        }
+        save(saveAsDefault); renderColorState(); renderPreview();
       }
     });
   };
@@ -11167,8 +11252,8 @@ const stockDefaultKey = () => S.settings.stock === 'foil' ? 'foilColorDefaults' 
 function renderColorState() { renderColorSliders(); renderPresets(); renderSettings(); }
 $('#saveStockColors').onclick = () => {
   closeMenus();
-  S[stockDefaultKey()] = cleanFoilColors(S.settings);
-  save();
+  saveStockColorDefault(S.settings.stock, S.settings);
+  save(true);
   renderColorState();
   toast(`${stockName()} default saved.`);
 };
@@ -11176,12 +11261,12 @@ $('#resetStockColors').onclick = () => {
   closeMenus();
   const key = stockDefaultKey(), saved = S[key], name = stockName();
   S[key] = null;
-  save();
+  save(true);
   renderColorState();
   focusNavigationTarget($('#stockSel'));
   toast(`Built-in ${name.toLowerCase()} default restored.`, 8000, {label:'Undo',fn:()=>{
     S[key] = saved;
-    save();
+    save(true);
     renderColorState();
   }});
 };
@@ -11421,12 +11506,20 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
   }
   const sidesNote = $('#inspSidesNote'); if (sidesNote) sidesNote.hidden = !dfcNote;
 }
+let showBackAlignAnyway = false;
+$('#btnShowBackAlign').onclick = () => { showBackAlignAnyway = true; refreshAlignmentPage(); };
 function refreshAlignmentPage() {
   const s = S.settings;
   const p = printerOf(S.printer);
   const calStat = getCalibrationStatus(s);
   const {frontLocked,hasBacks} = calStat;
+  const showBack = hasBacks || showBackAlignAnyway;
   $('#alignFrontCol').hidden = false;
+  $('#alignBackCol').hidden = !showBack;
+  const singleNote = $('#alignSingleSidedNote');
+  if (singleNote) singleNote.hidden = showBack;
+  const overlayDet = $('#alignmentOverlayDetails');
+  if (overlayDet) overlayDet.hidden = !showBack;
   for (const k of FRONT_FIXED_KEYS) $('#input-' + k).closest('.field').hidden = frontLocked;
   $('#btnCal').closest('.col-actions').hidden = frontLocked;
   $('#btnDuplexWizard').textContent = frontLocked ? 'Align backs to fronts' : 'Align front and back';
@@ -12083,7 +12176,7 @@ function emptyWorkspaceHtml(order = false) {
   </div>` : '';
   return `<div class="empty">
     <h2>${temp ? 'Quick print' : order ? 'No cards to order yet' : 'No cards to preview yet'}</h2>
-    <p class="hint">${temp ? 'Add cards without saving a deck. Clears on reload; print settings stay saved.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
+    <p class="hint">${temp ? 'Temporary sheet — clears on reload. Add cards on the left, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
     <button class="primary empty-add" data-start="paste">Add cards</button>
     <div class="empty-shortcuts">
       <button type="button" data-start="link">Import link or file…</button>
@@ -13410,7 +13503,12 @@ function backStepsHtml(sheets) {
     <li>Print at <b>Actual size / 100%</b>.</li>
     <li>Turn on two-sided printing and choose <b>flip on ${s.duplexFlip} edge</b> (${t.axis}).</li>
     <li>Check alignment. If misaligned, use ${wizard}.</li>
-  </ol>${wrongWay}`;
+  </ol>${wrongWay}
+  <details><summary>Flipping by hand instead?</summary><ol class="steps">
+    <li>Print odd pages (fronts) at <b>Actual size / 100%</b>.</li>
+    <li>Flip the sheet <b>${t.axis}</b> (${t.lr ? 'like a book page' : 'like a calendar page'}).</li>
+    <li>Feed the <b>${esc(feed.back)}</b> first, printed side reversed, and print even pages (backs).</li>
+  </ol></details>`;
   return `<ol class="steps">
     <li>Print page 1 at <b>Actual size / 100%</b>.</li>
     <li>Flip the sheet <b>${t.axis}</b> (${t.lr ? 'like a book page' : 'like a calendar page'}).</li>
@@ -15489,9 +15587,10 @@ async function applyBackupRestore(data, useSettings) {
   const cids = new Set((S.calibrationProfiles || []).map(p=>p.id));
   for (const raw of Array.isArray(data.calibrationProfiles) ? data.calibrationProfiles : []) if (raw && typeof raw==='object' && raw.settings && typeof raw.settings==='object') { const p=structuredClone(raw); if (!p.id || cids.has(p.id)) p.id=uid(); cids.add(p.id); S.calibrationProfiles.push(p); }
   if (useSettings) {
-    S.settings = restored.settings;
     if (Object.hasOwn(data, 'foilColorDefaults')) S.foilColorDefaults = restored.foilColorDefaults;
     if (Object.hasOwn(data, 'standardColorDefaults')) S.standardColorDefaults = restored.standardColorDefaults;
+    S.settings = applyStockDefaults(restored.settings);
+    for (const d of allDecks()) if (d?.printSettings) applyStockDefaults(d.printSettings);
   }
   save();
   renderAll();
@@ -15504,25 +15603,37 @@ $('#fileBackup').onchange = ev => {
   if (file) return openPrintDeckFile(file, {fromBackup:true});
 };
 $('#resetSettings').onclick = () => {
-  const proceed = () => {
-    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings, backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
-    S.printer = 'et2800'; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
-    S.zoom = innerWidth <= 820 ? Math.max(1, Math.min(2.4, (innerWidth - 40) / layout().W)) : 2.4; S.showBacks = false; S.orderShowBacks = false; S.showCuts = false; S.advOpen = false;
-    $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#orderShowBacks').checked = false;
-    save(); renderAll(); toast('Settings returned to defaults.');
+  const prev = {
+    settings: structuredClone(S.settings),
+    printer: S.printer,
+    printerByKind: structuredClone(S.printerByKind),
+    activePreset: S.activePreset,
+    mpc: structuredClone(S.mpc),
+    zoom: S.zoom,
+    showBacks: S.showBacks,
+    orderShowBacks: S.orderShowBacks,
+    showCuts: S.showCuts,
+    advOpen: S.advOpen,
   };
-  if (window.confirm !== nativeConfirm) {
-    if (window.confirm('Return printer, layout, art-search, and preview settings to defaults? Your decks, artwork, and saved presets will stay saved.')) {
-      proceed();
-    }
-  } else {
-    askConfirm({
-      title: 'Reset settings',
-      message: 'Reset printer and layout settings? Decks and artwork stay.',
-      ok: 'Reset settings',
-      cancel: 'Keep current'
-    }).then(ok => { if (ok) proceed(); });
-  }
+  S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings, backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
+  S.printer = 'et2800'; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
+  S.zoom = innerWidth <= 820 ? Math.max(1, Math.min(2.4, (innerWidth - 40) / layout().W)) : 2.4; S.showBacks = false; S.orderShowBacks = false; S.showCuts = false; S.advOpen = false;
+  $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#orderShowBacks').checked = false;
+  save(); renderAll();
+  toast('Settings reset to defaults.', 9000, {label:'Undo', fn:() => {
+    S.settings = prev.settings;
+    S.printer = prev.printer;
+    S.printerByKind = prev.printerByKind;
+    S.activePreset = prev.activePreset;
+    S.mpc = prev.mpc;
+    S.zoom = prev.zoom;
+    S.showBacks = prev.showBacks;
+    S.orderShowBacks = prev.orderShowBacks;
+    S.showCuts = prev.showCuts;
+    S.advOpen = prev.advOpen;
+    $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#orderShowBacks').checked = S.orderShowBacks;
+    save(); renderAll();
+  }});
 };
 $('#wipe').onclick = () => {
   const proceed = async () => {
@@ -16142,6 +16253,8 @@ async function runLocalMigration(mig, {selectedIds, includeSettings, clearLocal}
       }
       if (mig.foilColorDefaults) S.foilColorDefaults = cleanFoilColors(mig.foilColorDefaults);
       if (mig.standardColorDefaults) S.standardColorDefaults = cleanFoilColors(mig.standardColorDefaults);
+      applyStockDefaults(S.settings);
+      for (const d of allDecks()) if (d?.printSettings) applyStockDefaults(d.printSettings);
       if (mig.printer) S.printer = mig.printer;
       if (mig.printerByKind) S.printerByKind = {...S.printerByKind, ...mig.printerByKind};
       if (mig.mpc) Object.assign(S.mpc, cleanOrderSettings(mig.mpc));
@@ -16715,11 +16828,11 @@ addEventListener('keydown', ev => {
   }
   if (mod && (ev.key === 'b' || ev.key === 'B')) { if ($('#toggleSidebar').getClientRects().length) { ev.preventDefault(); $('#toggleSidebar').click(); } return; }
   if (!mod && ev.key === '?') { ev.preventDefault(); $('#btnHelp').click(); return; }
-  if (!mod && ev.key === '/' && deck()?.entries.length) {
+  if (!mod && ev.key === '/') {
     ev.preventDefault();
     if (innerWidth <= 820) setWorkspaceView('cards');
     else if (document.body.classList.contains('preview-focus')) toggleCardList();
-    requestAnimationFrame(() => { $('#deckFilter').focus(); $('#deckFilter').select(); });
+    requestAnimationFrame(() => { $('#quickAddCard')?.focus(); $('#quickAddCard')?.select(); });
     return;
   }
   if (!mod && (ev.key === 'a' || ev.key === 'A') && !ev.shiftKey) { ev.preventDefault(); $('#btnAddCards').click(); return; }

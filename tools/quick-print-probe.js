@@ -1,5 +1,6 @@
 (async () => {
   const savedDecks = structuredClone(S.decks), savedDeckId = S.deckId, savedSettings = structuredClone(S.settings);
+  const savedStdDef = S.standardColorDefaults ? {...S.standardColorDefaults} : null, savedFoilDef = S.foilColorDefaults ? {...S.foilColorDefaults} : null;
   const fails = [];
   const check = (name, ok) => { if (!ok) fails.push(name); };
   const waitFor = async (fn, ms = 4000) => {
@@ -88,6 +89,34 @@
     check('Save as deck promotes Quick print into S.decks', !isTempDeck() && S.decks.length === 1 && deck().name === 'Promoted Quick Print' && deck().entries.length === 1);
     check('saveStatus returns to Saved after promoting', $('#saveStatus').textContent === 'Saved' && $('#saveStatus').classList.contains('is-saved'));
 
+    // 8. Saved stock color defaults automatically apply when loading decks or Quick print (no foil/standard toggle needed).
+    const neutralDeck = {id:uid(), name:'Legacy Neutral Deck', entries:[], updated:Date.now(), cardback:null, printSettings:cleanSettings({...DEFAULTS, stock:'standard'})};
+    const customDeck = {id:uid(), name:'Custom Color Deck', entries:[], updated:Date.now(), cardback:null, printSettings:cleanSettings({...DEFAULTS, stock:'standard', midtones:132})};
+    S.decks.push(neutralDeck, customDeck);
+    S.settings = cleanSettings({...DEFAULTS, stock:'standard', brightness:104, midtones:118, shadows:15, saturation:120, contrast:106, foilTint:0});
+    renderColorState();
+    $('#saveStockColors').click();
+    await saveQueue;
+    check('saving standard default updates existing neutral decks immediately', neutralDeck.printSettings.midtones === 118 && neutralDeck.printSettings.shadows === 15);
+    check('saving standard default preserves decks with deliberate custom color tweaks', customDeck.printSettings.midtones === 132);
+    // Simulate a legacy saved deck still storing neutral 100% colors on disk when loaded:
+    neutralDeck.printSettings = cleanSettings({...DEFAULTS, stock:'standard'});
+    activateDeck(neutralDeck.id);
+    check('loading a deck with neutral 100% colors applies saved standard default', S.settings.midtones === 118 && S.settings.shadows === 15 && S.settings.saturation === 120);
+    // Simulate reload with neutral 100% ui.settings opening into Quick print:
+    const uiSnap = await store.get('kv', kvKey('ui'));
+    await store.set('kv', kvKey('ui'), {...uiSnap, settings:cleanSettings({...DEFAULTS, stock:'standard'})});
+    await load(); renderAll();
+    check('reloading into Quick print applies saved standard default instead of 100%', isTempDeck() && S.settings.midtones === 118 && S.settings.shadows === 15 && S.settings.saturation === 120);
+    // Updating the saved standard default propagates to decks following the previous default, not custom-tweaked ones:
+    S.settings.midtones = 124;
+    renderColorState();
+    $('#saveStockColors').click();
+    await saveQueue;
+    const reloadedNeutral = S.decks.find(d => d.id === neutralDeck.id);
+    const reloadedCustom = S.decks.find(d => d.id === customDeck.id);
+    check('updating standard default propagates to decks following the previous default', reloadedNeutral?.printSettings?.midtones === 124 && reloadedCustom?.printSettings?.midtones === 132);
+
     return fails.length ? {failed: fails} : true;
   } catch (err) {
     return {failed: [...fails, err.stack || err.message || String(err)]};
@@ -97,6 +126,8 @@
     S.deckId = savedDeckId;
     S.lastSavedDeckId = savedDeckId;
     S.settings = savedSettings;
+    S.standardColorDefaults = savedStdDef;
+    S.foilColorDefaults = savedFoilDef;
     if (key) await removeImageIfUnused(key).catch(() => {});
     try { localStorage.removeItem(TEMP_ORPHANS_KEY); } catch {}
     save(true); await saveQueue;

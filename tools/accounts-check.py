@@ -244,7 +244,12 @@ def main():
         try:
             wait_ready()
             check(req("GET", "/account/me")[0] == 401, "PASSWORD gate blocks /account/me when signed out of site")
+            st, hdrs, _ = req("GET", "/")
+            check(st == 200 and hdrs.get("referrer-policy") == "same-origin", "login page sends Referrer-Policy: same-origin")
             check(req("POST", "/login", b"password=site-secret", mime="application/x-www-form-urlencoded", extra={"Origin": "https://evil.example"})[0] == 403, "cross-origin /login rejected")
+            check(req("POST", "/login", b"password=site-secret", mime="application/x-www-form-urlencoded", extra={"Origin": "null"})[0] == 403, "null-origin /login without Sec-Fetch-Site rejected")
+            check(req("POST", "/login", b"password=site-secret", mime="application/x-www-form-urlencoded", extra={"Origin": "null", "Sec-Fetch-Site": "cross-site"})[0] == 403, "null-origin cross-site /login rejected")
+            check(req("POST", "/login", b"password=site-secret", mime="application/x-www-form-urlencoded", extra={"Origin": "null", "Sec-Fetch-Site": "same-origin"})[0] == 303, "null-origin same-origin /login accepted")
             # Remember unchecked on form -> session cookie
             st, hdrs, _ = req("POST", "/login", b"password=site-secret&remember_present=1", mime="application/x-www-form-urlencoded")
             check(st == 303 and "Max-Age=" not in hdrs.get("set-cookie", ""), "/login without remember sets session cookie")

@@ -91,16 +91,21 @@
     pgSrc.dispatchEvent(Object.assign(new Event('dragend', {bubbles: true}), {dataTransfer: dt2}));
     check('sheet preview drop moves Gamma after Delta', names().join(',') === 'Beta Card,Alpha Card,Delta Card,Gamma Card', names().join(','));
 
-    // 6. Filtered list stepping moves past visible neighbor.
-    $('#deckFilter').value = 'a'; // matches all 4; narrow to 'ta' -> Beta Card, Delta Card
-    $('#deckFilter').value = 'ta';
-    $('#deckFilter').dispatchEvent(new Event('input', {bubbles: true}));
+    // 6. Filtered list stepping (art issues filter) moves past visible neighbor.
+    const alphaFace = d.entries.find(e => e.uid === 'u1').faces[0];
+    const gammaFace = d.entries.find(e => e.uid === 'u3').faces[0];
+    alphaFace.drive = 'ok-alpha';
+    gammaFace.drive = 'ok-gamma';
+    S.filterNeedsArt = true;
+    applyDeckFilter();
     const betaHandle = $('#cardList [data-uid="u2"] [data-act="drag"]');
     betaHandle.focus();
     betaHandle.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true, cancelable: true}));
     check('filtered ArrowDown moves Beta past visible Delta', names().indexOf('Beta Card') > names().indexOf('Delta Card'), names().join(','));
-    $('#deckFilter').value = '';
-    $('#deckFilter').dispatchEvent(new Event('input', {bubbles: true}));
+    delete alphaFace.drive;
+    delete gammaFace.drive;
+    S.filterNeedsArt = false;
+    applyDeckFilter();
 
     // 7. Single-card deck disables drag handle and draggable.
     d.entries = [d.entries[0]];

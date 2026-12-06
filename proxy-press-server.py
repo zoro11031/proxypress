@@ -1278,10 +1278,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return self.behind_proxy() and self.headers.get("X-Forwarded-Proto") == "https"
 
     def _same_origin(self):
+        sec_site = self.headers.get("Sec-Fetch-Site")
+        if sec_site == "cross-site":
+            return False
         origin = self.headers.get("Origin")
-        return self.headers.get("Sec-Fetch-Site") != "cross-site" and (
-            not origin or urllib.parse.urlsplit(origin).netloc == self.headers.get("Host")
-        )
+        if not origin:
+            return True
+        if origin == "null":
+            return sec_site == "same-origin"
+        return urllib.parse.urlsplit(origin).netloc == self.headers.get("Host")
 
     def _read_exact_deadline(self, length, timeout_s):
         deadline = time.monotonic() + timeout_s
@@ -1357,7 +1362,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not any(k == "Cache-Control" for k, _ in extra):
             self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Referrer-Policy", "same-origin")
         self.send_header("X-Frame-Options", "DENY")
         if self.https():
             self.send_header("Cross-Origin-Opener-Policy", "same-origin")
