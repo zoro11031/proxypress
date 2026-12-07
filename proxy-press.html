@@ -186,52 +186,102 @@ h3+.hint{margin-top:-6px}
   background-image:linear-gradient(var(--grid-major) 1px,transparent 1px),linear-gradient(90deg,var(--grid-major) 1px,transparent 1px),linear-gradient(var(--grid-minor) 1px,transparent 1px),linear-gradient(90deg,var(--grid-minor) 1px,transparent 1px);
   background-size:var(--grid-big,50px) var(--grid-big,50px),var(--grid-big,50px) var(--grid-big,50px),var(--grid-small,10px) var(--grid-small,10px),var(--grid-small,10px) var(--grid-small,10px);
   background-position:var(--mat-x,0) var(--mat-y,0)}
-.import-panel{margin-top:4px}
-.quick-add-box{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--hair)}
+.import-panel{margin-top:0}
+.quick-add-box{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--hair)}
 .quick-add-box>label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
-.quick-add-row{display:flex;gap:5px;align-items:stretch}
-.quick-add-row .cc-ac-wrap{flex:1 1 auto;min-width:0}
+.quick-add-row{position:relative;display:flex;gap:5px;align-items:stretch}
+.quick-add-row .cc-ac-wrap{position:static;flex:1 1 auto;min-width:0}
+.quick-add-row #quickAddAc{left:0;right:0;top:calc(100% + 4px)}
 .quick-add-row #quickAddQty{width:38px;flex:0 0 38px;text-align:center;padding:6px 2px;font-family:var(--mono);font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
 .quick-add-row #quickAddQty::-webkit-outer-spin-button,.quick-add-row #quickAddQty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.quick-add-row #btnQuickAdd{flex:0 0 auto;min-width:34px;padding:0 10px;font-size:16px;font-weight:700;color:var(--accent2);border-color:rgb(var(--accent-rgb) / .4);background:rgb(var(--accent-rgb) / .1)}
+.quick-add-row #btnQuickAdd{position:relative;flex:0 0 auto;min-width:34px;padding:0 10px;font-size:16px;font-weight:700;color:var(--accent2);border-color:rgb(var(--accent-rgb) / .4);background:rgb(var(--accent-rgb) / .1)}
 .quick-add-row #btnQuickAdd:hover{background:rgb(var(--accent-rgb) / .2);border-color:var(--accent)}
+.quick-add-row #btnQuickAdd.is-loading{color:transparent}
+.quick-add-row #btnQuickAdd.is-loading::after{content:'';position:absolute;inset:0;margin:auto;width:13px;height:13px;border:2px solid rgb(var(--accent-rgb) / .3);border-top-color:var(--accent2);border-radius:50%;animation:qacSpin .65s linear infinite}
+@keyframes qacSpin{to{transform:rotate(360deg)}}
+#quickAddAc button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 9px}
+#quickAddAc .qac-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+#quickAddAc .qac-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quickAddAc .qac-name mark{background:none;color:var(--accent2);font-weight:700}
+#quickAddAc .qac-badges{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+#quickAddAc .qac-badge{font-size:10.5px;font-family:var(--mono);color:var(--muted);background:var(--fill);border:1px solid var(--hair);border-radius:999px;padding:0 5px;line-height:16px;white-space:nowrap}
+#quickAddAc .qac-badge.qac-qty{color:var(--accent2);border-color:rgb(var(--accent-rgb) / .35);background:rgb(var(--accent-rgb) / .12)}
+#quickAddAc .qac-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-add-miss{margin-top:6px;padding:8px 9px;border-radius:var(--r-md);background:rgb(var(--warning-rgb) / .08);border:1px solid rgb(var(--warning-rgb) / .35);font-size:12px;color:var(--text);animation:warnPop .18s cubic-bezier(.16,1,.3,1)}
+.quick-add-miss[hidden]{display:none}
+.quick-add-miss-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.quick-add-miss-hd span{line-height:1.35;color:var(--warning)}
+.quick-add-miss-close{flex:0 0 auto;min-height:20px;width:20px;padding:0;border:0;background:none;color:var(--muted);font-size:15px;line-height:1}
+.quick-add-miss-close:hover{color:var(--text);background:var(--fill)}
+.quick-add-miss-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.quick-add-miss-list button{min-height:26px;padding:2px 8px;font-size:12px;background:var(--panel);border:1px solid rgb(var(--warning-rgb) / .45);color:var(--text)}
+.quick-add-miss-list button:hover{background:var(--warning);color:var(--bg);border-color:var(--warning)}
+#sidebarEmptyHint{margin:12px 2px 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+.resume-import-bar{display:flex;align-items:stretch;gap:4px;margin:0 0 8px}
+.resume-import-bar[hidden]{display:none}
+.resume-import-bar #btnResumeImport{flex:1 1 auto;margin:0;min-width:0}
+.resume-import-bar #btnDiscardImportDraft{flex:0 0 auto;min-width:30px;padding:0 6px;color:var(--muted);font-size:16px}
+.resume-import-bar #btnDiscardImportDraft:hover{color:var(--danger);border-color:rgb(var(--danger-rgb) / .4)}
+.add-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-md);margin-bottom:14px}
+.add-tabs button{min-height:32px;padding:5px 8px;font-size:12.5px;font-weight:500;border:1px solid transparent;border-radius:calc(var(--r-md) - 2px);background:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.add-tabs button:hover{color:var(--text)}
+.add-tabs button.on{background:var(--panel);border-color:var(--line);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / .16)}
+.add-tab-badge{font-size:10.5px;font-family:var(--mono);line-height:15px;padding:0 5px;border-radius:999px;background:rgb(var(--accent-rgb) / .18);color:var(--accent2);font-weight:700}
+.add-tab-badge[hidden]{display:none}
+.add-pane[hidden]{display:none}
+.import-mode-seg{display:inline-flex;margin-bottom:10px}
+.import-mode-seg[hidden]{display:none}
 .list-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 6px}
 .list-hd label{font-size:13px;font-weight:600;margin:0}
 .list-hd-right{display:flex;align-items:center;gap:6px;margin-left:auto}
 .list-count{font-size:11px;font-family:var(--mono);color:var(--accent2);background:rgb(var(--accent-rgb) / .12);border:1px solid rgb(var(--accent-rgb) / .3);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .list-count[hidden]{display:none}
-#btnClearListIn{min-height:22px;padding:0 6px;font-size:11px;color:var(--muted);border-color:transparent;background:none}
+#btnClearListIn{min-height:24px;padding:0 6px;font-size:11.5px;color:var(--muted);border-color:transparent;background:none}
 #btnClearListIn:hover{color:var(--text);background:var(--panel2);border-color:var(--line)}
-.import-panel textarea{min-height:108px;padding:9px 10px}
-.import-panel #listIn.compact{min-height:0}
-.import-panel .import-go{display:flex;gap:var(--s2);margin-top:var(--s2)}
-.import-panel .import-go button{flex:1;font-size:13px}
-.import-dropzone{margin-top:8px;padding:16px 14px;border:1px dashed var(--field);border-radius:var(--r-md);background:var(--sunk);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;transition:border-color .15s,background .15s}
+.list-file-btn{min-height:26px;padding:2px 9px;font-size:12px;color:var(--text);background:var(--fill);border-color:var(--line)}
+.list-file-btn:hover{background:var(--panel2);border-color:var(--field)}
+.list-drop-wrap{position:relative;border-radius:var(--r-md);transition:box-shadow .15s}
+.list-drop-wrap.dragover{box-shadow:0 0 0 2px var(--accent)}
+.list-drop-wrap.dragover textarea{border-color:var(--accent);background:rgb(var(--accent-rgb) / .08)}
+.import-panel textarea{min-height:176px;height:176px;padding:10px 11px;line-height:1.45}
+.import-panel #listIn.compact{min-height:176px}
+.list-hint-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
+.list-hint-row .hint{margin:0;font-size:11.5px}
+.list-kbd-hint{font-family:var(--mono);white-space:nowrap;flex:0 0 auto;opacity:.8}
+.import-panel .import-go{display:flex;gap:var(--s2);margin-top:10px}
+.import-panel .import-go button{flex:1;font-size:13.5px;min-height:38px}
+.import-dropzone{margin-top:0;padding:22px 16px;border:1.5px dashed var(--field);border-radius:var(--r-md);background:var(--sunk);display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;transition:border-color .15s,background .15s}
 .import-dropzone.dragover{border-color:var(--accent);background:rgb(var(--accent-rgb) / .1)}
-.import-src-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-/* The decklist box is the way in; everything else that can add cards is one
-   quiet row under it, behind a hairline, so it never competes with the paste. */
-.source-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s1);margin:var(--s3) 0 0;padding-top:var(--s3);border-top:1px solid var(--hair)}
-.source-actions button{white-space:normal;padding:7px 4px;font-size:12px;line-height:1.3;background:var(--fill);border-color:var(--hair);color:var(--muted)}
-.source-actions button:hover{background:var(--panel2);border-color:var(--line);color:var(--text)}
-.source-wide{grid-column:auto}
-#moreSources{margin:var(--s2) 0 0;border:0;background:none;padding:0}
-#moreSources>summary{padding:4px 0;font-size:12px;font-weight:500;color:var(--muted)}
-#moreSources>summary:hover{color:var(--text)}
-#moreSources[open]{padding-bottom:var(--s2)}
-#moreSources[open]>summary{border-bottom:0}
-body.has-cards .import-panel textarea{min-height:0}
-.suggestion-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12px}
+.import-dropzone b{font-size:13.5px}
+.add-action-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--fill)}
+.add-action-card:first-child{margin-top:0}
+.add-action-copy{min-width:0;flex:1 1 auto}
+.add-action-copy b{display:block;font-size:13.5px;margin-bottom:2px}
+.add-action-copy .hint{margin:0;font-size:12px}
+.add-action-card>button{flex:0 0 auto;white-space:nowrap}
+.add-suggestions{margin-top:14px;padding-top:12px;border-top:1px solid var(--hair)}
+.add-suggestions-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.add-suggestions-hd b{font-size:13.5px}
+.add-suggestions-hd #suggestionExplore{width:auto;margin:0;padding:4px 10px;min-height:28px;font-size:12px}
+.suggestion-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px;border-bottom:1px solid var(--hair)}
+.suggestion-row:last-child{border-bottom:0}
 .suggestion-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .suggestion-row small{display:block;color:var(--muted);margin-top:3px}
-.suggestion-row .icon{width:25px;height:25px;min-height:0;padding:0;background:var(--panel2);color:var(--text);border:1px solid var(--field);border-radius:var(--r-sm);font-size:18px}
+.suggestion-row .icon{width:26px;height:26px;min-height:0;padding:0;background:var(--panel2);color:var(--text);border:1px solid var(--field);border-radius:var(--r-sm);font-size:17px}
 .suggestion-row .icon:hover{background:var(--accent-wash);border-color:var(--accent)}
-@media (max-width:820px){.suggestion-row .icon{width:40px;height:40px;min-height:0}}
-#suggestionDrawer{background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:0 12px 10px;margin-top:var(--s4)}
-#suggestionDrawer>summary{padding:10px 12px;margin:0 -12px;cursor:pointer;font-size:12px;font-weight:600;background:var(--fill);border-radius:var(--r-md)}
-#suggestionDrawer[open]>summary{border-bottom:1px solid var(--hair);border-radius:var(--r-md) var(--r-md) 0 0}
-#suggestionDrawer:not([open]){padding-bottom:0}
-#suggestionExplore{width:100%;margin:12px 0 5px;padding:9px}
+@media (max-width:820px){.suggestion-row .icon{width:38px;height:38px;min-height:0}.add-action-card{flex-direction:column;align-items:stretch}.add-action-card>button{width:100%}}
+.review-unresolved{margin:10px 0;padding:10px 12px;border-radius:var(--r-md);background:rgb(var(--warning-rgb) / .07);border:1px solid rgb(var(--warning-rgb) / .35)}
+.review-unresolved-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.review-unresolved-hd b{font-size:13px;color:var(--warning)}
+.review-unresolved-hd button{min-height:26px;padding:2px 9px;font-size:12px}
+.review-unresolved-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.review-unresolved-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:var(--r-sm);background:var(--panel);border:1px solid var(--hair);font-size:12.5px}
+.review-unresolved-row.is-fixed{border-color:rgb(var(--accent-rgb) / .4);background:rgb(var(--accent-rgb) / .08)}
+.review-unresolved-src{min-width:0;flex:1 1 160px}
+.review-unresolved-src .orig{color:var(--muted)}
+.review-unresolved-act{display:flex;align-items:center;gap:6px;flex:0 1 auto;flex-wrap:wrap}
+.review-unresolved-act select{min-height:26px;padding:2px 6px;font-size:12px;max-width:210px}
+.review-unresolved-act button{min-height:26px;padding:2px 9px;font-size:12px}
 .suggestion-explore{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .suggestion-tile{background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:10px;display:flex;flex-direction:column;gap:8px}
 .suggestion-tile img{width:100%;aspect-ratio:63/88;object-fit:cover;border-radius:var(--r-md)}
@@ -647,12 +697,9 @@ table.specs-tbl th{color:var(--muted);font-weight:500;width:42%}
 #dataSlot .pane{display:block;padding:0;overflow:visible}
 .modal.narrow{width:min(600px,calc(100vw - 32px))}
 .modal.import-modal{width:min(620px,calc(100vw - 32px))}
-.import-modal #importDrawer{margin:0!important}
-.import-modal #listIn,.import-modal #listIn.compact{min-height:180px;height:180px}
-.import-modal #importDrawer{border:0;background:none;padding:0}
-.import-modal #suggestionDrawer{margin-top:12px;border:0;background:none;padding:0;border-top:1px solid var(--hair)}
-.import-modal #suggestionDrawer>summary{background:none;margin:0;padding:10px 0 4px;border:0;border-radius:0;font-weight:500;color:var(--muted)}
-.import-modal #suggestionDrawer>summary:hover{color:var(--text)}
+.import-modal #importDrawer{margin:0!important;border:0;background:none;padding:0}
+.import-modal #importDrawerSummary{display:none}
+.import-modal #listIn,.import-modal #listIn.compact{min-height:176px;height:176px}
 .modal .bd.ask{display:grid;gap:12px}
 .ask-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .ask-choices{display:grid;gap:8px}
@@ -787,8 +834,7 @@ body[data-mode=print] .order-only, body[data-mode=order] .print-only{display:non
 .empty{width:min(100%,520px);margin:28px auto 48px;padding:20px 0;border-block:1px solid var(--line)}
 .empty h2{margin:0 0 8px;font-size:18px;font-weight:600;letter-spacing:-.6px}
 .empty .hint{margin:0}
-.empty-add{display:none;margin-top:16px}
-body.preview-focus .empty-add{display:inline-flex}
+.empty-add{display:inline-flex;margin-top:14px}
 .pg.pg-empty{background:none;box-shadow:none;outline:1px dashed var(--field);outline-offset:0}
 .pg-empty svg.pg-slots{z-index:0}
 .pg-empty .pg-slots rect{fill:none;stroke:var(--hair);stroke-width:1}
@@ -796,11 +842,10 @@ body.preview-focus .empty-add{display:inline-flex}
 .pg-empty .lbl .n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .pg-empty .empty{position:absolute;inset:0;z-index:1;width:auto;margin:0;padding:16px;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .pg-empty .empty .hint{max-width:38ch}
-.empty-shortcuts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:12px}
+.empty-shortcuts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
 .empty-shortcuts button{min-height:30px;padding:4px 10px;font-size:12px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
 .empty-shortcuts button:hover{color:var(--text);border-color:var(--field);background:var(--panel2)}
-@media (min-width:821px){body:not(.preview-focus) .empty-shortcuts{display:none}}
-@media (max-width:820px){.empty-add{display:inline-flex}.empty-shortcuts{display:none}}
+@media (max-width:820px){.empty-add{display:inline-flex}}
 .gal{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
 .gal .tile{position:relative;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:6px}
 .gal img{display:block;border-radius:4%/3%;background:#000;cursor:context-menu}
@@ -846,8 +891,8 @@ body.has-cards #importDrawer:not([open]){margin-bottom:8px!important}
 body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 body{padding-bottom:0!important}
 .deck-manage>h3{display:none}
-body:not(.has-cards) .queue-hd{display:none}
-body:not(.has-cards) .deck-manage{margin-bottom:var(--s3)}
+body:not(.has-cards) #queueSubRow{display:none}
+body.has-cards #sidebarEmptyHint{display:none}
 .tabs{margin:8px;min-width:0}
 .tabs .step-index{display:none}
 .queue-hd{margin-bottom:8px}
@@ -1046,9 +1091,6 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 .import-panel>label{display:block;font-size:14px;font-weight:650;margin:0 0 8px}
 .import-panel .import-go{flex-wrap:wrap}
 .import-panel .import-go button{flex:1 1 auto;white-space:normal}
-.source-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
-.source-actions .source-wide{grid-column:1/-1}
-#moreSources button{flex:1 1 100%}
 .stage-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;background:var(--panel)}
 .stage-controls .toolbar{min-width:0}
 .stage-heading .proof-kicker{font-size:14px;font-weight:700;letter-spacing:-.02em}
@@ -1679,53 +1721,73 @@ body:not(.has-cards) #toggleSidebar{display:none}
       <details class="adv" id="importDrawer" open style="margin-top:0;margin-bottom:var(--s3)">
         <summary id="importDrawerSummary" style="font-weight:600">Add cards…</summary>
         <div class="import-panel">
-        <div class="list-hd">
-          <label for="listIn">Paste a decklist</label>
-          <div class="list-hd-right">
-            <span id="listInCount" class="list-count" hidden></span>
-            <button type="button" id="btnClearListIn" hidden>Clear</button>
+          <div class="add-tabs" role="tablist" aria-label="Ways to add cards">
+            <button type="button" role="tab" data-add-tab="list" aria-selected="true" class="on">Decklist &amp; link</button>
+            <button type="button" role="tab" data-add-tab="images" aria-selected="false">Images &amp; custom</button>
+            <button type="button" role="tab" data-add-tab="extras" aria-selected="false">Tokens &amp; ideas<span id="addTokensTabBadge" class="add-tab-badge" hidden></span></button>
+          </div>
+          <div class="add-pane on" id="addPane-list" role="tabpanel">
+            <div class="seg import-mode-seg" id="importModeSwitch" role="group" aria-label="Import mode" hidden>
+              <button type="button" id="btnAddInstead" class="on" aria-pressed="true">Add to deck</button>
+              <button type="button" id="btnModeReplace" aria-pressed="false">Replace deck</button>
+            </div>
+            <div class="list-hd">
+              <label for="listIn">Decklist, link, or file</label>
+              <div class="list-hd-right">
+                <span id="listInCount" class="list-count" hidden></span>
+                <button type="button" id="btnClearListIn" hidden>Clear</button>
+                <button type="button" id="importLocal" class="list-file-btn">Choose file…</button>
+              </div>
+            </div>
+            <div class="list-drop-wrap" id="listDropWrap">
+              <textarea id="listIn" placeholder="4 Lightning Bolt&#10;1 Sol Ring (CMM) 410&#10;https://moxfield.com/decks/…&#10;Or drop a .txt, .dec, .csv, .json, or .xml file here"></textarea>
+            </div>
+            <div class="list-hint-row">
+              <span class="hint">Moxfield &amp; Archidekt links, text lists, shared .json decks, or order .xml</span>
+              <span class="hint list-kbd-hint">Ctrl+Enter</span>
+            </div>
+            <div class="import-go">
+              <button id="btnImport" class="primary">Add to deck</button>
+            </div>
+            <div id="importNote" aria-live="polite"></div>
+          </div>
+          <div class="add-pane" id="addPane-images" role="tabpanel" hidden>
+            <div class="import-dropzone" id="addImagesDropZone">
+              <svg class="ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="color:var(--muted)"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg>
+              <b>Drop card images here, or paste from clipboard</b>
+              <button type="button" id="btnUpload" class="primary">Upload images…</button>
+              <p class="hint" style="margin:0">PNG, JPG, or WebP. Each image becomes a card in your deck.</p>
+            </div>
+            <div class="add-action-card">
+              <div class="add-action-copy">
+                <b>Create a custom card</b>
+                <p class="hint">Design a card from scratch with frames, mana symbols, art, and rules text.</p>
+              </div>
+              <button type="button" id="btnMaker">Create a card…</button>
+            </div>
+          </div>
+          <div class="add-pane" id="addPane-extras" role="tabpanel" hidden>
+            <div class="add-action-card" id="addTokensCard">
+              <div class="add-action-copy">
+                <b>Needed tokens &amp; emblems</b>
+                <p class="hint" id="addTokensHint">Add cards to your deck to find tokens and emblems they create.</p>
+              </div>
+              <button type="button" id="btnAddTokensModal" disabled>Add tokens</button>
+            </div>
+            <div id="suggestionDrawer" class="add-suggestions">
+              <div class="add-suggestions-hd">
+                <b>Cards that go with this deck</b>
+                <button type="button" id="suggestionExplore">Explore suggestions</button>
+              </div>
+              <p class="hint" id="suggestionStatus" role="status">Add cards to see suggestions for your deck.</p>
+              <button type="button" id="suggestionRetry" class="icon" hidden>Try again</button>
+              <div id="suggestionList"></div>
+              <p class="hint" id="suggestionSource" hidden>Based on your deck · <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a></p>
+            </div>
           </div>
         </div>
-        <textarea id="listIn" placeholder="4 Lightning Bolt&#10;1 Sol Ring (CMM) 410&#10;Or paste a Moxfield / Archidekt link"></textarea>
-        <div class="import-go">
-          <button id="btnImport" class="primary">Add to deck</button>
-          <button id="btnAddInstead" hidden>Add instead</button>
-        </div>
-        <div id="importNote" aria-live="polite"></div>
-        <div class="source-actions">
-          <button id="btnLink" class="source-wide">Import from link or file…</button>
-          <button id="btnUpload">Upload images…</button>
-          <button id="btnMaker">Create a card…</button>
-        </div>
-        <details id="suggestionDrawer">
-        <summary>Cards that go with this deck</summary>
-        <button id="suggestionExplore">Explore suggestions</button>
-        <p class="hint" id="suggestionStatus" role="status">Add cards to see suggestions for your deck.</p>
-        <button id="suggestionRetry" class="icon" hidden>Try again</button>
-        <div id="suggestionList"></div>
-        <p class="hint" id="suggestionSource" hidden>Based on your deck · <a href="https://edhrec.com" target="_blank" rel="noopener">EDHREC</a></p>
       </details>
-        <details class="adv" id="moreSources">
-          <summary>Image folders and order files</summary>
-          <div style="margin-top:8px">
-            <input type="file" id="filePrintDeck" accept=".json,.txt,.dec,.dek,.csv,.xml,application/json,text/plain,text/xml" hidden>
-
-            <div class="row" style="margin-top:6px">
-              <button id="btnMpc">Open order file…</button>
-              <button id="btnLocalDir">Use image folder…</button>
-            </div>
-            <span class="hint" id="localStatus"></span>
-            <p class="hint">Files named after cards can fill missing artwork offline.</p>
-            <div class="row">
-              <button id="btnMpcFiles">Attach images…</button>
-              <button id="btnMpcFolder">Attach folder…</button>
-            </div>
-            <p class="hint">Attach images referenced by an imported order file.</p>
-          </div>
-        </details>
-        </div>
-      </details>
-      <button type="button" id="btnResumeImport" hidden>Resume import</button>
+      <input type="file" id="filePrintDeck" accept=".json,.txt,.dec,.dek,.csv,.xml,application/json,text/plain,text/xml" hidden>
       <input type="file" id="fileUpload" accept="image/*" multiple hidden>
       <input type="file" id="fileMpc" accept=".xml,text/xml,application/xml" multiple hidden>
       <input type="file" id="fileMpcImgs" accept="image/*" multiple hidden>
@@ -1738,7 +1800,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
             <b>Cards</b><span id="queueCopyCount" class="queue-copies">0 cards</span>
           </div>
           <div class="queue-actions">
-            <button type="button" id="btnAddCards" aria-haspopup="dialog">Add cards</button><button type="button" id="btnMultiSelect" aria-pressed="false">Select cards</button>
+            <button type="button" id="btnAddCards" aria-haspopup="dialog">Add cards</button><button type="button" id="btnMultiSelect" aria-pressed="false" disabled>Select cards</button>
           </div>
           <div class="queue-sub-row" id="queueSubRow">
             <div id="queueReadyStatus" class="queue-status">0 fronts ready</div>
@@ -1759,7 +1821,13 @@ body:not(.has-cards) #toggleSidebar{display:none}
             <input type="number" id="quickAddQty" min="1" max="99" value="1" aria-label="Copies to add" title="Copies to add">
             <button type="button" id="btnQuickAdd" title="Add card to deck" aria-label="Add card to deck">+</button>
           </div>
+          <div id="quickAddMiss" class="quick-add-miss" role="status" aria-live="polite" hidden></div>
         </div>
+        <div class="resume-import-bar" id="resumeImportBar" hidden>
+          <button type="button" id="btnResumeImport" hidden>Resume import</button>
+          <button type="button" id="btnDiscardImportDraft" class="icon" title="Discard saved draft" aria-label="Discard saved draft">×</button>
+        </div>
+        <p class="hint" id="sidebarEmptyHint">Type a card name above and press Enter, or click <b>Add cards</b> to paste a decklist, import a link, or upload images.</p>
       </div>
       <div id="cardSelection" aria-label="Card selection" role="group" hidden>
         <button type="button" id="deleteSelectedCards" class="danger-solid" disabled>Delete selected</button>
@@ -2019,6 +2087,19 @@ body:not(.has-cards) #toggleSidebar{display:none}
       <section class="data-group server-share" aria-labelledby="sharedHeading">
         <h3 id="sharedHeading">Shared decks</h3>
         <button id="manageShares">Manage share links…</button>
+      </section>
+      <section class="data-group" aria-labelledby="offlineArtHeading">
+        <h3 id="offlineArtHeading">Offline artwork &amp; order files</h3>
+        <p class="hint">Match local image folders by card name, or attach images referenced by an imported order XML.</p>
+        <div class="row">
+          <button id="btnLocalDir">Use image folder…</button>
+          <button id="btnMpc">Open order file…</button>
+        </div>
+        <span class="hint" id="localStatus"></span>
+        <div class="row" style="margin-top:6px">
+          <button id="btnMpcFiles">Attach images…</button>
+          <button id="btnMpcFolder">Attach folder…</button>
+        </div>
       </section>
       <section class="data-group" aria-labelledby="storageHeading">
         <h3 id="storageHeading">Local data</h3>
@@ -2382,7 +2463,7 @@ if (cutMount && tabCutting) {
   const kids = [...tabCutting.children].filter(el => !el.classList.contains('step-hdr'));
   kids.forEach(el => cutMount.appendChild(el));
 }
-for (const id of ['tab-setup','tab-cutting','tab-guide','tab-order','tab-data']) $('#workspaceParking').appendChild($('#' + id));
+for (const id of ['tab-setup','tab-cutting','tab-guide','tab-order','tab-data','importDrawer']) $('#workspaceParking').appendChild($('#' + id));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SHARE_TOKEN = location.pathname.match(/^\/share\/([A-Za-z0-9_-]{32})(?:\/|$)/)?.[1];
 const serverPath = path => (SHARE_TOKEN ? '/share/' + SHARE_TOKEN : '') + path;
@@ -4407,19 +4488,18 @@ function showUnresolvedImport(staged) {
   const line = m => `${m.qty} ${m.name}${m.set ? ` (${m.set.toUpperCase()})${m.cn ? ' ' + m.cn : ''}` : ''}`;
   const unres = staged?.unresolved || [];
   if (unres.length && $('#listIn')) {
-    if ($('#modal #linkIn')) closeModal();
     const draft = deck().importDraft, remaining = staged.text || unres.map(row => row.sourceLine || line(row)).join('\n');
     deck().importDraft = makeImportDraft(remaining, !!draft?.replace, draft?.id);
     $('#listIn').value = remaining;
     save();
-    openDeckImport();
+    openDeckImport('list');
   }
   const note = $('#importNote');
   if (note) {
     if (staged?.error && !unres.length) {
-      const linkError = $('#modal #importLinkError');
-      if (linkError) linkError.textContent = staged.error;
-      else { openDeckImport(); note.innerHTML = `<div class="warn">${esc(staged.error)}${staged.retry ? ' <button type="button" id="importRetry">Try again</button>' : ''}</div>`; const retry = $('#importRetry'); if (retry) retry.onclick = () => $('#btnImport').click(); }
+      openDeckImport('list');
+      note.innerHTML = `<div class="warn">${esc(staged.error)}${staged.retry ? ' <button type="button" id="importRetry">Try again</button>' : ''}</div>`;
+      const retry = $('#importRetry'); if (retry) retry.onclick = () => $('#btnImport').click();
     } else if (unres.length) {
       note.innerHTML = `<div class="warn">Couldn't find ${unres.length} card${unres.length === 1 ? '' : 's'}. Check the names in your decklist.</div>`;
     }
@@ -4441,12 +4521,55 @@ function showImportNeedsReview(staged, target = deck()) {
   });
 }
 
+async function lookupCardSuggestions(req, maxChoices = 3) {
+  const front = n => (n || '').split(' // ')[0].trim();
+  const q = front(req.name);
+  if (!q) return [];
+  let card = null;
+  if (req.set) {
+    try { card = await sf(`${SF}/cards/named?fuzzy=${encodeURIComponent(q)}&set=${encodeURIComponent(req.set)}`); } catch {}
+  }
+  if (!card?.name) {
+    try { card = await sf(`${SF}/cards/named?fuzzy=${encodeURIComponent(q)}`); } catch {}
+  }
+  if (card?.name) {
+    if (card.id) cacheCard(card);
+    return [{name: card.name, card}];
+  }
+  const tryQueries = [q];
+  const words = q.split(/\s+/).filter(Boolean);
+  if (words.length > 1) tryQueries.push(words.slice(0, Math.max(1, words.length - 1)).join(' '));
+  if (q.length > 5) tryQueries.push(q.slice(0, Math.max(4, Math.floor(q.length * 0.7))));
+  for (const query of tryQueries) {
+    try {
+      const auto = await sf(`${SF}/cards/autocomplete?q=${encodeURIComponent(query)}`);
+      if (Array.isArray(auto?.data) && auto.data.length) {
+        const seen = new Set();
+        const list = auto.data.filter(n => {
+          const base = front(n);
+          if (seen.has(normName(base))) return false;
+          seen.add(normName(base));
+          return true;
+        }).slice(0, maxChoices).map(name => ({name, card: null}));
+        if (list.length) return list;
+      }
+    } catch {}
+  }
+  return [];
+}
+
 function reviewReplacement(target, staged, replace = true) {
   return new Promise(resolve => {
-    const totalCopies = staged.resolved.reduce((n, r) => n + r.qty, 0);
-    const line = m => `${m.qty} ${m.name}${m.set ? ` (${m.set.toUpperCase()})${m.cn ? ' ' + m.cn : ''}` : ''}`;
+    const calcTotal = () => staged.resolved.reduce((n, r) => n + r.qty, 0);
+    const totalCopies = calcTotal();
+    const summaryText = () => {
+      const n = calcTotal();
+      return replace
+        ? `This will replace all <b>${target.copiesCount} current card${target.copiesCount === 1 ? '' : 's'}</b> in <b>${esc(target.name)}</b> with <b>${n} resolved card${n === 1 ? '' : 's'}</b>.`
+        : `Add <b>${n} resolved ${n === 1 ? 'copy' : 'copies'}</b> to <b>${esc(target.name)}</b>. The deck will contain ${target.copiesCount + n} copies.`;
+    };
     let body = `<div class="hd"><b>${replace ? 'Replace deck' : 'Add cards'}: ${esc(target.name)}</b><button id="modalCloseX" data-close>Close</button></div><div class="bd">`;
-    body += replace ? `<p>This will replace all <b>${target.copiesCount} current card${target.copiesCount === 1 ? '' : 's'}</b> in <b>${esc(target.name)}</b> with <b>${totalCopies} resolved card${totalCopies === 1 ? '' : 's'}</b>.</p>` : `<p>Add <b>${totalCopies} resolved copies</b> to <b>${esc(target.name)}</b>. The deck will contain ${target.copiesCount + totalCopies} copies.</p>`;
+    body += `<p id="reviewSummaryText">${summaryText()}</p>`;
 
     if (staged.rows?.length) body += `<details class="import-source-lines"><summary>Exact source lines</summary><table><thead><tr><th>Source</th><th>Copies</th><th>Result</th></tr></thead><tbody>${staged.rows.map(row=>`<tr><td>${esc(row.sourceLine || row.name)}${row.section ? `<br><small>${esc(row.section)}</small>` : ''}</td><td>${row.qty}</td><td>${esc(row.outcome)}${row.resolvedPrinting ? `<br>${esc(row.resolvedPrinting)}` : ''}</td></tr>`).join('')}</tbody></table></details>`;
 
@@ -4460,35 +4583,198 @@ function reviewReplacement(target, staged, replace = true) {
       </div>`;
     }
 
-    if (staged.unresolved && staged.unresolved.length) {
-      body += `<div class="warn" style="margin:8px 0">
-        <b>Unresolved lines (${staged.unresolved.length}):</b>
-        <div class="hint" style="margin:4px 0 0">Edit these lines after importing.</div>
-        <textarea readonly style="width:100%;height:60px;margin-top:4px;font-size:11px;background:var(--panel2)">${esc(staged.unresolved.map(line).join('\n'))}</textarea>
+    const origUnresolved = [...(staged.unresolved || [])];
+    if (origUnresolved.length) {
+      body += `<div class="review-unresolved" id="reviewUnresolvedBox">
+        <div class="review-unresolved-hd">
+          <b id="reviewUnresolvedTitle">Couldn't find ${origUnresolved.length} ${origUnresolved.length === 1 ? 'card' : 'cards'}</b>
+          <button type="button" id="btnReviewFixAll" hidden>Include all suggestions</button>
+        </div>
+        <div class="hint" id="reviewUnresolvedHint" style="margin:0">Looking for close matches…</div>
+        <div class="review-unresolved-list" id="reviewUnresolvedList">
+          ${origUnresolved.map((m, i) => `<div class="review-unresolved-row" data-unres-idx="${i}">
+            <div class="review-unresolved-src"><span class="orig">${m.qty > 1 ? `${m.qty}× ` : ''}${esc(m.name)}</span></div>
+            <div class="review-unresolved-act"><span class="hint">Checking…</span></div>
+          </div>`).join('')}
+        </div>
       </div>`;
     }
 
     const sections=[...new Set((staged.rows || []).map(row=>row.section || 'Main deck'))];
     if(sections.length>1)body += `<fieldset><legend>Include sections</legend>${sections.map((name,index)=>`<label class="check"><input type="checkbox" data-import-section="${index}" ${deck().importDraft?.rows?.filter(row=>(row.section || 'Main deck')===name).some(row=>row.included===false) ? '' : 'checked'}> ${esc(name)}</label>`).join('')}</fieldset><p id="includedImportCount" class="hint">${totalCopies} resolved copies included.</p>`;
-    const fromLink = !!$('#modal #linkIn');
     body += `<div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end">
-      ${fromLink ? '' : '<button type="button" id="btnReviewCancel">Edit decklist</button>'}
-      <button type="button" id="btnReviewConfirm" class="${replace ? 'danger' : 'primary'}">${replace ? 'Replace deck' : 'Add cards'}</button>
+      <button type="button" id="btnReviewCancel">Edit decklist</button>
+      <button type="button" id="btnReviewConfirm" class="${replace ? 'danger' : 'primary'}">${replace ? 'Replace deck' : (totalCopies ? `Add ${totalCopies} ${totalCopies === 1 ? 'card' : 'cards'}` : 'Add cards')}</button>
     </div></div>`;
 
-    openModal(body, fromLink ? 'Back to import' : '');
+    openModal(body);
 
-    modalAfterClose = () => resolve(false);
-    let settled = false;
+    let settled = false, reviewAlive = true;
+    const syncReviewCounts = () => {
+      const n = calcTotal();
+      const sumEl = $('#reviewSummaryText');
+      if (sumEl) sumEl.innerHTML = summaryText();
+      const incEl = $('#includedImportCount');
+      if (incEl) incEl.textContent = `${n} resolved copies included.`;
+      const cbtn = $('#btnReviewConfirm');
+      if (cbtn) {
+        cbtn.disabled = !staged.resolved.length;
+        if (!replace) cbtn.textContent = n ? `Add ${n} ${n === 1 ? 'card' : 'cards'}` : 'Add cards';
+      }
+    };
     const finish = val => {
       if (!settled) {
         settled = true;
+        reviewAlive = false;
         modalAfterClose = null;
         closeModal(true);
-        if (fromLink && val) closeModal(true);
         resolve(val);
       }
     };
+    modalAfterClose = () => { reviewAlive = false; if (!settled) { settled = true; resolve(false); } };
+
+    // Live inline typo resolution inside Review so users fix + import in one step.
+    if (origUnresolved.length) {
+      const state = origUnresolved.map(req => ({req, choices: [], loading: true, fixed: null}));
+      const paintUnresolved = () => {
+        if (!reviewAlive) return;
+        const remainingCount = state.filter(s => !s.fixed).length;
+        const fixableCount = state.filter(s => !s.fixed && s.choices.length > 0).length;
+        const titleEl = $('#reviewUnresolvedTitle');
+        if (titleEl) {
+          titleEl.textContent = remainingCount
+            ? `Couldn't find ${remainingCount} ${remainingCount === 1 ? 'card' : 'cards'}`
+            : `All ${origUnresolved.length} missing ${origUnresolved.length === 1 ? 'card' : 'cards'} matched`;
+        }
+        const hintEl = $('#reviewUnresolvedHint');
+        if (hintEl) {
+          const anyLoading = state.some(s => s.loading);
+          hintEl.textContent = anyLoading
+            ? 'Looking for close matches…'
+            : remainingCount === 0
+              ? 'Everything will be included when you continue.'
+              : fixableCount
+                ? 'Include close matches below, or leave them to edit afterward.'
+                : 'Unmatched lines will stay in the decklist box so you can edit them.';
+        }
+        const fixAllBtn = $('#btnReviewFixAll');
+        if (fixAllBtn) {
+          fixAllBtn.hidden = fixableCount < 2;
+          fixAllBtn.textContent = `Include all ${fixableCount} suggestions`;
+        }
+        const listEl = $('#reviewUnresolvedList');
+        if (!listEl) return;
+        listEl.innerHTML = state.map((st, idx) => {
+          const qtyLbl = (st.req.qty || 1) > 1 ? `${st.req.qty}× ` : '';
+          if (st.fixed) {
+            return `<div class="review-unresolved-row is-fixed" data-unres-idx="${idx}">
+              <div class="review-unresolved-src"><b>✓ ${qtyLbl}${esc(st.fixed.name)}</b> <span class="orig">(was “${esc(st.req.name)}”)</span></div>
+              <div class="review-unresolved-act"><button type="button" data-review-unfix="${idx}">Undo</button></div>
+            </div>`;
+          }
+          if (st.loading) {
+            return `<div class="review-unresolved-row" data-unres-idx="${idx}">
+              <div class="review-unresolved-src"><span class="orig">${qtyLbl}${esc(st.req.name)}</span></div>
+              <div class="review-unresolved-act"><span class="hint">Checking…</span></div>
+            </div>`;
+          }
+          if (!st.choices.length) {
+            return `<div class="review-unresolved-row" data-unres-idx="${idx}">
+              <div class="review-unresolved-src"><span class="orig">${qtyLbl}${esc(st.req.name)}</span></div>
+              <div class="review-unresolved-act"><span class="hint">No match found</span></div>
+            </div>`;
+          }
+          if (st.choices.length === 1) {
+            return `<div class="review-unresolved-row" data-unres-idx="${idx}">
+              <div class="review-unresolved-src"><span class="orig">${qtyLbl}“${esc(st.req.name)}”</span> → <b>${esc(st.choices[0].name)}</b></div>
+              <div class="review-unresolved-act"><button type="button" data-review-fix="${idx}" data-choice="0">Include</button></div>
+            </div>`;
+          }
+          return `<div class="review-unresolved-row" data-unres-idx="${idx}">
+            <div class="review-unresolved-src"><span class="orig">${qtyLbl}“${esc(st.req.name)}”</span></div>
+            <div class="review-unresolved-act">
+              <select data-review-sel="${idx}" aria-label="Suggestion for ${esc(st.req.name)}">${st.choices.map((c, ci) => `<option value="${ci}">${esc(c.name)}</option>`).join('')}</select>
+              <button type="button" data-review-fix="${idx}">Include</button>
+            </div>
+          </div>`;
+        }).join('');
+      };
+      const applyFix = async (idx, choiceIdx) => {
+        const st = state[idx];
+        if (!st || st.fixed) return;
+        const choice = st.choices[choiceIdx];
+        if (!choice) return;
+        let card = choice.card;
+        if (!card) {
+          try {
+            card = await sf(`${SF}/cards/named?exact=${encodeURIComponent(choice.name)}`);
+            if (card?.id) cacheCard(card);
+          } catch { return; }
+        }
+        if (!reviewAlive || !card) return;
+        const entry = toEntry(card, st.req.qty || 1, choice.name);
+        const ex = staged.resolved.find(e => e.scryId === entry.scryId && e.scryFace === entry.scryFace && e.faces.length === entry.faces.length);
+        if (ex) { ex.qty += entry.qty; st.fixed = {name: entry.name, entry: ex, addedQty: entry.qty, merged: true}; }
+        else { staged.resolved.push(entry); st.fixed = {name: entry.name, entry, addedQty: entry.qty, merged: false}; }
+        staged.unresolved = state.filter(s => !s.fixed).map(s => s.req);
+        paintUnresolved();
+        syncReviewCounts();
+      };
+      const undoFix = idx => {
+        const st = state[idx];
+        if (!st?.fixed) return;
+        if (st.fixed.merged) {
+          st.fixed.entry.qty -= st.fixed.addedQty;
+          if (st.fixed.entry.qty <= 0) staged.resolved = staged.resolved.filter(e => e !== st.fixed.entry);
+        } else {
+          staged.resolved = staged.resolved.filter(e => e !== st.fixed.entry);
+        }
+        st.fixed = null;
+        staged.unresolved = state.filter(s => !s.fixed).map(s => s.req);
+        paintUnresolved();
+        syncReviewCounts();
+      };
+      const listEl = $('#reviewUnresolvedList');
+      if (listEl) {
+        listEl.addEventListener('click', async ev => {
+          const fixBtn = ev.target.closest('[data-review-fix]');
+          if (fixBtn && !fixBtn.disabled) {
+            const idx = +fixBtn.dataset.reviewFix;
+            const sel = listEl.querySelector(`[data-review-sel="${idx}"]`);
+            const choiceIdx = sel ? +sel.value : +(fixBtn.dataset.choice || 0);
+            fixBtn.disabled = true; fixBtn.textContent = '…';
+            await applyFix(idx, choiceIdx);
+            return;
+          }
+          const unfixBtn = ev.target.closest('[data-review-unfix]');
+          if (unfixBtn) undoFix(+unfixBtn.dataset.reviewUnfix);
+        });
+      }
+      const fixAllBtn = $('#btnReviewFixAll');
+      if (fixAllBtn) {
+        fixAllBtn.onclick = async () => {
+          fixAllBtn.disabled = true;
+          for (let i = 0; i < state.length; i++) {
+            if (!reviewAlive) break;
+            if (!state[i].fixed && state[i].choices.length) {
+              const sel = listEl?.querySelector(`[data-review-sel="${i}"]`);
+              await applyFix(i, sel ? +sel.value : 0);
+            }
+          }
+          if (fixAllBtn.isConnected) fixAllBtn.disabled = false;
+        };
+      }
+      (async () => {
+        for (let i = 0; i < Math.min(state.length, 10); i++) {
+          if (!reviewAlive) return;
+          state[i].choices = await lookupCardSuggestions(state[i].req, 3);
+          state[i].loading = false;
+          paintUnresolved();
+        }
+        for (let i = 10; i < state.length; i++) state[i].loading = false;
+        paintUnresolved();
+      })();
+    }
 
     for(const checkbox of $$('[data-import-section]'))checkbox.onchange=()=>{
       const included=new Set($$('[data-import-section]').filter(input=>input.checked).map(input=>sections[+input.dataset.importSection]));
@@ -4496,8 +4782,7 @@ function reviewReplacement(target, staged, replace = true) {
       staged.resolved=rows.filter(row=>row.entry).map(row=>structuredClone(row.entry));
       staged.unresolved=rows.filter(row=>!row.entry);
       if(deck().importDraft) { for(const row of deck().importDraft.rows || [])row.included=included.has(row.section || 'Main deck');save(); }
-      $('#includedImportCount').textContent=staged.resolved.reduce((n,e)=>n+e.qty,0)+' resolved copies included.';
-      $('#btnReviewConfirm').disabled=!staged.resolved.length;
+      syncReviewCounts();
     };
     const excluded=$$('[data-import-section]').find(input=>!input.checked);if(excluded)excluded.onchange();
     const confirmBtn = $('#btnReviewConfirm');
@@ -4505,7 +4790,7 @@ function reviewReplacement(target, staged, replace = true) {
     const cancelBtn = $('#btnReviewCancel');
     if (cancelBtn) cancelBtn.onclick = () => {
       finish(false);
-      openDeckImport();
+      openDeckImport('list');
     };
   });
 }
@@ -4578,10 +4863,10 @@ async function importList(text, replace, correction = null) {
   for(const row of staged.rows || []){const draftRow=current.importDraft.rows?.find(item=>item.sourceLine===row.sourceLine && item.lineId===row.lineId);if(draftRow)draftRow.section=row.section || '';}
   // A clean add (every line found, no substitutions) goes straight in, with Undo; anything
   // that replaces cards, swaps a printing or leaves lines behind is reviewed first.
-  const cleanAdd = !replace && !staged.unresolved?.length && !staged.fallbacks?.length && !$('#modal #linkIn');
+  const cleanAdd = !replace && !staged.unresolved?.length && !staged.fallbacks?.length;
   const importChanges = cleanAdd ? new Map() : null;
-  const added = staged.resolved.reduce((n, entry) => n + entry.qty, 0);
   if (!cleanAdd && !(await reviewReplacement(target, staged, !!replace))) return;
+  const added = staged.resolved.reduce((n, entry) => n + entry.qty, 0);
   if (S.deckId !== target.id || current.importDraft?.id !== command || !matchesRevision(current, target)) { showImportNeedsReview(staged, target); return; }
   if (replace) applyDeckReplacement(current, staged, {keepUndo:true});
   else {
@@ -4760,15 +5045,36 @@ async function suggestMissingCards(missing, box) {
   activeMissingSuggestions = candidates;
   paintMissingSuggestions(box);
 }
+function neededDeckTokenIds(d = deck()) {
+  if (!d?.entries?.length) return [];
+  const have = new Set(d.entries.map(e => e.scryId));
+  return [...new Set(d.entries.flatMap(e => e.tokens || []))].filter(id => !have.has(id));
+}
+function syncAddTokensCard() {
+  const d = deck(), ids = neededDeckTokenIds(d), hasCards = !!d?.entries?.length;
+  const badge = $('#addTokensTabBadge'), hint = $('#addTokensHint'), btn = $('#btnAddTokensModal');
+  if (badge) { badge.textContent = ids.length ? String(ids.length) : ''; badge.hidden = !ids.length; }
+  if (hint) {
+    hint.textContent = !hasCards
+      ? 'Add cards to your deck to find tokens and emblems they create.'
+      : ids.length
+        ? `Found ${ids.length} token or emblem card${ids.length === 1 ? '' : 's'} referenced by your deck.`
+        : 'All tokens and emblems referenced by your deck are already added.';
+  }
+  if (btn) {
+    btn.disabled = !ids.length;
+    btn.classList.toggle('primary', ids.length > 0);
+    btn.textContent = ids.length ? `Add ${ids.length} needed token${ids.length === 1 ? '' : 's'}` : 'Add tokens';
+  }
+}
 async function addTokens() {
-  const d = deck(), have = new Set(d.entries.map(e => e.scryId));
-  const ids = [...new Set(d.entries.flatMap(e => e.tokens || []))].filter(id => !have.has(id));
+  const d = deck(), ids = neededDeckTokenIds(d);
   if (!ids.length) return toast('No new tokens or emblems found for this deck.');
   busy(true, 'Fetching tokens…');
   try {
     const {found} = await fetchCollection(ids.map(id => ({qty:1, id:{id}})));
     for (const {card} of found) d.entries.push(toEntry(card, 1));
-    save(); renderAll();
+    save(); renderAll(); syncAddTokensCard();
     const auto = await mpcAutofill({auto:true});
     toast(`Added ${found.length} token/emblem card${found.length === 1 ? '' : 's'}.` + autoSummary(auto), 6000);
   } catch (e) { toast(scryfallFailure(e), 6000); }
@@ -4851,11 +5157,12 @@ async function collectSuggestions(d, key, run, seeds) {
 function renderSuggestions(force = false) {
   if (!suggestionsWanted) { suggestionState={deckId:null,key:null,cards:[],status:' ',error:false}; return paintSuggestions(); }
   const d=deck(), seeds=suggestionSeeds(d), key=JSON.stringify([...new Set(d.entries.filter(e=>e.qty).map(e=>e.name))].sort());
+  const visibleExtras = activeAddTab === 'extras' && !!$('#importDrawer')?.closest('#modal');
   if (!force && suggestionState.deckId===d.id && suggestionState.key===key) return paintSuggestions();
   clearTimeout(suggestionTimer); const run=++suggestionRun, previous=currentSuggestions().filter(item=>item.reasons.some(reason=>seeds.includes(reason.from)));
-  suggestionState={deckId:d.id,key,cards:previous,status:seeds.length?'Finding suggestions for your deck…':'Add cards to see suggestions for your deck.',error:false};
+  suggestionState={deckId:d.id,key,cards:previous,status:seeds.length?(visibleExtras || force ? 'Finding suggestions for your deck…' : 'Open Tokens & ideas to refresh suggestions.'):'Add cards to see suggestions for your deck.',error:false};
   paintSuggestions();
-  if (seeds.length) suggestionTimer=setTimeout(()=>collectSuggestions(d,key,run,seeds),650);
+  if (seeds.length && (force || visibleExtras)) suggestionTimer=setTimeout(()=>collectSuggestions(d,key,run,seeds),650);
 }
 async function addDeckSuggestion(id, d = deck(), candidate) {
   if (deck()!==d) return;
@@ -4869,10 +5176,6 @@ async function addDeckSuggestion(id, d = deck(), candidate) {
   if (deck()===d) toast('Added '+item.card.name+'.'+autoSummary(result));
 }
 $('#suggestionList').addEventListener('click', ev=>{const button=ev.target.closest('[data-suggest-add]');if(button&&!button.disabled)addDeckSuggestion(button.dataset.suggestAdd);});
-$('#suggestionDrawer').addEventListener('toggle', () => {
-  if (!$('#suggestionDrawer').open || suggestionsWanted) return;
-  suggestionsWanted = true; renderSuggestions(true);
-});
 $('#suggestionRetry').onclick=()=>renderSuggestions(true);
 $('#suggestionExplore').onclick=()=>{
   const d=deck(), cards=currentSuggestions();
@@ -6997,7 +7300,6 @@ async function renderCards() {
   const any = d.entries.length > 0;
   homeImportDrawer();
   syncImportDrawer();
-  $('#suggestionDrawer').hidden = !any;
   const allIssues = getPrintJobIssues();
   $('#deckHealth').innerHTML = allIssues.length ? `<span style="color:#ff9c95">${allIssues.length} need${allIssues.length === 1 ? 's' : ''} attention</span>` : '';
   const qCopies = $('#queueCopyCount'); if (qCopies) qCopies.innerHTML = cardCountHtml(total);
@@ -7078,8 +7380,8 @@ function updateListInSummary() {
   if (clearBtn) clearBtn.hidden = !text;
   if (!pill) return;
   if (!text) { pill.hidden = true; pill.textContent = ''; return; }
-  if (/^https?:\/\/(www\.)?moxfield\.com\/decks\//i.test(text)) pill.textContent = 'Moxfield link';
-  else if (/^https?:\/\/(www\.)?archidekt\.com\/decks\//i.test(text)) pill.textContent = 'Archidekt link';
+  if (/^(https?:\/\/)?(www\.)?moxfield\.com\/decks\/\S+$/i.test(text)) pill.textContent = 'Moxfield link';
+  else if (/^(https?:\/\/)?(www\.)?archidekt\.com\/decks\/\S+$/i.test(text)) pill.textContent = 'Archidekt link';
   else if (/^(<\?xml[^>]*>\s*)?<order[\s>]/i.test(text)) pill.textContent = 'Order XML';
   else {
     const rows = parseList(text), copies = rows.reduce((n, r) => n + (r.qty || 1), 0);
@@ -7087,18 +7389,52 @@ function updateListInSummary() {
   }
   pill.hidden = !pill.textContent;
 }
+let activeAddTab = 'list';
+function setAddCardsTab(tab = 'list') {
+  activeAddTab = ['list', 'images', 'extras'].includes(tab) ? tab : 'list';
+  for (const b of $$('.add-tabs [data-add-tab]')) {
+    const on = b.dataset.addTab === activeAddTab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  }
+  for (const id of ['list', 'images', 'extras']) {
+    const pane = $('#addPane-' + id);
+    if (pane) { pane.hidden = id !== activeAddTab; pane.classList.toggle('on', id === activeAddTab); }
+  }
+  if (activeAddTab === 'extras') {
+    syncAddTokensCard();
+    if (!suggestionsWanted) { suggestionsWanted = true; renderSuggestions(true); }
+    else renderSuggestions(!suggestionState.cards.length);
+  } else {
+    clearTimeout(suggestionTimer);
+  }
+}
 function syncImportDrawer() {
-  const open = !!$('#importDrawer').closest('#modal') || ($('#importDrawer').open && !deck()?.entries.length), draft = deck()?.importDraft;
-  const replace = !!draft?.replace;
+  const inModal = !!$('#importDrawer')?.closest('#modal'), draft = deck()?.importDraft;
+  const replace = !!draft?.replace, hasCards = !!deck()?.entries.length;
   $('#importDrawerSummary').textContent = replace ? 'Replace from decklist' : 'Add cards…';
-  const resume = $('#btnResumeImport');
-  resume.hidden = !draft?.text || (open && draft.format !== 'order-xml');
-  const draftCount = draft?.text && draft.format !== 'order-xml' ? parseList(draft.text).length : 0;
-  resume.textContent = replace ? 'Resume replacement' : draft?.format === 'order-xml' ? 'Resume order import' : draftCount ? `Finish import (${draftCount} left)` : 'Resume import';
+  if (inModal && $('#modalTitle')) $('#modalTitle').textContent = replace ? 'Replace from decklist' : 'Add cards';
+  const modeSwitch = $('#importModeSwitch');
+  if (modeSwitch) {
+    modeSwitch.hidden = !hasCards;
+    $('#btnAddInstead')?.classList.toggle('on', !replace);
+    $('#btnAddInstead')?.setAttribute('aria-pressed', String(!replace));
+    $('#btnModeReplace')?.classList.toggle('on', replace);
+    $('#btnModeReplace')?.setAttribute('aria-pressed', String(replace));
+  }
+  const resume = $('#btnResumeImport'), resumeBar = $('#resumeImportBar');
+  const showResume = !!draft?.text && (!inModal || draft.format === 'order-xml');
+  if (resume) {
+    resume.hidden = !showResume;
+    const draftCount = draft?.text && draft.format !== 'order-xml' ? parseList(draft.text).length : 0;
+    resume.textContent = replace ? 'Resume replacement' : draft?.format === 'order-xml' ? 'Resume order import' : draftCount ? `Finish import (${draftCount} left)` : 'Resume import';
+  }
+  if (resumeBar) resumeBar.hidden = !showResume;
   $('#btnImport').textContent = replace ? 'Review replacement' : 'Add to deck';
-  $('#btnAddInstead').hidden = !replace;
+  if ($('#btnMultiSelect')) $('#btnMultiSelect').disabled = !hasCards;
   updateListInSummary();
-  $('#btnTokens').hidden = !deck()?.entries.length;
+  syncAddTokensCard();
+  $('#btnTokens').hidden = !hasCards;
   const customPngBtn = $('#btnExportCustomPngs');
   if (customPngBtn) {
     const customCount = deckCustomCardFaces().length;
@@ -7106,35 +7442,84 @@ function syncImportDrawer() {
     customPngBtn.textContent = customCount > 1 ? `Export ${customCount} custom cards (PNG zip)` : 'Export custom card (PNG)';
   }
 }
-// With an empty deck the import panel is the card list's content. Once there are
-// cards, the list stays a list and importing happens in the Add cards dialog.
+// Keep the Add cards drawer parked off-screen whenever its dialog is closed so
+// the sidebar layout stays identical across empty and populated decks.
 function homeImportDrawer() {
   const drawer = $('#importDrawer');
-  if (drawer.closest('#modal')) return;
-  if (deck()?.entries.length) { if (drawer.parentElement !== $('#workspaceParking')) $('#workspaceParking').appendChild(drawer); }
-  else if (!drawer.closest('#tab-cards')) $('.deck-manage').after(drawer);
-  if (!deck()?.entries.length) drawer.open = true;
+  if (!drawer || drawer.closest('#modal')) return;
+  if (drawer.parentElement !== $('#workspaceParking')) $('#workspaceParking').appendChild(drawer);
 }
-function openDeckImport() {
+function openDeckImport(tab = 'list') {
   const drawer = $('#importDrawer');
-  if (!deck().entries.length) {
-    if (document.body.classList.contains('preview-focus')) setPreviewFocus(false);
-    setWorkspaceView('cards');
-    homeImportDrawer();
-    drawer.open = true;
-    syncImportDrawer();
-    $('#listIn').focus();
-    return;
-  }
   if (!drawer.closest('#modal')) {
     openModal(`<div class="hd"><b>${deck().importDraft?.replace ? 'Replace from decklist' : 'Add cards'}</b><button data-close>Close</button></div><div class="bd" id="importSlot"></div>`);
     $('#modal').classList.add('import-modal');
     $('#importSlot').appendChild(drawer);
   }
   drawer.open = true;
+  setAddCardsTab(tab);
   syncImportDrawer();
-  $('#listIn').focus();
+  if (activeAddTab === 'list') $('#listIn')?.focus();
+  else if (activeAddTab === 'images') $('#btnUpload')?.focus();
+  else ($('#btnAddTokensModal')?.disabled ? $('#suggestionExplore') : $('#btnAddTokensModal'))?.focus();
 }
+for (const b of $$('.add-tabs [data-add-tab]')) {
+  b.onclick = () => {
+    setAddCardsTab(b.dataset.addTab);
+    if (activeAddTab === 'list') $('#listIn')?.focus();
+  };
+}
+$('#btnAddTokensModal').onclick = () => addTokens();
+$('#importLocal').onclick = () => $('#filePrintDeck').click();
+$('#btnDiscardImportDraft').onclick = () => {
+  deck().importDraft = null;
+  $('#listIn').value = '';
+  $('#importNote').replaceChildren();
+  syncImportDrawer();
+  save();
+  toast('Draft cleared.');
+};
+(() => {
+  const wrap = $('#listDropWrap');
+  if (!wrap) return;
+  let depth = 0;
+  wrap.addEventListener('dragenter', ev => { if (ev.dataTransfer?.types?.includes('Files')) { ev.preventDefault(); depth++; wrap.classList.add('dragover'); } });
+  wrap.addEventListener('dragover', ev => { if (ev.dataTransfer?.types?.includes('Files')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
+  wrap.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) wrap.classList.remove('dragover'); });
+  wrap.addEventListener('drop', ev => {
+    ev.preventDefault(); ev.stopPropagation(); depth = 0; wrap.classList.remove('dragover');
+    const files = [...(ev.dataTransfer?.files || [])];
+    if (!files.length) return;
+    const imgs = files.filter(f => f.type.startsWith('image/'));
+    if (imgs.length === files.length) { closeModal(true); uploadImages(imgs); return; }
+    closeModal(true);
+    importDeckFile(files[0]);
+  });
+})();
+(() => {
+  const dz = $('#addImagesDropZone');
+  if (!dz) return;
+  let depth = 0;
+  dz.addEventListener('dragenter', ev => { if (ev.dataTransfer?.types?.includes('Files')) { ev.preventDefault(); depth++; dz.classList.add('dragover'); } });
+  dz.addEventListener('dragover', ev => { if (ev.dataTransfer?.types?.includes('Files')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
+  dz.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) dz.classList.remove('dragover'); });
+  dz.addEventListener('drop', ev => {
+    ev.preventDefault(); ev.stopPropagation(); depth = 0; dz.classList.remove('dragover');
+    const imgs = [...(ev.dataTransfer?.files || [])].filter(f => f.type.startsWith('image/'));
+    if (!imgs.length) return;
+    closeModal(true);
+    uploadImages(imgs);
+  });
+})();
+document.addEventListener('paste', ev => {
+  if (!$('#importDrawer')?.closest('#modal') || activeAddTab !== 'images') return;
+  const items = [...(ev.clipboardData?.items || [])];
+  const files = items.filter(it => it.type.startsWith('image/')).map(it => it.getAsFile()).filter(Boolean);
+  if (!files.length) return;
+  ev.preventDefault();
+  closeModal(true);
+  uploadImages(files);
+});
 $('#listIn').addEventListener('input', () => {
   const text = $('#listIn').value, replace = !!deck().importDraft?.replace;
   deck().importDraft = text.trim() || replace ? makeImportDraft(text, replace) : null;
@@ -7151,24 +7536,86 @@ $('#btnClearListIn').onclick = () => {
   $('#importNote').replaceChildren();
   syncImportDrawer(); save(); $('#listIn').focus();
 };
-async function quickAddSingleCard(name, qty = 1, fallbackName = null) {
-  const q = (name || '').trim();
-  const count = Math.max(1, Math.min(99, parseInt(qty) || 1));
-  if (!q) { $('#quickAddCard')?.focus(); return; }
-  const btn = $('#btnQuickAdd'), inp = $('#quickAddCard');
-  if (btn) btn.disabled = true;
+function stripQuickAddPrefix(raw) {
+  const s = (raw || '').trimStart();
+  const m = s.match(/^(\d+)\s*[xX]?\s+(.*)$/);
+  const qtyPrefix = m ? Math.max(1, Math.min(99, parseInt(m[1], 10) || 1)) : null;
+  const rest = (m ? m[2] : s).replace(/\s+[\(\[][A-Za-z0-9]{2,6}[\)\]].*$/, '').trim();
+  return {qtyPrefix, query: rest};
+}
+function parseQuickAddInput(raw, fallbackQty) {
+  const trimmed = (raw || '').trim();
+  const baseQty = Math.max(1, Math.min(99, parseInt(fallbackQty, 10) || 1));
+  if (!trimmed) return null;
+  const hasExplicitQty = /^\d+\s*[xX]?\s+/.test(trimmed);
+  const parsed = parseList(trimmed)[0];
+  if (!parsed) return {name: trimmed, qty: baseQty, set: undefined, cn: undefined, hasExplicitQty: false};
+  return {
+    name: parsed.name,
+    qty: hasExplicitQty ? Math.max(1, Math.min(99, parsed.qty || 1)) : baseQty,
+    set: parsed.set,
+    cn: parsed.cn,
+    hasExplicitQty
+  };
+}
+function clearQuickAddMiss() {
+  const box = $('#quickAddMiss');
+  if (box) { box.hidden = true; box.replaceChildren(); }
+}
+async function showQuickAddMiss(queryName, qty, set, cn) {
+  const box = $('#quickAddMiss');
+  if (!box) return toast(`Card not found: ${queryName}`, 5000);
+  const req = {name: queryName, qty, set, cn};
+  box.innerHTML = `<div class="quick-add-miss-hd"><span>Couldn't find “${esc(queryName)}”. Checking suggestions…</span><button type="button" class="quick-add-miss-close" aria-label="Dismiss">×</button></div>`;
+  box.hidden = false;
+  box.querySelector('.quick-add-miss-close').onclick = clearQuickAddMiss;
+  const choices = await lookupCardSuggestions(req, 3);
+  if (box.hidden) return;
+  if (choices.length) {
+    box.innerHTML = `<div class="quick-add-miss-hd"><span>Couldn't find “${esc(queryName)}”. Did you mean:</span><button type="button" class="quick-add-miss-close" aria-label="Dismiss">×</button></div>
+      <div class="quick-add-miss-list">${choices.map((c, i) => `<button type="button" data-qmiss="${i}">${qty > 1 ? `${qty}× ` : ''}${esc(c.name)}</button>`).join('')}</div>`;
+    box.querySelector('.quick-add-miss-close').onclick = clearQuickAddMiss;
+    for (const b of $$('[data-qmiss]', box)) {
+      b.onclick = () => {
+        const chosen = choices[+b.dataset.qmiss];
+        clearQuickAddMiss();
+        if (chosen) quickAddSingleCard(chosen.name, qty, null, chosen.card);
+      };
+    }
+  } else {
+    box.innerHTML = `<div class="quick-add-miss-hd"><span>Couldn't find “${esc(queryName)}”. Check the spelling or open Add cards.</span><button type="button" class="quick-add-miss-close" aria-label="Dismiss">×</button></div>`;
+    box.querySelector('.quick-add-miss-close').onclick = clearQuickAddMiss;
+  }
+}
+async function quickAddSingleCard(name, qty = 1, fallbackName = null, knownCard = null) {
+  const parsed = parseQuickAddInput(name, qty);
+  if (!parsed?.name) { $('#quickAddCard')?.focus(); return; }
+  clearQuickAddMiss();
+  const q = parsed.name, count = parsed.qty;
+  const btn = $('#btnQuickAdd'), inp = $('#quickAddCard'), row = $('.quick-add-row');
+  if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+  if (row) row.setAttribute('aria-busy', 'true');
   const current = deck();
   try {
-    let card;
-    try { card = await sf(`${SF}/cards/named?exact=${encodeURIComponent(q)}`); }
-    catch {
-      try { card = await sf(`${SF}/cards/named?fuzzy=${encodeURIComponent(q)}`); }
-      catch (fuzzyErr) {
-        if (fallbackName && fallbackName.toLowerCase() !== q.toLowerCase()) {
-          card = await sf(`${SF}/cards/named?exact=${encodeURIComponent(fallbackName)}`);
-        } else throw fuzzyErr;
+    let card = knownCard;
+    if (!card && parsed.set && parsed.cn) {
+      try { card = await sf(`${SF}/cards/${encodeURIComponent(parsed.set)}/${encodeURIComponent(parsed.cn)}`); } catch {}
+    }
+    if (!card && parsed.set) {
+      try { card = await sf(`${SF}/cards/named?exact=${encodeURIComponent(q)}&set=${encodeURIComponent(parsed.set)}`); } catch {}
+    }
+    if (!card) {
+      try { card = await sf(`${SF}/cards/named?exact=${encodeURIComponent(q)}`); }
+      catch {
+        try { card = await sf(`${SF}/cards/named?fuzzy=${encodeURIComponent(q)}`); }
+        catch (fuzzyErr) {
+          if (fallbackName && fallbackName.toLowerCase() !== q.toLowerCase()) {
+            card = await sf(`${SF}/cards/named?exact=${encodeURIComponent(fallbackName)}`);
+          } else throw fuzzyErr;
+        }
       }
     }
+    if (card?.id) cacheCard(card);
     if (S.deckId !== current.id) return;
     const entry = toEntry(card, count);
     const existing = current.entries.find(e => e.scryId === entry.scryId && e.scryFace === entry.scryFace && e.faces.length === entry.faces.length);
@@ -7187,29 +7634,75 @@ async function quickAddSingleCard(name, qty = 1, fallbackName = null) {
       if (c?.unchanged === before) c.unchanged = JSON.stringify(ent);
     }});
   } catch (err) {
-    toast(`Card not found: ${q}`, 5000);
+    showQuickAddMiss(q, count, parsed.set, parsed.cn);
   } finally {
-    if (btn) btn.disabled = false;
+    if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+    if (row) row.removeAttribute('aria-busy');
   }
 }
 (() => {
   const inp = $('#quickAddCard'), qty = $('#quickAddQty'), btn = $('#btnQuickAdd'), list = $('#quickAddAc');
   if (!inp || !list) return;
-  let timer = null, seq = 0, idx = -1, items = [];
+  let timer = null, seq = 0, idx = -1, items = [], lastQuery = '', lastQtyPrefix = null;
   const close = () => { list.hidden = true; items = []; idx = -1; };
+  const highlightName = (name, query) => {
+    if (!query) return esc(name);
+    const pos = name.toLowerCase().indexOf(query.toLowerCase());
+    if (pos < 0) return esc(name);
+    return `${esc(name.slice(0, pos))}<mark>${esc(name.slice(pos, pos + query.length))}</mark>${esc(name.slice(pos + query.length))}`;
+  };
   const render = () => {
     if (!items.length) return close();
-    list.innerHTML = items.map((n, i) => `<button type="button" role="option" data-qac="${i}" class="${i === idx ? 'on' : ''}">${esc(n)}</button>`).join('');
+    const deckCounts = new Map();
+    for (const e of deck()?.entries || []) {
+      if (!e.qty) continue;
+      const k = normName(e.name);
+      deckCounts.set(k, (deckCounts.get(k) || 0) + e.qty);
+    }
+    list.innerHTML = items.map((n, i) => {
+      const k = normName(n), inDeck = deckCounts.get(k) || 0;
+      const cached = cardByName.get(k);
+      const mana = cached?.mana_cost || cached?.card_faces?.[0]?.mana_cost || '';
+      const type = (cached?.type_line || cached?.card_faces?.[0]?.type_line || '').split(' — ')[0];
+      const subParts = [mana, type, inDeck ? `×${inDeck} in deck` : ''].filter(Boolean);
+      const sub = subParts.join(' · ');
+      const qtyBadge = lastQtyPrefix && lastQtyPrefix > 1 ? `<span class="qac-badge qac-qty">+${lastQtyPrefix}</span>` : '';
+      return `<button type="button" role="option" data-qac="${i}" class="${i === idx ? 'on' : ''}">
+        <span class="qac-top"><span class="qac-name">${highlightName(n, lastQuery)}</span>${qtyBadge ? `<span class="qac-badges">${qtyBadge}</span>` : ''}</span>
+        ${sub ? `<span class="qac-sub">${esc(sub)}</span>` : ''}
+      </button>`;
+    }).join('');
     list.hidden = false;
   };
+  const effectiveQty = () => lastQtyPrefix ?? qty?.value;
+  inp.addEventListener('paste', ev => {
+    const pasted = (ev.clipboardData?.getData('text') || '').trim();
+    if (!pasted) return;
+    const isMultiLine = pasted.split(/\r?\n/).filter(l => l.trim()).length > 1;
+    const isUrl = /^(https?:\/\/)?(www\.)?(moxfield|archidekt)\.com\/decks\/\S+$/i.test(pasted);
+    const isXml = /^(<\?xml[^>]*>\s*)?<order[\s>]/i.test(pasted);
+    if (isMultiLine || isUrl || isXml) {
+      ev.preventDefault();
+      close();
+      clearQuickAddMiss();
+      const replace = !!deck().importDraft?.replace;
+      $('#listIn').value = pasted;
+      deck().importDraft = makeImportDraft(pasted, replace);
+      openDeckImport('list');
+      save();
+      $('#btnImport')?.focus();
+    }
+  });
   inp.addEventListener('input', () => {
     clearTimeout(timer);
-    const q = inp.value.trim();
-    if (q.length < 2) return close();
+    clearQuickAddMiss();
+    const {qtyPrefix, query} = stripQuickAddPrefix(inp.value);
+    lastQuery = query; lastQtyPrefix = qtyPrefix;
+    if (query.length < 2) return close();
     const my = ++seq;
     timer = setTimeout(async () => {
       try {
-        const j = await sf(`${SF}/cards/autocomplete?q=${encodeURIComponent(q)}`);
+        const j = await sf(`${SF}/cards/autocomplete?q=${encodeURIComponent(query)}`);
         if (my !== seq || document.activeElement !== inp) return;
         items = (j.data || []).slice(0, 8); idx = -1; render();
       } catch { if (my === seq) close(); }
@@ -7218,17 +7711,20 @@ async function quickAddSingleCard(name, qty = 1, fallbackName = null) {
   list.addEventListener('mousedown', ev => {
     const b = ev.target.closest('[data-qac]'); if (!b) return;
     ev.preventDefault();
-    const chosen = items[+b.dataset.qac];
+    const chosen = items[+b.dataset.qac], qCount = effectiveQty();
     close();
-    quickAddSingleCard(chosen, qty?.value);
+    quickAddSingleCard(chosen, qCount);
   });
   inp.addEventListener('blur', () => setTimeout(close, 120));
   inp.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') {
+      clearQuickAddMiss();
+      if (!list.hidden) { ev.preventDefault(); return close(); }
+    }
     if (!list.hidden && items.length) {
       if (ev.key === 'ArrowDown') { ev.preventDefault(); idx = (idx + 1) % items.length; return render(); }
       if (ev.key === 'ArrowUp') { ev.preventDefault(); idx = (idx - 1 + items.length) % items.length; return render(); }
-      if (ev.key === 'Escape') { ev.preventDefault(); return close(); }
-      if (ev.key === 'Enter' && idx >= 0) { ev.preventDefault(); const chosen = items[idx]; close(); return quickAddSingleCard(chosen, qty?.value); }
+      if (ev.key === 'Enter' && idx >= 0) { ev.preventDefault(); const chosen = items[idx], qCount = effectiveQty(); close(); return quickAddSingleCard(chosen, qCount); }
     }
     if (ev.key === 'Enter') { ev.preventDefault(); const top = items[0] || null; close(); quickAddSingleCard(inp.value, qty?.value, top); }
   });
@@ -7238,6 +7734,13 @@ async function quickAddSingleCard(name, qty = 1, fallbackName = null) {
 $('#btnAddInstead').onclick = () => {
   const text = $('#listIn').value;
   deck().importDraft = text.trim() ? makeImportDraft(text) : null;
+  $('#importNote').replaceChildren();
+  syncImportDrawer();
+  save();
+  $('#listIn').focus();
+};
+$('#btnModeReplace').onclick = () => {
+  deck().importDraft = makeImportDraft($('#listIn').value, true);
   $('#importNote').replaceChildren();
   syncImportDrawer();
   save();
@@ -7411,9 +7914,11 @@ $('#fileFace').onchange = async ev => {
   promptUploadedMatches(changed.filter(entry=>!entry.scryId));
 };
 $('#btnImport').onclick = () => {
-  const text = $('#listIn').value, replace = !!deck().importDraft?.replace;
+  let text = $('#listIn').value, replace = !!deck().importDraft?.replace;
+  const trimmed = text.trim();
+  if (/^(www\.)?(moxfield|archidekt)\.com\/decks\/\S+$/i.test(trimmed)) text = 'https://' + trimmed;
   if (/^\s*(<\?xml[^>]*>\s*)?<order[\s>]/.test(text)) {
-    if (replace) { $('#importNote').textContent = 'Choose Add instead to import an order file.'; return; }
+    if (replace) { $('#importNote').textContent = 'Choose Add to deck to import an order file.'; return; }
     return importMpcXml(text, 'Imported order', {review:true}).then(ok => { if (ok) $('#listIn').value = ''; });
   }
   return importList(text, replace);
@@ -7455,55 +7960,10 @@ $('#importNote').addEventListener('click', async ev => {
   try { await importList(line,false,{sourceText:item.sourceText,lineIndex:item.lineIndex}); }
   finally { if(button.isConnected)button.disabled=false; }
 });
-$('#btnLink').onclick = () => {
-  openModal(`<div class="hd"><b>Import deck</b><button data-close>Close</button></div><div class="bd">
-    <label for="linkIn">Paste a deck link</label><div class="row" style="margin-top:6px"><input type="text" id="linkIn" inputmode="url" style="flex:1;min-width:0" placeholder="https://moxfield.com/decks/… or archidekt.com/decks/…"><button id="importLinkSubmit" class="primary">Import link</button></div>
-    <div class="import-src-tags"><span class="tag">Moxfield</span><span class="tag">Archidekt</span></div>
-    <div id="importLinkError" role="status" class="hint"></div>
-    <h3 style="margin-top:16px">From your computer</h3>
-    <div class="import-dropzone" id="importDropZone">
-      <button id="importLocal">Choose file…</button>
-      <p class="hint" style="margin:0">Or drop a file here · Shared deck JSON, text decklist (.txt, .dec, .csv), or order XML</p>
-    </div></div>`);
-  $('#modal').classList.add('narrow');
-  $('#importLinkSubmit').onclick = async ev => {
-    const button = ev.currentTarget, error = $('#importLinkError');
-    let v = $('#linkIn').value.trim();
-    if (/^(www\.)?(moxfield|archidekt)\.com\/decks\/\S+$/i.test(v)) v = 'https://' + v;
-    if (!/^https?:\/\/(www\.)?(moxfield|archidekt)\.com\/decks\/\S+$/i.test(v)) {
-      error.textContent = 'Paste a Moxfield or Archidekt deck link.';
-      $('#linkIn').focus();
-      return;
-    }
-    error.textContent = '';
-    button.disabled = true;
-    try { await importList(v, false); }
-    finally { button.disabled = false; }
-  };
-  $('#linkIn').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#importLinkSubmit').click(); });
-  $('#importLocal').onclick = () => $('#filePrintDeck').click();
-  const dz = $('#importDropZone');
-  if (dz) {
-    let depth = 0;
-    dz.addEventListener('dragenter', ev => { if (ev.dataTransfer?.types?.includes('Files')) { ev.preventDefault(); depth++; dz.classList.add('dragover'); } });
-    dz.addEventListener('dragover', ev => { if (ev.dataTransfer?.types?.includes('Files')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
-    dz.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) dz.classList.remove('dragover'); });
-    dz.addEventListener('drop', ev => {
-      ev.preventDefault(); depth = 0; dz.classList.remove('dragover');
-      const f = ev.dataTransfer?.files?.[0];
-      if (!f) return;
-      const dt = new DataTransfer(); dt.items.add(f);
-      $('#filePrintDeck').files = dt.files;
-      $('#filePrintDeck').dispatchEvent(new Event('change', {bubbles:true}));
-      closeModal(true);
-    });
-  }
-  $('#linkIn').focus();
-};
 $('#btnTokens').onclick = addTokens;
 $('#btnExportCustomPngs').onclick = () => { $('#deckMenu').removeAttribute('open'); exportDeckCustomPngs(); };
 $('#btnUpload').onclick = () => $('#fileUpload').click();
-$('#fileUpload').onchange = ev => { uploadImages([...ev.target.files]); ev.target.value = ''; };
+$('#fileUpload').onchange = ev => { const files = [...ev.target.files]; ev.target.value = ''; if (!files.length) return; if ($('#importDrawer')?.closest('#modal')) closeModal(true); uploadImages(files); };
 const clearDeck = async () => {
   const d = deck();
   if (!d.entries.length) return;
@@ -9357,7 +9817,7 @@ function parkData() {
     if (panel.closest('#modal')) { panel.classList.remove('on'); $('#workspaceParking').appendChild(panel); }
   }
   const drawer = $('#importDrawer');
-  if (drawer?.closest('#modal')) { $('#workspaceParking').appendChild(drawer); homeImportDrawer(); syncImportDrawer(); }
+  if (drawer?.closest('#modal')) { clearTimeout(suggestionTimer); $('#workspaceParking').appendChild(drawer); homeImportDrawer(); syncImportDrawer(); }
 }
 
 /* ---------- right-click menu ---------- */
@@ -12179,7 +12639,7 @@ function emptyWorkspaceHtml(order = false) {
     <p class="hint">${order ? 'Search a card, paste a decklist, or drop card images anywhere on this window.' : temp ? 'Temporary sheet — clears on reload. Add cards on the left, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
     <button class="primary empty-add" data-start="paste">Add cards</button>
     <div class="empty-shortcuts">
-      <button type="button" data-start="link">Import link or file…</button>
+      <button type="button" data-start="file">Import file…</button>
       <button type="button" data-start="upload">Upload images…</button>
       <button type="button" data-start="maker">Create a card…</button>
     </div>
@@ -17309,10 +17769,11 @@ $('#pages').addEventListener('click', ev => {
     return;
   }
   const start = ev.target.closest('[data-start]'); if (!start) return;
-  if (start.dataset.start === 'paste') openDeckImport();
-  else if (start.dataset.start === 'upload') $('#btnUpload').click();
+  if (start.dataset.start === 'paste' || start.dataset.start === 'link') openDeckImport('list');
+  else if (start.dataset.start === 'file') $('#filePrintDeck').click();
+  else if (start.dataset.start === 'upload') $('#fileUpload').click();
   else if (start.dataset.start === 'maker') openCardMaker({});
-  else $('#btnLink').click();
+  else openDeckImport('list');
 });
 function applyMode() {
   const modeChanged = document.body.dataset.mode !== S.mode;

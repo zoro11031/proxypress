@@ -146,15 +146,16 @@
     eq('incomplete import leaves decks intact', S.decks.length, count);
     S.settings.pageSize = 'letter'; await importPrintDeck(parsed, false);
     created.push(...printDeckKeys(deck(), S.settings)); eq('optional import keeps recipient layout', S.settings.pageSize, 'letter');
-    // The import picker accepts remote links and local shared decks, backups and text.
+    // The unified Add cards dialog accepts remote links and local shared decks, backups and text.
     const importedLists = [];
     importList = async text => importedLists.push(text);
     for (const host of ['moxfield', 'archidekt']) {
-      $('#btnLink').click();
-      eq('import picker offers local files', !!$('#importLocal'), true);
-      $('#linkIn').value = `${host}.com/decks/example`;
-      $('#importLinkSubmit').click();
+      openDeckImport('list');
+      eq('import dialog offers local files', !!$('#importLocal'), true);
+      $('#listIn').value = `${host}.com/decks/example`;
+      $('#btnImport').click();
       eq(`${host} link normalized`, importedLists.at(-1), `https://${host}.com/decks/example`);
+      closeModal(true);
     }
     await importDeckFile(new File(['2 Sol Ring'], 'deck.txt', {type:'text/plain'}));
     eq('local text uses decklist importer', importedLists.at(-1), '2 Sol Ring');

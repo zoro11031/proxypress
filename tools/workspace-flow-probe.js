@@ -41,12 +41,14 @@
   renderAll();
   await drawPreview();
   check($('#previewSheetNav')?.hidden && $('#previewZoomControls')?.hidden, 'An empty preview should show import actions without sheet or zoom controls.');
-  check($('#btnExport').disabled && visible('#btnImport') && $('#btnTokens').hidden, 'Import should be the primary action for an empty deck.');
+  check($('#btnExport').disabled && visible('#btnAddCards') && visible('#quickAddCard') && !$('#importDrawer').closest('#tab-cards') && $('#btnTokens').hidden, 'Empty deck sidebar should keep the consistent card-list header and Quick Add without teleporting the import drawer.');
   if (innerWidth <= 820) setWorkspaceView('proof'); else setPreviewFocus(true);
   await drawPreview();
-  check(visible('.empty-add'), 'The empty preview should offer Add cards when the card list is hidden.');
+  check(visible('.empty-add'), 'The empty preview should offer Add cards.');
   click('.empty-add');
-  check(document.activeElement === $('#listIn'), 'Add cards in the empty preview should focus the decklist.');
+  check(!!$('#importDrawer').closest('#modal') && document.activeElement === $('#listIn'), 'Add cards in the empty preview should open the Add cards dialog and focus the decklist.');
+  closeModal();
+  if (innerWidth <= 820) setWorkspaceView('cards'); else setPreviewFocus(false);
   deck().importDraft = {format:'order-xml', text:'<order></order>'};
   syncImportDrawer();
   check(visible('#btnResumeImport') && $('#btnResumeImport').textContent === 'Resume order import', 'An order draft should be resumable from an empty deck.');
@@ -83,8 +85,67 @@
   check(!!$('#importDrawer').closest('#modal') && document.activeElement === $('#listIn'), 'Add cards should open the import dialog at the decklist box.');
   check(!!$('#importNote').closest('#modal'), 'Unmatched card warnings and suggestions should render inside the Add cards dialog, not behind it.');
   check(!$('#importDrawer').closest('#tab-cards'), 'With cards in the deck, the sidebar holds only the list.');
+  check(visible('#importLocal') && $$('.add-tabs [data-add-tab]').length === 3, 'Add cards dialog should offer 3 unified tabs and inline file import.');
+  click('.add-tabs [data-add-tab="images"]');
+  check(visible('#addImagesDropZone') && visible('#btnUpload') && visible('#btnMaker'), 'Images & custom tab should show upload dropzone and card maker.');
+  click('.add-tabs [data-add-tab="extras"]');
+  check(visible('#addTokensCard') && visible('#suggestionDrawer'), 'Tokens & ideas tab should show needed tokens and deck suggestions.');
+  click('.add-tabs [data-add-tab="list"]');
   closeModal();
   check(!$('#importDrawer').closest('#modal') && document.activeElement === $('#btnAddCards'), 'Closing the import dialog should return focus to Add cards.');
+
+  // Quick Add MTG syntax parsing, multi-line paste handoff, inline miss recovery, and inline typo fixing in Review.
+  {
+    const savedSf = sf, savedAutofill = mpcAutofill, savedResolve = resolveDeckImport;
+    const savedEntries = structuredClone(deck().entries);
+    try {
+      const boltCard = {id:'bolt-qa-id', name:'Lightning Bolt', set:'lea', collector_number:'161', layout:'normal', type_line:'Instant', mana_cost:'{R}', image_uris:{png:fixture.toDataURL(), normal:fixture.toDataURL()}};
+      const jaceCard = {id:'jace-qa-id', name:'Jace, the Mind Sculptor', set:'wwk', collector_number:'31', layout:'normal', type_line:'Legendary Planeswalker — Jace', mana_cost:'{2}{U}{U}', image_uris:{png:fixture.toDataURL(), normal:fixture.toDataURL()}};
+      sf = async url => {
+        if (url.includes('named?exact=Lightning%20Bolt')) return boltCard;
+        if (url.includes('named?fuzzy=Jace%20the%20Mind%20Sculptor') || url.includes('named?exact=Jace%2C%20the%20Mind%20Sculptor')) return jaceCard;
+        if (url.includes('autocomplete')) return {data:['Jace, the Mind Sculptor', 'Lightning Bolt']};
+        throw new Error('Not found');
+      };
+      mpcAutofill = async () => ({});
+      await quickAddSingleCard('4x Lightning Bolt', 1);
+      const addedBolt = deck().entries.find(e => e.scryId === 'bolt-qa-id');
+      check(addedBolt && addedBolt.qty === 4, 'Quick Add should parse leading quantity syntax like "4x Lightning Bolt".');
+      // Multi-line paste into Quick Add should open Add cards modal with list pre-filled.
+      const pasteEv = new Event('paste', {bubbles:true, cancelable:true});
+      Object.defineProperty(pasteEv, 'clipboardData', {value:{getData:() => '1 Sol Ring\n1 Arcane Signet'}});
+      $('#quickAddCard').dispatchEvent(pasteEv);
+      check(!!$('#importDrawer').closest('#modal') && $('#listIn').value === '1 Sol Ring\n1 Arcane Signet', 'Pasting a multi-line decklist into Quick Add should hand off to the Add cards dialog.');
+      closeModal(true);
+      deck().importDraft = null; $('#listIn').value = ''; syncImportDrawer();
+      // Inline miss popover when exact & fuzzy fail, with clickable autocomplete recovery.
+      await quickAddSingleCard('ZzzNotARealCard', 2);
+      check(await waitFor(() => !$('#quickAddMiss').hidden && !!$('#quickAddMiss [data-qmiss]')), 'Quick Add miss should display inline typo suggestions right below the input.');
+      $('#quickAddMiss [data-qmiss]').click();
+      check(await waitFor(() => deck().entries.some(e => e.scryId === 'jace-qa-id' && e.qty === 2)), 'Clicking an inline Quick Add suggestion should add the card with requested quantity.');
+      // Single-step inline typo recovery inside Review modal.
+      const stagedMixed = {
+        resolved: [toEntry(boltCard, 1)],
+        unresolved: [{qty:1, name:'Jace the Mind Sculptor', sourceLine:'1 Jace the Mind Sculptor'}],
+        fallbacks: [],
+        rows: [{sourceLine:'1 Lightning Bolt', qty:1, outcome:'Resolved', entry:toEntry(boltCard, 1)}, {sourceLine:'1 Jace the Mind Sculptor', qty:1, outcome:'Not found', entry:null}]
+      };
+      resolveDeckImport = async () => stagedMixed;
+      const reviewRun = importList('1 Lightning Bolt\n1 Jace the Mind Sculptor', false);
+      check(await waitFor(() => !!$('[data-review-fix]')), 'Import review should fetch inline suggestions for unresolved cards instead of a dead-end textarea.');
+      $('[data-review-fix]').click();
+      check(await waitFor(() => !!$('[data-review-unfix]') && stagedMixed.unresolved.length === 0), 'Clicking Include in review should resolve the typo inline before committing.');
+      $('#btnReviewConfirm').click();
+      await reviewRun;
+      check(!$('#importDrawer').closest('#modal') && !$('#listIn').value, 'Committing after fixing all typos inline should finish in one step without reopening the dialog.');
+    } finally {
+      sf = savedSf; mpcAutofill = savedAutofill; resolveDeckImport = savedResolve;
+      closeModal(true);
+      deck().entries = savedEntries; deck().importDraft = null; $('#listIn').value = '';
+      clearQuickAddMiss();
+      renderAll();
+    }
+  }
   const cardOptions = $('#cardList [data-act="more"]');
   cardOptions.focus();
   $('circle:nth-child(2)', cardOptions).dispatchEvent(new MouseEvent('click', {bubbles:true}));
