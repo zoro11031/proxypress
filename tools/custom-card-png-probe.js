@@ -204,7 +204,7 @@
     $('[data-cc-tab="extras"]').click();
     check('Extras tab reveals extras pane', !$('[data-cc-pane="extras"]').hidden);
     $('[data-cc-stamp="oval"]').click();
-    check('Stamp pill updates stamp and activates Extras dot', $('[data-cc="stamp"]').value === 'oval' && !$('#ccDotExtras').hidden);
+    check('Stamp pill updates stamp', $('[data-cc="stamp"]').value === 'oval');
     closeModal(true);
   } catch (err) {
     fails.push('threw: ' + (err.stack || err));

@@ -53,8 +53,8 @@
       // A reading shows the fit in Card Maker's terms too.
       const setRead = (id, x, y) => { for (const [ax, v] of [['x', x], ['y', y]]) { const el = document.querySelector(`#duplexWizardPoints input[data-id="${id}"][data-ax="${ax}"]`); el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); } };
       setRead('1E', '0.5', '-0.25');
-      const sum = document.querySelector('#duplexWizardSum').textContent;
-      if (!/offset_pdf\.py --x_offset -?\d+ --y_offset -?\d+ --angle/.test(sum)) fails.push(`summary has no Card Maker line: ${sum}`);
+      const sum = document.querySelector('#duplexScmNext')?.textContent || '';
+      if (!/offset_pdf\.py --x_offset -?\d+ --y_offset -?\d+ --angle/.test(sum)) fails.push(`Card Maker disclosure has no offset_pdf.py line: ${sum}`);
     }
     closeModal(true);
   } catch (e) {

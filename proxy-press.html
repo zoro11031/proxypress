@@ -5442,16 +5442,65 @@ async function mpcSettings() {
     filterSettings:{minimumDPI:+m.minDpi || 0, maximumDPI:+m.maxDpi || 1500, maximumSize:+m.maxMb || 30, languages:m.lang ? [m.lang] : [], includesTags:[], excludesTags:m.nsfw ? [] : ['NSFW']}
   };
 }
-// Adventure, Prepared and split cards arrive as one face named "Front // Back".
-// Community art files them under the whole name, the first half or the second,
-// so a name with " // " searches all three and the results are merged in that
-// order. Double-faced cards have a name per face and search each one as is.
+// Adventure, Prepared, Room, Omen and split cards arrive as one face named
+// "Front // Back". Under exact search, community art is filed under either the
+// full name ("Fire & Ice") or the front half ("Virtue of Persistence"), so we
+// search [full, front] in one request and only fall back to the second half if
+// both miss. Under fuzzy search, searching short halves like "fire", "ice", or
+// "memory" floods results with unrelated cards, so we search the full name
+// first and only fall back to front (then back) on 0 hits. Double-faced cards
+// have a name per face and search each one as is.
 const mpcQuery = n => String(n || '').toLowerCase().trim();
+const mpcNameParts = n => {
+  const full = mpcQuery(n);
+  const parts = full.split(' // ').map(x => x.trim()).filter(Boolean);
+  if (parts.length <= 1) return {full, primary: [full], fallbacks: []};
+  const [front, ...rest] = parts;
+  if (S.mpc.fuzzy) {
+    const fb = [];
+    if (front && front !== full) fb.push(front);
+    for (const p of rest) if (p && p !== full && !fb.includes(p)) fb.push(p);
+    return {full, primary: [full], fallbacks: fb};
+  }
+  const primary = [...new Set([full, front].filter(Boolean))];
+  const fallbacks = [...new Set(rest.filter(p => p && !primary.includes(p)))];
+  return {full, primary, fallbacks};
+};
 const mpcQueries = n => {
-  const full = mpcQuery(n), parts = full.split(' // ').map(x => x.trim()).filter(Boolean);
-  return [...new Set(parts.length > 1 ? [full, ...parts] : [full])];
+  const {primary, fallbacks} = mpcNameParts(n);
+  return [...new Set([...primary, ...fallbacks])];
 };
 const mergeHits = lists => [...new Set(lists.flat())];
+async function mpcSearchWithFallback(items) {
+  // items: [{name, cardType}]
+  const specs = items.map(it => {
+    const p = mpcNameParts(it.name);
+    return {...it, primary: p.primary.map(query => ({query, cardType: it.cardType})), fallbacks: p.fallbacks.map(query => ({query, cardType: it.cardType}))};
+  });
+  const keyOf = q => q.query + '|' + q.cardType;
+  const primaryUniq = [...new Map(specs.flatMap(s => s.primary).map(q => [keyOf(q), q])).values()];
+  const res = primaryUniq.length ? await mpcSearch(primaryUniq) : new Map();
+  const hitsFor = spec => mergeHits(spec.primary.map(q => res.get(keyOf(q)) || []));
+  // Step through fallback halves one tier at a time only for targets with 0 hits so far.
+  const maxFb = Math.max(0, ...specs.map(s => s.fallbacks.length));
+  const usedBySpec = specs.map(s => [...s.primary]);
+  for (let tier = 0; tier < maxFb; tier++) {
+    const need = [];
+    specs.forEach((spec, idx) => {
+      if (spec.fallbacks[tier] && !mergeHits(usedBySpec[idx].map(q => res.get(keyOf(q)) || [])).length) {
+        need.push({idx, q: spec.fallbacks[tier]});
+      }
+    });
+    if (!need.length) break;
+    const fbUniq = [...new Map(need.map(x => [keyOf(x.q), x.q])).values()].filter(q => !res.has(keyOf(q)));
+    if (fbUniq.length) {
+      const fbRes = await mpcSearch(fbUniq);
+      for (const [k, v] of fbRes) res.set(k, v);
+    }
+    for (const x of need) usedBySpec[x.idx].push(x.q);
+  }
+  return specs.map((_, idx) => mergeHits(usedBySpec[idx].map(q => res.get(keyOf(q)) || [])));
+}
 async function mpcSearch(queries) {
   const out = new Map(), searchSettings = await mpcSettings();
   for (let i = 0; i < queries.length; i += 300) {
@@ -5494,11 +5543,18 @@ const localIndex = [];
 const normName = n => String(n || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/\.[a-z0-9]{2,5}$/, '').replace(/\([^)]*\)|\[[^\]]*\]|\{[^}]*\}/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 function localSearch(name) {
-  const q = normName(name); if (!q) return [];
-  const words = q.split(' ');
-  return localIndex
-    .map(x => ({x, score:x.key === q ? 0 : x.key.startsWith(q + ' ') ? 1 : words.every(w => x.words.has(w)) ? 2 : 9}))
-    .filter(r => r.score < 9).sort((a, b) => a.score - b.score || a.x.key.length - b.x.key.length).map(r => r.x);
+  const candidates = [name];
+  if (String(name || '').includes(' // ')) candidates.push(String(name).split(' // ')[0].trim());
+  const seen = new Set(), out = [];
+  for (const cand of candidates) {
+    const q = normName(cand); if (!q) continue;
+    const words = q.split(' ');
+    const hits = localIndex
+      .map(x => ({x, score:x.key === q ? 0 : x.key.startsWith(q + ' ') ? 1 : words.every(w => x.words.has(w)) ? 2 : 9}))
+      .filter(r => r.score < 9).sort((a, b) => a.score - b.score || a.x.key.length - b.x.key.length).map(r => r.x);
+    for (const h of hits) if (!seen.has(h.file)) { seen.add(h.file); out.push(h); }
+  }
+  return out;
 }
 async function useLocalFile(f, file) {
   const old = f.custom;
@@ -6069,8 +6125,9 @@ async function openMpcPicker(target) {
     retryButton.hidden = true;
     sourceStatus.textContent = isBack ? 'Loading cardbacks…' : 'Searching community art…';
     try {
-      const qs = mpcQueries(query).map(query => ({query, cardType:kind}));
-      const found = isBack ? (await mpcApi('2/cardbacks/', {searchSettings:await mpcSettings()})).cardbacks || [] : await (async () => { const res = await mpcSearch(qs); return mergeHits(qs.map(q => res.get(q.query + '|' + q.cardType) || [])); })();
+      const found = isBack
+        ? (await mpcApi('2/cardbacks/', {searchSettings:await mpcSettings()})).cardbacks || []
+        : (await mpcSearchWithFallback([{name: query, cardType: kind}]))[0] || [];
       if (!active()) return;
       await mpcCards(found); if (!active()) return;
       ids = mpcRank(found);
@@ -6327,14 +6384,15 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   const d = deck(), targets = [];
   const active = () => S.deckId === d.id && deck() === d;
   const eligible = t => active() && d.entries.includes(t.e) && t.e.faces.includes(t.f) && isPreview(t.f) && !t.f.manual;
-  for (const e of d.entries) e.faces.forEach(f => { if (!e.mpc && isPreview(f) && !f.manual) targets.push({e,f, qs:mpcQueries(f.name).map(query => ({query, cardType:e.kind || 'CARD'}))}); });
+  for (const e of d.entries) e.faces.forEach(f => { if (!e.mpc && isPreview(f) && !f.manual) targets.push({e, f, cardType: e.kind || 'CARD'}); });
   const result = {total:targets.length, picked:0, local:0, missed:[]};
   if (!targets.length) { if (!auto) toast('Every card already has high-res or custom art.'); return result; }
   if (localIndex.length) {
     busy(true, 'Matching images from your folder…');
     try {
       for (const t of targets) {
-        const hit = localSearch(t.f.name).find(x => x.key === normName(t.f.name));
+        const wantNames = new Set([normName(t.f.name), ...(String(t.f.name || '').includes(' // ') ? [normName(t.f.name.split(' // ')[0])] : [])].filter(Boolean));
+        const hit = localSearch(t.f.name).find(x => wantNames.has(x.key));
         if (hit && eligible(t)) {
           const face = structuredClone(t.f); await useLocalFile(face, hit.file);
           if (!eligible(t)) { await removeImageIfUnused(face.custom); continue; }
@@ -6358,13 +6416,12 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   }
   busy(true, `Finding art for ${targets.length} card face${targets.length === 1 ? '' : 's'}…`);
   try {
-    const uniq = [...new Map(targets.flatMap(t => t.qs).map(q => [q.query + '|' + q.cardType, q])).values()];
-    const res = await mpcSearch(uniq);
-    const hits = t => mergeHits(t.qs.map(q => res.get(q.query + '|' + q.cardType) || []));
-    await mpcCards([...new Set(uniq.flatMap(q => (res.get(q.query + '|' + q.cardType) || []).slice(0, 40)))]);
-    for (const t of targets) {
+    const hitLists = await mpcSearchWithFallback(targets.map(t => ({name: t.f.name, cardType: t.cardType})));
+    await mpcCards([...new Set(hitLists.flatMap(list => list.slice(0, 40)))]);
+    for (let ti = 0; ti < targets.length; ti++) {
+      const t = targets[ti];
       if (!eligible(t)) continue;
-      const choices=hits(t).slice(0,40).filter(id=>t.qs[0].cardType!=='TOKEN' || normName(mpcDetails.get(id)?.name).replace(/(?:^token | token$)/g,'')===normName(t.f.name).replace(/(?:^token | token$)/g,''));
+      const choices = (hitLists[ti] || []).slice(0, 40).filter(id => t.cardType !== 'TOKEN' || normName(mpcDetails.get(id)?.name).replace(/(?:^token | token$)/g, '') === normName(t.f.name).replace(/(?:^token | token$)/g, ''));
       const c = mpcDetails.get(mpcRank(choices)[0]);
       if (c) {
         const before = onArtApplied && JSON.stringify(t.e);
@@ -12408,26 +12465,30 @@ function migrateSetup() {
   if (colors) S[S.settings.stock === 'foil' ? 'foilColorDefaults' : 'standardColorDefaults'] = colors;
   return setup;
 }
-function cleanSetup(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.v !== 1 || !raw.sides || typeof raw.sides !== 'object') return null;
+function cleanCalSettings(raw) {
+  const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+  if (!isObj(raw)) return {};
   const value = v => typeof v === 'number' ? (Number.isFinite(v) ? v : undefined) : typeof v === 'boolean' ? v : typeof v === 'string' ? v.slice(0, 64) : undefined;
   const flat = o => sanitizePlainMap(o, /^[a-zA-Z0-9_]{1,40}$/, value);
-  const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
   const slot = o => {
     if (!isObj(o)) return undefined;
     const out = flat(o);
     if (isObj(o.byDuplex)) out.byDuplex = sanitizePlainMap(o.byDuplex, /^[a-z]{1,12}\/[a-z]{1,12}$/, d => isObj(d) ? flat(d) : undefined);
     return out;
   };
+  const scoped = Object.keys(raw).some(k => k.includes('/') || k === 'any');
+  return scoped ? sanitizePlainMap(raw, /^([\w:.-]{1,40}\/(portrait|landscape)|any)$/, slot) : (slot(raw) || {});
+}
+function cleanSetup(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.v !== 1 || !raw.sides || typeof raw.sides !== 'object') return null;
+  const value = v => typeof v === 'number' ? (Number.isFinite(v) ? v : undefined) : typeof v === 'boolean' ? v : typeof v === 'string' ? v.slice(0, 64) : undefined;
+  const flat = o => sanitizePlainMap(o, /^[a-zA-Z0-9_]{1,40}$/, value);
+  const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
   const setup = freshSetup(raw.cut === 'silhouette' ? 'silhouette' : 'hand');
   for (const side of SETUP_SIDES) {
     const sd = raw.sides[side]; if (!isObj(sd)) continue;
     if (isObj(sd.sheet)) setup.sides[side].sheet = pickKeys(cleanSettings({...DEFAULTS, ...flat(sd.sheet)}), sideKeys());
-    const cal = sd.cal?.settings;
-    if (isObj(cal)) {
-      const scoped = Object.keys(cal).some(k => k.includes('/') || k === 'any');
-      setup.sides[side].cal.settings = scoped ? sanitizePlainMap(cal, /^([\w:.-]{1,40}\/(portrait|landscape)|any)$/, slot) : (slot(cal) || {});
-    }
+    if (isObj(sd.cal?.settings)) setup.sides[side].cal.settings = cleanCalSettings(sd.cal.settings);
   }
   setup.color = pickKeys(flat(raw.color), COLOR_SETUP_KEYS);
   return setup;
@@ -16295,8 +16356,18 @@ async function applyBackupRestore(data, useSettings) {
     if (Object.hasOwn(data, 'foilColorDefaults')) S.foilColorDefaults = restored.foilColorDefaults;
     if (Object.hasOwn(data, 'standardColorDefaults')) S.standardColorDefaults = restored.standardColorDefaults;
     const backupSetup = cleanSetup(data.setup);
-    if (backupSetup) { S.setup = backupSetup; S.settings = settingsFromSetup(S.settings, backupSetup.cut); }
-    else S.settings = applyStockDefaults(restored.settings);
+    if (backupSetup) {
+      S.setup = backupSetup;
+      S.settings = settingsFromSetup(S.settings, backupSetup.cut);
+      S.calibrationProfileId = setupProfile(backupSetup.cut).id;
+    } else {
+      S.settings = applyStockDefaults(restored.settings);
+      S.setup = migrateSetup();
+      S.calibrationProfileId = setupProfile(S.setup.cut).id;
+      if (CALIBRATION_KEYS.some(k => S.settings[k] !== DEFAULTS[k])) {
+        setupProfile().settings = profileSlotsWithCurrent(setupProfile());
+      }
+    }
     for (const d of allDecks()) if (d?.printSettings) applyStockDefaults(d.printSettings);
   }
   save();
@@ -16546,12 +16617,7 @@ function cleanCalibrationProfile(raw) {
     id: String(raw.id || uid()).slice(0, 64),
     name: String(raw.name || 'Saved profile').slice(0, 120),
     printer: typeof raw.printer === 'string' ? raw.printer.slice(0, 64) : undefined,
-    settings: sanitizePlainMap(raw.settings, /^[a-zA-Z0-9_]{1,40}$/, v => {
-      if (typeof v === 'number' && Number.isFinite(v)) return v;
-      if (typeof v === 'boolean') return v;
-      if (typeof v === 'string') return v.slice(0, 64);
-      return undefined;
-    }),
+    settings: cleanCalSettings(raw.settings),
   };
   if (raw.slots && typeof raw.slots === 'object' && !Array.isArray(raw.slots)) {
     out.slots = sanitizePlainMap(raw.slots, /^[\w:.-]{1,120}$/, slot => {
