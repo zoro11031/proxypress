@@ -979,7 +979,6 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 .settings-pages-wrap{display:flex;flex-direction:column;gap:16px}
 .settings-section{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 20px}
 .settings-section h4{margin:0;font-size:14px;font-weight:600;color:var(--text);border-bottom:1px solid var(--hair);padding-bottom:8px}
-#presetGrid .pick.presets{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
 .custom-presets-wrap .custom-hdr{flex-wrap:wrap;gap:8px}
 
 /* Alignment page */
@@ -1276,7 +1275,8 @@ header .deckbar select{max-width:min(34vw,340px);text-overflow:ellipsis}
 #printSettingsView .pick{gap:1px;background:var(--line);border-block:1px solid var(--line);border-top:0}
 #printSettingsView .pick button,#printSettingsView .pick .preset-item{background:var(--bg);border:0;border-radius:0}
 #printSettingsView .pick button.on{background:linear-gradient(var(--accent-wash),var(--accent-wash)),var(--bg);color:var(--text);box-shadow:inset 3px 0 var(--accent)}
-#printSettingsView #presetGrid .pick.presets.compact{grid-template-columns:1fr 1fr}
+.earlier-row{justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--hair)}
+.earlier-row:first-child{border-top:0}
 #printSettingsView .pick button:hover{background:linear-gradient(var(--fill),var(--fill)),var(--bg)}
 /* Column headings share one line. */
 #btnCloseSetup{min-height:28px;padding:2px 10px}
@@ -1631,7 +1631,6 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .profile-bar label{font-size:12px;font-weight:400;color:var(--muted)}
 .profile-bar .menu summary,.frow .menu summary{display:flex;align-items:center;justify-content:center;min-width:var(--ctl);min-height:var(--ctl);padding:0}
 .profile-bar .hint[hidden]{display:none}
-#profileState.changed{color:var(--warning)}
 .menu-list button:disabled{opacity:.45;cursor:default}
 .menu-list button:disabled:hover{background:none}
 #alignSummary{display:flex;flex-direction:column;gap:6px}
@@ -1643,6 +1642,11 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .src-badge.estimated,.sec-val.align-state.estimated{color:var(--warning)}
 .sec-val.align-state{font-family:inherit}
 #calibrateView{display:flex;flex-direction:column;gap:12px;padding-bottom:0}
+.setup-top{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.setup-top .hint{margin:0}
+#measuredStarts{display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%}
+#measuredStarts button{white-space:normal;text-align:left;max-width:100%}
+#measuredStarts .hint{margin:0 0 6px}
 .cal-hdr{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0 0}
 .cal-hdr h3{margin:4px 0 0;font-size:15px;outline:none}
 #calibrateView .alignment-split-grid{grid-template-columns:minmax(0,1fr);gap:12px}
@@ -2134,6 +2138,11 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <button id="btnMpcFolder">Attach folder…</button>
         </div>
       </section>
+      <section class="data-group" id="earlierGroup" aria-labelledby="earlierHeading" hidden>
+        <h3 id="earlierHeading">Earlier saved settings</h3>
+        <p class="hint">Profiles and layouts saved before print settings became one setup. Using one copies it into your setup; nothing here changes on its own.</p>
+        <div id="earlierList"></div>
+      </section>
       <section class="data-group" aria-labelledby="storageHeading">
         <h3 id="storageHeading">Local data</h3>
         <p class="hint" id="storageInfo"></p>
@@ -2253,22 +2262,26 @@ body:not(.has-cards) #toggleSidebar{display:none}
         </div>
       </section>
 
-      <!-- Sheet: how the cards are cut, the paper and what goes on it -->
+      <!-- The one switch, and where everything below is kept -->
+      <div class="setup-top print-only" id="setupTop">
+        <div class="frow">
+          <span class="flabel" id="cutWithLabel">Cut with</span>
+          <div class="seg seg-fill" role="radiogroup" aria-labelledby="cutWithLabel">
+            <button type="button" id="btnCutModeCameo" role="radio">Silhouette</button>
+            <button type="button" id="btnCutModeRotary" role="radio">By hand</button>
+          </div>
+        </div>
+        <p class="hint" id="setupSavedNote">Everything here saves automatically and is the same for every deck. Silhouette and hand cut each keep their own paper, layout and alignment.</p>
+      </div>
+
+      <!-- Sheet: the paper and what goes on it -->
       <section class="settings-page print-only" id="settingsPage-layout" data-section="layout">
         <h3 class="sec-hd sec-static" id="tabNav-layout" tabindex="-1"><span class="sec-name">Sheet</span><span class="sec-val" id="secVal-layout"></span></h3>
         <div class="sec-body" id="settingsBody-layout">
-          <div class="frow">
-            <span class="flabel" id="cutWithLabel">Cut with</span>
-            <div class="seg seg-fill" role="radiogroup" aria-labelledby="cutWithLabel">
-              <button type="button" id="btnCutModeCameo" role="radio">Silhouette</button>
-              <button type="button" id="btnCutModeRotary" role="radio">By hand</button>
-            </div>
-          </div>
           <div class="grid2" id="paperForm"></div>
           <div id="settingsForm"></div>
           <div id="settingsPage-cutting" class="cut-block"><div id="cutOptionsMount"></div></div>
           <div id="advSettings"></div>
-          <div id="presetGrid"></div>
         </div>
       </section>
 
@@ -2286,21 +2299,6 @@ body:not(.has-cards) #toggleSidebar{display:none}
       <section class="settings-page print-only" id="settingsPage-alignment" data-section="alignment">
         <h3 class="sec-hd sec-static" id="tabNav-alignment" tabindex="-1"><span class="sec-name">Alignment</span><span class="sec-val" id="secVal-alignment"></span></h3>
         <div class="sec-body" id="settingsBody-alignment">
-          <div class="profile-bar print-only" id="profileBar">
-            <label for="panelProfile">Profile</label>
-            <select id="panelProfile" aria-describedby="profileState"></select>
-            <details class="menu" id="profileMenu">
-              <summary title="Profile actions" aria-label="Profile actions"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
-              <div class="menu-list" role="menu">
-                <button type="button" id="profileUpdate" role="menuitem">Save changes to profile</button>
-                <button type="button" id="profileSaveNew" role="menuitem">Save as new profile…</button>
-                <button type="button" id="profileRename" role="menuitem">Rename profile…</button>
-                <hr role="separator">
-                <button type="button" id="profileDelete" role="menuitem" class="danger">Delete profile…</button>
-              </div>
-            </details>
-            <p class="hint" id="profileState" role="status" aria-live="polite"></p>
-          </div>
           <div id="alignSummary"></div>
           <div class="row"><button type="button" id="btnOpenCalibrate">Calibrate…</button></div>
         </div>
@@ -2311,18 +2309,11 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <h3 class="sec-hd sec-static" id="tabNav-color" tabindex="-1"><span class="sec-name">Color &amp; output</span><span class="sec-val" id="secVal-color"></span></h3>
         <div class="sec-body" id="settingsBody-color">
           <div class="frow" id="setupGroup-color">
-            <label class="flabel" for="stockSel">Stock</label>
-            <select id="stockSel">
-              <option value="standard">Standard</option>
-              <option value="foil">Foil</option>
-            </select>
-            <details class="menu" id="colorMenu">
-              <summary title="Color defaults" aria-label="Color defaults"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
-              <div class="menu-list" role="menu">
-                <button type="button" id="saveStockColors" role="menuitem">Save as standard default</button>
-                <button type="button" id="resetStockColors" role="menuitem" hidden>Reset standard default</button>
-              </div>
-            </details>
+            <span class="flabel" id="stockLabel">Stock</span>
+            <div class="seg seg-fill" role="radiogroup" aria-labelledby="stockLabel" id="stockSeg">
+              <button type="button" role="radio" data-stock="standard" id="stockStandard">Standard</button>
+              <button type="button" role="radio" data-stock="foil" id="stockFoil">Foil</button>
+            </div>
           </div>
           <div id="whiteBaseBox" hidden>
             <div class="frow">
@@ -2466,7 +2457,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
         </details>
 
         <div class="cal-save">
-          <button type="button" id="calSaveProfile">Save to profile</button>
+          <div id="measuredStarts"></div>
           <p class="hint" id="calProfileStatus" role="status" aria-live="polite"></p>
         </div>
         <div class="grid2" id="calForm" style="display:none"></div>
@@ -11788,8 +11779,8 @@ function renderColorSliders(editing = null) {
     </div>`;
 
   const foil = S.settings.stock === 'foil', name = foil ? 'foil' : 'standard';
-  const base = stockColors();
-  $('#stockSel').value = S.settings.stock;
+  const base = builtinStockColors(S.settings.stock);
+  for (const b of $$('#stockSeg [data-stock]')) { const on = b.dataset.stock === S.settings.stock; b.classList.toggle('on', on); b.classList.toggle('selected', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }
   $('#btnInspFoilPreview').hidden = $('#btnInspFoilTestSheet').hidden = !foil;
   const wbMode = SELECT_OPTS.whiteBase.includes(S.settings.whiteBase) ? S.settings.whiteBase : 'off';
   const wbOn = foil && wbMode !== 'off';
@@ -11814,11 +11805,6 @@ function renderColorSliders(editing = null) {
   if (wbRow) wbRow.classList.toggle('changed', wbStrength !== DEFAULTS.whiteBaseStrength);
   const wbReset = $('#resetWhiteBaseStrength');
   if (wbReset) wbReset.disabled = wbStrength === DEFAULTS.whiteBaseStrength;
-  const saveBtn = $('#saveStockColors'), resetBtn = $('#resetStockColors');
-  saveBtn.textContent = `Save as ${name} default`;
-  saveBtn.disabled = matchesPrintColors(base);
-  resetBtn.textContent = `Reset ${name} default`;
-  resetBtn.hidden = !(foil ? S.foilColorDefaults : S.standardColorDefaults);
   for (const {k,label} of PRINT_COLOR_CONTROLS) {
     const def = base[k] ?? DEFAULTS[k];
     const value = S.settings[k] ?? def;
@@ -11834,7 +11820,7 @@ function renderColorSliders(editing = null) {
   }
   const reset = $('#resetColors');
   reset.hidden = matchesPrintColors(base);
-  reset.textContent = `Reset to ${name} default`;
+  reset.textContent = `Reset to built-in ${name} colors`;
   const customColors = !matchesPrintColors(base);
   const colorAdv = $('#colorAdvDrawer');
   if (colorAdv && (foil || customColors)) colorAdv.open = true;
@@ -11849,9 +11835,15 @@ $('#btnCalibrateColor').onclick = () => openColorCalModal();
 $('#btnInspFoilPreview').onclick = () => openFoilToneModal();
 $('#resetColors').onclick = () => {
   const before = Object.fromEntries(PRESET_IMAGE_KEYS.map(k => [k, S.settings[k]]));
-  Object.assign(S.settings, stockColors());
+  Object.assign(S.settings, builtinStockColors(S.settings.stock));
   S.activePreset = null; save(); renderColorState(); renderPreview();
-  toast(`Colors reset to the ${stockName().toLowerCase()} default.`, 8000, {label:'Undo', fn:() => { Object.assign(S.settings, before); save(); renderColorState(); renderPreview(); }});
+  toast(`Colors reset to the built-in ${stockName().toLowerCase()} values.`, 8000, {label:'Undo', fn:() => { Object.assign(S.settings, before); save(); renderColorState(); renderPreview(); }});
+};
+$('#stockSeg').onkeydown = ev => {
+  if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(ev.key)) return;
+  ev.preventDefault();
+  const other = $(`#stockSeg [data-stock="${S.settings.stock === 'foil' ? 'standard' : 'foil'}"]`);
+  other.focus(); other.click();
 };
 $('#btnInspFoilTestSheet').onclick = () => printFoilTestSheet();
 $('#btnExportWhiteBase').onclick = () => exportWhiteBasePDF();
@@ -11887,28 +11879,13 @@ $('#whiteBaseRegPads').onchange = ev => {
 };
 const stockDefaultKey = () => S.settings.stock === 'foil' ? 'foilColorDefaults' : 'standardColorDefaults';
 function renderColorState() { renderColorSliders(); renderPresets(); renderSettings(); }
-$('#saveStockColors').onclick = () => {
-  closeMenus();
-  saveStockColorDefault(S.settings.stock, S.settings);
-  save(true);
-  renderColorState();
-  toast(`${stockName()} default saved.`);
-};
-$('#resetStockColors').onclick = () => {
-  closeMenus();
-  const key = stockDefaultKey(), saved = S[key], name = stockName();
-  S[key] = null;
-  save(true);
-  renderColorState();
-  focusNavigationTarget($('#stockSel'));
-  toast(`Built-in ${name.toLowerCase()} default restored.`, 8000, {label:'Undo',fn:()=>{
-    S[key] = saved;
-    save(true);
-    renderColorState();
-  }});
-};
-$('#stockSel').onchange = ev => {
-  S.settings.stock = ev.target.value === 'foil' ? 'foil' : 'standard';
+// Each stock keeps its own colours: leaving one stores them, coming back restores them.
+$('#stockSeg').onclick = ev => {
+  const b = ev.target.closest('[data-stock]'); if (!b) return;
+  const stock = b.dataset.stock === 'foil' ? 'foil' : 'standard';
+  if (stock === S.settings.stock) return;
+  captureSetup();
+  S.settings.stock = stock;
   Object.assign(S.settings, stockColors());
   S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats(); renderExportMenu();
 };
@@ -12325,7 +12302,7 @@ const BUILTIN_CAL_PROFILES = [
         backScaleX:100.55, backScaleY:100.08, backRotate:-0.61,
         byDuplex:{
           'auto/long': {
-            duplexMethod:'auto', duplexFlip:'long',
+            duplexMethod:'auto', duplexFlip:'long', backMeasured:true,
             backOffsetX:-2.61, backOffsetY:-1.26,
             backScaleX:100.55, backScaleY:100.08, backRotate:-0.61,
           },
@@ -12422,46 +12399,32 @@ function cleanSetup(raw) {
 }
 const setupProfiles = () => S.setup ? SETUP_SIDES.map(side => S.setup.sides[side]?.cal).filter(Boolean) : [];
 const calProfiles = () => [...BUILTIN_CAL_PROFILES, ...setupProfiles(), ...(S.calibrationProfiles || [])];
-// A profile is how one printer prints: which printer, how it prints both
-// sides, and the alignment measured for each sheet. It is chosen in one place,
-// the top of the panel. Choosing one applies it. Nothing is written back to it
-// until Save changes, so changing a setting never changes a saved profile.
+// The active alignment profile is the setup's, for the side being printed. A
+// built-in is only ever a source of measured numbers to copy in.
 const activeProfile = () => calProfiles().find(p => p.id === S.calibrationProfileId) || null;
-function profileState(s = S.settings) {
-  const p = activeProfile(), stat = getCalibrationStatus(s), here = calSlotName(calSlotKey(s));
-  const sides = [...(stat.frontLocked ? [] : [stat.front]), ...(stat.hasBacks ? [stat.back] : [])];
-  if (!p) return {text: sides.some(x => x.status !== 'Uncalibrated') ? 'Not saved in a profile, so this deck keeps its own copy. Choose a profile, or Save as new profile, to keep it for every deck.' : '', dirty: false};
-  const got = calSlotFor(p, s);
-  if (!got.set) return {text: `Nothing saved for ${here} yet.`, dirty: !p.builtin};
-  if (sides.some(x => x.status === 'Manual')) return {text: 'Changed since it was saved.', dirty: !p.builtin};
-  if (sides.some(x => x.status === 'Estimated')) return {text: `Estimated from ${got.key && got.key !== 'any' ? calSlotName(got.key) : 'another sheet'}. Calibrate ${here} to measure it.`, dirty: !p.builtin};
-  return {text: p.builtin ? 'Built-in. Changing a number saves your own copy; this one stays as measured.' : 'Alignment changes save to this profile as you make them.', dirty: false};
+// Measured starting points that have a set for this printer and sheet.
+function measuredOffers(s = S.settings) {
+  return BUILTIN_CAL_PROFILES.filter(b => !b.printer || b.printer === S.printer)
+    .map(b => ({b, got:calSlotFor(b, s, {fallbackDuplex:true})}))
+    .filter(x => x.got.set && ['exact', 'any'].includes(x.got.from))
+    // Only sets for the way this job prints both sides: using one never changes the flip.
+    .filter(({got}) => got.duplexKey ? got.duplexKey === `${s.duplexMethod || 'manual'}/${s.duplexFlip || 'long'}` : !got.set.duplexFlip || got.set.duplexFlip === s.duplexFlip);
 }
+const measuredLabel = b => b.name.replace(/^Canon MF753Cdw II \u00b7 /, '').replace(/ \(measured ([^)]*)\)$/, ', measured $1');
 function renderPanelProfile() {
-  const sel = $('#panelProfile'); if (!sel) return;
-  const p = activeProfile(), mine = !!p && !p.builtin, st = profileState();
-  const opt = x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`;
-  const builtins = BUILTIN_CAL_PROFILES.filter(b => !b.printer || b.printer === S.printer || b.id === S.calibrationProfileId);
-  sel.innerHTML = `<option value="">No profile</option>${S.calibrationProfiles.map(opt).join('')}`
-    + (builtins.length ? `<optgroup label="Measured starting points">${builtins.map(opt).join('')}</optgroup>` : '');
-  sel.value = p ? p.id : '';
-  sel.title = p ? p.name : '';
-  const state = $('#profileState');
-  state.textContent = st.text; state.hidden = !st.text; state.classList.toggle('changed', st.dirty);
-  $('#profileUpdate').textContent = mine ? `Save changes to “${p.name}”` : 'Save changes to profile';
-  $('#profileUpdate').disabled = !mine || !st.dirty;
-  $('#profileRename').disabled = $('#profileDelete').disabled = !mine;
-  const calSave = $('#calSaveProfile');
-  if (calSave) { calSave.textContent = mine ? `Save to “${p.name}”` : 'Save as new profile…'; calSave.disabled = mine && !st.dirty; }
+  const box = $('#measuredStarts'); if (!box) return;
+  box.innerHTML = measuredOffers().map(({b}) => `<button type="button" data-measured="${esc(b.id)}">Use measured values</button><p class="hint">${esc(measuredLabel(b))}</p>`).join('');
 }
-$('#panelProfile').onchange = ev => {
-  const profile = calProfiles().find(p => p.id === ev.target.value);
-  if (profile) applyCalProfile(profile);
-  else {
-    S.calibrationProfileId = null; save(true); refreshCalibrationStatus();
-    toast('No profile. The alignment numbers stay as they are.');
-  }
-  renderPanelProfile();
+$('#measuredStarts').onclick = ev => {
+  const b = BUILTIN_CAL_PROFILES.find(x => x.id === ev.target.closest('[data-measured]')?.dataset.measured); if (!b) return;
+  const before = {settings:structuredClone(S.settings), cal:structuredClone(setupProfile().settings), state:structuredClone(deck().calibrationState || {}), printer:S.printer};
+  applyCalProfile(b);
+  keepAlignmentInProfile();
+  refreshCalibrationStatus(); refreshAlignmentPage();
+  toast(`Using the measured values for ${calSlotName(calSlotKey(S.settings))}.`, 8000, {label:'Undo', fn:() => {
+    S.settings = before.settings; setupProfile().settings = before.cal; deck().calibrationState = before.state; S.printer = before.printer;
+    save(true); refreshCalibrationStatus(); refreshAlignmentPage(); renderAll();
+  }});
 };
 function renderCalibrationProfiles(activeId) {
   if (activeId !== undefined) S.calibrationProfileId = activeId;
@@ -12469,11 +12432,7 @@ function renderCalibrationProfiles(activeId) {
   const status = $('#calProfileStatus');
   if (status) status.textContent = getCalibrationStatus().label;
 }
-// Writes this sheet's alignment into a profile, leaving its other sheets alone:
-// calibrate the sheet the other way round, save to the same profile, and it
-// holds both. An old unscoped set is kept as a last-resort fallback rather than
-// being relabelled as a layout it may never have been measured on. Saving as
-// new starts from the current profile, so it doubles as Duplicate.
+// This sheet's alignment written into a profile's slots, leaving its other sheets alone.
 function profileSlotsWithCurrent(base) {
   const prior = getCalibrationStatus(), frontMeasured = prior.front.status === 'Measured', backMeasured = prior.back.status === 'Measured';
   const key = calSlotKey(S.settings);
@@ -12484,80 +12443,16 @@ function profileSlotsWithCurrent(base) {
     ...Object.fromEntries(['backOffsetX', 'backOffsetY', 'backScaleX', 'backScaleY', 'backRotate', 'duplexFlip', 'duplexMethod'].map(k => [k, S.settings[k]]))}};
   return {...structuredClone(curSlots), [key]: {...curSlot, frontMeasured, ...Object.fromEntries(CAL_SLOT_KEYS.map(k => [k, S.settings[k]])), byDuplex}};
 }
-// Alignment belongs to the printer, not to a deck or a session. An edit made
-// while a profile is chosen goes straight into that profile for this sheet, so
-// the next paper, layout or deck change brings it back instead of replacing it
-// with the old saved numbers. A built-in profile is never changed: the first
-// edit copies it to "<name> · my numbers" and switches to the copy.
+// Alignment belongs to the printer, not to a deck or a session: an edit goes
+// straight into the setup for this sheet, so the next paper, layout or deck
+// change brings it back instead of replacing it with older numbers.
 function keepAlignmentInProfile() {
-  if (S.setup) {
-    const target = setupProfile();
-    target.settings = profileSlotsWithCurrent(target);
-    S.calibrationProfileId = target.id;
-    save(true); renderPanelProfile();
-    return;
-  }
-  const current = activeProfile(); if (!current) return;
-  let target = current;
-  if (current.builtin) {
-    const name = current.name.replace(/ \(measured [^)]*\)$/, '') + ' · my numbers';
-    target = S.calibrationProfiles.find(p => p.name === name);
-    if (!target) {
-      S.calibrationProfiles.push(target = {id:uid(), name, printer:current.printer || S.printer, settings:structuredClone(current.settings)});
-      toast(`Your alignment is saved in a new profile, "${name}". The built-in one is unchanged.`, 8000);
-    }
-  }
+  const target = setupProfile();
   target.settings = profileSlotsWithCurrent(target);
-  target.printer = S.printer;
   S.calibrationProfileId = target.id;
   save(true); renderPanelProfile();
 }
-async function saveProfile(asNew = false) {
-  if (alignmentDrafts.has(alignmentDraftKey()) && !commitAlignmentInputs({silent: true})) return;
-  const current = activeProfile(), target = !asNew && current && !current.builtin ? current : null;
-  let name = target?.name;
-  if (!target) {
-    const value = current ? `${current.builtin ? printerOf(S.printer).name.replace(/ \(.*\)$/, '') : current.name} copy`
-      : printerOf(S.printer).name.replace(/ \(.*\)$/, '') + ' · ' + calSlotName(calSlotKey(S.settings));
-    const entered = await askText({title:'Save as new profile', label:'Profile name', value, ok:'Save profile'});
-    if (!entered?.trim()) return;
-    name = entered.trim().slice(0, 100);
-    if (calProfiles().some(p => p.name.toLowerCase() === name.toLowerCase())) return toast(`A profile is already called "${name}".`);
-  }
-  const key = calSlotKey(S.settings), settings = profileSlotsWithCurrent(target || current);
-  let saved = target;
-  if (target) Object.assign(target, {printer:S.printer, settings});
-  else S.calibrationProfiles.push(saved = {id:uid(), name, printer:S.printer, settings});
-  S.calibrationProfileId = saved.id;
-  save(true); refreshCalibrationStatus();
-  toast(target ? `Saved ${calSlotName(key)} to "${name}".` : `Saved profile "${name}".`);
-}
 const closeMenus = () => $$('details.menu[open]').forEach(el => { el.open = false; });
-$('#profileUpdate').onclick = () => { closeMenus(); saveProfile(false); };
-$('#profileSaveNew').onclick = () => { closeMenus(); saveProfile(true); };
-$('#calSaveProfile').onclick = () => saveProfile(false);
-$('#profileRename').onclick = async () => {
-  closeMenus();
-  const p = activeProfile(); if (!p || p.builtin) return;
-  const entered = await askText({title:'Rename profile', label:'Profile name', value:p.name, ok:'Rename'});
-  const name = entered?.trim().slice(0, 100);
-  if (!name || name === p.name) return;
-  if (calProfiles().some(x => x !== p && x.name.toLowerCase() === name.toLowerCase())) return toast(`A profile is already called "${name}".`);
-  p.name = name; save(true); renderPanelProfile();
-  toast(`Renamed to "${name}".`);
-};
-// Undo rather than a confirmation: the profile comes back exactly as it was.
-$('#profileDelete').onclick = () => {
-  closeMenus();
-  const p = activeProfile(); if (!p || p.builtin) return;
-  const index = S.calibrationProfiles.indexOf(p);
-  S.calibrationProfiles.splice(index, 1); S.calibrationProfileId = null;
-  save(true); refreshCalibrationStatus();
-  toast(`Deleted "${p.name}". The alignment numbers stay as they are.`, 8000, {label:'Undo', fn:() => {
-    S.calibrationProfiles.splice(index, 0, p); S.calibrationProfileId = p.id;
-    save(true); refreshCalibrationStatus();
-  }});
-};
 $('#printSettingsView').addEventListener('change', async ev => {
   const t = ev.target, k = t.dataset.k; if (!k) return;
   const s = S.settings;
@@ -12660,7 +12555,7 @@ $('#printSettingsView').addEventListener('click', async ev => {
   if (resetBtn) {
     const k = resetBtn.dataset.resetK;
     if (document.activeElement === resetBtn) focusNavigationTarget($('#setting-' + k));
-    S.settings[k] = stockColors()[k] ?? DEFAULTS[k];
+    S.settings[k] = builtinStockColors(S.settings.stock)[k] ?? DEFAULTS[k];
     S.activePreset = null; save(); renderSettings(); renderPresets(); renderPreview(); renderStats(); return;
   }
   if (ev.target.hasAttribute('data-advreset')) {
@@ -12799,50 +12694,34 @@ $('#printerSel').onchange = e => {
 };
 
 const activeLayoutPreset = () => S.presets.find(p => p.id === S.activePreset && LAYOUT_SAVE_KEYS.every(k => String(S.settings[k]) === String(presetSettings(p)[k])));
-function renderPresets() {
-  const el = $('#presetGrid'); if (!el) return;
-  const active = activeLayoutPreset();
-  el.innerHTML = `<div class="frow saved-layouts">
-      <label class="flabel" for="layoutPresetSel">Saved layouts</label>
-      <select id="layoutPresetSel"${S.presets.length ? '' : ' disabled'}><option value="">${S.presets.length ? (active ? '' : 'Not a saved layout') : 'None saved'}</option>${S.presets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
-      <details class="menu" id="layoutPresetMenu">
-        <summary title="Saved layout actions" aria-label="Saved layout actions"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
-        <div class="menu-list" role="menu">
-          <button type="button" id="presetSave" role="menuitem">Save this layout…</button>
-          <button type="button" id="presetDelete" role="menuitem" class="danger"${active ? '' : ' disabled'}>${active ? `Delete “${esc(active.name)}”` : 'Delete saved layout'}</button>
-        </div>
-      </details>
-    </div>`;
-  $('#layoutPresetSel').value = active ? active.id : '';
+// Saved layouts are no longer a choice in the panel: each cut method keeps its
+// own sheet in the setup. Old saved layouts are listed in Backups & data.
+function renderPresets() { renderEarlierSettings(); }
+function renderEarlierSettings() {
+  const box = $('#earlierList'), group = $('#earlierGroup'); if (!box || !group) return;
+  const profiles = S.calibrationProfiles || [], layouts = S.presets || [];
+  group.hidden = !profiles.length && !layouts.length;
+  const row = (name, kind, attr, id, label) => `<div class="row earlier-row"><span>${esc(name)} <span class="hint">· ${kind}</span></span><button type="button" ${attr}="${esc(id)}">${label}</button></div>`;
+  box.innerHTML = [...profiles.map(p => row(p.name, 'alignment', 'data-earlier-profile', p.id, 'Use these numbers')),
+    ...layouts.map(p => row(p.name, 'sheet layout', 'data-earlier-layout', p.id, 'Use this sheet'))].join('');
 }
-async function saveCurrentPreset() {
-  const L = layout(), s = S.settings;
-  const defName = `${paperName(s)} ${dirName(s).toLowerCase()} · ${L.per} cards${L.scm ? ` · ${templateName(s)}` : ''}`;
-  const name = (await askText({title:'Save layout', label:'Layout name', value:defName, ok:'Save layout'}))?.trim();
-  if (!name) return;
-  const p = {id:uid(), name:name.slice(0, 100), settings:Object.fromEntries(LAYOUT_SAVE_KEYS.map(k => [k, s[k]]))};
-  S.presets.push(p);
-  S.activePreset = p.id;
-  save(); renderPresets();
-  toast(`Saved layout "${p.name}".`);
-}
-$('#presetGrid').onchange = ev => {
-  if (ev.target.id !== 'layoutPresetSel') return;
-  const p = S.presets.find(x => x.id === ev.target.value);
-  if (!p) return renderPresets();
-  applyPreset(p);
-  save(); renderAll();
-  $('#layoutPresetSel')?.focus();
-};
-$('#presetGrid').onclick = ev => {
-  if (ev.target.closest('#presetSave')) { closeMenus(); saveCurrentPreset(); return; }
-  if (!ev.target.closest('#presetDelete')) return;
-  closeMenus();
-  const p = activeLayoutPreset(); if (!p) return;
-  const index = S.presets.indexOf(p);
-  S.presets.splice(index, 1); S.activePreset = null;
-  save(); renderPresets();
-  toast(`Deleted layout "${p.name}".`, 8000, {label:'Undo', fn:() => { S.presets.splice(index, 0, p); S.activePreset = p.id; save(); renderPresets(); }});
+$('#earlierList').onclick = ev => {
+  const pb = ev.target.closest('[data-earlier-profile]'), lb = ev.target.closest('[data-earlier-layout]');
+  const profile = pb && S.calibrationProfiles.find(p => p.id === pb.dataset.earlierProfile);
+  const preset = lb && S.presets.find(p => p.id === lb.dataset.earlierLayout);
+  if (!profile && !preset) return;
+  const before = {settings:structuredClone(S.settings), setup:structuredClone(S.setup)};
+  if (profile) {
+    const cal = setupProfile();
+    cal.settings = {...structuredClone(calSlots(cal)), ...structuredClone(calSlots(profile))};
+    S.calibrationProfileId = cal.id;
+    resolveAppliedCalibration();
+  } else applyPreset(preset);
+  save(true); renderAll();
+  toast(profile ? `Using the alignment from "${profile.name}".` : `Using the sheet from "${preset.name}".`, 8000, {label:'Undo', fn:() => {
+    S.setup = before.setup; S.settings = before.settings; S.calibrationProfileId = setupProfile().id;
+    save(true); renderAll();
+  }});
 };
 
 /* ---------- preview ---------- */
@@ -17534,18 +17413,13 @@ function switchSettingsPage(page) {
   setSectionOpen(target, true);
 }
 // Calibrating is a view of its own in the panel, so the sheet stays in sight
-// while the numbers change. The profile moves with it so saving stays in reach.
+// while the numbers change. Every change saves into the setup as it is made.
 function showCalibrateView(on) {
   const panel = $('#printSettingsView');
   if (on && S.mode !== 'print') return;
   panel.dataset.view = on ? 'calibrate' : '';
   $('#calibrateView').hidden = !on;
   $('.settings-pages-wrap', panel).hidden = on;
-  const bar = $('#profileBar');
-  if (bar) {
-    if (on) $('#calibrateView .cal-hdr')?.after(bar);
-    else $('#settingsBody-alignment')?.prepend(bar);
-  }
   if (on) refreshAlignmentPage();
 }
 $('#btnOpenCalibrate').onclick = () => openPrintSettings('alignment');

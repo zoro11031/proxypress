@@ -16,7 +16,7 @@
     S.decks.push(d); S.deckId = d.id; S.mode = 'print'; S.showBacks = false; S.settings = {...DEFAULTS, dfcMode:'duplex'};
     applyMode(); renderAll(); await drawPreview();
 
-    eq('no bulk change-art button', !!$('#changeSelectedArt'), false);
+    eq('a bulk change-art button, off until cards are selected', $('#changeSelectedArt')?.disabled, true);
 
     // Multi-select via Shift range and Ctrl toggle on sheet
     const copy = q => $(`#pages img[data-uid="${entry.uid}"][data-copy="${q}"]`);
@@ -30,7 +30,7 @@
     eq('partial row selection', $('#cardList [data-act="select"]').indeterminate, true);
     eq('selection actions visible', $('#cardSelection').hidden, false);
     eq('delete button shows selected count', $('#deleteSelectedCards').textContent, 'Delete 2 cards');
-    eq('multi-select hides proof change-art', $('#btnProofChangeArt').hidden, true);
+    eq('multi-select offers change-art for the selection', `${$('#btnProofChangeArt').hidden} ${$('#btnProofChangeArt').textContent} ${$('#changeSelectedArt').textContent}`, 'false Change art (2) Change art (2)');
     eq('multi-select proof delete label', $('#btnProofDelete').textContent, 'Delete 2 cards');
 
     // Context menu on a multi-selected card offers single-card art + bulk delete

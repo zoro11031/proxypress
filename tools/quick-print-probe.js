@@ -14,8 +14,8 @@
 
     // 1. Fresh load starts in Quick print by default (never mutating saved decks or spawning a zombie "My deck").
     check('fresh load starts in Quick print by default', isTempDeck() && S.deckId === TEMP_DECK_ID);
-    check('deck picker trigger shows Quick print with temp styling', $('#deckPickerName').textContent === 'Quick print' && $('#deckPicker').classList.contains('is-temp'));
-    check('saveStatus shows Not saved in Quick print', $('#saveStatus').textContent === 'Not saved' && $('#saveStatus').classList.contains('is-temp'));
+    check('deck picker shows Quick print, without the temporary warning while it is empty', $('#deckPickerName').textContent === 'Quick print' && !$('#deckPicker').classList.contains('is-temp'));
+    check('an empty Quick print shows no save status', $('#saveStatus').hidden && !$('#saveStatus').classList.contains('is-temp'));
     check('empty Quick print hides header Save as deck button', $('#btnSaveTempDeck').hidden);
 
     // 2. Create a saved deck inline via the Deck Picker popover (no modal) and configure non-default settings.
@@ -89,33 +89,24 @@
     check('Save as deck promotes Quick print into S.decks', !isTempDeck() && S.decks.length === 1 && deck().name === 'Promoted Quick Print' && deck().entries.length === 1);
     check('saveStatus returns to Saved after promoting', $('#saveStatus').textContent === 'Saved' && $('#saveStatus').classList.contains('is-saved'));
 
-    // 8. Saved stock color defaults automatically apply when loading decks or Quick print (no foil/standard toggle needed).
-    const neutralDeck = {id:uid(), name:'Legacy Neutral Deck', entries:[], updated:Date.now(), cardback:null, printSettings:cleanSettings({...DEFAULTS, stock:'standard'})};
+    // 8. Colours are part of the one setup: every deck and Quick print use them, and each stock keeps its own.
     const customDeck = {id:uid(), name:'Custom Color Deck', entries:[], updated:Date.now(), cardback:null, printSettings:cleanSettings({...DEFAULTS, stock:'standard', midtones:132})};
-    S.decks.push(neutralDeck, customDeck);
-    S.settings = cleanSettings({...DEFAULTS, stock:'standard', brightness:104, midtones:118, shadows:15, saturation:120, contrast:106, foilTint:0});
-    renderColorState();
-    $('#saveStockColors').click();
-    await saveQueue;
-    check('saving standard default updates existing neutral decks immediately', neutralDeck.printSettings.midtones === 118 && neutralDeck.printSettings.shadows === 15);
-    check('saving standard default preserves decks with deliberate custom color tweaks', customDeck.printSettings.midtones === 132);
-    // Simulate a legacy saved deck still storing neutral 100% colors on disk when loaded:
-    neutralDeck.printSettings = cleanSettings({...DEFAULTS, stock:'standard'});
-    activateDeck(neutralDeck.id);
-    check('loading a deck with neutral 100% colors applies saved standard default', S.settings.midtones === 118 && S.settings.shadows === 15 && S.settings.saturation === 120);
-    // Simulate reload with neutral 100% ui.settings opening into Quick print:
-    const uiSnap = await store.get('kv', kvKey('ui'));
-    await store.set('kv', kvKey('ui'), {...uiSnap, settings:cleanSettings({...DEFAULTS, stock:'standard'})});
+    S.decks.push(customDeck);
+    S.settings = cleanSettings({...S.settings, stock:'standard', brightness:104, midtones:118, shadows:15, saturation:120, contrast:106, foilTint:0});
+    save(true); await saveQueue;
+    activateDeck(customDeck.id);
+    check('a deck with its own old colours uses the setup colours', S.settings.midtones === 118 && S.settings.shadows === 15 && S.settings.saturation === 120);
+    $('#stockFoil').click();
+    check('foil has its own colours', S.settings.stock === 'foil' && S.settings.midtones !== 118);
+    S.settings.midtones = 131; save();
+    $('#stockStandard').click();
+    check('back to standard brings its colours back', S.settings.stock === 'standard' && S.settings.midtones === 118);
+    $('#stockFoil').click();
+    check('and foil remembers its own', S.settings.midtones === 131);
+    $('#stockStandard').click();
+    save(true); await saveQueue;
     await load(); renderAll();
-    check('reloading into Quick print applies saved standard default instead of 100%', isTempDeck() && S.settings.midtones === 118 && S.settings.shadows === 15 && S.settings.saturation === 120);
-    // Updating the saved standard default propagates to decks following the previous default, not custom-tweaked ones:
-    S.settings.midtones = 124;
-    renderColorState();
-    $('#saveStockColors').click();
-    await saveQueue;
-    const reloadedNeutral = S.decks.find(d => d.id === neutralDeck.id);
-    const reloadedCustom = S.decks.find(d => d.id === customDeck.id);
-    check('updating standard default propagates to decks following the previous default', reloadedNeutral?.printSettings?.midtones === 124 && reloadedCustom?.printSettings?.midtones === 132);
+    check('reloading into Quick print keeps the setup colours', isTempDeck() && S.settings.midtones === 118 && S.settings.shadows === 15 && S.settings.saturation === 120);
 
     // 9. Signed-in account boot and login always start in Quick print (never auto-opening the last saved deck).
     const origAccountRequest = accountRequest;

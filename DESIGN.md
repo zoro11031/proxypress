@@ -235,8 +235,10 @@ The card list reads as a printed tournament decklist.
 
 ### Settings Panel
 The right rail reads as a print-shop job ticket ("job ticket" is the design metaphor only; the visible title is **Print settings** or **Order settings**).
-- **Printer profile:** one picker above the sections applies a saved profile (printer, double-sided method and alignment for one paper); its last item opens the profile manager in Alignment.
-- **Sections:** Layout, Cutting, Printer, Alignment, Color & stock (Order: Order). Each header is a full-width button: the section name in 14px sans on the left, its current value in 12px tabular mono on the right, and a drawn chevron. Sections expand in place; several can be open, and the open set is remembered.
+- **One setup, no save step:** everything in the panel is one print setup for the account, saved as it changes and the same for every deck and Quick print. A deck keeps only its card backs and double-faced handling. There is no profile picker, saved-layout picker or save menu.
+- **Cut with** (Silhouette | By hand) is the first control and the only switch between setups: each side keeps its own paper, layout and per-sheet alignment, so switching brings back what that kind of print last used. Stock is a Standard | Foil toggle, and each stock keeps its own colours.
+- **Measured values** from the built-in profiles are a button in Calibrate, offered only for the printer, sheet and duplex mode they were measured on. Profiles and layouts saved before the setup are listed in Backups & data, used only on request, with Undo.
+- **Sections:** Sheet, Printing, Alignment, Color & output (Order: Order). Each header is a full-width button: the section name in 14px sans on the left, its current value in 12px tabular mono on the right, and a drawn chevron. Sections expand in place; several can be open, and the open set is remembered.
 - **Changes apply at once,** including alignment, which applies when a field is committed (Enter, Tab away, spinner) and offers Undo in the toast.
 - **Changed:** a value the app changed is marked in Warning Amber, with a note in Blue Ink and explicit choices above the sections, until accepted.
 
@@ -256,7 +258,7 @@ With no cards, the sheet is still drawn at fit scale: a dashed Field Edge outlin
 Short questions (a name, a choice between faces) use an in-app dialog, never the browser's `prompt()`. One field or a column of choices, the primary action on the right, and Cancel only in the header. On phones it is a bottom sheet rather than a full-screen page. Opened over another dialog, it stacks and returns to that dialog.
 
 ### Settings And Presets
-Settings sections are flat on the mat: a Hairline Rule above each, 16px vertical padding, no fill, no radius. Presets are a ruled table: cells separated by 1px Hairline Rule gaps, the chosen preset marked with the blue wash. Alignment shows each value once, in its field; the source badge (Measured, Entered by hand, Saved, Not adjusted) sits in the column header rather than in a summary banner that repeats the form.
+Settings sections are flat on the mat: a Hairline Rule above each, 16px vertical padding, no fill, no radius. Alignment shows each value once, in its field; the source badge (Measured, Entered by hand, Estimated, Not adjusted) sits in the column header rather than in a summary banner that repeats the form.
 
 ### Icons
 Drawn inline SVG line icons, 16px, 1.5 stroke, round caps and joins, in currentColor.
