@@ -97,12 +97,6 @@ main{flex:1;display:grid;grid-template-columns:clamp(250px,22vw,280px) minmax(0,
 body.order-mode main{grid-template-columns:clamp(350px,29vw,410px) minmax(0,1fr)}
 body:not(.order-mode){padding-bottom:52px}
 aside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
-.tabs{display:flex;gap:2px;margin:var(--s3) var(--s4) var(--s1);padding:3px;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-md)}
-.tabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:30px;border:0;border-radius:var(--r-sm);background:none;padding:0 4px;font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
-.tabs button:hover{color:var(--text);background:var(--fill)}
-.tabs button.on{color:var(--accent2);background:var(--panel2);box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .28)}
-.step-index{width:17px;height:17px;display:grid;place-items:center;border-radius:var(--r-md);background:var(--fill);font-size:12px;font-weight:700;color:var(--muted)}
-.tabs button.on .step-index{background:var(--accent);color:var(--accent-ink)}
 .pane{flex:1;overflow:auto;padding:var(--s4) var(--s4) var(--s5);display:none}
 .pane.on{display:block;animation:paneIn .15s ease}
 @keyframes paneIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
@@ -110,10 +104,6 @@ aside{border-right:1px solid var(--line);background:var(--panel);display:flex;fl
 .step-num{font-size:12px;font-weight:600;color:var(--muted)}
 .step-hdr h2{font-size:18px;font-weight:650;margin:2px 0 5px;color:var(--text);letter-spacing:-.35px}
 .step-hdr .hint{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
-.wiz-nav{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--hair)}
-.wiz-nav button{min-height:38px;padding:0 16px;font-weight:600;font-size:14px;border-radius:var(--r-md);transition:background-color .15s,border-color .15s,color .15s}
-.wiz-nav button.primary{background:transparent;color:var(--accent2);border-color:var(--accent);box-shadow:none}
-.wiz-nav button.primary:hover{background:rgb(var(--accent-rgb) / .12);box-shadow:none}
 h3{font-size:14px;font-weight:650;color:var(--text);margin:var(--s5) 0 var(--s3);padding-top:var(--s3);border-top:1px solid var(--hair)}
 h3:first-child{margin-top:2px;padding-top:0;border-top:0}
 h3+.hint{margin-top:-6px}
@@ -209,39 +199,39 @@ h3+.hint{margin-top:-6px}
 #quickAddAc .qac-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #quickAddAc .qac-name mark{background:none;color:var(--accent2);font-weight:700}
 #quickAddAc .qac-badges{display:flex;align-items:center;gap:4px;flex:0 0 auto}
-#quickAddAc .qac-badge{font-size:10.5px;font-family:var(--mono);color:var(--muted);background:var(--fill);border:1px solid var(--hair);border-radius:999px;padding:0 5px;line-height:16px;white-space:nowrap}
+#quickAddAc .qac-badge{font-size:12px;font-family:var(--mono);color:var(--muted);background:var(--fill);border:1px solid var(--hair);border-radius:999px;padding:0 5px;line-height:18px;white-space:nowrap}
 #quickAddAc .qac-badge.qac-qty{color:var(--accent2);border-color:rgb(var(--accent-rgb) / .35);background:rgb(var(--accent-rgb) / .12)}
-#quickAddAc .qac-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quickAddAc .qac-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quick-add-miss{margin-top:6px;padding:8px 9px;border-radius:var(--r-md);background:rgb(var(--warning-rgb) / .08);border:1px solid rgb(var(--warning-rgb) / .35);font-size:12px;color:var(--text);animation:warnPop .18s cubic-bezier(.16,1,.3,1)}
 .quick-add-miss[hidden]{display:none}
 .quick-add-miss-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
 .quick-add-miss-hd span{line-height:1.35;color:var(--warning)}
-.quick-add-miss-close{flex:0 0 auto;min-height:20px;width:20px;padding:0;border:0;background:none;color:var(--muted);font-size:15px;line-height:1}
+.quick-add-miss-close{flex:0 0 auto;min-height:20px;width:20px;padding:0;border:0;background:none;color:var(--muted);font-size:14px;line-height:1}
 .quick-add-miss-close:hover{color:var(--text);background:var(--fill)}
 .quick-add-miss-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .quick-add-miss-list button{min-height:26px;padding:2px 8px;font-size:12px;background:var(--panel);border:1px solid rgb(var(--warning-rgb) / .45);color:var(--text)}
 .quick-add-miss-list button:hover{background:var(--warning);color:var(--bg);border-color:var(--warning)}
-#sidebarEmptyHint{margin:12px 2px 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+#sidebarEmptyHint{margin:12px 2px 0;font-size:12px;line-height:1.5;color:var(--muted)}
 .resume-import-bar{display:flex;align-items:stretch;gap:4px;margin:0 0 8px}
 .resume-import-bar[hidden]{display:none}
 .resume-import-bar #btnResumeImport{flex:1 1 auto;margin:0;min-width:0}
 .resume-import-bar #btnDiscardImportDraft{flex:0 0 auto;min-width:30px;padding:0 6px;color:var(--muted);font-size:16px}
 .resume-import-bar #btnDiscardImportDraft:hover{color:var(--danger);border-color:rgb(var(--danger-rgb) / .4)}
 .add-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:3px;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-md);margin-bottom:14px}
-.add-tabs button{min-height:32px;padding:5px 8px;font-size:12.5px;font-weight:500;border:1px solid transparent;border-radius:calc(var(--r-md) - 2px);background:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.add-tabs button{min-height:32px;padding:5px 8px;font-size:12px;font-weight:500;border:1px solid transparent;border-radius:calc(var(--r-md) - 2px);background:none;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .add-tabs button:hover{color:var(--text)}
 .add-tabs button.on{background:var(--panel);border-color:var(--line);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / .16)}
-.add-tab-badge{font-size:10.5px;font-family:var(--mono);line-height:15px;padding:0 5px;border-radius:999px;background:rgb(var(--accent-rgb) / .18);color:var(--accent2);font-weight:700}
+.add-tab-badge{font-size:12px;font-family:var(--mono);line-height:16px;padding:0 5px;border-radius:999px;background:rgb(var(--accent-rgb) / .18);color:var(--accent2);font-weight:700}
 .add-tab-badge[hidden]{display:none}
 .add-pane[hidden]{display:none}
 .import-mode-seg{display:inline-flex;margin-bottom:10px}
 .import-mode-seg[hidden]{display:none}
 .list-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 6px}
-.list-hd label{font-size:13px;font-weight:600;margin:0}
+.list-hd label{font-size:14px;font-weight:600;margin:0}
 .list-hd-right{display:flex;align-items:center;gap:6px;margin-left:auto}
-.list-count{font-size:11px;font-family:var(--mono);color:var(--accent2);background:rgb(var(--accent-rgb) / .12);border:1px solid rgb(var(--accent-rgb) / .3);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.list-count{font-size:12px;font-family:var(--mono);color:var(--accent2);background:rgb(var(--accent-rgb) / .12);border:1px solid rgb(var(--accent-rgb) / .3);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .list-count[hidden]{display:none}
-#btnClearListIn{min-height:24px;padding:0 6px;font-size:11.5px;color:var(--muted);border-color:transparent;background:none}
+#btnClearListIn{min-height:24px;padding:0 6px;font-size:12px;color:var(--muted);border-color:transparent;background:none}
 #btnClearListIn:hover{color:var(--text);background:var(--panel2);border-color:var(--line)}
 .list-file-btn{min-height:26px;padding:2px 9px;font-size:12px;color:var(--text);background:var(--fill);border-color:var(--line)}
 .list-file-btn:hover{background:var(--panel2);border-color:var(--field)}
@@ -251,36 +241,36 @@ h3+.hint{margin-top:-6px}
 .import-panel textarea{min-height:176px;height:176px;padding:10px 11px;line-height:1.45}
 .import-panel #listIn.compact{min-height:176px}
 .list-hint-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
-.list-hint-row .hint{margin:0;font-size:11.5px}
+.list-hint-row .hint{margin:0;font-size:12px}
 .list-kbd-hint{font-family:var(--mono);white-space:nowrap;flex:0 0 auto;opacity:.8}
 .import-panel .import-go{display:flex;gap:var(--s2);margin-top:10px}
-.import-panel .import-go button{flex:1;font-size:13.5px;min-height:38px}
+.import-panel .import-go button{flex:1;font-size:14px;min-height:38px}
 .import-dropzone{margin-top:0;padding:22px 16px;border:1.5px dashed var(--field);border-radius:var(--r-md);background:var(--sunk);display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;transition:border-color .15s,background .15s}
 .import-dropzone.dragover{border-color:var(--accent);background:rgb(var(--accent-rgb) / .1)}
-.import-dropzone b{font-size:13.5px}
+.import-dropzone b{font-size:14px}
 .add-action-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--fill)}
 .add-action-card:first-child{margin-top:0}
 .add-action-copy{min-width:0;flex:1 1 auto}
-.add-action-copy b{display:block;font-size:13.5px;margin-bottom:2px}
+.add-action-copy b{display:block;font-size:14px;margin-bottom:2px}
 .add-action-copy .hint{margin:0;font-size:12px}
 .add-action-card>button{flex:0 0 auto;white-space:nowrap}
 .add-suggestions{margin-top:14px;padding-top:12px;border-top:1px solid var(--hair)}
 .add-suggestions-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
-.add-suggestions-hd b{font-size:13.5px}
+.add-suggestions-hd b{font-size:14px}
 .add-suggestions-hd #suggestionExplore{width:auto;margin:0;padding:4px 10px;min-height:28px;font-size:12px}
-.suggestion-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12.5px;border-bottom:1px solid var(--hair)}
+.suggestion-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:12px;border-bottom:1px solid var(--hair)}
 .suggestion-row:last-child{border-bottom:0}
 .suggestion-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .suggestion-row small{display:block;color:var(--muted);margin-top:3px}
-.suggestion-row .icon{width:26px;height:26px;min-height:0;padding:0;background:var(--panel2);color:var(--text);border:1px solid var(--field);border-radius:var(--r-sm);font-size:17px}
+.suggestion-row .icon{width:26px;height:26px;min-height:0;padding:0;background:var(--panel2);color:var(--text);border:1px solid var(--field);border-radius:var(--r-sm);font-size:18px}
 .suggestion-row .icon:hover{background:var(--accent-wash);border-color:var(--accent)}
 @media (max-width:820px){.suggestion-row .icon{width:38px;height:38px;min-height:0}.add-action-card{flex-direction:column;align-items:stretch}.add-action-card>button{width:100%}}
 .review-unresolved{margin:10px 0;padding:10px 12px;border-radius:var(--r-md);background:rgb(var(--warning-rgb) / .07);border:1px solid rgb(var(--warning-rgb) / .35)}
 .review-unresolved-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-.review-unresolved-hd b{font-size:13px;color:var(--warning)}
+.review-unresolved-hd b{font-size:14px;color:var(--warning)}
 .review-unresolved-hd button{min-height:26px;padding:2px 9px;font-size:12px}
 .review-unresolved-list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.review-unresolved-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:var(--r-sm);background:var(--panel);border:1px solid var(--hair);font-size:12.5px}
+.review-unresolved-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:var(--r-sm);background:var(--panel);border:1px solid var(--hair);font-size:12px}
 .review-unresolved-row.is-fixed{border-color:rgb(var(--accent-rgb) / .4);background:rgb(var(--accent-rgb) / .08)}
 .review-unresolved-src{min-width:0;flex:1 1 160px}
 .review-unresolved-src .orig{color:var(--muted)}
@@ -312,7 +302,7 @@ h3+.hint{margin-top:-6px}
 #toggleSidebar:hover{color:var(--text);border-color:var(--line)}
 body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 @media (min-width:821px){body.preview-focus main>aside{display:none}}
-@media (max-width:820px){.stage-controls{margin:-12px -8px var(--s5);padding:8px 12px}.stage-heading{margin-bottom:var(--s2)}.stage-heading b{font-size:14px}.stage-heading span{font-size:12px;white-space:normal}.toolbar-views{margin-left:0}.toolbar-views .toolbar-cluster+.toolbar-cluster{padding-left:0;border-left:0}#toggleSidebar{display:none}.tabs .step-index{display:none}}
+@media (max-width:820px){.stage-controls{margin:-12px -8px var(--s5);padding:8px 12px}.stage-heading{margin-bottom:var(--s2)}.stage-heading b{font-size:14px}.stage-heading span{font-size:12px;white-space:normal}.toolbar-views{margin-left:0}.toolbar-views .toolbar-cluster+.toolbar-cluster{padding-left:0;border-left:0}#toggleSidebar{display:none}}
 .inspector-summary{display:flex;flex-direction:column;gap:9px;background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:10px 12px}
 .insp-field{display:flex;flex-direction:column;gap:3px}
 .insp-field label,.insp-field .insp-lbl{font-size:12px;color:var(--muted);text-transform:capitalize}
@@ -431,10 +421,10 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 @media (max-width:820px){.ccal-results{grid-template-columns:1fr}}
 .ccal-curve-box{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-md);padding:10px}
 .ccal-curve-box svg{width:100%;height:auto;display:block}
-.ccal-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}
+.ccal-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
 .ccal-legend span{display:inline-flex;align-items:center;gap:4px}
 .ccal-legend i{width:12px;height:2px;display:inline-block;border-radius:1px}
-.ccal-diff{font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+.ccal-diff{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
 .ccal-diff b{color:var(--accent2)}
 .ccal-footer{position:sticky;bottom:-16px;background:var(--panel);border-top:1px solid var(--line);margin:12px -18px -16px;padding:10px 18px 14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;z-index:2}
 #stage .toolbar input[type=range]{width:90px;vertical-align:middle;accent-color:var(--accent)}
@@ -516,7 +506,13 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 #busy.on{display:flex}
 #busy .bar{width:280px;height:6px;background:var(--panel2);border-radius:var(--r-sm);overflow:hidden}
 #busy .bar i{display:block;height:100%;background:var(--accent);width:0;transition:width var(--motion-quick) var(--ease-out)}
-#toast{cursor:pointer;position:fixed;bottom:calc(64px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:9px 14px;border-radius:var(--r-md);display:none;z-index:70;max-width:90vw;box-shadow:var(--elevation);animation:toastIn var(--motion-panel) var(--ease-out)}
+#toast{cursor:pointer;position:fixed;bottom:calc(64px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:8px 10px 8px 14px;border-radius:var(--r-md);display:none;align-items:center;gap:10px;z-index:70;max-width:90vw;box-shadow:var(--elevation);animation:toastIn var(--motion-panel) var(--ease-out)}
+#toast.has-action{cursor:default}
+#toast .toast-close{min-height:24px;min-width:24px;padding:0;margin-inline-start:2px;border:0;background:none;color:var(--muted);font-size:16px;line-height:1}
+#toast .toast-close:hover{color:var(--text);background:var(--fill)}
+.suggestion-info{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.suggestion-info b{font-weight:500;font-size:14px;color:var(--text)}
+.suggestion-info small{font-size:12px;color:var(--muted)}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 #drop{position:fixed;inset:0;border:3px dashed var(--accent);background:rgb(var(--accent-rgb) / .08);display:none;z-index:40;align-items:center;justify-content:center;font-size:18px;pointer-events:none}
 #drop.on{display:flex}
@@ -546,8 +542,6 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
   #mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--panel);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:6px}
   #mbar button{flex:1;min-height:42px;font-size:14px;border-radius:var(--r-md)}
   #mbar button.on{background:var(--action);color:var(--action-ink);border-color:var(--action-edge);font-weight:600}
-  .tabs{overflow-x:auto;scrollbar-width:none}
-  .tabs button{flex:1 0 auto;min-height:var(--ctl);padding:0 14px}
   button{min-height:var(--ctl)}
   button.icon{min-height:var(--ctl)}
   input,select,textarea{font-size:16px}
@@ -667,29 +661,12 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .wizard-opt.selected{border-color:var(--accent);background:rgb(var(--accent-rgb) / .08)}
 .wizard-opt b{display:block;font-size:14px}
 .wizard-opt span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
-.cut-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--s2);margin-bottom:var(--s4)}
-.cut-card{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--hair);border-radius:var(--r-md);background:var(--fill);cursor:pointer;transition:border-color .15s,background .15s;position:relative}
-.cut-card:hover{border-color:var(--field);background:var(--fill)}
-.cut-card.selected{border-color:var(--accent);background:rgb(var(--accent-rgb) / .08)}
-.cut-card-check{padding-top:2px}
-.cut-card-check input[type="radio"]{cursor:pointer;margin:0;width:16px;height:16px;accent-color:var(--accent)}
-.cut-card-content{flex:1;min-width:0}
-.cut-card-header{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
-.cut-card-icon{width:26px;height:26px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
-.cut-card.selected .cut-card-icon{color:var(--accent)}
-.cut-card-titles{flex:1;min-width:120px}
-.cut-card-titles b{display:block;font-size:14px;color:var(--text);letter-spacing:-.1px}
-.cut-card-sub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
-.cut-card-desc{font-size:12px;color:var(--muted);margin:5px 0 0;line-height:1.45;max-width:46ch}
 .cutter-badge{display:inline-block;padding:3px 9px;border-radius:var(--r-md);font-size:12px;font-weight:700;letter-spacing:.3px;background:rgb(var(--ok-rgb) / .12);color:var(--ok);border:1px solid rgb(var(--ok-rgb) / .35);white-space:nowrap}
 .cutter-badge.rotary{background:var(--fill);color:var(--text);border-color:var(--line)}
 .cutter-status-pill{background:rgb(var(--ok-rgb) / .08);border:1px solid rgb(var(--ok-rgb) / .35);padding:8px 12px;border-radius:var(--r-md);font-size:12px;color:var(--text);margin-top:10px;line-height:1.4}
 .setup-hero-pill{background:var(--fill);border:1px solid var(--line);border-radius:var(--r-md);padding:9px 12px;margin-bottom:var(--s3);font-size:12px;line-height:1.45}
 .setup-hero-pill b{color:var(--text)}
 .setup-hero-pill span{color:var(--muted);display:block;font-size:12px;margin-top:2px}
-.hero-card{background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:var(--s4);margin-bottom:var(--s3)}
-.hero-card-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.hero-card-title b{font-size:14px;color:var(--text)}
 .hero-card-summary{font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.4}
 .hero-card-summary b{color:var(--text)}
 .share-export button{width:100%;padding:11px 8px;font-size:14px}
@@ -697,10 +674,6 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .guide-tab-btn{padding:8px 14px;border:0;background:none;border-bottom:2px solid transparent;border-radius:0;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);transition:color .15s}
 .guide-tab-btn:hover{color:var(--text)}
 .guide-tab-btn.active{border-bottom-color:var(--accent);color:var(--accent2)}
-.step-card{background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:11px 13px;margin-bottom:var(--s2)}
-.step-card-num{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;background:var(--panel2);color:var(--text);font-weight:700;font-size:12px;margin-right:6px}
-.step-card b{font-size:14px;color:var(--text)}
-.step-card p{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.45}
 .callout-box{background:var(--fill);border:1px solid var(--line);padding:9px 12px;border-radius:var(--r-md);margin:10px 0;font-size:12px}
 .cutter-card{background:var(--fill);border:1px solid var(--hair);border-radius:var(--r-md);padding:12px;margin:10px 0}
 table.specs-tbl{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
@@ -796,7 +769,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--f
 .cc-drop-info{flex:1;min-width:0}
 .cc-drop-title{font-size:13px;font-weight:600;color:var(--text);margin:0}
 .cc-drop-sub{font-size:12px;color:var(--muted);margin:2px 0 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.cc-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:11px;font-weight:600;background:var(--panel2);color:var(--muted)}
+.cc-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:12px;font-weight:600;background:var(--panel2);color:var(--muted)}
 .cc-badge.ok{background:rgb(var(--ok-rgb) / .15);color:var(--ok)}
 .cc-badge.warn{background:rgb(var(--warning-rgb) / .16);color:var(--warning)}
 .cc-zoom-row{display:flex;align-items:center;gap:10px;margin-top:10px}
@@ -814,7 +787,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--f
 .cc-pill:disabled{opacity:.38;cursor:not-allowed}
 .cc-row2{display:grid;grid-template-columns:1fr 124px;gap:10px}
 .cc-symbar{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
-.cc-symbar button{min-height:24px;padding:2px 6px;font-size:11px;font-family:var(--mono);background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--text)}
+.cc-symbar button{min-height:24px;padding:2px 6px;font-size:12px;font-family:var(--mono);background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--text)}
 .cc-symbar button:hover{border-color:var(--accent);color:var(--accent2)}
 .cc textarea{min-height:54px;font-family:inherit;font-size:14px;line-height:1.45}
 .cc textarea#cc-text{min-height:92px}
@@ -909,25 +882,19 @@ body{padding-bottom:0!important}
 .deck-manage>h3{display:none}
 body:not(.has-cards) #queueSubRow{display:none}
 body.has-cards #sidebarEmptyHint{display:none}
-.tabs{margin:8px;min-width:0}
-.tabs .step-index{display:none}
 .queue-hd{margin-bottom:8px}
-.card{position:relative;grid-template-columns:26px minmax(0,1fr) 44px 32px;gap:6px;min-height:46px}
+.card{position:relative}
 .card img{width:26px;height:37px}
 .card>.copy-badge{display:none}
 .card>.ctl{display:contents}
-.card .qty>button{display:none}
-.card .qty input{width:42px;min-height:32px;font-size:14px}
 .card .more{min-width:32px;min-height:32px}
 .card .meta{max-width:100%;flex-wrap:wrap;height:auto;white-space:normal;overflow:visible;font-size:12px}
 .card .queue-issue-badge{max-width:100%;white-space:normal;min-width:0;font-size:12px;padding:3px 4px}
 .card button.nm{display:block;width:100%;min-width:0;text-align:left;padding:0;border:0;background:none;font-weight:600}
 @media(max-width:820px){
  body[data-mode=print] main,body[data-mode=order] main{grid-template-columns:minmax(0,1fr)}
- .card{grid-template-columns:30px minmax(0,1fr) 48px 44px}
  .card img{width:30px;height:42px}
- .card .more,.card .qty input{min-height:44px}
- .card .qty input{width:46px}
+ .card .more{min-height:44px}
 }
 
 body.has-cards #importDrawer:not([open]){display:none}
@@ -937,18 +904,10 @@ body.has-cards #importDrawer:not([open]){display:none}
 @media(max-width:820px){
  body[data-workspace-view=setup] main>aside:first-child,body[data-workspace-view=setup] #stage{display:none}
  #mbar button{font-size:14px;min-width:0;white-space:normal;padding-inline:6px}
-}
-
-@media(max-width:820px){
  #stage{padding-bottom:16px}
  #tab-cards{padding-bottom:16px}
  #proofCalBadge{display:none!important}
  .stage-controls{margin-bottom:16px}
-}
-@media(max-width:480px){
- #modeSeg{grid-row:2;grid-column:1/-1}
- .hzone-deck{grid-row:3;grid-column:1/-1}
- .hzone-deck .deckbar{flex:1}
 }
 .proof-placeholder{position:absolute;z-index:2;display:grid;place-items:center;text-align:center;padding:4px;overflow:hidden;background:var(--paper-2);color:var(--paper-ink);border:1px dashed var(--paper-edge);pointer-events:none}
 /* Order gallery */
@@ -1047,7 +1006,7 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 .dp-new-form input{flex:1 1 auto;min-width:0;min-height:32px;padding:4px 9px;font-size:13px}
 .dp-new-form button{flex:none;min-height:32px;padding:4px 10px;font-size:12px}
 .dp-sec-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 0 6px}
-.dp-sec-hd{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.dp-sec-hd{font-size:12px;font-weight:600;color:var(--muted)}
 .dp-sec-row button{min-height:24px;padding:2px 8px;font-size:12px;font-weight:600}
 .dp-list{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow:auto}
 .dp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;border-radius:var(--r-sm);padding:2px 4px;transition:background .12s}
@@ -1056,14 +1015,14 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 .dp-row.is-quick.on{background:rgb(var(--warning-rgb) / .11)}
 .dp-row-main{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:0;background:none;text-align:left;padding:5px 6px;min-height:0;min-width:0;width:100%;cursor:pointer;color:var(--text)}
 .dp-row-main:hover{background:none}
-.dp-row-title{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dp-row-title{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dp-row.is-quick .dp-row-title{color:var(--warning)}
 .dp-row.on:not(.is-quick) .dp-row-title{color:var(--accent2)}
-.dp-row-meta{font-size:11px;color:var(--muted)}
+.dp-row-meta{font-size:12px;color:var(--muted)}
 .dp-row-acts{display:flex;align-items:center;gap:2px;opacity:0;transition:opacity .12s}
 .dp-row:hover .dp-row-acts,.dp-row:focus-within .dp-row-acts,.dp-row.on .dp-row-acts{opacity:1}
 @media (hover:none){.dp-row-acts{opacity:1}}
-.dp-row-acts button{border:0;background:none;min-height:26px;padding:2px 6px;border-radius:var(--r-sm);font-size:11px;color:var(--muted);cursor:pointer}
+.dp-row-acts button{border:0;background:none;min-height:26px;padding:2px 6px;border-radius:var(--r-sm);font-size:12px;color:var(--muted);cursor:pointer}
 .dp-row-acts button:hover{background:var(--panel2);color:var(--text)}
 .dp-row-acts button.danger:hover{color:var(--danger);background:rgb(var(--danger-rgb) / .12)}
 .dp-rename-form{grid-column:1/-1;display:flex;gap:4px;padding:3px 4px;align-items:center}
@@ -1078,7 +1037,7 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 #tab-cards{padding:14px 16px 16px;overflow:auto}
 .queue-hd,.queue-title-row,.queue-sub-row{min-width:0}
 .queue-title-row,.queue-sub-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
-.queue-title-row>b{font-size:17px;letter-spacing:-.02em;margin-right:auto}
+.queue-title-row>b{font-size:18px;letter-spacing:-.02em;margin-right:auto}
 .queue-actions{display:flex;gap:6px;margin:8px 0 6px}
 .queue-actions #btnAddCards{flex:1 1 auto;color:var(--accent2);border-color:rgb(var(--accent-rgb) / .38);background:rgb(var(--accent-rgb) / .08);font-weight:600}
 .queue-actions #btnAddCards:hover{background:rgb(var(--accent-rgb) / .16);border-color:var(--accent)}
@@ -1230,14 +1189,11 @@ body[data-mode=order] .gal .tile .qty{bottom:unset;top:14px;right:14px}
 #cardList .card .qty input:focus{border-color:var(--focus);background:var(--sunk)}
 #cardList .card .more{grid-column:5;grid-row:1}
 #cardList .card .queue-card-issues{grid-column:4/-1}
-#cardList .card .meta{font-family:var(--mono);font-size:11px}
+#cardList .card .meta{font-family:var(--mono);font-size:12px}
 #cardList .card .meta .tag,#cardList .card .meta .meta-word{font-family:var(--display)}
 #cardList .card:hover{background:var(--fill)}
 #cardList .card.selected{background:rgb(var(--accent-rgb) / .08)}
 #pages img[data-copy]:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
-.deck-total{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:baseline;padding:8px 0 4px;margin-top:-1px;border-top:3px double var(--text);font-weight:700}
-.deck-total b{font:700 14px var(--mono)}
-.deck-total span:last-child{color:var(--muted);font:12px var(--mono);font-weight:400}
 /* The inspector is a job ticket: labels left, values in tabular mono. */
 .insp-note{display:grid;gap:8px;padding:10px 0 12px;border-bottom:1px solid var(--hair);font-size:12px;color:var(--text)}
 .insp-note p{margin:0;color:var(--accent2)}
@@ -1269,8 +1225,6 @@ header .deckbar select{max-width:min(34vw,340px);text-overflow:ellipsis}
 #btnSettings,#btnHelp{display:inline-flex;align-items:center;gap:5px;width:auto;padding:0 10px;font-size:12px}#btnSettings .ico,#btnHelp .ico{display:block;flex:none}
 @media(max-width:1520px){#stats{display:none}}
 @media(max-width:1280px){#btnSettings,#btnHelp{width:var(--ctl);padding:0}#btnSettings .lbl,#btnHelp .lbl{display:none}}
-@media(max-width:360px){header h1{display:none}#modeSeg{grid-column:1/3}}
-@media(max-width:480px){#btnSettings,#btnHelp{width:var(--ctl);padding:0}#btnSettings .ico,#btnHelp .ico{display:block}#btnSettings span,#btnHelp span{display:none}#modeSeg button{font-size:12px;padding-inline:6px}header .deckbar select{max-width:none}}
 /* Presets are a ruled table: hairlines between cells in any arrangement. */
 #printSettingsView .pick{gap:1px;background:var(--line);border-block:1px solid var(--line);border-top:0}
 #printSettingsView .pick button,#printSettingsView .pick .preset-item{background:var(--bg);border:0;border-radius:0}
@@ -1427,6 +1381,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
   #saveStatus.is-saved,#saveStatus.is-temp{display:none}
   body[data-mode=print] .stage-controls+.preflight{margin:0 0 28px}
 }
+@media(max-width:420px){header h1 span{display:none}#modeSeg button{font-size:12px;padding-inline:6px}}
 /* Stage controls: one row. Side is a choice, guides are a switch. */
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #btnProofGuides.toggle{min-height:var(--ctl);padding:4px 12px}
@@ -1637,7 +1592,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .align-line{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:12px}
 .align-side{color:var(--muted)}
 .align-line .num{font-variant-numeric:tabular-nums;color:var(--text)}
-.align-line .src-badge{font-size:11px}
+.align-line .src-badge{font-size:12px}
 .src-badge.measured,.sec-val.align-state.measured{color:var(--ok)}
 .src-badge.estimated,.sec-val.align-state.estimated{color:var(--warning)}
 .sec-val.align-state{font-family:inherit}
@@ -1648,7 +1603,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 #measuredStarts button{white-space:normal;text-align:left;max-width:100%}
 #measuredStarts .hint{margin:0 0 6px}
 .cal-hdr{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0 0}
-.cal-hdr h3{margin:4px 0 0;font-size:15px;outline:none}
+.cal-hdr h3{margin:4px 0 0;font-size:14px;outline:none}
 #calibrateView .alignment-split-grid{grid-template-columns:minmax(0,1fr);gap:12px}
 .cal-single-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 10px;border:1px dashed var(--line);border-radius:var(--r-md);font-size:12px;color:var(--muted)}
 .cal-single-note[hidden]{display:none}
@@ -1669,7 +1624,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 #sidesForm{display:flex;flex-direction:column;gap:10px}
 #cutStatus:empty,#cameoStatus:empty{display:none}
 #printSettingsView .guide-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
-#printSettingsView .guide-presets button{flex-direction:row;justify-content:flex-start;align-items:center;gap:5px;padding:4px 6px;min-height:30px;font-size:11.5px;text-align:left}
+#printSettingsView .guide-presets button{flex-direction:row;justify-content:flex-start;align-items:center;gap:5px;padding:4px 6px;min-height:30px;font-size:12px;text-align:left}
 #printSettingsView .guide-presets svg{width:13px;height:16px;flex:none}
 #setupGroup-color{grid-template-columns:6.2em minmax(0,1fr) auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -1979,6 +1934,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
           <button type="button" data-guide="margin"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M10 1v6m16-6v6M10 37v6m16-6v6M1 13h6m22 0h6M1 31h6m22 0h6"/></svg>Margin marks</button>
           <button type="button" data-guide="none"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38" stroke-dasharray="2 3" opacity=".3"/><path d="m6 36 24-28"/></svg>No guides</button>
         </div>
+        <p class="hint" style="margin:6px 0 0">Combine Sheet cut lines, Corner brackets, and Card outlines, or pick All, Margin marks, or No guides.</p>
 
         <details class="adv" id="rotaryAdvDrawer" style="margin-top:12px">
           <summary>Guide appearance</summary>
@@ -2126,8 +2082,8 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <button id="manageShares">Manage share links…</button>
       </section>
       <section class="data-group" aria-labelledby="offlineArtHeading">
-        <h3 id="offlineArtHeading">Offline artwork &amp; order files</h3>
-        <p class="hint">Match local image folders by card name, or attach images referenced by an imported order XML.</p>
+        <h3 id="offlineArtHeading">Local artwork &amp; order files</h3>
+        <p class="hint">Match a folder of card images by filename, or open an existing order XML.</p>
         <div class="row">
           <button id="btnLocalDir">Use image folder…</button>
           <button id="btnMpc">Open order file…</button>
@@ -2144,10 +2100,10 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <div id="earlierList"></div>
       </section>
       <section class="data-group" aria-labelledby="storageHeading">
-        <h3 id="storageHeading">Local data</h3>
+        <h3 id="storageHeading">Browser storage</h3>
         <p class="hint" id="storageInfo"></p>
         <div class="row">
-          <button id="resetSettings">Reset settings…</button>
+          <button id="resetSettings">Reset settings</button>
           <button id="wipe" class="danger">Erase all local data…</button>
         </div>
         <form class="hint" id="signOut" method="post" action="/logout" hidden><button type="submit" class="link-btn">Sign out</button></form>
@@ -2478,7 +2434,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 </div>
 <div id="overlay"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
 <div id="busy"><div id="busyText" role="status" aria-live="polite">Working…</div><div class="bar"><i id="busyBar"></i></div></div>
-<div id="toast"><span id="toastMessage" role="status" aria-live="polite"></span><button type="button" id="toastAction" hidden></button></div>
+<div id="toast"><span id="toastMessage" role="status" aria-live="polite"></span><button type="button" id="toastAction" hidden></button><button type="button" id="toastClose" class="toast-close" aria-label="Dismiss">&times;</button></div>
 <div id="drop">Drop a shared deck, card images, or a decklist here</div>
 <div id="ctx" role="menu"></div>
 <nav id="mbar" aria-label="View"><button data-mview="cards" class="on" aria-current="page">Cards</button><button data-mview="proof">Preview <span id="mbarCount"></span></button><button data-mview="setup">Settings</button></nav>
@@ -4646,7 +4602,7 @@ function reviewReplacement(target, staged, replace = true) {
     }
 
     const sections=[...new Set((staged.rows || []).map(row=>row.section || 'Main deck'))];
-    if(sections.length>1)body += `<fieldset><legend>Include sections</legend>${sections.map((name,index)=>`<label class="check"><input type="checkbox" data-import-section="${index}" ${deck().importDraft?.rows?.filter(row=>(row.section || 'Main deck')===name).some(row=>row.included===false) ? '' : 'checked'}> ${esc(name)}</label>`).join('')}</fieldset><p id="includedImportCount" class="hint">${totalCopies} resolved copies included.</p>`;
+    if(sections.length>1)body += `<fieldset><legend>Include sections</legend>${sections.map((name,index)=>`<label class="check"><input type="checkbox" data-import-section="${index}" ${deck().importDraft?.rows?.filter(row=>(row.section || 'Main deck')===name).some(row=>row.included===false) ? '' : 'checked'}> ${esc(name)}</label>`).join('')}</fieldset><p id="includedImportCount" class="hint">${totalCopies} ${totalCopies === 1 ? 'card' : 'cards'} included.</p>`;
     body += `<div class="row" style="margin-top:12px;gap:8px;justify-content:flex-end">
       <button type="button" id="btnReviewCancel">Edit decklist</button>
       <button type="button" id="btnReviewConfirm" class="${replace ? 'danger' : 'primary'}">${replace ? 'Replace deck' : (totalCopies ? `Add ${totalCopies} ${totalCopies === 1 ? 'card' : 'cards'}` : 'Add cards')}</button>
@@ -4660,7 +4616,7 @@ function reviewReplacement(target, staged, replace = true) {
       const sumEl = $('#reviewSummaryText');
       if (sumEl) sumEl.innerHTML = summaryText();
       const incEl = $('#includedImportCount');
-      if (incEl) incEl.textContent = `${n} resolved copies included.`;
+      if (incEl) incEl.textContent = `${n} ${n === 1 ? 'card' : 'cards'} included.`;
       const cbtn = $('#btnReviewConfirm');
       if (cbtn) {
         cbtn.disabled = !staged.resolved.length;
@@ -4758,6 +4714,8 @@ function reviewReplacement(target, staged, replace = true) {
         }
         if (!reviewAlive || !card) return;
         const entry = toEntry(card, st.req.qty || 1, choice.name);
+        const matchedRow = (staged.rows || []).find(r => !r.entry && !r._fixedEntry && (r === st.req || (r.name === st.req.name && r.qty === st.req.qty)));
+        if (matchedRow) { matchedRow._fixedEntry = structuredClone(entry); st.matchedRow = matchedRow; }
         const ex = staged.resolved.find(e => e.scryId === entry.scryId && e.scryFace === entry.scryFace && e.faces.length === entry.faces.length);
         if (ex) { ex.qty += entry.qty; st.fixed = {name: entry.name, entry: ex, addedQty: entry.qty, merged: true}; }
         else { staged.resolved.push(entry); st.fixed = {name: entry.name, entry, addedQty: entry.qty, merged: false}; }
@@ -4768,6 +4726,7 @@ function reviewReplacement(target, staged, replace = true) {
       const undoFix = idx => {
         const st = state[idx];
         if (!st?.fixed) return;
+        if (st.matchedRow) { delete st.matchedRow._fixedEntry; st.matchedRow = null; }
         if (st.fixed.merged) {
           st.fixed.entry.qty -= st.fixed.addedQty;
           if (st.fixed.entry.qty <= 0) staged.resolved = staged.resolved.filter(e => e !== st.fixed.entry);
@@ -4824,8 +4783,16 @@ function reviewReplacement(target, staged, replace = true) {
     for(const checkbox of $$('[data-import-section]'))checkbox.onchange=()=>{
       const included=new Set($$('[data-import-section]').filter(input=>input.checked).map(input=>sections[+input.dataset.importSection]));
       const rows=staged.rows.filter(row=>included.has(row.section || 'Main deck'));
-      staged.resolved=rows.filter(row=>row.entry).map(row=>structuredClone(row.entry));
-      staged.unresolved=rows.filter(row=>!row.entry);
+      const rebuilt=[];
+      for (const row of rows) {
+        const src = row.entry || row._fixedEntry;
+        if (!src) continue;
+        const ex = rebuilt.find(e => e.scryId && e.scryId === src.scryId && e.scryFace === src.scryFace && e.faces.length === src.faces.length);
+        if (ex) ex.qty += src.qty;
+        else rebuilt.push(structuredClone(src));
+      }
+      staged.resolved=rebuilt;
+      staged.unresolved=rows.filter(row=>!row.entry && !row._fixedEntry);
       if(deck().importDraft) { for(const row of deck().importDraft.rows || [])row.included=included.has(row.section || 'Main deck');save(); }
       syncReviewCounts();
     };
@@ -5118,10 +5085,24 @@ async function addTokens() {
   busy(true, 'Fetching tokens…');
   try {
     const {found} = await fetchCollection(ids.map(id => ({qty:1, id:{id}})));
-    for (const {card} of found) d.entries.push(toEntry(card, 1));
+    const addedUids = new Set();
+    for (const {card} of found) {
+      const entry = toEntry(card, 1);
+      addedUids.add(entry.uid);
+      d.entries.push(entry);
+    }
     save(); renderAll(); syncAddTokensCard();
     const auto = await mpcAutofill({auto:true});
-    toast(`Added ${found.length} token/emblem card${found.length === 1 ? '' : 's'}.` + autoSummary(auto), 6000);
+    const deckId = d.id;
+    toast(`Added ${found.length} token/emblem card${found.length === 1 ? '' : 's'}.` + autoSummary(auto), 10000, found.length ? {
+      label: 'Undo',
+      fn: () => {
+        if (S.deckId !== deckId) return;
+        const cur = deck();
+        cur.entries = cur.entries.filter(x => !addedUids.has(x.uid));
+        save(); renderAll(); syncAddTokensCard();
+      }
+    } : null);
   } catch (e) { toast(scryfallFailure(e), 6000); }
   busy(false);
 }
@@ -5146,7 +5127,7 @@ function suggestionReason(item) {
 }
 function paintSuggestions() {
   const cards = currentSuggestions();
-  $('#suggestionList').innerHTML = cards.slice(0,10).map(item => `<div class="suggestion-row"><span title="${esc(suggestionReason(item))}">${esc(item.card.name)}</span><button class="icon" data-suggest-add="${esc(item.card.id)}" aria-label="Add ${esc(item.card.name)}">+</button></div>`).join('');
+  $('#suggestionList').innerHTML = cards.slice(0,10).map(item => `<div class="suggestion-row"><span class="suggestion-info"><b>${esc(item.card.name)}</b><small>${esc(suggestionReason(item))}</small></span><button class="icon" data-suggest-add="${esc(item.card.id)}" aria-label="Add ${esc(item.card.name)}">+</button></div>`).join('');
   $('#suggestionStatus').textContent = suggestionState.status || (cards.length ? 'Quick suggestions' : 'Add cards to see suggestions for your deck.');
   $('#suggestionSource').hidden = !cards.length;
   $('#suggestionExplore').disabled = !cards.length;
@@ -5227,9 +5208,14 @@ $('#suggestionExplore').onclick=()=>{
   openModal(`<div class="hd"><b>Suggestions for ${esc(d.name)}</b><button data-close>Close</button></div><div class="bd"><p class="hint">Based on cards already in your deck. Add a suggestion to include one copy.</p><input type="search" id="suggestionFilter" placeholder="Filter suggestions…" aria-label="Filter suggestions" style="margin-bottom:12px"><div class="suggestion-explore">${cards.map(item=>{
     const card=item.card,image=card.image_uris?.normal || card.card_faces?.[0]?.image_uris?.normal || '';
     return `<div class="suggestion-tile" data-suggest-name="${esc(card.name.toLowerCase())}"><img loading="lazy" ${/^https:\/\/cards\.scryfall\.io\//.test(image)?`src="${esc(image)}"`:''} alt="${esc(card.name)}"><b>${esc(card.name)}</b><small>${esc(suggestionReason(item))}</small><button data-suggest-add="${esc(card.id)}">+ Add card</button></div>`;
-  }).join('')}</div></div>`);
+  }).join('')}</div><p class="hint" id="suggestionFilterEmpty" hidden>No suggestions match that filter.</p></div>`);
   const bd=$('#modal .bd');
-  $('#suggestionFilter').oninput=ev=>{const query=ev.target.value.trim().toLowerCase();$$('[data-suggest-name]',bd).forEach(tile=>tile.hidden=!tile.dataset.suggestName.includes(query));};
+  $('#suggestionFilter').oninput=ev=>{
+    const query=ev.target.value.trim().toLowerCase();
+    let visible=0;
+    $$('[data-suggest-name]',bd).forEach(tile=>{ const hide=!tile.dataset.suggestName.includes(query); tile.hidden=hide; if(!hide)visible++; });
+    const empty=$('#suggestionFilterEmpty',bd); if(empty)empty.hidden=visible>0;
+  };
   bd.addEventListener('click',ev=>{const button=ev.target.closest('[data-suggest-add]');if(button&&!button.disabled)addDeckSuggestion(button.dataset.suggestAdd,d,cards.find(item=>item.card.id===button.dataset.suggestAdd));});
 };
 
@@ -5456,9 +5442,16 @@ async function mpcSettings() {
     filterSettings:{minimumDPI:+m.minDpi || 0, maximumDPI:+m.maxDpi || 1500, maximumSize:+m.maxMb || 30, languages:m.lang ? [m.lang] : [], includesTags:[], excludesTags:m.nsfw ? [] : ['NSFW']}
   };
 }
-// Adventure, Prepared and split cards arrive as one face named "Front // Back"; community art is filed under the front name.
-const mpcFrontName = n => String(n || '').split(' // ')[0].trim();
-const mpcQuery = n => mpcFrontName(n).toLowerCase();
+// Adventure, Prepared and split cards arrive as one face named "Front // Back".
+// Community art files them under the whole name, the first half or the second,
+// so a name with " // " searches all three and the results are merged in that
+// order. Double-faced cards have a name per face and search each one as is.
+const mpcQuery = n => String(n || '').toLowerCase().trim();
+const mpcQueries = n => {
+  const full = mpcQuery(n), parts = full.split(' // ').map(x => x.trim()).filter(Boolean);
+  return [...new Set(parts.length > 1 ? [full, ...parts] : [full])];
+};
+const mergeHits = lists => [...new Set(lists.flat())];
 async function mpcSearch(queries) {
   const out = new Map(), searchSettings = await mpcSettings();
   for (let i = 0; i < queries.length; i += 300) {
@@ -5808,7 +5801,7 @@ async function openMpcPicker(target) {
 
           ${isBack ? '<div class="row" style="margin-bottom:8px"><button type="button" id="pickerCardbackUpload">Upload cardback…</button><input type="file" id="pickerCardbackFile" accept="image/*" hidden></div>' : ''}
           ${isBack ? '' : `<div class="row art-search-row">
-            <input type="search" id="mpcQ" aria-label="Card name" value="${esc(mpcFrontName(face()?.name))}">
+            <input type="search" id="mpcQ" aria-label="Card name" value="${esc(face()?.name || '')}">
             <select id="mpcType" aria-label="Card or token"><option value="CARD">Card</option><option value="TOKEN" ${e.kind === 'TOKEN' ? 'selected' : ''}>Token</option></select>
             <button id="mpcGo">Search</button>
           </div>`}
@@ -6076,8 +6069,8 @@ async function openMpcPicker(target) {
     retryButton.hidden = true;
     sourceStatus.textContent = isBack ? 'Loading cardbacks…' : 'Searching community art…';
     try {
-      const q = {query:mpcQuery(query), cardType:kind};
-      const found = isBack ? (await mpcApi('2/cardbacks/', {searchSettings:await mpcSettings()})).cardbacks || [] : (await mpcSearch([q])).get(q.query + '|' + q.cardType) || [];
+      const qs = mpcQueries(query).map(query => ({query, cardType:kind}));
+      const found = isBack ? (await mpcApi('2/cardbacks/', {searchSettings:await mpcSettings()})).cardbacks || [] : await (async () => { const res = await mpcSearch(qs); return mergeHits(qs.map(q => res.get(q.query + '|' + q.cardType) || [])); })();
       if (!active()) return;
       await mpcCards(found); if (!active()) return;
       ids = mpcRank(found);
@@ -6185,7 +6178,7 @@ async function openMpcPicker(target) {
     if (fb) {
       faceIdx = +fb.dataset.face;
       $$('[data-face]', bd).forEach(b => b.classList.toggle('primary', b === fb));
-      if (find('#mpcQ')) find('#mpcQ').value = mpcFrontName(face()?.name);
+      if (find('#mpcQ')) find('#mpcQ').value = face()?.name || '';
       return run();
     }
     const tabBtn = ev.target.closest('.source-nav-tabs button');
@@ -6334,7 +6327,7 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   const d = deck(), targets = [];
   const active = () => S.deckId === d.id && deck() === d;
   const eligible = t => active() && d.entries.includes(t.e) && t.e.faces.includes(t.f) && isPreview(t.f) && !t.f.manual;
-  for (const e of d.entries) e.faces.forEach(f => { if (!e.mpc && isPreview(f) && !f.manual) targets.push({e,f, q:{query:mpcQuery(f.name), cardType:e.kind || 'CARD'}}); });
+  for (const e of d.entries) e.faces.forEach(f => { if (!e.mpc && isPreview(f) && !f.manual) targets.push({e,f, qs:mpcQueries(f.name).map(query => ({query, cardType:e.kind || 'CARD'}))}); });
   const result = {total:targets.length, picked:0, local:0, missed:[]};
   if (!targets.length) { if (!auto) toast('Every card already has high-res or custom art.'); return result; }
   if (localIndex.length) {
@@ -6365,13 +6358,13 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   }
   busy(true, `Finding art for ${targets.length} card face${targets.length === 1 ? '' : 's'}…`);
   try {
-    const uniq = [...new Map(targets.map(t => [t.q.query + '|' + t.q.cardType, t.q])).values()];
+    const uniq = [...new Map(targets.flatMap(t => t.qs).map(q => [q.query + '|' + q.cardType, q])).values()];
     const res = await mpcSearch(uniq);
-    const hits = t => res.get(t.q.query + '|' + t.q.cardType) || [];
+    const hits = t => mergeHits(t.qs.map(q => res.get(q.query + '|' + q.cardType) || []));
     await mpcCards([...new Set(uniq.flatMap(q => (res.get(q.query + '|' + q.cardType) || []).slice(0, 40)))]);
     for (const t of targets) {
       if (!eligible(t)) continue;
-      const choices=hits(t).slice(0,40).filter(id=>t.q.cardType!=='TOKEN' || normName(mpcDetails.get(id)?.name).replace(/(?:^token | token$)/g,'')===normName(t.f.name).replace(/(?:^token | token$)/g,''));
+      const choices=hits(t).slice(0,40).filter(id=>t.qs[0].cardType!=='TOKEN' || normName(mpcDetails.get(id)?.name).replace(/(?:^token | token$)/g,'')===normName(t.f.name).replace(/(?:^token | token$)/g,''));
       const c = mpcDetails.get(mpcRank(choices)[0]);
       if (c) {
         const before = onArtApplied && JSON.stringify(t.e);
@@ -8218,7 +8211,7 @@ function openModal(html, backLabel = '') {
     modalBeforeClose = null;
   }
   $$('details.menu[open]').forEach(el => { el.open = false; });
-  $('#modal').innerHTML = html; $('#modal').classList.remove('narrow', 'duplex', 'ask', 'cc-modal', 'import-modal', 'color-cal'); $('#overlay').classList.add('on');
+  $('#modal').innerHTML = html; $('#modal').classList.remove('narrow', 'duplex', 'ask', 'cc-modal', 'import-modal', 'color-cal', 'art-picker-modal'); $('#overlay').classList.add('on');
   const parent = modalParents.at(-1), back = $('#modal .hd [data-close]');
   if (parent && back) back.textContent = '← ' + parent.backLabel;
   labelModal();
@@ -8265,16 +8258,17 @@ function askConfirm({title, message = '', ok = 'Continue', cancel = 'Cancel', da
   }
   return askDialog(title, `${message ? `<p class="hint" style="margin-top:0">${esc(message)}</p>` : ''}
     <div class="ask-actions">
-      <button type="button" class="${danger ? 'danger' : 'primary'}" id="askConfirmOk">${esc(ok)}</button>
-      ${extra ? `<button type="button" id="askConfirmExtra">${esc(extra.label)}</button>` : ''}
       <button type="button" id="askConfirmCancel" data-close>${esc(cancel)}</button>
+      ${extra ? `<button type="button" id="askConfirmExtra">${esc(extra.label)}</button>` : ''}
+      <button type="button" class="${danger ? 'danger' : 'primary'}" id="askConfirmOk">${esc(ok)}</button>
     </div>`, done => {
     $('#askConfirmOk').onclick = () => done(true);
     if (extra) $('#askConfirmExtra').onclick = () => { done(false); extra.fn(); };
     $(danger ? '#askConfirmCancel' : '#askConfirmOk').focus();
   }, '').then(v => !!v);
 }
-$('#toast').onclick = hideToast;
+$('#toast').onclick = ev => { if (ev.target.closest('#toastAction')) return; if (!$('#toastAction').hidden) return; hideToast(); };
+$('#toastClose').onclick = ev => { ev.stopPropagation(); hideToast(); };
 // A closing dialog leaves a copy behind that fades out, so the dialog's state
 // changes at once while the eye still sees it go.
 function ghostModal() {
@@ -9295,10 +9289,11 @@ async function openCardMaker(target) {
       ${opts('aliasFont', [['', 'Italic'], ['caps', 'Spaced capitals']])}
       <input type="text" data-cc="skinShort" value="${esc(t.skinShort || '')}" placeholder="Short nickname" style="width:140px" aria-label="Short nickname"></div></div>`;
   const mc = manaCounts(t.mana), manaAdv = !mc.simple || !!S.manaAdv;
-  const manaField = () => `<div class="field"><div class="cc-sec-hd"><label>Mana cost</label><button type="button" class="icon" id="ccManaClear" ${t.mana ? '' : 'hidden'} style="min-height:24px;padding:1px 8px;font-size:11px">Clear</button></div>
-    <div class="mana-grid" id="ccManaGrid" ${manaAdv ? 'hidden' : ''}>${MANA_KEYS.map(([k, label]) => `<div class="mg${mc.c[k] ? ' has' : ''}" data-mg="${k}" title="${label} (click icon to +1, right-click to −1)">
+  const manaField = () => `<div class="field"><div class="cc-sec-hd"><label>Mana cost</label><button type="button" class="icon" id="ccManaClear" ${t.mana ? '' : 'hidden'} style="min-height:24px;padding:1px 8px;font-size:12px">Clear</button></div>
+    <div class="mana-grid" id="ccManaGrid" ${manaAdv ? 'hidden' : ''}>${MANA_KEYS.map(([k, label]) => `<div class="mg${mc.c[k] ? ' has' : ''}" data-mg="${k}" title="${label}">
       <button type="button" class="mg-btn" data-mana-bump="${k}" aria-label="Add ${label} mana">${k === 'N' ? '<span class="mg-generic">#</span>' : `<img data-sym="{${k}}" crossorigin="anonymous" alt="" width="22" height="22">`}</button><span>${label}</span>
-      <input type="number" min="0" max="20" inputmode="numeric" data-mana="${k}" value="${mc.c[k] || ''}" placeholder="0" aria-label="${label}"></div>`).join('')}</div>
+      <input type="number" min="0" max="20" inputmode="numeric" data-mana="${k}" value="${mc.c[k] || ''}" placeholder="0" aria-label="${label}">
+      <button type="button" class="mg-dec" data-mana-dec="${k}" aria-label="Remove ${label} mana">−</button></div>`).join('')}</div>
     <input type="text" id="ccManaText" value="${esc(t.mana || '')}" placeholder="e.g. 2UU, XR, W/U or {2}{U}{U}" ${manaAdv ? '' : 'hidden'} aria-label="Mana cost">
     <label class="check" style="margin-top:6px"><input type="checkbox" id="ccManaAdv" ${manaAdv ? 'checked' : ''}> Type cost directly (hybrid, Phyrexian, split)</label></div>`;
   const styleOptions = () => {
@@ -9309,9 +9304,8 @@ async function openCardMaker(target) {
     return `${std}${extra}<option value="custom" ${t.style === 'custom' ? 'selected' : ''}>My frame image…</option>`;
   };
   const titleText = () => { const n = (t.skin || t.name || '').trim(); return n ? `${n} · Custom card` : 'Custom card'; };
-  const hasExtras = () => isSkinned(t) || !!t.stamp || Object.values(S.ccFonts || {}).some(Boolean);
   const curArtMode = t.artMode || (t.fullArt ? 'full' : 'normal');
-  openModal(`<div class="hd"><b id="ccTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(titleText())}</b><div class="row" style="flex-wrap:nowrap"><button id="ccExportPng" ${art ? '' : 'disabled title="Choose artwork first"'}>Export PNG</button><button class="primary" id="ccSave" ${art ? '' : 'disabled title="Choose artwork first"'}>Save card</button><button data-close>Close</button></div></div>
+  openModal(`<div class="hd"><b id="ccTitle" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(titleText())}</b><button data-close>Close</button></div>
     <div class="bd"><div class="cc">
       <div class="cc-stage">
         <div class="cc-canvas-wrap${art ? '' : ' empty'}" id="ccCanvasWrap">
@@ -9322,18 +9316,19 @@ async function openCardMaker(target) {
           <button type="button" id="ccShowGuides" class="on" aria-pressed="true" title="Toggle bleed, trim, and safe zone lines">Guides</button>
           <div class="cc-stage-zoom" aria-label="Art zoom">
             <button type="button" id="ccZoomOut" aria-label="Zoom out">−</button>
-            <span id="ccStageZoomVal">${Math.round((t.zoom || 1) * 100)}%</span>
+            <input type="range" id="ccZoom" min="1" max="4" step="0.01" value="${t.zoom || 1}" aria-label="Art zoom">
             <button type="button" id="ccZoomIn" aria-label="Zoom in">+</button>
+            <span id="ccStageZoomVal">${Math.round((t.zoom || 1) * 100)}%</span><span id="ccZoomVal" hidden>${Math.round((t.zoom || 1) * 100)}%</span>
             <button type="button" id="ccStageReset" title="Reset art position and zoom">Fit</button>
+            <button type="button" id="ccArtReset" hidden>Reset</button>
           </div>
         </div>
         <div class="cc-legend" id="ccLegend">
-          <span style="color:#38bdf8;font-weight:600">···· Bleed</span>
-          <span style="color:#f97316;font-weight:600">━ ━ Trim</span>
-          <span style="color:#c084fc;font-weight:600">╍ ╍ Safe</span>
+          <span style="color:#eed98a;font-weight:600">···· Bleed</span>
+          <span style="color:#3daee9;font-weight:600">━ ━ Trim</span>
+          <span style="color:#a8abb2;font-weight:600">╍ ╍ Safe</span>
         </div>
         <div class="cc-stage-foot">
-          <label class="check"><input type="checkbox" id="ccPngBleed" checked> Include print bleed in PNG export</label>
           <p class="hint" id="ccStatus" role="status" style="margin:0;text-align:center">${art ? 'Drag art to pan · Scroll to zoom · Ctrl+V to paste' : 'Drop, paste (Ctrl+V), or click the card to add art'}</p>
         </div>
       </div>
@@ -9353,9 +9348,9 @@ async function openCardMaker(target) {
           </div>
         </div>
         <div class="cc-tabs" role="tablist" aria-label="Card editor sections">
-          <button type="button" role="tab" data-cc-tab="art" class="on" aria-selected="true">Art &amp; Frame <span class="cc-dot" id="ccDotArt" ${art ? 'hidden' : ''}></span></button>
+          <button type="button" role="tab" data-cc-tab="art" class="on" aria-selected="true">Art &amp; Frame</button>
           <button type="button" role="tab" data-cc-tab="text" aria-selected="false">Card Text</button>
-          <button type="button" role="tab" data-cc-tab="extras" aria-selected="false">Extras <span class="cc-dot" id="ccDotExtras" ${hasExtras() ? '' : 'hidden'}></span></button>
+          <button type="button" role="tab" data-cc-tab="extras" aria-selected="false">Extras</button>
         </div>
         <div class="cc-scroll">
           <div class="cc-pane" data-cc-pane="art" role="tabpanel">
@@ -9370,17 +9365,11 @@ async function openCardMaker(target) {
                 <button type="button" class="${art ? '' : 'primary'}" id="ccArt">${art ? 'Change art…' : 'Choose art…'}</button>
                 <input type="file" id="ccFile" accept="image/*" hidden>
               </div>
-              <div class="cc-zoom-row">
-                <label for="ccZoom" style="font-size:12px;color:var(--muted);margin:0;white-space:nowrap">Zoom</label>
-                <input type="range" id="ccZoom" min="1" max="4" step="0.01" value="${t.zoom || 1}">
-                <span class="cc-zoom-val" id="ccZoomVal">${Math.round((t.zoom || 1) * 100)}%</span>
-                <button type="button" class="icon" id="ccArtReset">Reset</button>
-              </div>
             </div>
             <div class="cc-sec">
-              <div class="cc-sec-hd"><label for="ccStyle">Frame</label><button type="button" class="icon" id="ccSetBtn" style="min-height:26px;padding:2px 8px;font-size:12px">Load MSE folder…</button></div>
+              <div class="cc-sec-hd"><label for="ccStyle">Frame</label><button type="button" class="icon" id="ccSetBtn" title="Import a Magic Set Editor (.mse-style) folder" style="min-height:26px;padding:2px 8px;font-size:12px">Import frame pack…</button></div>
               ${missingFrame ? '<p class="warn" style="margin:0 0 8px">Original frame set unavailable here; saving will use the selected frame.</p>' : ''}
-              ${sets.length ? '' : '<p class="hint" style="margin:0 0 8px">Basic frames loaded. Add an MSE frame folder for more styles.</p>'}
+              ${sets.length ? '' : '<p class="hint" style="margin:0 0 8px">Basic frames loaded. Import a Magic Set Editor frame pack for more styles.</p>'}
               <div class="cc-frame-row"><select id="ccStyle">${styleOptions()}</select><input type="file" id="ccSetDir" webkitdirectory multiple hidden></div>
               <div class="field" id="ccFrameRow" style="margin-top:8px" ${t.style === 'custom' ? '' : 'hidden'}>
                 <div class="row"><button type="button" class="icon" id="ccFrameBtn">${t.frameKey ? 'Change frame image…' : 'Upload frame image…'}</button><input type="file" id="ccFrameFile" accept="image/png,image/webp,image/svg+xml,.svg" hidden></div>
@@ -9428,7 +9417,17 @@ async function openCardMaker(target) {
           </div>
         </div>
       </div>
-    </div></div>`, target.backLabel);
+    </div></div>
+    <div class="cc-footer">
+      <div class="cc-footer-left">
+        <label class="check"><input type="checkbox" id="ccPngBleed" checked> Include print bleed in PNG export</label>
+        <span class="hint" id="ccSaveHint" style="margin:0"${art ? ' hidden' : ''}>Choose artwork to save or export.</span>
+      </div>
+      <div class="cc-footer-right">
+        <button id="ccExportPng" ${art ? '' : 'disabled'}>Export PNG</button>
+        <button class="primary" id="ccSave" ${art ? '' : 'disabled'}>Save card</button>
+      </div>
+    </div>`, target.backLabel);
   $('#modal').classList.add('cc-modal');
   const cv = $('#ccCanvas'), K = 5.8, ratio = devicePixelRatio || 1;
   cv.style.width = `${(63 + 2 * MPC_BLEED) * K}px`;
@@ -9439,12 +9438,12 @@ async function openCardMaker(target) {
       const g = cv.getContext('2d'), s = K * ratio, b = MPC_BLEED * s; g.drawImage(c, 0, 0);
       if (showGuides) {
         g.fillStyle = 'rgba(20,20,24,.55)'; g.beginPath(); g.rect(0, 0, cv.width, cv.height); g.roundRect(b, b, 63 * s, 88 * s, 3 * s); g.fill('evenodd');
-        g.lineWidth = 1.5 * ratio; g.strokeStyle = '#38bdf8'; g.setLineDash([2 * ratio, 3 * ratio]);
+        g.lineWidth = 1.5 * ratio; g.strokeStyle = '#eed98a'; g.setLineDash([2 * ratio, 3 * ratio]);
         g.strokeRect(0.5, 0.5, cv.width - 1, cv.height - 1);
-        g.lineWidth = 1.5 * ratio; g.strokeStyle = '#f97316'; g.setLineDash([6 * ratio, 3 * ratio]);
+        g.lineWidth = 1.5 * ratio; g.strokeStyle = '#3daee9'; g.setLineDash([6 * ratio, 3 * ratio]);
         g.beginPath(); g.roundRect(b, b, 63 * s, 88 * s, 3 * s); g.stroke();
         const safe = 3.0 * s;
-        g.lineWidth = 1.2 * ratio; g.strokeStyle = '#c084fc'; g.setLineDash([4 * ratio, 2 * ratio, 1 * ratio, 2 * ratio]);
+        g.lineWidth = 1.2 * ratio; g.strokeStyle = '#a8abb2'; g.setLineDash([4 * ratio, 2 * ratio, 1 * ratio, 2 * ratio]);
         g.beginPath(); g.roundRect(b + safe, b + safe, (63 - 6) * s, (88 - 6) * s, 1.5 * s); g.stroke();
         g.setLineDash([]);
       }
@@ -9452,10 +9451,7 @@ async function openCardMaker(target) {
   };
   const bd = $('#modal .bd'), ccTitleEl = $('#modal .hd b');
   const syncTitle = () => { if (ccTitleEl) ccTitleEl.textContent = titleText(); };
-  const syncDots = () => {
-    $('#ccDotArt').hidden = !!art;
-    $('#ccDotExtras').hidden = !hasExtras();
-  };
+  const syncDots = () => {};
   const syncZoomUI = () => {
     const z = t.zoom || 1, pct = `${Math.round(z * 100)}%`;
     $('#ccZoom').value = z;
@@ -9477,10 +9473,10 @@ async function openCardMaker(target) {
     }
     $('#ccArt').textContent = art ? 'Change art…' : 'Choose art…';
     $('#ccArt').classList.toggle('primary', !art);
-    $('#ccSave').disabled = !art; if (art) $('#ccSave').removeAttribute('title'); else $('#ccSave').title = 'Choose artwork first';
-    $('#ccExportPng').disabled = !art; if (art) $('#ccExportPng').removeAttribute('title'); else $('#ccExportPng').title = 'Choose artwork first';
+    $('#ccSave').disabled = !art;
+    $('#ccExportPng').disabled = !art;
+    const hint = $('#ccSaveHint'); if (hint) hint.hidden = !!art;
     $('#ccStatus').textContent = art ? 'Drag art to pan · Scroll to zoom · Ctrl+V to paste' : 'Drop, paste (Ctrl+V), or click the card to add art';
-    syncDots();
   };
   syncArtCard();
   // Tabs
@@ -9529,6 +9525,14 @@ async function openCardMaker(target) {
     };
     btn.onclick = () => bump(1);
     btn.oncontextmenu = ev => { ev.preventDefault(); bump(-1); };
+  });
+  $$('[data-mana-dec]', bd).forEach(btn => {
+    btn.onclick = () => {
+      const inp = $(`[data-mana="${btn.dataset.manaDec}"]`, bd);
+      const next = Math.max(0, Math.min(20, (parseInt(inp.value) || 0) - 1));
+      inp.value = next || '';
+      applyManaFromGrid();
+    };
   });
   $('#ccManaClear').onclick = () => { t.mana = ''; t.colors = []; $('#ccManaText').value = ''; syncManaGrid(); draw(); };
   $('#ccManaAdv').onchange = async ev => {
@@ -9647,7 +9651,7 @@ async function openCardMaker(target) {
   let fontSlot = null;
   const fontList = () => {
     $('#ccFontList').innerHTML = `<div class="row" style="margin-bottom:8px"><button type="button" class="icon primary" data-fontmulti>Load font files…</button><span class="hint" style="margin:0">Matched automatically by filename.</span></div>
-      <table class="drv">${CC_SLOTS.map(([slot, label]) => `<tr><th>${label}</th><td>${S.ccFonts?.[slot] ? esc(S.ccFontNames?.[slot] || 'Your font') : serverFonts[slot] ? esc(serverFonts[slot].name) + ' <span class="tag">server</span>' : slot === 'rrules' && (S.ccFonts?.rules || serverFonts.rules) ? 'Plantin' : 'Free font'}
+      <table class="drv">${CC_SLOTS.map(([slot, label]) => `<tr><th>${label}</th><td>${S.ccFonts?.[slot] ? esc(S.ccFontNames?.[slot] || 'Your font') : serverFonts[slot] ? esc(serverFonts[slot].name) + ' · Built-in' : slot === 'rrules' && (S.ccFonts?.rules || serverFonts.rules) ? 'Plantin' : 'Free font'}
         <button type="button" class="icon" data-font="${slot}">Load…</button>${S.ccFonts?.[slot] ? ` <button type="button" class="icon" data-fontclear="${slot}">Reset</button>` : ''}</td></tr>`).join('')}</table>`;
     syncDots();
   };
@@ -9895,7 +9899,7 @@ const TOUR = {
   cards:{title:'Add cards', body:() => `<p>Paste a decklist, import a link, or upload images. Use <b>Add needed tokens</b> to add tokens from the cards in your deck.</p>`},
   art:{title:'Choose artwork', body:() => `<p>Open a card’s <b>⋯</b> menu to change its artwork. Use <b>Fill missing art</b> to search for several cards at once.</p>`},
   print:{title:'Print at home', body:() => `<p>Choose your paper and cutting tool in <b>Print settings</b>, beside the sheet. When the line above the sheet says ready, choose <b>Download PDF</b>.</p>`},
-  order:{title:'Order prints', body:() => `<p>Choose a cardstock and cardback in <b>Order settings</b>, then <b>Place order</b>.</p>`},
+  order:{title:'Order prints', body:() => `<p>Choose a cardstock and cardback in <b>Order settings</b>, then <b>Download order ZIP</b>.</p>`},
 };
 let tourStep = 0;
 function openTour(at = 0) {
@@ -9930,15 +9934,15 @@ function openHelp() {
   const order = S.mode === 'order';
   const print = `<section class="help-sec"><h3>Print at actual size</h3>
       <p>Open the PDF in a PDF app and print at <b>Actual size / 100%</b>. “Fit to page” shrinks the cards and the cut lines no longer match.</p>
-      <p>Match the paper size, direction and tray to <b>Print settings → Printer</b>.</p></section>
+      <p>Match the paper size, direction and tray to <b>Print settings → Printing</b>.</p></section>
     <section class="help-sec"><h3>Double-sided cards</h3>
       <p>Cards with backs print in two passes. With automatic double-sided printing, choose the flip edge shown in the print instructions in the <b>Download</b> menu. Printing by hand, turn the sheet over the way the print instructions say and feed it back in.</p>
       <p>If the backs land out of place, open <b>Print settings → Alignment</b> and use <b>Align front and back</b>.</p></section>
     <section class="help-sec"><h3>Cutting</h3>
       <p>With a trimmer or scissors, cut along the guides into strips, then into cards. A fixed stop on the trimmer keeps every card the same size.</p>
-      <p>With a Silhouette cutter, download the PDF and the Studio cut file from the <b>Download</b> menu, and place the sheet on the mat as its print and cut instructions describe. Make a small test cut first.</p></section>`;
+      <p>With a Silhouette cutter, download the Studio cut file once from the <b>Download</b> menu, then download the PDF for each print run. Place the sheet on the mat as the print instructions describe and make a small test cut first.</p></section>`;
   const ordering = `<section class="help-sec"><h3>Ordering prints</h3>
-      <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Place order</b>. It shows the steps, then downloads the order ZIP.</p></section>`;
+      <p>Switch to <b>Order prints</b>, choose a cardstock and cardback in <b>Order settings</b>, and choose <b>Download order ZIP</b> to get your cards and upload instructions for MakePlayingCards.</p></section>`;
   const mod = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘' : 'Ctrl';
   const keys = `<section class="help-sec"><h3>Keyboard shortcuts</h3><dl class="help-keys">
       <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next sheet</dd>
@@ -9956,10 +9960,8 @@ function openHelp() {
       <dt><kbd>${mod}</kbd>+<kbd>Enter</kbd></dt><dd>Add the pasted decklist</dd>
     </dl></section>`;
   openModal(`<div class="hd"><b>Help</b><button data-close>Close</button></div>
-    <div class="bd help">${order ? ordering + print : print + ordering}${keys}
-      <p class="help-foot"><button type="button" id="helpTour">Replay the welcome tour</button></p></div>`);
+    <div class="bd help">${order ? ordering + print : print + ordering}${keys}</div>`);
   $('#modal').classList.add('narrow');
-  $('#helpTour').onclick = () => { closeModal(true); openTour(0); };
 }
 $('#btnHelp').onclick = openHelp;
 if ($('#projectFiles')) $('#projectFiles').onclick = () => $('#btnSettings').click();
@@ -10196,37 +10198,42 @@ function openCardMatch(e, copy, faceIndex = 0, options = {}) {
 }
 function openCornerColorPicker(entry) {
   const autoCol = cardCornerColor({e: entry}, S.settings.cornerGuideColor);
-  const cur = entry.cornerColor || autoCol;
-  const swatches = ['#ff331a', '#00bfff', '#ffd600', '#ffffff', '#000000', '#ff0055', '#ff8800', '#39e600', '#aa44ff'];
+  const cur = (entry.cornerColor || autoCol).toLowerCase();
+  const swatches = [
+    ['#ff331a', 'Bright red'], ['#00bfff', 'Cyan'], ['#ffd600', 'Yellow'],
+    ['#ffffff', 'White'], ['#000000', 'Black'], ['#ff0055', 'Magenta'],
+    ['#ff8800', 'Orange'], ['#39e600', 'Green'], ['#aa44ff', 'Purple']
+  ];
   const same = deck().entries.filter(x => normName(x.name) === normName(entry.name));
   openModal(`<div class="hd"><b>${esc(entry.name)} · corner guide color</b><button data-close>Close</button></div>
     <div class="bd">
       <p class="hint">Override the corner bracket color for this card if the default color blends into the artwork.</p>
       <div class="field" style="margin-top:12px">
-        <label for="cardCornerColor">Corner Bracket Color</label>
+        <label for="cardCornerColor">Corner bracket color</label>
         <div class="row" style="align-items:center;gap:10px;margin-top:6px">
           <input type="color" id="cardCornerColor" value="${cur}" style="height:38px;width:60px;padding:2px;cursor:pointer">
-          <span id="cardCornerHex" style="font-family:monospace;font-size:13px">${cur}</span>
+          <span id="cardCornerHex" style="font-family:var(--mono);font-size:12px">${cur}</span>
         </div>
-        <div class="corner-guide-colors" style="margin-top:10px" aria-label="Corner bracket swatches">
-          ${swatches.map(hex => `<button type="button" data-pick-color="${hex}" style="--swatch:${hex}" aria-label="Pick ${hex}"></button>`).join('')}
+        <div class="corner-guide-colors" style="margin-top:10px" role="group" aria-label="Corner bracket swatches">
+          ${swatches.map(([hex, name]) => `<button type="button" data-pick-color="${hex}" style="--swatch:${hex}" title="${name}" aria-label="${name}" aria-pressed="${hex === cur}"></button>`).join('')}
         </div>
       </div>
       <div class="row" style="margin-top:16px;gap:8px">
-        <button type="button" id="btnResetCardCorner" ${entry.cornerColor ? '' : 'disabled'}>Reset to sheet default (${esc(autoCol)})</button>
+        <button type="button" id="btnResetCardCorner" ${entry.cornerColor ? '' : 'disabled'}>Reset to sheet default</button>
         <button type="button" class="primary" data-close style="margin-left:auto">Done</button>
       </div>
     </div>`);
+  const modal = $('#modal');
   const applyColor = color => {
     same.forEach(x => { if (color) x.cornerColor = color.toLowerCase(); else delete x.cornerColor; });
     save(); renderAll();
     const hexSpan = $('#cardCornerHex'), colorIn = $('#cardCornerColor'), resetBtn = $('#btnResetCardCorner');
-    const now = color || cardCornerColor({e: entry}, S.settings.cornerGuideColor);
+    const now = (color || cardCornerColor({e: entry}, S.settings.cornerGuideColor)).toLowerCase();
     if (hexSpan) hexSpan.textContent = now;
     if (colorIn) colorIn.value = now;
     if (resetBtn) resetBtn.disabled = !color;
+    $$('[data-pick-color]', modal).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pickColor === now)));
   };
-  const modal = $('#modal');
   modal.addEventListener('click', ev => {
     const sw = ev.target.closest('[data-pick-color]');
     if (sw) applyColor(sw.dataset.pickColor);
@@ -10248,12 +10255,13 @@ function openCtx(x, y, e, i, copy) {
   const same = deck().entries.filter(x => normName(x.name) === normName(e.name)), allCount = same.reduce((n, x) => n + x.qty, 0);
   const entryIdx = cardback ? -1 : deck().entries.findIndex(x => x.uid === e.uid);
   const canMoveUp = entryIdx > 0, canMoveDown = entryIdx >= 0 && entryIdx < deck().entries.length - 1;
+  const showCornerColor = S.mode === 'print' && !S.settings.silhouette && activeGuides(S.settings).corners;
   m.innerHTML = cardback
     ? `<div class="ttl">Card back</div><button data-c="back" role="menuitem">Change cardback…</button>`
     : `<div class="ttl">${esc(e.faces[i]?.name || e.name)}</div>
        <button data-c="art" role="menuitem">Change art…</button>
        ${allCount > 1 ? `<button data-c="allart" role="menuitem">Change art for all ${allCount} copies…</button>` : ''}
-       <button data-c="corner" role="menuitem">Corner guide color…</button>
+       ${showCornerColor ? '<button data-c="corner" role="menuitem">Corner guide color…</button>' : ''}
        <button data-c="match" role="menuitem">${e.kind==='TOKEN'?'Choose token faces…':'Change card match…'}</button>
        <button data-c="maker" role="menuitem">${e.faces[i]?.template ? 'Edit custom card…' : 'Customize card…'}</button>
        ${e.faces[i]?.template ? '<button data-c="exportpng" role="menuitem">Export PNG</button>' : ''}
@@ -10687,6 +10695,14 @@ async function renderPrintColors(face, settings = S.settings, dpi = 300, sharedC
 
 async function openFoilToneModal() {
   const s = S.settings;
+  const draft = {
+    brightness: s.brightness,
+    midtones: s.midtones,
+    shadows: s.shadows,
+    saturation: s.saturation,
+    contrast: s.contrast,
+    foilTint: s.foilTint
+  };
   const slots = buildSlots();
   const activeKey = [...selectedCopies][0];
   const activeSlot = slots.find(sl => copyKey(sl.e, sl.copy) === activeKey && (S.showBacks || sl.fi === (S.activeFace || 0))) || slots.find(sl=>copyKey(sl.e,sl.copy) === activeKey) || slots.slice((S.activeSheet || 0)*layout().per,((S.activeSheet || 0)+1)*layout().per).find(slot=>S.showBacks ? slot.back : slot.front);
@@ -10706,7 +10722,7 @@ async function openFoilToneModal() {
 
   openModal(`<div class="hd"><b>Foil preview</b><button data-close>Close</button></div>
     <div class="bd">
-      <p class="hint">Print a test sheet to check how it looks on your foil.</p>
+      <p class="hint">Preview changes safely here, then click Apply colors to update your print settings.</p>
       <div class="comparison-tabs">
         <button type="button" data-foil-cmp="orig">Original</button>
         <button type="button" data-foil-cmp="art">Adjusted</button>
@@ -10730,41 +10746,49 @@ async function openFoilToneModal() {
             <b>Foil estimate</b>
           </div>
           <div class="card-crop-preview" id="foilSimWrap"><canvas id="foilSimCvs"></canvas></div>
+          <label class="check" style="margin-top:4px"><input type="checkbox" id="simReflection"> Show reflection</label>
+          <div class="insp-field" id="simTiltWrap" style="display:none;margin-top:2px">
+            <label for="simTilt">Tilt angle: <b id="simTiltVal">0°</b></label>
+            <input type="range" id="simTilt" class="slider-bar" min="-45" max="45" step="5" value="0">
+          </div>
         </div>
       </div>
 
-      <div class="grid2" style="gap:12px;margin-top:10px">
-        <div class="foil-ctrl-group">
-          <b style="font-size:12px;color:var(--accent2)">Print colors</b>
-          <div class="insp-field" style="margin-top:6px">
-            <label for="foilBri">Brightness: <b id="foilBriVal">${s.brightness}%</b></label>
-            <input type="range" id="foilBri" class="slider-bar" min="50" max="150" value="${s.brightness}">
+      <div class="foil-ctrl-group" style="margin-top:10px">
+        <b style="font-size:12px;color:var(--accent2)">Print colors</b>
+        <div class="grid2" style="gap:8px 14px;margin-top:6px">
+          <div class="insp-field">
+            <label for="foilBri">Brightness: <b id="foilBriVal">${draft.brightness}%</b></label>
+            <input type="range" id="foilBri" class="slider-bar" min="50" max="150" value="${draft.brightness}">
           </div>
           <div class="insp-field">
-            <label for="foilMid">Midtones: <b id="foilMidVal">${s.midtones}%</b></label>
-            <input type="range" id="foilMid" class="slider-bar" min="50" max="200" value="${s.midtones}">
+            <label for="foilMid">Midtones: <b id="foilMidVal">${draft.midtones}%</b></label>
+            <input type="range" id="foilMid" class="slider-bar" min="50" max="200" value="${draft.midtones}">
           </div>
           <div class="insp-field">
-            <label for="foilShd">Shadows: <b id="foilShdVal">${s.shadows}%</b></label>
-            <input type="range" id="foilShd" class="slider-bar" min="0" max="100" value="${s.shadows}">
+            <label for="foilShd">Shadows: <b id="foilShdVal">${draft.shadows}%</b></label>
+            <input type="range" id="foilShd" class="slider-bar" min="0" max="100" value="${draft.shadows}">
           </div>
           <div class="insp-field">
-            <label for="foilSat">Saturation: <b id="foilSatVal">${s.saturation}%</b></label>
-            <input type="range" id="foilSat" class="slider-bar" min="50" max="200" value="${s.saturation}">
+            <label for="foilSat">Saturation: <b id="foilSatVal">${draft.saturation}%</b></label>
+            <input type="range" id="foilSat" class="slider-bar" min="50" max="200" value="${draft.saturation}">
           </div>
           <div class="insp-field">
-            <label for="foilCon">Contrast: <b id="foilConVal">${s.contrast}%</b></label>
-            <input type="range" id="foilCon" class="slider-bar" min="50" max="200" value="${s.contrast}">
+            <label for="foilCon">Contrast: <b id="foilConVal">${draft.contrast}%</b></label>
+            <input type="range" id="foilCon" class="slider-bar" min="50" max="200" value="${draft.contrast}">
           </div>
           <div class="insp-field">
-            <label for="foilTint">Foil tint: <b id="foilTintVal">${s.foilTint}%</b></label>
-            <input type="range" id="foilTint" class="slider-bar" min="0" max="30" value="${s.foilTint}">
+            <label for="foilTint">Foil tint: <b id="foilTintVal">${draft.foilTint}%</b></label>
+            <input type="range" id="foilTint" class="slider-bar" min="0" max="30" value="${draft.foilTint}">
           </div>
         </div>
+      </div>
 
-        <div class="foil-ctrl-group">
-          <b style="font-size:12px;color:var(--muted)">Preview only</b>
-          <div class="insp-field" style="margin-top:6px">
+      <details class="adv" style="margin-top:10px">
+        <summary>Adjust foil estimate</summary>
+        <p class="hint" style="margin:6px 0 8px">These sliders only change the on-screen foil estimate, not your printed PDF.</p>
+        <div class="grid2" style="gap:8px 14px">
+          <div class="insp-field">
             <label for="simMidtone">Print darkening: <b id="simMidtoneVal">1.15</b></label>
             <input type="range" id="simMidtone" class="slider-bar" min="1.0" max="1.8" step="0.05" value="1.15">
           </div>
@@ -10776,17 +10800,15 @@ async function openFoilToneModal() {
             <label for="simSatLoss">Color loss: <b id="simSatLossVal">0.80</b></label>
             <input type="range" id="simSatLoss" class="slider-bar" min="0.5" max="1.0" step="0.05" value="0.80">
           </div>
-          <label class="check" style="margin-top:4px"><input type="checkbox" id="simReflection"> Show reflection</label>
-          <div class="insp-field" id="simTiltWrap" style="display:none;margin-top:4px">
-            <label for="simTilt">Tilt angle: <b id="simTiltVal">0°</b></label>
-            <input type="range" id="simTilt" class="slider-bar" min="-45" max="45" step="5" value="0">
-          </div>
         </div>
-      </div>
+      </details>
 
-      <div class="row" style="justify-content:space-between;margin-top:16px">
+      <div class="row" style="justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:8px">
         <button type="button" id="btnModalFoilTestSheet">Print foil test sheet…</button>
-        <button type="button" class="primary" data-close>Done</button>
+        <div class="row" style="gap:8px;margin-left:auto">
+          <button type="button" data-close>Cancel</button>
+          <button type="button" class="primary" id="btnFoilApply">Apply colors</button>
+        </div>
       </div>
     </div>`);
 
@@ -10801,7 +10823,7 @@ async function openFoilToneModal() {
     cvs.width = orig.width; cvs.height = orig.height; cvs.getContext('2d').drawImage(orig, 0, 0);
   }).catch(() => {});
   async function updateArt() {
-    const generation=++artGeneration, rendered=await renderPrintColors(face,{...S.settings},150,sharedBack);
+    const generation=++artGeneration, rendered=await renderPrintColors(face,{...S.settings, ...draft},150,sharedBack);
     if(generation!==artGeneration || !bd.isConnected)return;
     currentArtCvs=rendered;
     const artCvs = $('#foilArtCvs', bd);
@@ -10828,35 +10850,29 @@ async function openFoilToneModal() {
   bd.addEventListener('input', ev => {
     const id = ev.target.id;
     if (id === 'foilBri') {
-      S.settings.brightness = +ev.target.value;
-      const v = $('#foilBriVal', bd); if (v) v.textContent = `${S.settings.brightness}%`;
+      draft.brightness = +ev.target.value;
+      const v = $('#foilBriVal', bd); if (v) v.textContent = `${draft.brightness}%`;
       updateArt();
-      renderPreview();
     } else if (id === 'foilMid') {
-      S.settings.midtones = +ev.target.value;
-      const v = $('#foilMidVal', bd); if (v) v.textContent = `${S.settings.midtones}%`;
+      draft.midtones = +ev.target.value;
+      const v = $('#foilMidVal', bd); if (v) v.textContent = `${draft.midtones}%`;
       updateArt();
-      renderPreview();
     } else if (id === 'foilShd') {
-      S.settings.shadows = +ev.target.value;
-      const v = $('#foilShdVal', bd); if (v) v.textContent = `${S.settings.shadows}%`;
+      draft.shadows = +ev.target.value;
+      const v = $('#foilShdVal', bd); if (v) v.textContent = `${draft.shadows}%`;
       updateArt();
-      renderPreview();
     } else if (id === 'foilSat') {
-      S.settings.saturation = +ev.target.value;
-      const v = $('#foilSatVal', bd); if (v) v.textContent = `${S.settings.saturation}%`;
+      draft.saturation = +ev.target.value;
+      const v = $('#foilSatVal', bd); if (v) v.textContent = `${draft.saturation}%`;
       updateArt();
-      renderPreview();
     } else if (id === 'foilCon') {
-      S.settings.contrast = +ev.target.value;
-      const v = $('#foilConVal', bd); if (v) v.textContent = `${S.settings.contrast}%`;
+      draft.contrast = +ev.target.value;
+      const v = $('#foilConVal', bd); if (v) v.textContent = `${draft.contrast}%`;
       updateArt();
-      renderPreview();
     } else if (id === 'foilTint') {
-      S.settings.foilTint = +ev.target.value;
-      const v = $('#foilTintVal', bd); if (v) v.textContent = `${S.settings.foilTint}%`;
+      draft.foilTint = +ev.target.value;
+      const v = $('#foilTintVal', bd); if (v) v.textContent = `${draft.foilTint}%`;
       updateArt();
-      renderPreview();
     } else if (id === 'simMidtone') {
       simParams.midtone = +ev.target.value;
       const v = $('#simMidtoneVal', bd); if (v) v.textContent = simParams.midtone.toFixed(2);
@@ -10877,9 +10893,6 @@ async function openFoilToneModal() {
   });
 
   bd.addEventListener('change', ev => {
-    if (['foilBri', 'foilMid', 'foilShd', 'foilSat', 'foilCon', 'foilTint'].includes(ev.target.id)) {
-      save(); renderSettings(); renderPresets(); renderPreview();
-    }
     if (ev.target.id === 'simReflection') {
       simParams.reflection = ev.target.checked;
       const tw = $('#simTiltWrap', bd); if (tw) tw.style.display = simParams.reflection ? 'flex' : 'none';
@@ -10893,14 +10906,25 @@ async function openFoilToneModal() {
   };
 
   const btnSheet = $('#btnModalFoilTestSheet', bd);
-  if (btnSheet) btnSheet.onclick = () => printFoilTestSheet();
+  if (btnSheet) btnSheet.onclick = () => printFoilTestSheet(draft);
+  const btnApply = $('#btnFoilApply', bd);
+  if (btnApply) btnApply.onclick = () => {
+    const prev = Object.fromEntries(Object.keys(draft).map(k => [k, S.settings[k]]));
+    Object.assign(S.settings, draft);
+    save(); renderSettings(); renderPresets(); renderPreview();
+    closeModal(true);
+    toast('Updated print colors.', 10000, {
+      label: 'Undo',
+      fn: () => { Object.assign(S.settings, prev); save(); renderSettings(); renderPresets(); renderPreview(); }
+    });
+  };
 }
 
-async function printFoilTestSheet() {
+async function printFoilTestSheet(colorOverrides = null) {
   let release=async()=>{};
   busy(true, 'Generating foil test sheet…');
   try {
-    const s = structuredClone(S.settings), d = structuredClone(deck()), L = layout(s);
+    const s = Object.assign(structuredClone(S.settings), colorOverrides || {}), d = structuredClone(deck()), L = layout(s);
     release=retainImageKeys(printDeckKeys(d,s));
     const slots = buildSlots(d,s);
     const activeKey = [...selectedCopies][0];
@@ -11308,20 +11332,22 @@ function colorCalCurveSvg(model, printedSettings, cand) {
 }
 function colorCalDiagnosisHtml(model, predictedError) {
   const {shadowDelta, midDelta, hiDelta, satRatio, contrastRatio, scanError, minCorrelation} = model.diag;
-  const badges = [];
   const pct = v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
-  if (minCorrelation < 0.35) badges.push(`<span class="ccal-badge warn">Low alignment match — drag on scan to crop or rotate</span>`);
-  if (Math.abs(shadowDelta) >= 0.04) badges.push(`<span class="ccal-badge warn">Shadows ${shadowDelta < 0 ? 'dark' : 'washed'} (${pct(shadowDelta)})</span>`);
-  else badges.push(`<span class="ccal-badge ok">Shadows on target</span>`);
-  if (Math.abs(midDelta) >= 0.04) badges.push(`<span class="ccal-badge warn">Midtones ${midDelta < 0 ? 'dark' : 'light'} (${pct(midDelta)})</span>`);
-  else badges.push(`<span class="ccal-badge ok">Midtones on target</span>`);
-  if (Math.abs(hiDelta) >= 0.05) badges.push(`<span class="ccal-badge warn">Highlights ${hiDelta < 0 ? 'dim' : 'bright'} (${pct(hiDelta)})</span>`);
-  if (Math.abs(satRatio - 1) >= 0.1) badges.push(`<span class="ccal-badge warn">Color ${satRatio < 1 ? 'muted' : 'strong'} (${pct(satRatio - 1)})</span>`);
-  else badges.push(`<span class="ccal-badge ok">Saturation on target</span>`);
-  if (Math.abs(contrastRatio - 1) >= 0.12) badges.push(`<span class="ccal-badge warn">Contrast ${contrastRatio < 1 ? 'flat' : 'steep'}</span>`);
   const matchPct = err => Math.max(0, Math.min(100, Math.round(100 - err)));
-  badges.push(`<span class="ccal-badge">Match: <b>${matchPct(scanError)}%</b> → <b>${matchPct(predictedError)}%</b></span>`);
-  return badges.join('');
+  const items = [`<span class="ccal-badge">Match: <b>${matchPct(scanError)}%</b> → <b>${matchPct(predictedError)}%</b></span>`];
+  const warns = [];
+  if (minCorrelation < 0.35) warns.push('Low alignment match — drag on scan to crop or rotate');
+  if (Math.abs(shadowDelta) >= 0.04) warns.push(`Shadows ${shadowDelta < 0 ? 'dark' : 'washed'} (${pct(shadowDelta)})`);
+  if (Math.abs(midDelta) >= 0.04) warns.push(`Midtones ${midDelta < 0 ? 'dark' : 'light'} (${pct(midDelta)})`);
+  if (Math.abs(hiDelta) >= 0.05) warns.push(`Highlights ${hiDelta < 0 ? 'dim' : 'bright'} (${pct(hiDelta)})`);
+  if (Math.abs(satRatio - 1) >= 0.1) warns.push(`Color ${satRatio < 1 ? 'muted' : 'strong'} (${pct(satRatio - 1)})`);
+  if (Math.abs(contrastRatio - 1) >= 0.12) warns.push(`Contrast ${contrastRatio < 1 ? 'flat' : 'steep'}`);
+  if (warns.length) {
+    for (const w of warns) items.push(`<span class="ccal-badge warn">${w}</span>`);
+  } else {
+    items.push('<span class="hint" style="margin:0;align-self:center">Tones and saturation are already close to target.</span>');
+  }
+  return items.join('');
 }
 
 async function openColorCalModal() {
@@ -11378,12 +11404,17 @@ async function openColorCalModal() {
         <input type="file" id="ccalScanFile" accept="image/*" hidden>
       </div>
 
-      <div class="foil-cmp-grid show-sim" id="ccalCmpGrid">
-        <div class="foil-cmp-col">
+      <div class="comparison-tabs" role="group" aria-label="Calibration preview">
+        <button type="button" data-ccal-cmp="orig">Original</button>
+        <button type="button" data-ccal-cmp="art" class="active">Scan</button>
+        <button type="button" data-ccal-cmp="sim">Predicted</button>
+      </div>
+      <div class="foil-cmp-grid show-art" id="ccalCmpGrid">
+        <div class="foil-cmp-col foil-orig-col">
           <b>Original art</b>
           <div class="card-crop-preview"><canvas id="ccalOrigCvs"></canvas></div>
         </div>
-        <div class="foil-cmp-col">
+        <div class="foil-cmp-col foil-art-col">
           <b>Printed scan</b>
           <div class="ccal-scan-drop" id="ccalScanDrop" tabindex="0" role="button" aria-label="Load or drop printed card scan">
             <canvas id="ccalScanCvs" hidden></canvas>
@@ -11398,7 +11429,7 @@ async function openColorCalModal() {
             <button type="button" id="ccalFullCropBtn">Reset crop</button>
           </div>
         </div>
-        <div class="foil-cmp-col">
+        <div class="foil-cmp-col foil-sim-col">
           <b>Predicted next print</b>
           <div class="card-crop-preview"><canvas id="ccalPredCvs"></canvas></div>
         </div>
@@ -11410,7 +11441,7 @@ async function openColorCalModal() {
         <div class="foil-ctrl-group">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
             <b style="font-size:12px;color:var(--accent2)">Suggested ${esc(sName.toLowerCase())} settings</b>
-            <button type="button" id="ccalResetSuggested" style="min-height:24px;padding:2px 8px;font-size:11px">Reset to suggested</button>
+            <button type="button" id="ccalResetSuggested" style="min-height:24px;padding:2px 8px;font-size:12px">Reset to suggested</button>
           </div>
           <div id="ccalSliders"></div>
         </div>
@@ -11435,6 +11466,10 @@ async function openColorCalModal() {
     </div>`);
   $('#modal').classList.add('color-cal');
   const bd = $('#modal .bd');
+  for (const tab of $$('[data-ccal-cmp]', bd)) tab.onclick = () => {
+    $('#ccalCmpGrid', bd).className = `foil-cmp-grid show-${tab.dataset.ccalCmp}`;
+    for (const other of $$('[data-ccal-cmp]', bd)) other.classList.toggle('active', other === tab);
+  };
 
   const printedSettings = () => baselineMode === 'current' ? {...currentColors} : {...NEUTRAL_PRINT_COLORS};
   const activePair = () => pairs[activePairIdx];
@@ -13973,13 +14008,9 @@ function renderGuideTab() {
     printPane.innerHTML = isSingleSided ? `
       <ol class="steps">
         <li>Open the PDF in a PDF app and print at <b>Actual size / 100%</b>.</li>
-        <li>Match the paper size, direction, and tray in <b>Print settings → Printer</b>.</li>
+        <li>Match the paper size, direction, and tray in <b>Print settings → Printing</b>.</li>
       </ol>
     ` : backStepsHtml(Math.max(1, sheets));
-    if (S.printer === 'mf753' && (isSingleSided || s.duplexMethod === 'manual') && ['letter', 'a4'].includes(s.pageSize)) {
-      const sheet = s.pageSize === 'a4' ? 'A4' : 'Letter';
-      printPane.innerHTML += `<details><summary>Canon Suite print check</summary><p>Replace <code>cards.pdf</code> with your PDF filename. This command checks the first page without printing.</p><pre>canon-print print cards.pdf --sheet ${sheet} --scaling none --duplex None --pages 1 --dry-run</pre></details>`;
-    }
   }
 
   const cutPane = $('#tabGuidePaneCut'), activeCutSheet = scopedSheets.find(sheet=>sheet.index === S.activeSheet) || scopedSheets[0];
@@ -14962,7 +14993,7 @@ function duplexReadSvg() {
 function openDuplexWizard(state = {}, backLabel = '') {
   const s = S.settings, L = layout();
   const draft = alignmentDrafts.get(alignmentDraftKey());
-  const frontEdge = ['left', 'right', 'top', 'bottom'].includes(state.frontEdge) ? state.frontEdge : leadEdge(L);
+  let curFrontEdge = ['left', 'right', 'top', 'bottom'].includes(state.frontEdge) ? state.frontEdge : leadEdge(L);
   let baselineMode = state.baselineMode === 'zero' ? 'zero' : 'current';
   const isLaser = printerOf(S.printer)?.kind === 'Laser';
   let tonerTouched = typeof state.tonerLoad === 'boolean';
@@ -14971,7 +15002,8 @@ function openDuplexWizard(state = {}, backLabel = '') {
   const edgeOptionLabel = x => `${x[0].toUpperCase()}${x.slice(1)} edge (${paperEdgeName(x, L).split(' ')[1]} edge)`;
   const choice = ([mode, name]) => `<button type="button" class="duplex-choice${s.duplexFlip === mode ? ' on' : ''}" data-flip="${mode}" role="radio" aria-checked="${s.duplexFlip === mode}">
     <span class="duplex-choice-hd">${name}${s.duplexFlip === mode ? '<span class="tag">selected</span>' : ''}</span>
-    ${duplexFlipDiagram(L, mode, frontEdge)}</button>`;
+    ${duplexFlipDiagram(L, mode, curFrontEdge)}</button>`;
+  const choicesHtml = () => DUPLEX_FLIPS.filter(([mode])=>!L.scm || mode === 'long').map(choice).join('');
   const closeLabel = 'Close';
   openModal(`<div class="hd"><b>Align front and back</b><button data-close>${closeLabel}</button></div><div class="bd">
     <div class="duplex-pass-bar" id="duplexWizardPassBar" aria-label="Calibration pass">
@@ -14981,9 +15013,9 @@ function openDuplexWizard(state = {}, backLabel = '') {
     <p class="hint" style="margin-top:0">${L.scm ? 'The template fixes the front. Run Pass 1 at 0, apply, then print and scan Pass 2 to lock in real-print drift.' : 'Use the <b>Alignment sheet</b> to check the front first. Run Pass 1 at 0, apply, then print and scan Pass 2 to refine.'}</p>
 
     <h4 class="wiz-h">1. ${L.scm ? 'Use long-edge flip' : 'Choose how the paper flips'}</h4>
-    <div class="duplex-choices" id="duplexWizardChoices" role="radiogroup" aria-label="Double-sided flip">${DUPLEX_FLIPS.filter(([mode])=>!L.scm || mode === 'long').map(choice).join('')}</div>
+    <div class="duplex-choices" id="duplexWizardChoices" role="radiogroup" aria-label="Double-sided flip">${choicesHtml()}</div>
     <div class="field full" style="margin-top:10px"><label for="duplexWizardFrontEdge">Which edge of page 1 went into the printer first?</label>
-      <select id="duplexWizardFrontEdge">${['left', 'right', 'top', 'bottom'].map(x => `<option value="${x}" ${x === frontEdge ? 'selected' : ''}>${esc(edgeOptionLabel(x))}</option>`).join('')}</select>
+      <select id="duplexWizardFrontEdge">${['left', 'right', 'top', 'bottom'].map(x => `<option value="${x}" ${x === curFrontEdge ? 'selected' : ''}>${esc(edgeOptionLabel(x))}</option>`).join('')}</select>
       <div class="hint">The yellow line shows the edge that goes in first.</div></div>
     <p class="callout-box" id="duplexWizardFeed" style="margin:10px 0"></p>
 
@@ -15022,6 +15054,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
       </div>
       <div class="row" style="margin-top:8px"><button type="button" id="duplexScmUse">Use these</button><button type="button" id="duplexScmLoadBtn">Load offset_data.json…</button><input id="duplexScmLoad" type="file" accept=".json,application/json" hidden></div>
       <p class="hint" id="duplexScmNow"></p>
+      <p class="hint" id="duplexScmNext" hidden></p>
     </details>` : ''}
     ${draft && BACK_CAL_KEYS.some(k => Object.hasOwn(draft,k)) ? '<p class="hint">Applying readings replaces your unapplied back-page values.</p>' : ''}
     <div class="row" style="margin-top:8px"><button id="duplexWizardApply" class="primary">Apply readings</button><button id="duplexWizardClear">Clear readings</button><button id="duplexWizardZero">Reset back alignment</button></div>
@@ -15084,7 +15117,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
     }
     $('#duplexWizardApply').disabled = !fit || !!fit.error;
     $('#duplexWizardClear').disabled = !got.length;
-    if (!fit || fit.error) { $('#duplexWizardSum').textContent = fit?.error || 'Enter X and Y for at least one point.'; return; }
+    if (!fit || fit.error) { $('#duplexWizardSum').textContent = fit?.error || 'Enter X and Y for at least one point.'; const nextEl = $('#duplexScmNext'); if (nextEl) nextEl.hidden = true; return; }
     const nextVals = {...base, ...fit.values};
     const resetKeys = replacingFromZero() ? Object.keys(FIT_LABEL).filter(k => !fit.active.includes(k) && s[k] !== nextVals[k]) : [];
     const lines = [...fit.active, ...resetKeys].map(k => `${FIT_LABEL[k][0]}: <span class="num">${esc(FIT_LABEL[k][1](s[k]))}</span> → <b class="num">${esc(FIT_LABEL[k][1](nextVals[k]))}</b>`);
@@ -15109,12 +15142,15 @@ function openDuplexWizard(state = {}, backLabel = '') {
     if (fit.points > 1) notes.push(`With these values every point lands within <span class="num">${fit.max.toFixed(2)}</span> mm (average <span class="num">${fit.rms.toFixed(2)}</span> mm).`);
     if (off.length) notes.push(`${esc(off.join(', '))} ${off.length === 1 ? 'disagrees' : 'disagree'} with the rest by more than <span class="num">0.3</span> mm. Check ${off.length === 1 ? 'that reading' : 'those readings'}.`);
     if (fit.shear !== null && Math.abs(fit.shear) >= 0.05) notes.push(`The back is also skewed by <span class="num">${fit.shear.toFixed(2)}</span>°: its sides are not square to each other. No setting can correct skew, so the values above are the closest square fit.`);
-    let cm = '';
     if (L.scm) {
       const o = scmOffsetFromBack(nextVals);
-      cm = `<br>In Card Maker: <code class="num">offset_pdf.py --x_offset ${o.x} --y_offset ${o.y} --angle ${o.angle}</code>${fit.active.some(k => k.startsWith('backScale')) ? ' (it has no size setting)' : ''}`;
+      const nextEl = $('#duplexScmNext');
+      if (nextEl) {
+        nextEl.hidden = false;
+        nextEl.innerHTML = `From these readings: <code class="num">offset_pdf.py --x_offset ${o.x} --y_offset ${o.y} --angle ${o.angle}</code>${fit.active.some(k => k.startsWith('backScale')) ? ' (it has no size setting)' : ''}`;
+      }
     }
-    $('#duplexWizardSum').innerHTML = `${lines.join('<br>')}${notes.length ? `<br>${notes.join(' ')}` : ''}${cm}`;
+    $('#duplexWizardSum').innerHTML = `${lines.join('<br>')}${notes.length ? `<br>${notes.join(' ')}` : ''}`;
   };
   const scmNow = () => {
     if (!L.scm) return;
@@ -15153,13 +15189,23 @@ function openDuplexWizard(state = {}, backLabel = '') {
     $('#duplexScmX').value = o.x; $('#duplexScmY').value = o.y; $('#duplexScmA').value = o.angle;
     scmNow();
   }
+  const renderChoices = () => {
+    const wrap = $('#duplexWizardChoices');
+    if (wrap) wrap.innerHTML = choicesHtml();
+  };
   $('#duplexWizardChoices').onclick = ev => {
     const b = ev.target.closest('[data-flip]');
     if (!b || b.dataset.flip === s.duplexFlip) return;
     const hadReadings = readings.size > 0;
     s.duplexFlip = b.dataset.flip; S.activePreset = null; save(); renderAll();
     // The readings belong to a sheet printed with the other flip.
-    openDuplexWizard({frontEdge: $('#duplexWizardFrontEdge').value, cleared: hadReadings});
+    if (hadReadings) {
+      readings.clear();
+      rows();
+      $('#duplexWizardStatus').textContent = 'Cleared the readings because the flip direction changed.';
+    }
+    renderChoices();
+    refresh();
     $(`#duplexWizardChoices [data-flip="${s.duplexFlip}"]`)?.focus();
   };
   $('#duplexWizardChoices').addEventListener('keydown', ev => {
@@ -15172,8 +15218,9 @@ function openDuplexWizard(state = {}, backLabel = '') {
     next?.click();
   });
   $('#duplexWizardFrontEdge').onchange = () => {
-    openDuplexWizard({frontEdge: $('#duplexWizardFrontEdge').value, readings, baselineMode, tonerLoad: tonerTouched ? tonerLoad : undefined});
-    $('#duplexWizardFrontEdge')?.focus();
+    curFrontEdge = $('#duplexWizardFrontEdge').value;
+    renderChoices();
+    refresh();
   };
   $('#duplexWizardToner').onchange = ev => {
     tonerTouched = true;
@@ -15944,13 +15991,13 @@ async function shareRequest(path, body, type = 'application/json') {
 }
 function showShareLink(url) {
   const backLabel = $('#modal #sharedDeckList') ? 'Back to shared decks' : projectFileReturnLabel();
-  openModal(`<div class="hd"><b>Share link ready</b><button data-close>Close</button></div><div class="bd"><p class="hint">Anyone with this link can open this copy.</p><label for="deckShareUrl">Deck link</label><input id="deckShareUrl" type="text" readonly style="margin:6px 0 10px"><button id="copyShareUrl" class="primary">Copy link</button><p class="hint" id="shareLinkStatus" role="status">Manage this link in Project files.</p></div>`, backLabel);
+  openModal(`<div class="hd"><b>Share link ready</b><button data-close>Close</button></div><div class="bd"><p class="hint">Anyone with this link can open this copy.</p><label for="deckShareUrl">Deck link</label><input id="deckShareUrl" type="text" readonly style="margin:6px 0 10px"><button id="copyShareUrl" class="primary">Copy link</button><p class="hint" id="shareLinkStatus" role="status">Manage links in Backups &amp; data.</p></div>`, backLabel);
   const input = $('#deckShareUrl'), status = $('#shareLinkStatus'); input.value = url;
   $('#copyShareUrl').onclick = async () => {
     try { await navigator.clipboard.writeText(url); status.textContent = 'Link copied.'; }
     catch { input.focus(); input.select(); input.setSelectionRange(0, url.length); status.textContent = 'Link selected. Copy it to share.'; }
   };
-  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(url).hostname)) status.textContent = 'This address works on this computer only. Set PUBLIC_URL on your server to share with other devices.';
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(url).hostname)) status.textContent = 'This address only works on this computer. Configure a public server URL to share with other devices.';
 }
 async function createShareLink() {
   if (!serverAvailable()) return;
@@ -15983,6 +16030,15 @@ $('#manageShares').onclick = async () => {
       const id = button.dataset.shareCopy || button.dataset.shareRemove;
       if (!/^[A-Za-z0-9_-]{32}$/.test(id || '')) return;
       if (button.dataset.shareCopy) { showShareLink((data.publicUrl || location.origin) + '/share/' + id); return; }
+      const deckName = button.closest('[data-share-row]')?.querySelector('span')?.textContent || 'this deck';
+      const ok = await askConfirm({
+        title: 'Remove share link',
+        message: `Remove the share link for "${deckName}"? Anyone with the link will no longer be able to open it.`,
+        ok: 'Remove link',
+        cancel: 'Keep link',
+        danger: true
+      });
+      if (!ok) return;
       button.disabled = true;
       try {
         await shareRequest(`/shares/${id}/delete`, {});
@@ -16674,9 +16730,11 @@ function syncAccountNow({force = false, quiet = true} = {}) {
 }
 
 function openSyncConflictModal() {
+  const localDeckCount = S.decks.length;
+  const lastSync = formatSyncTime(ACC.updated);
   openModal(`<div class="hd"><b>Sync conflict</b><button data-close>Close</button></div><div class="bd">
     <p>Your account has newer changes saved from another device or tab.</p>
-    <p class="hint">Choose which version to keep.</p>
+    <p class="hint">This device has ${localDeckCount} saved ${localDeckCount === 1 ? 'deck' : 'decks'} (last synced ${esc(lastSync)}). Choose which version to keep.</p>
     <div class="row" style="margin-top:12px;flex-wrap:wrap">
       <button type="button" id="conflictPull" class="primary">Load latest from account</button>
       <button type="button" id="conflictPush">Keep this device’s changes</button>
@@ -16980,7 +17038,7 @@ function openMigrationModal(mig, {auto = false, backLabel = ''} = {}) {
           <label><input type="checkbox" data-mig-deck="${esc(item.id)}" ${item.alreadyInAccount ? '' : 'checked'}><span class="mig-name">${esc(item.name)}</span></label>
           <span class="mig-meta">${item.cards} ${item.cards === 1 ? 'card' : 'cards'}${item.alreadyInAccount ? ' · in account' : ''}</span>
         </div>`).join('')}</div>`
-    : '<p class="hint">No saved decks found in this browser’s local storage.</p>';
+    : '<p class="hint">No saved decks found on this browser.</p>';
 
   openModal(`<div class="hd"><b>Import stored decks &amp; settings</b><button data-close>Close</button></div><div class="bd">
     <div class="mig-sec">
@@ -17022,7 +17080,7 @@ function openMigrationModal(mig, {auto = false, backLabel = ''} = {}) {
         if (res.includeSettings) parts.push('print & alignment settings');
         toast(`Imported ${parts.join(' and ')} to your account.`, 6000);
       } catch (err) {
-        status.textContent = err?.message || 'Migration failed.';
+        status.textContent = err?.message || 'Could not import decks to your account.';
         confirmBtn.disabled = false;
         if (skipBtn) skipBtn.disabled = false;
       } finally { busy(false); }
@@ -17206,6 +17264,16 @@ async function openAccountModal(backLabel = '') {
     if ($('#acctModalSyncBadge')) $('#acctModalSyncBadge').textContent = ok ? `Synced · ${formatSyncTime(ACC.updated)}` : 'Sync paused';
   };
   $('#acctPullLatest').onclick = async () => {
+    if (ACC.dirty) {
+      const ok = await askConfirm({
+        title: 'Reload from account',
+        message: 'You have unsynced changes on this device. Reloading from your account will discard them.',
+        ok: 'Discard & reload',
+        cancel: 'Cancel',
+        danger: true
+      });
+      if (!ok) return;
+    }
     $('#acctPullLatest').disabled = true; status.textContent = 'Loading from account…';
     try {
       await pullAccountFromServer({reload:true, openSavedDeck: !isTempDeck()});
@@ -17488,8 +17556,8 @@ addEventListener('keydown', ev => {
   if (t.closest?.('input,textarea,select,[contenteditable],details.menu[open]')) return;
   if (mod && ev.key === '0') { ev.preventDefault(); $('#zoomFit').click(); return; }
   if (mod && !ev.shiftKey && (ev.key === 'z' || ev.key === 'Z')) {
-    const undo = $('#toastAction');
-    if ($('#toast').style.display === 'block' && !undo.hidden && /^undo$/i.test(undo.textContent.trim())) { ev.preventDefault(); undo.click(); }
+    const undo = $('#toastAction'), toastEl = $('#toast');
+    if (toastEl.style.display && toastEl.style.display !== 'none' && !undo.hidden && /^undo$/i.test(undo.textContent.trim())) { ev.preventDefault(); undo.click(); }
     return;
   }
   if (mod && (ev.key === 'b' || ev.key === 'B')) { if ($('#toggleSidebar').getClientRects().length) { ev.preventDefault(); $('#toggleSidebar').click(); } return; }
@@ -17697,32 +17765,39 @@ if ($('#btnInspAdv')) $('#btnInspAdv').onclick = () => switchTab('cutting');
 let toastT;
 let toastMs = 3000;
 function hideToast() {
-  const t = $('#toast'); if (t.style.display !== 'block') return;
+  const t = $('#toast'); if (!t.style.display || t.style.display === 'none') return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { t.style.display = 'none'; return; }
   t.getAnimations().forEach(a => a.cancel());
   t.animate([{opacity:1}, {opacity:0, transform:'translate(-50%,6px)'}], {duration:140, easing:'ease-in'}).onfinish = () => { t.style.display = 'none'; };
 }
 function toast(msg, ms = 3000, action = null) {
   const t = $('#toast'), button = $('#toastAction');
-  toastMs = ms;
+  const duration = action && /^undo$/i.test(action.label || '') ? Math.max(ms, 10000) : ms;
+  toastMs = duration;
+  t.classList.toggle('has-action', !!action);
   $('#toastMessage').textContent = msg;
   button.hidden = !action;
   button.textContent = action?.label || '';
   button.onclick = action ? ev => { ev.stopPropagation(); t.style.display = 'none'; clearTimeout(toastT); action.fn(); } : null;
-  t.style.display = 'block';
+  t.style.display = 'flex';
   clearTimeout(toastT);
   t.getAnimations().forEach(a => a.cancel());
-  toastT = setTimeout(hideToast, ms);
+  toastT = setTimeout(hideToast, duration);
 }
 $('#toast').addEventListener('mouseenter', () => clearTimeout(toastT));
 $('#toast').addEventListener('focusin', () => clearTimeout(toastT));
 $('#toast').addEventListener('mouseleave', () => {
-  if ($('#toast').style.display === 'block') { clearTimeout(toastT); toastT = setTimeout(hideToast, Math.min(toastMs, 2500)); }
+  if ($('#toast').style.display === 'flex') { clearTimeout(toastT); toastT = setTimeout(hideToast, Math.min(toastMs, 2500)); }
 });
 $('#toast').addEventListener('focusout', () => {
-  if ($('#toast').style.display === 'block' && !$('#toast').contains(document.activeElement)) { clearTimeout(toastT); toastT = setTimeout(hideToast, Math.min(toastMs, 2500)); }
+  if ($('#toast').style.display === 'flex' && !$('#toast').contains(document.activeElement)) { clearTimeout(toastT); toastT = setTimeout(hideToast, Math.min(toastMs, 2500)); }
 });
-function busy(on, text) { $('#busy').classList.toggle('on', on); if (text) $('#busyText').textContent = text; $('#busyBar').style.width = '0'; }
+function busy(on, text) {
+  $('#busy').classList.toggle('on', on);
+  for (const el of $$('header, main')) el.inert = !!on;
+  if (text) $('#busyText').textContent = text;
+  $('#busyBar').style.width = '0';
+}
 function busyProgress(f, text) { $('#busyBar').style.width = (f*100).toFixed(1) + '%'; if (text) $('#busyText').textContent = text; }
 
 let dragDepth = 0;

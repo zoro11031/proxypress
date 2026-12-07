@@ -11,4 +11,4 @@
 ## Fixes
 
 - **Alignment stopped disappearing.** Hand-entered offsets were replaced by older saved numbers after a paper, direction, duplex, layout, printer or deck change, and account sync dropped every per-sheet alignment set. Both are fixed.
-- **Adventure and Prepared cards find community art.** Art search uses the front name (Virtue of Persistence) instead of the full "Front // Back" name.
+- **Adventure, Prepared and split cards find community art.** These cards have one face named "Front // Back". Art search now tries the whole name, the first half and the second half, and merges what it finds. Double-faced cards still search each side under its own name.
