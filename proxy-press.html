@@ -2842,7 +2842,7 @@ function save(immediate = false) {
     const d = deck(); if (d) d.updated = Date.now();
     const persistedDeckId = isTempDeck() ? (S.decks.some(x => x.id === S.lastSavedDeckId) ? S.lastSavedDeckId : S.decks[0]?.id || null) : S.deckId;
     const lastCalibrationState = d?.calibrationState ? structuredClone(d.calibrationState) : null;
-    const entries = [[kvKey('decks'), structuredClone(S.decks)], [kvKey('ui'), {deckId:persistedDeckId, settings:S.settings, activePreset:S.activePreset, lastCalibrationState, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], [kvKey('presets'), structuredClone(S.presets)]];
+    const entries = [[kvKey('decks'), structuredClone(S.decks)], [kvKey('ui'), {deckId:persistedDeckId, settings:S.settings, setup:S.setup, activePreset:S.activePreset, lastCalibrationState, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:S.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}], [kvKey('presets'), structuredClone(S.presets)]];
     const snapshot = structuredClone(entries);
     saveQueue = saveQueue.catch(() => {}).then(() => store.commit(snapshot));
     try {
@@ -2927,6 +2927,15 @@ async function load(opts = {}) {
     S.deckId = TEMP_DECK_ID;
     S.settings = applyStockDefaults(cleanSettings(startSettings));
     Object.assign(S.mpc, startMpc);
+  }
+  const storedSetup = cleanSetup(ui?.setup);
+  S.setup = storedSetup || migrateSetup();
+  S.settings = settingsFromSetup(deck()?.printSettings, S.setup.cut);
+  S.calibrationProfileId = setupProfile(S.setup.cut).id;
+  // On the first load the numbers on screen are the ones to keep for this sheet.
+  if (!storedSetup) {
+    const st = getCalibrationStatus();
+    if (st.front.status !== 'Uncalibrated' || st.back.status !== 'Uncalibrated') setupProfile().settings = profileSlotsWithCurrent(setupProfile());
   }
   if (!opts.reloadOnly) {
     try {
@@ -6732,6 +6741,7 @@ function cleanOrderSettings(raw) {
   return {stock:MPC_STOCKS.includes(raw?.stock) ? raw.stock : MPC_DEFAULTS.stock, foil:!!raw?.foil};
 }
 function rememberProjectSetup() {
+  captureSetup();
   const d = deck(); if (!d) return;
   d.printSettings = cleanSettings(S.settings);
   d.orderSettings = cleanOrderSettings(S.mpc);
@@ -6742,7 +6752,7 @@ function activateDeck(id, settings) {
   if (id !== TEMP_DECK_ID && S.decks.some(d => d.id === id)) S.lastSavedDeckId = id;
   S.deckId = id;
   const target = deck();
-  S.settings = applyStockDefaults(cleanSettings(settings || target?.printSettings || S.settings));
+  S.settings = settings ? applyStockDefaults(cleanSettings(settings)) : settingsFromSetup(target?.printSettings);
   if (!settings) resolveAppliedCalibration();
   Object.assign(S.mpc, cleanOrderSettings(target?.orderSettings || S.mpc));
   S.activeSheet = 0; S.exportSheet = null;
@@ -12011,7 +12021,7 @@ function calSlotName(key) {
 // being turned on a guess about a layout nobody wrote down.
 function calSlots(p) {
   const set = p?.settings;
-  if (!set || typeof set !== 'object') return {};
+  if (!set || typeof set !== 'object' || !Object.keys(set).length) return {};
   const scoped = Object.entries(set).filter(([k, v]) => (k.includes('/') || k === 'any') && v && typeof v === 'object');
   return scoped.length ? Object.fromEntries(scoped) : {any: set};
 }
@@ -12096,7 +12106,7 @@ function getCalibrationStatus(s = S.settings, d = deck(), printer = S.printer, p
     else {
       const recordMatches=record&&same(record.values),recordExact=recordMatches&&record.scope===calibrationScope(s,printer,back);
       if(recordExact && record.kind==='measured'){status='Measured';source='Recorded measurement';}
-      else if(profHasSide && got?.set && same(got.set) && got.from==='exact'){status=profMeasured?'Measured':'Saved';source=p.name;}
+      else if(profHasSide && got?.set && same(got.set) && got.from==='exact'){const own=p.id.startsWith('setup-');status=profMeasured?'Measured':own?'Manual':'Saved';source=profMeasured&&own?'Measured for this sheet':own?'Entered by hand':p.name;}
       else if(recordExact){status='Manual';source='Entered by hand';}
       else if(recordMatches && record.kind!=='none'){status='Estimated';source='Alignment from another setup';}
       else if(profHasSide && got?.set && same(got.set)){status='Estimated';source=got.from==='turned'?'Turned from other orientation':'Carried alignment';}
@@ -12326,7 +12336,92 @@ const BUILTIN_CAL_PROFILES = [
     name:'Canon MF753Cdw II \u00b7 any paper \u00b7 automatic duplex, short edge (measured 2026-11-12)',
     settings:{duplexFlip:'short', backOffsetUnit:'mm', backOffsetX:0, backOffsetY:1}},
 ];
-const calProfiles = () => [...BUILTIN_CAL_PROFILES, ...S.calibrationProfiles];
+// ---------- the print setup ----------
+// One per account, saved as it changes, the same for every deck. Each cut method
+// keeps its own sheet and its own alignment (a private profile, one set per
+// sheet, so the calSlotFor machinery works on it unchanged). Colour is kept per
+// stock in standardColorDefaults / foilColorDefaults. A deck keeps only the keys
+// that belong to its cards.
+const DECK_ONLY_KEYS = ['backs', 'backImage', 'backImageBleed', 'dfcMode', 'dfcChosen'];
+const COLOR_SETUP_KEYS = ['stock', 'whiteBase', 'whiteBaseStrength', 'whiteBaseRegPads'];
+const SETUP_SIDES = ['silhouette', 'hand'];
+const SETUP_NAMES = {silhouette:'Silhouette setup', hand:'Hand-cut setup'};
+function sideKeys() { return Object.keys(DEFAULTS).filter(k => !DECK_ONLY_KEYS.includes(k) && !COLOR_SETUP_KEYS.includes(k) && !PRESET_IMAGE_KEYS.includes(k)); }
+function cutSide(s = S.settings) { return s?.silhouette ? 'silhouette' : 'hand'; }
+function pickKeys(o, keys) { return Object.fromEntries(keys.filter(k => o && Object.hasOwn(o, k)).map(k => [k, o[k]])); }
+function freshSetup(cut = 'hand') {
+  return {v:1, cut, color:{}, sides:Object.fromEntries(SETUP_SIDES.map(side => [side, {sheet:null, cal:{id:'setup-' + side, name:SETUP_NAMES[side], printer:null, settings:{}}}]))};
+}
+function setupProfile(side = cutSide()) {
+  if (!S.setup) S.setup = freshSetup(side);
+  const sd = S.setup.sides[side] ||= {sheet:null, cal:null};
+  sd.cal ||= {id:'setup-' + side, name:SETUP_NAMES[side], printer:null, settings:{}};
+  return sd.cal;
+}
+// Writes the live settings into the setup. Called from every save, so nothing
+// the user sets has a second place it needs saving to.
+function captureSetup() {
+  if (!S.setup || !S.settings) return;
+  const side = cutSide();
+  S.setup.cut = side;
+  setupProfile(side);
+  S.setup.sides[side].sheet = pickKeys(S.settings, sideKeys());
+  S.setup.color = pickKeys(S.settings, COLOR_SETUP_KEYS);
+  const colors = cleanFoilColors(S.settings);
+  if (colors) S[S.settings.stock === 'foil' ? 'foilColorDefaults' : 'standardColorDefaults'] = colors;
+  S.calibrationProfileId = setupProfile(side).id;
+}
+// The live settings for a deck: the setup's side, its colour, the deck's own keys.
+function settingsFromSetup(deckSettings, side = S.setup?.cut || cutSide()) {
+  if (!S.setup) return applyStockDefaults(cleanSettings(deckSettings || S.settings));
+  const sheet = S.setup.sides[side]?.sheet || pickKeys(S.settings, sideKeys());
+  const color = {...S.setup.color};
+  const colors = color.stock === 'foil' ? foilColors() : standardColors();
+  return cleanSettings({...DEFAULTS, ...sheet, ...color, ...colors, ...pickKeys(deckSettings || {}, DECK_ONLY_KEYS)});
+}
+// First load after the update: the numbers on screen and the profile in use
+// become the setup. Old profiles, layouts and colour defaults stay where they are.
+function migrateSetup() {
+  const cut = cutSide(S.settings), setup = freshSetup(cut);
+  const prior = [...BUILTIN_CAL_PROFILES, ...(S.calibrationProfiles || [])].find(p => p.id === S.calibrationProfileId);
+  const byNewest = [...(S.decks || [])].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  for (const side of SETUP_SIDES) {
+    const src = side === cut ? S.settings : byNewest.map(d => d.printSettings).find(ps => ps && cutSide(ps) === side);
+    setup.sides[side].sheet = src ? pickKeys(cleanSettings(src), sideKeys()) : null;
+    // An offset measured on a sheet is the printer's, not the cutter's: both sides start from it.
+    if (prior) setup.sides[side].cal.settings = structuredClone(Object.keys(calSlots(prior)).length ? prior.settings : {});
+  }
+  setup.color = pickKeys(S.settings, COLOR_SETUP_KEYS);
+  const colors = cleanFoilColors(S.settings);
+  if (colors) S[S.settings.stock === 'foil' ? 'foilColorDefaults' : 'standardColorDefaults'] = colors;
+  return setup;
+}
+function cleanSetup(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.v !== 1 || !raw.sides || typeof raw.sides !== 'object') return null;
+  const value = v => typeof v === 'number' ? (Number.isFinite(v) ? v : undefined) : typeof v === 'boolean' ? v : typeof v === 'string' ? v.slice(0, 64) : undefined;
+  const flat = o => sanitizePlainMap(o, /^[a-zA-Z0-9_]{1,40}$/, value);
+  const isObj = o => o && typeof o === 'object' && !Array.isArray(o);
+  const slot = o => {
+    if (!isObj(o)) return undefined;
+    const out = flat(o);
+    if (isObj(o.byDuplex)) out.byDuplex = sanitizePlainMap(o.byDuplex, /^[a-z]{1,12}\/[a-z]{1,12}$/, d => isObj(d) ? flat(d) : undefined);
+    return out;
+  };
+  const setup = freshSetup(raw.cut === 'silhouette' ? 'silhouette' : 'hand');
+  for (const side of SETUP_SIDES) {
+    const sd = raw.sides[side]; if (!isObj(sd)) continue;
+    if (isObj(sd.sheet)) setup.sides[side].sheet = pickKeys(cleanSettings({...DEFAULTS, ...flat(sd.sheet)}), sideKeys());
+    const cal = sd.cal?.settings;
+    if (isObj(cal)) {
+      const scoped = Object.keys(cal).some(k => k.includes('/') || k === 'any');
+      setup.sides[side].cal.settings = scoped ? sanitizePlainMap(cal, /^([\w:.-]{1,40}\/(portrait|landscape)|any)$/, slot) : (slot(cal) || {});
+    }
+  }
+  setup.color = pickKeys(flat(raw.color), COLOR_SETUP_KEYS);
+  return setup;
+}
+const setupProfiles = () => S.setup ? SETUP_SIDES.map(side => S.setup.sides[side]?.cal).filter(Boolean) : [];
+const calProfiles = () => [...BUILTIN_CAL_PROFILES, ...setupProfiles(), ...(S.calibrationProfiles || [])];
 // A profile is how one printer prints: which printer, how it prints both
 // sides, and the alignment measured for each sheet. It is chosen in one place,
 // the top of the panel. Choosing one applies it. Nothing is written back to it
@@ -12395,6 +12490,13 @@ function profileSlotsWithCurrent(base) {
 // with the old saved numbers. A built-in profile is never changed: the first
 // edit copies it to "<name> · my numbers" and switches to the copy.
 function keepAlignmentInProfile() {
+  if (S.setup) {
+    const target = setupProfile();
+    target.settings = profileSlotsWithCurrent(target);
+    S.calibrationProfileId = target.id;
+    save(true); renderPanelProfile();
+    return;
+  }
   const current = activeProfile(); if (!current) return;
   let target = current;
   if (current.builtin) {
@@ -16160,7 +16262,7 @@ async function openPrintDeckFile(file, {fromBackup = false} = {}) {
 }
 $('#backupOut').onclick = async () => {
   busy(true, 'Packing backup…');
-  const snapshot = structuredClone({decks:S.decks,presets:S.presets,settings:S.settings,ccFonts:S.ccFonts,ccFontNames:S.ccFontNames,frameSets:S.frameSets,calibrationProfiles:S.calibrationProfiles,foilColorDefaults:S.foilColorDefaults,standardColorDefaults:S.standardColorDefaults});
+  const snapshot = structuredClone({decks:S.decks,presets:S.presets,settings:S.settings,setup:S.setup,ccFonts:S.ccFonts,ccFontNames:S.ccFontNames,frameSets:S.frameSets,calibrationProfiles:S.calibrationProfiles,foilColorDefaults:S.foilColorDefaults,standardColorDefaults:S.standardColorDefaults});
   const active = snapshot.decks.find(d=>d.id===S.deckId); if (active) { active.printSettings = {...snapshot.settings}; active.orderSettings = {stock:S.mpc.stock,foil:S.mpc.foil}; }
   const required = [...snapshot.decks.flatMap(d=>printDeckKeys(d,d.printSettings || snapshot.settings)),...snapshot.presets.map(p=>p.settings?.backImage),...Object.values(snapshot.ccFonts || {}),...(snapshot.frameSets || []).flatMap(f=>Object.values(f.images || {}))];
   const release = retainImageKeys(required);
@@ -16257,7 +16359,9 @@ async function applyBackupRestore(data, useSettings) {
   if (useSettings) {
     if (Object.hasOwn(data, 'foilColorDefaults')) S.foilColorDefaults = restored.foilColorDefaults;
     if (Object.hasOwn(data, 'standardColorDefaults')) S.standardColorDefaults = restored.standardColorDefaults;
-    S.settings = applyStockDefaults(restored.settings);
+    const backupSetup = cleanSetup(data.setup);
+    if (backupSetup) { S.setup = backupSetup; S.settings = settingsFromSetup(S.settings, backupSetup.cut); }
+    else S.settings = applyStockDefaults(restored.settings);
     for (const d of allDecks()) if (d?.printSettings) applyStockDefaults(d.printSettings);
   }
   save();
@@ -16273,6 +16377,8 @@ $('#fileBackup').onchange = ev => {
 $('#resetSettings').onclick = () => {
   const prev = {
     settings: structuredClone(S.settings),
+    setup: structuredClone(S.setup),
+    colorDefaults: [S.standardColorDefaults, S.foilColorDefaults],
     printer: S.printer,
     printerByKind: structuredClone(S.printerByKind),
     activePreset: S.activePreset,
@@ -16284,12 +16390,14 @@ $('#resetSettings').onclick = () => {
     advOpen: S.advOpen,
   };
   S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings, backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
+  S.setup = freshSetup(cutSide()); S.standardColorDefaults = S.foilColorDefaults = null;
   S.printer = 'et2800'; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
   S.zoom = innerWidth <= 820 ? Math.max(1, Math.min(2.4, (innerWidth - 40) / layout().W)) : 2.4; S.showBacks = false; S.orderShowBacks = false; S.showCuts = false; S.advOpen = false;
   $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#orderShowBacks').checked = false;
   save(); renderAll();
   toast('Settings reset to defaults.', 9000, {label:'Undo', fn:() => {
     S.settings = prev.settings;
+    S.setup = prev.setup; [S.standardColorDefaults, S.foilColorDefaults] = prev.colorDefaults;
     S.printer = prev.printer;
     S.printerByKind = prev.printerByKind;
     S.activePreset = prev.activePreset;
@@ -16463,6 +16571,7 @@ function buildAccountStatePayload(imagesMap) {
     version: 1,
     decks: structuredClone(S.decks),
     settings: cleanSettings(S.settings),
+    setup: structuredClone(S.setup || null),
     presets: structuredClone(S.presets),
     activePreset: S.activePreset || null,
     deckId: persistedDeckId,
@@ -16551,6 +16660,7 @@ async function storeServerStateLocally(state) {
   const ui = {
     deckId: typeof state.deckId === 'string' ? state.deckId.slice(0, 64) : (decks[0]?.id || null),
     settings,
+    setup: cleanSetup(state.setup),
     activePreset: typeof state.activePreset === 'string' ? state.activePreset.slice(0, 64) : null,
     lastCalibrationState: cleanCalibrationState(state.lastCalibrationState),
     calibrationProfiles,
@@ -17830,6 +17940,25 @@ function applyRotaryLayout(message) {
   S.activePreset = null; save(); renderAll(); toast(message);
 }
 
+// The one switch. Each side remembers its own sheet and alignment, so going back
+// brings back exactly what was last used for that kind of cutting.
+function switchCut(side) {
+  if (cutSide() === side) return;
+  captureSetup();
+  const sheet = S.setup?.sides[side]?.sheet;
+  S.calibrationProfileId = setupProfile(side).id;
+  if (sheet && Object.keys(sheet).length) {
+    S.settings = cleanSettings({...S.settings, ...sheet, silhouette: side === 'silhouette'});
+    S.setup.cut = side;
+    resolveAppliedCalibration();
+    S.showCuts = !!S.settings.showCuts;
+    S.activePreset = null; save(); renderAll();
+    toast(`${side === 'silhouette' ? 'Silhouette' : 'Hand-cut'} setup: ${paperName(S.settings)} ${dirName(S.settings).toLowerCase()}, ${layout().per} cards.`);
+    return;
+  }
+  if (side === 'silhouette') applyCameoLayout();
+  else { applyRotaryLayout('Layout ready for hand cutting.'); resolveAppliedCalibration(); save(); renderAll(); }
+}
 function renderCutStatus() {
   const s = S.settings, L = layout();
 
@@ -17855,10 +17984,8 @@ function renderCutStatus() {
     btnCameo.onkeydown = e => handleKey(e, () => btnCameo.click());
     btnRotary.onkeydown = e => handleKey(e, () => btnRotary.click());
 
-    btnCameo.onclick = () => { if (!S.settings.silhouette) applyCameoLayout(); };
-    btnRotary.onclick = () => {
-      if (S.settings.silhouette) applyRotaryLayout('Layout ready for hand cutting.');
-    };
+    btnCameo.onclick = () => switchCut('silhouette');
+    btnRotary.onclick = () => switchCut('hand');
   }
 
   fillInputs(CUT_INPUTS);
