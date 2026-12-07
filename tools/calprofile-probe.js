@@ -1,8 +1,9 @@
 // Probe for tools/console-check.js --probe. Runs inside the page.
 //
 // Printer profiles: one picker at the top of the panel, and a menu that saves,
-// saves as new, renames and deletes. Choosing a profile applies it; editing a
-// setting never writes back to it until Save changes. A profile holds one
+// saves as new, renames and deletes. Choosing a profile applies it; an
+// alignment edit is saved into it straight away, and a built-in is copied to
+// "<name> · my numbers" on the first edit instead of being changed. A profile holds one
 // alignment set per sheet size and orientation, because every number is in the
 // printed page's own axes.
 (async () => {
@@ -29,21 +30,22 @@
     renderAll();
     eq('one picker, starting with no profile', `${$$('#panelProfile').length} ${sel.value}`, '1 ');
     eq('nothing to save changes to yet', $('#profileUpdate').disabled && $('#profileRename').disabled && $('#profileDelete').disabled, true);
-    eq('an unsaved alignment says so', $('#profileState').textContent, 'This alignment is not saved in a profile.');
+    eq('an unsaved alignment says so', $('#profileState').textContent.startsWith('Not saved in a profile'), true);
 
     await named(() => saveProfile(true), 'Foil');
     eq('saved one', S.calibrationProfiles.length, 1);
     eq('the picker follows the save', sel.value, prof().id);
     eq('first save scopes the set', Object.keys(prof().settings).join(','), 'letter/landscape');
     eq('the whole alignment block is in it', CAL_SLOT_KEYS.every(k => k in prof().settings['letter/landscape']), true);
-    eq('a saved profile that matches says nothing', $('#profileState').hidden, true);
+    eq('a saved profile that matches says it saves as you go', $('#profileState').textContent, 'Alignment changes save to this profile as you make them.');
 
-    // A changed number is the job's, not the profile's, until Save changes.
+    // An alignment edit goes straight into the chosen profile: nothing to remember to save.
     S.settings.offsetX = 1.5; noteCalibration('front'); refreshCalibrationStatus();
-    eq('the profile is untouched by an edit', prof().settings['letter/landscape'].offsetX, 1);
-    eq('an edit reads as changed', `${$('#profileState').textContent} ${$('#profileUpdate').disabled}`, 'Changed since it was saved. false');
-    $('#profileUpdate').click(); await sleep(20);
-    eq('Save changes writes it in place', `${S.calibrationProfiles.length} ${prof().settings['letter/landscape'].offsetX}`, '1 1.5');
+    eq('an edit is saved into the profile in place', `${S.calibrationProfiles.length} ${prof().settings['letter/landscape'].offsetX}`, '1 1.5');
+    eq('and leaves nothing unsaved', `${$('#profileState').classList.contains('changed')} ${$('#profileUpdate').disabled}`, 'false true');
+    S.settings = cleanSettings({...S.settings, pageSize:'a4'}); resolveAppliedCalibration();
+    S.settings = cleanSettings({...S.settings, pageSize:'letter'}); resolveAppliedCalibration();
+    eq('a sheet change and back brings the edit back', S.settings.offsetX, 1.5);
     S.settings.offsetX = 1; noteCalibration('front');
     await named(() => saveProfile(false), 'unused');
     eq('and saving again keeps one profile', S.calibrationProfiles.length, 1);
@@ -92,7 +94,7 @@
 
     // A built-in can be applied, not changed.
     S.settings = cleanSettings({...DEFAULTS, pageSize:'letter', orientation:'landscape', duplexMethod:'manual', duplexFlip:'long'});
-    renderAll();
+    S.printer = 'mf753'; renderAll();
     sel.value = 'c-mf753-310-auto'; sel.dispatchEvent(new Event('change'));
     eq('310gsm built-in is applied', S.calibrationProfileId, 'c-mf753-310-auto');
     eq('310gsm built-in sets auto long duplex and front neutral',
@@ -102,6 +104,16 @@
       [S.settings.backOffsetX, S.settings.backOffsetY, S.settings.backScaleX, S.settings.backScaleY, S.settings.backRotate].join(','),
       '-2.61,-1.26,100.55,100.08,-0.61');
     eq('and cannot be renamed, deleted or overwritten', $('#profileUpdate').disabled && $('#profileRename').disabled && $('#profileDelete').disabled, true);
+    const builtinBefore = JSON.stringify(BUILTIN_CAL_PROFILES[0].settings), countBefore = S.calibrationProfiles.length;
+    S.settings.backOffsetX = -2.4; noteCalibration('back');
+    const mine = activeProfile();
+    eq('an edit to a built-in copies it instead', `${S.calibrationProfiles.length - countBefore} ${mine?.builtin} ${mine?.name}`,
+      '1 undefined Canon MF753Cdw II · ProxyJak 310gsm · automatic duplex, long edge · my numbers');
+    eq('the copy holds the edit', calSlotFor(mine, S.settings).set.backOffsetX, -2.4);
+    eq('the built-in is unchanged', JSON.stringify(BUILTIN_CAL_PROFILES[0].settings), builtinBefore);
+    S.settings.backOffsetX = -2.5; noteCalibration('back');
+    eq('a second edit reuses the copy', `${S.calibrationProfiles.length - countBefore} ${calSlotFor(activeProfile(), S.settings).set.backOffsetX}`, '1 -2.5');
+    S.calibrationProfiles.splice(S.calibrationProfiles.indexOf(mine), 1);
 
     // Delete with undo, not a confirmation.
     sel.value = S.calibrationProfiles[1].id; sel.dispatchEvent(new Event('change'));
