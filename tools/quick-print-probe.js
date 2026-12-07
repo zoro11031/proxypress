@@ -117,6 +117,32 @@
     const reloadedCustom = S.decks.find(d => d.id === customDeck.id);
     check('updating standard default propagates to decks following the previous default', reloadedNeutral?.printSettings?.midtones === 124 && reloadedCustom?.printSettings?.midtones === 132);
 
+    // 9. Signed-in account boot and login always start in Quick print (never auto-opening the last saved deck).
+    const origAccountRequest = accountRequest;
+    const savedAcc = {...ACC};
+    try {
+      const serverDeck = {id:'acct-saved-1', name:'Account Saved Deck', entries:[], updated:Date.now(), cardback:null, printSettings:cleanSettings({...DEFAULTS, stock:'standard'})};
+      accountRequest = async path => {
+        if (path === '/account/me') return {ok:true, status:200, data:{accountsEnabled:true, authenticated:true, hasData:true, revision:3, updated:Date.now(), user:{id:42, username:'justin', created:Date.now()}}};
+        if (path === '/account/state') return {ok:true, status:200, data:{revision:3, updated:Date.now(), state:{version:1, decks:[serverDeck], presets:[], images:{}, deckId:serverDeck.id, settings:cleanSettings({...DEFAULTS, stock:'standard'})}}};
+        return {ok:false, status:404, data:{}};
+      };
+      const boot = await initAccount();
+      await load({openSavedDeck: boot.openSavedDeck});
+      renderAll();
+      check('authenticated boot opens in Quick print instead of last saved deck', boot.authenticated && !boot.openSavedDeck && isTempDeck() && S.decks.some(d => d.id === serverDeck.id));
+      await pullAccountFromServer({reload:true});
+      check('pullAccountFromServer default stays in Quick print on login', isTempDeck() && S.decks.some(d => d.id === serverDeck.id));
+    } finally {
+      accountRequest = origAccountRequest;
+      await Promise.all([
+        store.del('kv', 'acct:42:decks'),
+        store.del('kv', 'acct:42:ui'),
+        store.del('kv', 'acct:42:presets')
+      ]).catch(() => {});
+      Object.assign(ACC, savedAcc);
+    }
+
     return fails.length ? {failed: fails} : true;
   } catch (err) {
     return {failed: [...fails, err.stack || err.message || String(err)]};

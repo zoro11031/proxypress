@@ -16374,7 +16374,7 @@ async function storeServerStateLocally(state) {
   else for (const [k, v] of entries) await store.set('kv', k, v);
 }
 
-async function pullAccountFromServer({reload = true, openSavedDeck = true} = {}) {
+async function pullAccountFromServer({reload = true, openSavedDeck = false} = {}) {
   if (!ACC.user) return false;
   const res = await accountRequest('/account/state');
   if (res.status === 401) {
@@ -16491,7 +16491,7 @@ function openSyncConflictModal() {
   $('#conflictPull').onclick = async () => {
     $('#conflictPull').disabled = $('#conflictPush').disabled = true;
     status.textContent = 'Loading account data…';
-    try { await pullAccountFromServer({reload:true, openSavedDeck:true}); closeModal(true); toast('Loaded latest decks and settings from your account.'); }
+    try { await pullAccountFromServer({reload:true, openSavedDeck: !isTempDeck()}); closeModal(true); toast('Loaded latest decks and settings from your account.'); }
     catch (err) { status.textContent = err.message; $('#conflictPull').disabled = $('#conflictPush').disabled = false; }
   };
   $('#conflictPush').onclick = async () => {
@@ -16919,7 +16919,7 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
       ACC.revision = res.data.revision || 0;
       ACC.updated = res.data.updated || null;
       await refreshProtectedGuestImageKeys();
-      const hadServerData = await pullAccountFromServer({reload:true, openSavedDeck:true});
+      const hadServerData = await pullAccountFromServer({reload:true, openSavedDeck:false});
       closeAllModals();
       renderAccountUi();
 
@@ -17008,7 +17008,7 @@ async function openAccountModal(backLabel = '') {
   $('#acctPullLatest').onclick = async () => {
     $('#acctPullLatest').disabled = true; status.textContent = 'Loading from account…';
     try {
-      await pullAccountFromServer({reload:true, openSavedDeck:true});
+      await pullAccountFromServer({reload:true, openSavedDeck: !isTempDeck()});
       status.textContent = 'Loaded latest decks and settings from your account.';
     } catch (err) { status.textContent = err.message; }
     finally { $('#acctPullLatest').disabled = false; }
@@ -17092,7 +17092,7 @@ async function initAccount() {
         ACC.syncStatus = 'synced';
       }
       renderAccountUi();
-      return {authenticated:true, openSavedDeck:!!res.data.hasData};
+      return {authenticated:true, openSavedDeck:false};
     }
     renderAccountUi();
     return {authenticated:false, openSavedDeck:false};
