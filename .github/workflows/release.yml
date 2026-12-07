@@ -57,9 +57,14 @@ jobs:
         if: runner.os == 'Linux'
         working-directory: electron
         run: |
-          FPM_DIR=$(node_modules/app-builder-bin/linux/x64/app-builder download-artifact --name=fpm)
-          python3 -c '
-          path = "'"$FPM_DIR"'/lib/app/templates/rpm.erb"
+          FPM_PATH=$(node -e "require('./node_modules/app-builder-lib/out/toolsets/linux.js').getFpmPath().then(p => console.log(p))" | tail -n 1)
+          FPM_DIR=$(dirname "$FPM_PATH")
+          RPM_ERB=$(find "$FPM_DIR" -name "rpm.erb" | head -n 1)
+          python3 - "$RPM_ERB" <<'PY'
+          import sys
+          path = sys.argv[1]
+          if not path:
+              raise SystemExit("Could not locate rpm.erb inside fpm toolset")
           with open(path, "r") as f:
               content = f.read()
           target = "%install\n# noop\n"
@@ -76,10 +81,10 @@ jobs:
           if target in content:
               with open(path, "w") as f:
                   f.write(content.replace(target, replacement, 1))
-              print("Patched fpm rpm.erb successfully")
+              print("Patched fpm rpm.erb successfully:", path)
           else:
-              print("fpm rpm.erb already patched or target not found")
-          '
+              print("fpm rpm.erb already patched or target not found:", path)
+          PY
 
       - name: Build desktop packages
         working-directory: electron
