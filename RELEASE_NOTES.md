@@ -1,11 +1,12 @@
-# Proxy Press v0.12.0
+# Proxy Press v0.12.1
 
-## Workspace & Quick print
+## Card-adding & workspace redesign
 
-- **Quick print by default & redesigned Deck Picker.** Opens into a temporary Quick print workspace without spawning empty saved decks or clobbering saved projects, preserving your printer, alignment, cutting, and color settings while keeping deck-specific cardbacks isolated. Create, rename, duplicate, or delete saved decks inline (with Undo), or promote a Quick print via **Save as deck…**.
-- **Sidebar Quick Add & in-modal unmatched card suggestions.** Type a card name directly at the top of the card list with live Scryfall autocomplete and Enter-to-add. Unmatched decklist typos now appear directly inside the **Add cards** dialog with one-click **Add** and **Add all suggestions**.
-- **Bulk card selection & actionable preflight warnings.** Select ranges or individual copies to bulk delete with Undo, and resolve missing-art or preflight warnings directly from the status bar.
-- **Good UI polish.** Clearer header labels (`Help`, `Backups`), calmer segmented toggles so **Download PDF** stands out as the sole primary CTA, sticky Calibrate save bar with single-sided back-field collapse, manual-flip accordion inside auto-duplex Print instructions, and immediate **Reset settings** with Undo.
+- **Unified 3-tab Add cards dialog.** Paste a decklist, Moxfield/Archidekt link, or drop/choose `.txt`/`.dec`/`.csv`/`.json`/`.xml` files in **Decklist & link** (with an inline Add / Replace toggle), drop or paste card images and launch the Card Maker in **Images & custom**, or add needed tokens and browse deck ideas in **Tokens & ideas**. Offline artwork folder tools moved cleanly into **Backups & data**.
+- **Smarter sidebar Quick Add.** Type natural MTG syntax (`4 Lightning Bolt`, `2x Sol Ring (CMM) 410`) with rich full-width autocomplete (highlighted match, `+N` pill, cached mana cost/type, and `×N in deck` count), inline loading feedback, inline typo suggestions right beneath the input on misses, and automatic handoff to the Add cards dialog when pasting a multi-line list or deck URL.
+- **Single-step inline typo recovery.** When an imported list contains misspelled cards, the review dialog now fetches close matches inline so you can include fixes (individually or all at once) and finish importing in a single click — and unmatched decklists show one-click **Add** / **Add all suggestions** directly inside the Add cards dialog.
+- **Consistent empty-deck layout & Quick print by default.** Opens into a temporary Quick print workspace without spawning empty saved decks or shifting the sidebar when adding your first card. Create, rename, duplicate, or delete saved decks inline (with Undo), or promote a Quick print via **Save as deck…**.
+- **Bulk card selection, actionable preflight warnings & UI polish.** Select ranges or individual copies to bulk delete with Undo, resolve art/preflight warnings directly from the status bar, and enjoy clearer header labels (`Help`, `Backups`), calmer segmented toggles so **Download PDF** is the sole primary CTA, sticky Calibrate save bar, and immediate **Reset settings** with Undo.
 
 ## Accounts, sync & security
 
