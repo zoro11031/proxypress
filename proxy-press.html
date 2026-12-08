@@ -79,13 +79,16 @@ header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:ce
 .account-btn.syncing .acct-dot{display:inline-block;background:var(--accent)}
 .account-btn.sync-error .acct-dot{display:inline-block;background:var(--warning)}
 .account-btn .lbl{max-width:120px;overflow:hidden;text-overflow:ellipsis}
-#mobileUtilMenu{display:none}
-#mobileUtilMenu>summary{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:var(--ctl);padding:0 10px;border:1px solid var(--field);border-radius:var(--r-sm);background:var(--panel2);color:var(--text);font-size:12px;font-weight:600}
-/* Under 1250px the label would take the deck name's room: an icon, like Help. */
-@media(max-width:1250px){
-  #btnShare,#btnAccount{width:var(--ctl);min-width:var(--ctl);height:var(--ctl);min-height:0;padding:0;border-radius:50%;justify-content:center;background:none;border-color:var(--hair);color:var(--muted)}
+/* Header utility controls: uniform square-shouldered buttons across all breakpoints */
+.hdr-util{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--ctl);padding:0 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;list-style:none}
+.hdr-util:hover{border-color:rgb(var(--accent-rgb) / .45);color:var(--text)}
+.hdr-util::-webkit-details-marker{display:none}
+#appMenu>summary{width:var(--ctl);padding:0}
+#appMenu .mob-only{display:none}
+@media(max-width:1260px){
+  #btnShare,#btnAccount{width:var(--ctl);min-width:var(--ctl);padding:0;justify-content:center}
   #btnShare .lbl,#btnAccount .lbl{display:none}
-  #btnAccount.signed-in{position:relative;color:var(--text);border-color:var(--field)}
+  #btnAccount.signed-in{position:relative}
   #btnAccount.signed-in .acct-dot{position:absolute;top:5px;right:5px}
 }
 header h1{font-size:18px;margin:0 2px 0 0;letter-spacing:.2px;display:flex;align-items:center;gap:8px;white-space:nowrap}
@@ -911,8 +914,8 @@ body.has-cards #importDrawer:not([open]){display:none}
 }
 .proof-placeholder{position:absolute;z-index:2;display:grid;place-items:center;text-align:center;padding:4px;overflow:hidden;background:var(--paper-2);color:var(--paper-ink);border:1px dashed var(--paper-edge);pointer-events:none}
 /* Order gallery */
-body[data-mode=order] .stage-controls{display:none}
-body[data-mode=order] #stage{min-width:0;overflow-y:scroll;scrollbar-gutter:stable}
+body[data-mode=order] #stage{min-width:0;overflow-y:scroll;scrollbar-gutter:stable;padding-top:0}
+body[data-mode=order] .stage-controls{margin-top:0;margin-bottom:16px}
 body[data-mode=order] .order-gallery{width:100%;min-width:0}
 body[data-mode=order] .gal{display:grid;grid-template-columns:repeat(auto-fill,var(--order-card-width,180px));gap:14px;justify-content:start;align-items:start}
 body[data-mode=order] .gal .tile{display:block;width:100%;padding:6px;min-width:0}
@@ -1627,13 +1630,222 @@ body:not(.has-cards) #toggleSidebar{display:none}
 #printSettingsView .guide-presets button{flex-direction:row;justify-content:flex-start;align-items:center;gap:5px;padding:4px 6px;min-height:30px;font-size:12px;text-align:left}
 #printSettingsView .guide-presets svg{width:13px;height:16px;flex:none}
 #setupGroup-color{grid-template-columns:6.2em minmax(0,1fr) auto}
+/* ---------- Redesign: Unified Header, Symmetric Rails, Floating Preflight, Tabbed Inspector ---------- */
+button.accent-outline{border-color:rgb(var(--accent-rgb) / .48);background:var(--accent-wash);color:var(--accent2);font-weight:600}
+button.accent-outline:hover{border-color:var(--accent);background:rgb(var(--accent-rgb) / .2)}
+
+/* Header: collision-free 3-zone grid across every viewport */
+main{overflow:hidden}
+header{grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;padding:8px 14px}
+.hzone-deck{justify-content:center;flex-wrap:nowrap;min-width:0;gap:6px}
+.hzone-act{gap:6px;flex-wrap:nowrap}
+header .deckbar{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto}
+.deck-picker{min-width:0;flex:0 1 auto}
+.deck-picker>summary{max-width:clamp(100px,19vw,230px);min-width:0;padding:0 9px 0 10px;border-radius:var(--r-sm)}
+#btnSaveTempDeck{flex:none;min-height:var(--ctl);padding:0 10px;font-size:12px;border-radius:var(--r-sm)}
+@media(min-width:821px) and (max-width:1180px){
+  .deck-picker>summary{max-width:clamp(96px,15vw,165px)}
+  header h1{font-size:16px}
+  #modeSeg button{padding:5px 9px;font-size:13px}
+}
+@media(min-width:821px) and (max-width:1040px){
+  header h1{font-size:0;gap:0}
+  #btnSaveTempDeck{padding:0 8px}
+}
+@media(max-width:820px){
+  header{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;padding:6px 10px;gap:6px 8px}
+  header h1{grid-row:1;grid-column:1;font-size:14px}
+  .hzone-brand,.hzone-act{display:contents}
+  #modeSeg{grid-row:1;grid-column:2;justify-self:start}
+  #btnAccount,#btnShare{display:none!important}
+  #appMenu{grid-row:1;grid-column:3;justify-self:end}
+  #appMenu .mob-only:not([hidden]){display:block}
+  #appMenu hr.mob-only{display:block}
+  .hzone-deck{grid-row:2;grid-column:1/3;justify-content:flex-start;min-width:0}
+  .deck-picker>summary{max-width:100%}
+  #btnSaveTempDeck{display:none!important}
+  #exportSplit{grid-row:2;grid-column:3;justify-self:end}
+  #saveStatus.is-saved,#saveStatus.is-temp{display:none}
+}
+@media(max-width:420px){
+  header h1{font-size:0;gap:0}
+  #modeSeg .lbl-long{display:none}
+  #modeSeg .lbl-short{display:inline}
+}
+
+/* Symmetric panel toggles & unified stage toolbar */
+.stage-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:7px 16px;min-height:48px;background:var(--panel);border-bottom:1px solid var(--line)}
+.stage-controls .stage-heading{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap}
+.stage-controls .toolbar,.stage-controls .toolbar-views{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.rail-toggle{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border-radius:var(--r-sm);background:var(--panel2);border:1px solid var(--line);color:var(--muted);flex:none;display:inline-flex;align-items:center;justify-content:center}
+.rail-toggle:hover{color:var(--text);border-color:var(--field)}
+#toggleSidebar{font-size:inherit;width:32px;min-width:32px;height:32px;min-height:32px;padding:0;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+#toggleSidebar::before{display:none!important;content:none!important}
+#toggleSidebar[aria-expanded=true]{color:var(--accent2);border-color:rgb(var(--accent-rgb) / .38);background:var(--accent-wash)}
+body:not(.has-cards) #toggleSidebar{display:inline-flex}
+@media(min-width:821px){
+  #btnShowPrintSetup{display:none}
+  body.settings-collapsed #btnShowPrintSetup{display:inline-flex}
+}
+@media(max-width:820px){
+  #toggleSidebar,#btnShowPrintSetup{display:none!important}
+}
+.order-bar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.order-bar-title{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.order-bar-title b{font-size:14px;font-weight:650;color:var(--text)}
+.order-bar-title .num{font-size:12px;color:var(--muted)}
+.order-size-ctl{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.order-size-ctl select{width:auto;min-height:30px;padding:2px 8px;font-size:12px}
+#previewZoomControls{display:flex;align-items:center;gap:4px}
+#previewZoomControls .zoom-step{width:26px;min-width:26px;min-height:28px;padding:0;font-size:15px;font-weight:600;line-height:1}
+#previewZoomControls #zoomValue{font-size:12px;color:var(--muted);min-width:38px;text-align:right}
+#previewZoomControls #zoomFit{min-height:28px;padding:0 9px;font-size:12px}
+@media(max-width:1100px){
+  #stage .toolbar #zoom{width:54px}
+}
+@media(max-width:820px){
+  body[data-mode=print] #stage{padding:0 10px 80px 24px}
+  body[data-mode=print] .stage-controls{margin:0 -10px 10px -24px;padding:6px 10px 6px 12px;left:-24px;gap:6px}
+  body[data-mode=print] #previewZoomControls #zoom{display:none}
+  body[data-mode=print] #previewZoomControls{order:4;flex:0 0 auto;margin-left:auto}
+  body[data-mode=print] #previewSheetNav{flex:1 1 140px}
+  body[data-mode=order] #stage{padding:0 10px 80px}
+  body[data-mode=order] .stage-controls{margin:0 -10px 10px;padding:6px 10px;left:-10px}
+}
+
+/* Compact status bar + floating grouped Issues Popover (never shifts the sheet) */
+.preflight{position:relative;z-index:20;margin:-14px 0 12px;padding:0;font-size:12px}
+body[data-mode=print] .stage-controls+.preflight{margin:-16px 0 16px}
+body[data-mode=order] .stage-controls+.preflight{margin:-6px 0 12px}
+@media(max-width:820px){
+  body[data-mode=print] .stage-controls+.preflight{margin:0 0 14px}
+}
+.preflight-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 10px;border-radius:var(--r-sm);background:var(--panel);border:1px solid var(--hair)}
+.pf-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.preflight.has-issues .pf-dot{background:var(--warning)}
+.preflight.has-errors .pf-dot{background:var(--danger)}
+.preflight.has-issues .preflight-line{border-color:rgb(var(--warning-rgb) / .35);background:rgb(var(--warning-rgb) / .06)}
+.preflight.has-errors .preflight-line{border-color:rgb(var(--danger-rgb) / .4);background:rgb(var(--danger-rgb) / .08)}
+.pf-toggle{min-height:24px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--accent2);text-decoration:none}
+.pf-toggle:hover{border-color:var(--accent);color:var(--text)}
+#btnPreflightToggle{min-height:24px;padding:1px 8px;border:1px solid var(--line);background:var(--panel2);color:var(--accent2);text-decoration:none;border-radius:var(--r-sm);font-weight:600}
+#btnPreflightToggle:hover{border-color:var(--accent);color:var(--text)}
+.preflight-popover{position:absolute;top:calc(100% + 6px);left:0;width:min(540px,calc(100vw - 40px));max-height:min(62vh,460px);overflow-y:auto;background:var(--panel);border:1px solid var(--field);border-radius:var(--r-lg);box-shadow:var(--elevation);padding:12px 14px;z-index:40}
+.pf-pop-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--hair)}
+.pf-pop-hdr b{font-size:13px;font-weight:650;color:var(--text)}
+.pf-pop-hdr button{min-height:26px;width:26px;padding:0;border:0;background:none;color:var(--muted);font-size:18px;line-height:1}
+.pf-pop-hdr button:hover{color:var(--text);background:var(--panel2)}
+#preflightBody{margin-top:0;max-width:none}
+#preflightBody .warn{margin:0;padding:0;background:none;border:0}
+#preflightBody .review-issues,#preflightBody .order-issues{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+#preflightBody .review-issues li,#preflightBody .order-issues li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:7px 0;border-top:1px solid var(--hair);font-size:12.5px}
+.issue-group{margin-top:6px;border-top:1px solid var(--hair);padding-top:6px}
+.issue-group>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none;padding:4px 0;font-size:12.5px;color:var(--warning);font-weight:600}
+.issue-group>summary::-webkit-details-marker{display:none}
+.issue-group-title{display:inline-flex;align-items:center;gap:6px}
+.issue-group-title::before{content:'▸';font-size:11px;opacity:.7;transition:transform .15s}
+.issue-group[open] .issue-group-title::before{transform:rotate(90deg)}
+.issue-group-acts{display:inline-flex;align-items:center;gap:6px}
+.issue-group .review-issues{margin:4px 0 0 12px;border-left:1px solid var(--hair);padding-left:10px}
+@media(max-width:820px){
+  .preflight-line{display:flex;width:100%;flex-wrap:nowrap;justify-content:space-between;padding:4px 8px;gap:6px}
+  .preflight-line #barStatus{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .preflight-line #btnPreflightToggle{flex:none}
+  .preflight-popover{position:fixed;left:10px;right:10px;top:auto;bottom:calc(68px + env(safe-area-inset-bottom));width:auto;max-height:58dvh}
+}
+
+/* Option B: Tabbed Print Settings Inspector with pinned summary footer */
+#printSettingsView{padding:0;overflow:hidden;display:none;flex-direction:column}
+@media(min-width:821px){
+  #printSettingsView{display:flex}
+  body.settings-collapsed #printSettingsView{display:none}
+}
+@media(max-width:820px){
+  body[data-workspace-view=setup] #printSettingsView{display:flex;border-left:0;padding:0}
+}
+.settings-panel-hdr{position:static;flex:none;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+#printSettingsView .insp-note{flex:none;margin:0;padding:10px 14px;background:rgb(var(--accent-rgb) / .08);border-bottom:1px solid rgb(var(--accent-rgb) / .3)}
+.setup-top{flex:none;padding:10px 14px;border-bottom:1px solid var(--line);gap:0}
+.inspector-tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--sunk);border-bottom:1px solid var(--line);padding:0 6px}
+.inspector-tabs button{min-height:36px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);font-size:12px;font-weight:500;padding:0 4px;gap:5px;white-space:nowrap}
+.inspector-tabs button:hover{color:var(--text)}
+.inspector-tabs button.on{color:var(--accent2);font-weight:600;border-bottom-color:var(--accent)}
+.inspector-tabs .tab-dot{width:6px;height:6px;border-radius:50%;display:none;flex:none}
+.inspector-tabs .tab-dot.measured{display:inline-block;background:var(--ok)}
+.inspector-tabs .tab-dot.manual,.inspector-tabs .tab-dot.saved{display:inline-block;background:var(--accent)}
+.inspector-tabs .tab-dot.estimated{display:inline-block;background:var(--warning)}
+.settings-pages-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 14px 16px;scrollbar-gutter:stable}
+#printSettingsView .settings-page{border-bottom:0}
+#printSettingsView .sec-body{padding:0;gap:12px}
+#printSettingsView .sub-rule{border-top:1px solid var(--hair);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+#printSettingsView .sub-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#printSettingsView .sub-hdr .sub-val{font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#printSettingsView .guide-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#printSettingsView .guide-presets button{justify-content:center;padding:5px 4px;min-height:32px;font-size:12px;white-space:nowrap;overflow:hidden}
+#printSettingsView .guide-presets svg{width:13px;height:15px;flex:none}
+#printSettingsView .alignment-col{border-top:1px solid var(--hair);padding:12px 0 0;gap:10px}
+#printSettingsView .alignment-col:first-child{border-top:0;padding-top:0}
+#printSettingsView .col-actions{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+#printSettingsView .cal-hdr{padding:0;gap:2px}
+#printSettingsView .cal-save{position:static;margin:6px 0 0;padding:10px 0 0;border-top:1px solid var(--hair);background:none}
+.color-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.color-tools-grid button{min-height:32px;padding:4px 8px;font-size:12px;width:100%}
+.color-tools-grid #resetColors{grid-column:1/-1}
+.inspector-foot{flex:none;border-top:1px solid var(--line);background:var(--sunk);padding:9px 14px;display:flex;flex-direction:column;gap:3px}
+.inspector-foot .foot-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font:12px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+.inspector-foot .foot-row b{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inspector-foot .foot-align{color:var(--muted);white-space:nowrap;flex:none}
+.inspector-foot .foot-align.measured{color:var(--ok)}
+.inspector-foot .foot-align.estimated{color:var(--warning)}
+.inspector-foot .foot-align.manual,.inspector-foot .foot-align.saved{color:var(--accent2)}
+.inspector-foot .foot-chips{font:11.5px/1.35 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Order bracket visualizer card */
+.order-bracket-card{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-md)}
+.order-bracket-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px}
+.order-bracket-top b{color:var(--text);font-weight:600}
+.order-bracket-top .num{color:var(--accent2);font-weight:600}
+.order-bracket-bar{height:5px;border-radius:3px;background:var(--panel2);overflow:hidden}
+.order-bracket-bar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width var(--motion-quick) var(--ease-out)}
+.order-bracket-card .hint{margin:0;font-size:11.5px}
+
+/* Clean Empty State & Card List Density */
+body:not(.has-cards) #btnMultiSelect{display:none}
+body:not(.has-cards) #sidebarEmptyHint{display:none}
+#cardList .card-details .row{align-items:center;gap:6px;min-width:0}
+#cardList .card-details .meta{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cardList .card-details .row .queue-card-issues{flex:0 0 auto;display:inline-flex;gap:4px;overflow:visible}
+#cardList .queue-card-issues button{min-height:18px;padding:0 5px;border-radius:var(--r-sm);background:rgb(var(--warning-rgb) / .13);border:1px solid rgb(var(--warning-rgb) / .35);color:var(--warning);font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap}
+#cardList .queue-card-issues button.missing_art,#cardList .queue-card-issues button.missing_back,#cardList .queue-card-issues button.unreadable{background:rgb(var(--danger-rgb) / .15);border-color:rgb(var(--danger-rgb) / .4);color:var(--danger)}
+#cardList .queue-card-issues button:hover{filter:brightness(1.15)}
+.decklist-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;padding:9px 2px 2px;border-top:3px double var(--text);font-family:var(--mono);font-variant-numeric:tabular-nums}
+.decklist-total b{font-size:14px;font-weight:700;color:var(--text)}
+.decklist-total span{font-size:12px;color:var(--muted)}
+@media(max-width:820px){
+  #cardList .queue-card-issues button{min-height:28px;padding:2px 7px;font-size:12px}
+}
+
+/* Custom Card Maker: fit canvas cleanly without vertical clipping */
+.cc-stage{width:clamp(300px,36vw,400px);justify-content:center}
+.cc-canvas-wrap{display:flex;align-items:center;justify-content:center;max-width:100%}
+.cc canvas{max-height:calc(100vh - 230px);width:auto!important;height:auto!important;max-width:100%;object-fit:contain}
+@media(max-width:860px){
+  .cc-stage{width:auto}
+  .cc canvas{max-height:52dvh}
+}
+
+/* Foil Preview & Color Cal visual consistency */
+.foil-cmp-col{background:none;border:0;border-top:1px solid var(--hair);border-radius:0;padding:10px 0 0}
+.foil-ctrl-group{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0}
+.ccal-empty-pred{width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px 10px;border:1.5px dashed var(--line);border-radius:var(--r-md);color:var(--muted);font-size:12px;line-height:1.4}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header>
   <div class="hzone hzone-brand">
-    <h1><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg transform='rotate%28-15 24 35%29'%3E%3Crect x='9' y='10' width='28' height='40' rx='3' fill='%235a5c61' stroke='%230F1115' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%28-6 29 34%29'%3E%3Crect x='15' y='10' width='28' height='40' rx='3' fill='%233c3e43' stroke='%230F1115' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%285 36 33%29'%3E%3Crect x='23' y='11' width='28' height='41' rx='3' fill='%231d1e20' stroke='%230F1115' stroke-width='1.2'/%3E%3Crect x='25.5' y='13.5' width='23' height='36' rx='2' fill='none' stroke='%233daee9' stroke-width='1.8'/%3E%3Cpath d='M 32 21 H 38 C 42.5 21 44.5 23 44.5 26.5 C 44.5 30 42.5 31.8 38 31.8 H 35 V 38.5 H 37 V 40 H 30.5 V 38.5 H 32 V 22.5 H 30.5 V 21 Z M 35 23 V 29.8 H 37.8 C 40.5 29.8 41.8 28.5 41.8 26.5 C 41.8 24.5 40.5 23 37.8 23 Z' fill='%23EDF7F8'/%3E%3C/g%3E%3C/svg%3E" alt="" width="26" height="26" class="logo">Proxy<span>Press</span></h1>
+    <h1><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg transform='rotate%28-15 24 35%29'%3E%3Crect x='9' y='10' width='28' height='40' rx='3' fill='%235a5c61' stroke='%230F1115' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%28-6 29 34%29'%3E%3Crect x='15' y='10' width='28' height='40' rx='3' fill='%233c3e43' stroke='%230F1115' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%285 36 33%29'%3E%3Crect x='23' y='11' width='28' height='41' rx='3' fill='%231d1e20' stroke='%230F1115' stroke-width='1.2'/%3E%3Crect x='25.5' y='13.5' width='23' height='36' rx='2' fill='none' stroke='%233daee9' stroke-width='1.8'/%3E%3Cpath d='M 32 21 H 38 C 42.5 21 44.5 23 44.5 26.5 C 44.5 30 42.5 31.8 38 31.8 H 35 V 38.5 H 37 V 40 H 30.5 V 38.5 H 32 V 22.5 H 30.5 V 21 Z M 35 23 V 29.8 H 37.8 C 40.5 29.8 41.8 28.5 41.8 26.5 C 41.8 24.5 40.5 23 37.8 23 Z' fill='%23EDF7F8'/%3E%3C/g%3E%3C/svg%3E" alt="" width="24" height="24" class="logo">Proxy<span>Press</span></h1>
     <div class="seg" id="modeSeg" role="group" aria-label="Mode">
       <button data-mode="print" aria-pressed="true" aria-label="Print at home"><span class="lbl-long">Print at home</span><span class="lbl-short" aria-hidden="true">Print</span></button>
       <button data-mode="order" aria-pressed="false" aria-label="Order prints"><span class="lbl-long">Order prints</span><span class="lbl-short" aria-hidden="true">Order</span></button>
@@ -1661,7 +1873,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
         </div>
       </details>
       <details class="menu" id="deckMenu">
-        <summary title="Card list options" aria-label="Card list options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
+        <summary title="Deck options" aria-label="Deck options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
         <div class="menu-list" role="menu">
           <button id="deckSaveTemp" role="menuitem" hidden>Save as deck…</button>
           <button id="deckNew" role="menuitem" hidden>New deck</button>
@@ -1680,20 +1892,20 @@ body:not(.has-cards) #toggleSidebar{display:none}
         </div>
       </details>
     </div>
-    <span class="stats" id="stats"></span><span id="saveStatus" class="is-saved" role="status">Saved</span><button id="retrySave" hidden>Retry save</button><button type="button" id="btnSaveTempDeck" hidden>Save as deck…</button>
+    <button type="button" id="btnSaveTempDeck" title="Save this temporary session as a deck" hidden>Save deck</button>
+    <span class="stats" id="stats"></span><span id="saveStatus" class="is-saved" role="status" hidden>Saved</span><button id="retrySave" hidden>Retry save</button>
   </div>
   <div class="hzone hzone-act">
-    <button type="button" id="btnAccount" class="account-btn" hidden title="Account" aria-label="Account"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.8"/><path d="M3 13.5c.8-2.6 2.7-4 5-4s4.2 1.4 5 4"/></svg><span class="acct-dot" aria-hidden="true"></span><span class="lbl" id="btnAccountLabel">Sign in</span></button>
-    <button id="btnHelp" title="Help" aria-label="Help"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"/><circle cx="8" cy="11.6" r=".5"/></svg><span class="lbl">Help</span></button>
-    <button id="btnSettings" title="Backups and data" aria-label="Backups and data"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg><span class="lbl">Backups</span></button>
-    <button type="button" id="btnShare" class="share-btn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.5M5 5.2 8 2.2l3 3M3.5 8.5v5h9v-5"/></svg><span class="lbl">Share</span></button>
-    <details class="menu" id="mobileUtilMenu">
-      <summary aria-label="Menu"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></summary>
+    <button type="button" id="btnShare" class="hdr-util share-btn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.5M5 5.2 8 2.2l3 3M3.5 8.5v5h9v-5"/></svg><span class="lbl">Share</span></button>
+    <button type="button" id="btnAccount" class="hdr-util account-btn" hidden title="Account" aria-label="Account"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.8"/><path d="M3 13.5c.8-2.6 2.7-4 5-4s4.2 1.4 5 4"/></svg><span class="acct-dot" aria-hidden="true"></span><span class="lbl" id="btnAccountLabel">Sign in</span></button>
+    <details class="menu" id="appMenu">
+      <summary class="hdr-util" title="Backups, help &amp; shortcuts" aria-label="Menu"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></svg></summary>
       <div class="menu-list" role="menu">
-        <button type="button" id="mobAccount" role="menuitem" hidden>Sign in</button>
-        <button type="button" id="mobShare" role="menuitem">Share deck…</button>
-        <button type="button" id="mobBackups" role="menuitem">Backups &amp; data</button>
-        <button type="button" id="mobHelp" role="menuitem">Help &amp; shortcuts</button>
+        <button type="button" id="mobAccount" class="mob-only" role="menuitem" hidden>Sign in</button>
+        <button type="button" id="mobShare" class="mob-only" role="menuitem">Share deck…</button>
+        <hr class="mob-only" role="separator">
+        <button type="button" id="btnSettings" role="menuitem">Backups &amp; data…</button>
+        <button type="button" id="btnHelp" role="menuitem">Help &amp; shortcuts</button>
       </div>
     </details>
     <div class="split" id="exportSplit">
@@ -1925,16 +2137,15 @@ body:not(.has-cards) #toggleSidebar{display:none}
       <!-- ROTARY TRIMMER SECTION -->
       <div id="rotarySection">
         <div id="cutStatus"></div>
-        <span class="flabel" id="guidesLabel">Printed cut guides</span>
+        <div class="sub-hdr"><span class="flabel" id="guidesLabel" style="white-space:nowrap">Cut guides</span><span class="sub-val" id="guidesValLabel"></span></div>
         <div class="guide-presets" role="group" aria-labelledby="guidesLabel">
-          <button type="button" data-guide="all"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38" stroke-dasharray="2 2" opacity=".7"/><path d="M3 13V3h10m10 0h10v10M3 31v10h10m10 0h10V31"/><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>All</button>
-          <button type="button" data-guide="lines"><svg viewBox="0 0 36 44" aria-hidden="true"><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>Sheet cut lines</button>
-          <button type="button" data-guide="corners"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M3 13V3h10m10 0h10v10M3 31v10h10m10 0h10V31"/></svg>Corner brackets</button>
-          <button type="button" data-guide="outline"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38"/></svg>Card outlines</button>
-          <button type="button" data-guide="margin"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M10 1v6m16-6v6M10 37v6m16-6v6M1 13h6m22 0h6M1 31h6m22 0h6"/></svg>Margin marks</button>
-          <button type="button" data-guide="none"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38" stroke-dasharray="2 3" opacity=".3"/><path d="m6 36 24-28"/></svg>No guides</button>
+          <button type="button" data-guide="all" title="Enable sheet cut lines, corner brackets, and card outlines"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38" stroke-dasharray="2 2" opacity=".7"/><path d="M3 13V3h10m10 0h10v10M3 31v10h10m10 0h10V31"/><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>All</button>
+          <button type="button" data-guide="lines" title="Full-sheet cut lines"><svg viewBox="0 0 36 44" aria-hidden="true"><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>Cut lines</button>
+          <button type="button" data-guide="corners" title="Corner brackets on each card"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M3 13V3h10m10 0h10v10M3 31v10h10m10 0h10V31"/></svg>Corners</button>
+          <button type="button" data-guide="outline" title="Full border outline around each card"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38"/></svg>Outlines</button>
+          <button type="button" data-guide="margin" title="Cut ticks in the outer sheet margin only"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M10 1v6m16-6v6M10 37v6m16-6v6M1 13h6m22 0h6M1 31h6m22 0h6"/></svg>Margin</button>
+          <button type="button" data-guide="none" title="Print without cut guides"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38" stroke-dasharray="2 3" opacity=".3"/><path d="m6 36 24-28"/></svg>None</button>
         </div>
-        <p class="hint" style="margin:6px 0 0">Combine Sheet cut lines, Corner brackets, and Card outlines, or pick All, Margin marks, or No guides.</p>
 
         <details class="adv" id="rotaryAdvDrawer" style="margin-top:12px">
           <summary>Guide appearance</summary>
@@ -2082,16 +2293,16 @@ body:not(.has-cards) #toggleSidebar{display:none}
         <button id="manageShares">Manage share links…</button>
       </section>
       <section class="data-group" aria-labelledby="offlineArtHeading">
-        <h3 id="offlineArtHeading">Local artwork &amp; order files</h3>
-        <p class="hint">Match a folder of card images by filename, or open an existing order XML.</p>
+        <h3 id="offlineArtHeading">Local artwork &amp; order XML</h3>
+        <p class="hint">Match a local folder of card images by filename, or open and attach images to an order XML file.</p>
         <div class="row">
-          <button id="btnLocalDir">Use image folder…</button>
-          <button id="btnMpc">Open order file…</button>
+          <button id="btnLocalDir">Match image folder…</button>
+          <button id="btnMpc">Import order XML…</button>
         </div>
         <span class="hint" id="localStatus"></span>
         <div class="row" style="margin-top:6px">
-          <button id="btnMpcFiles">Attach images…</button>
-          <button id="btnMpcFolder">Attach folder…</button>
+          <button id="btnMpcFiles">Attach images to XML…</button>
+          <button id="btnMpcFolder">Attach folder to XML…</button>
         </div>
       </section>
       <section class="data-group" id="earlierGroup" aria-labelledby="earlierHeading" hidden>
@@ -2113,44 +2324,63 @@ body:not(.has-cards) #toggleSidebar{display:none}
 
   <section id="stage">
     <div class="stage-controls">
-    <div class="stage-heading">
-      <h2 class="proof-kicker print-only visually-hidden">Sheet preview</h2>
-      <div class="sheet-nav print-only" id="previewSheetNav" hidden>
-        <button type="button" id="btnSheetPrev" class="icon" aria-label="Previous sheet"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
-        <select id="sheetJumpSel" aria-label="Jump to sheet"></select>
-        <button type="button" id="btnSheetNext" class="icon" aria-label="Next sheet"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
-      </div>
-      <b id="workspaceTitle" style="display:none">Untitled deck</b>
-      <span id="previewSummary" style="display:none"></span>
-      <div class="seg proof-views print-only" id="proofViewSeg" role="group" aria-label="Preview side" hidden>
-        <button type="button" id="btnProofFront" class="on" aria-pressed="true" title="Front (F)">Front</button>
-        <button type="button" id="btnProofBack" aria-pressed="false" title="Back (B)">Back</button>
-        <button type="button" id="btnProofBoth" aria-pressed="false" title="Front with the backs' outlines over it (O)" hidden>Both</button>
-      </div>
-      <button type="button" id="btnProofGuides" class="toggle print-only" aria-pressed="false" title="Show cut guides (G)" hidden>Guides</button>
-    </div>
-    <div class="toolbar">
-      <div class="toolbar-cluster print-only quick-paper-cluster" style="display:none">
-        <select id="quickPaper" aria-label="Preview paper size"></select>
-        <div class="seg paper-direction" role="group" aria-label="Paper orientation"><button data-orientation="portrait">Portrait</button><button data-orientation="landscape">Landscape</button></div>
-      </div>
-      <div class="toolbar-views">
-        <div class="toolbar-cluster" id="previewZoomControls" hidden>
-          <label><input type="range" id="zoom" min="0.1" max="5" step="0.01" value="2.4" aria-label="Zoom"> <span id="zoomValue">100%</span></label>
-          <button class="icon" id="zoomFit" title="Fit sheet (Ctrl+0)">Fit</button>
+      <div class="stage-heading">
+        <button type="button" id="toggleSidebar" class="rail-toggle" aria-controls="tab-cards" aria-expanded="true" title="Hide card list (Ctrl+B)" aria-label="Toggle card list"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="6" y1="2.5" x2="6" y2="13.5"/></svg></button>
+        <h2 class="proof-kicker print-only visually-hidden">Sheet preview</h2>
+        <div class="sheet-nav print-only" id="previewSheetNav" hidden>
+          <button type="button" id="btnSheetPrev" class="icon" aria-label="Previous sheet" title="Previous sheet ([)"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+          <select id="sheetJumpSel" aria-label="Jump to sheet"></select>
+          <button type="button" id="btnSheetNext" class="icon" aria-label="Next sheet" title="Next sheet (])"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
         </div>
-        <input type="checkbox" id="showBacks" checked style="display:none">
-        <input type="checkbox" id="showCuts" style="display:none">
-        <label class="row order-only"><input type="checkbox" id="orderShowBacks" style="width:auto"> Show double-faced backs</label>
-        <button id="toggleSidebar" aria-controls="tab-cards" aria-expanded="true" title="Show or hide the card list (Ctrl+B)">Hide card list</button>
-        <button type="button" id="btnShowPrintSetup" class="print-only" aria-controls="printSettingsView" aria-expanded="false">Show settings</button>
+        <b id="workspaceTitle" style="display:none">Untitled deck</b>
+        <span id="previewSummary" style="display:none"></span>
+        <div class="seg proof-views print-only" id="proofViewSeg" role="group" aria-label="Preview side" hidden>
+          <button type="button" id="btnProofFront" class="on" aria-pressed="true" title="Front (F)">Front</button>
+          <button type="button" id="btnProofBack" aria-pressed="false" title="Back (B)">Back</button>
+          <button type="button" id="btnProofBoth" aria-pressed="false" title="Front with the backs' outlines over it (O)" hidden>Both</button>
+        </div>
+        <button type="button" id="btnProofGuides" class="toggle print-only" aria-pressed="false" title="Show cut guides (G)" hidden>Guides</button>
+        <div class="order-bar-left order-only" id="orderBarLeft">
+          <span class="order-bar-title"><b>Order gallery</b> <span class="num" id="orderBarCount">0 cards</span></span>
+          <div class="seg" id="orderSideSeg" role="group" aria-label="Gallery side" hidden>
+            <button type="button" data-order-side="front" aria-pressed="true" class="on">Front</button>
+            <button type="button" data-order-side="back" aria-pressed="false">Back</button>
+          </div>
+          <label class="order-size-ctl" id="orderDensityWrap" hidden><span>Size</span><select id="orderDensity" aria-label="Gallery card size"><option value="120">Compact</option><option value="180">Medium</option><option value="240">Large</option></select></label>
+        </div>
       </div>
-    </div>
+      <div class="toolbar">
+        <div class="toolbar-cluster print-only quick-paper-cluster" style="display:none">
+          <select id="quickPaper" aria-label="Preview paper size"></select>
+          <div class="seg paper-direction" role="group" aria-label="Paper orientation"><button data-orientation="portrait">Portrait</button><button data-orientation="landscape">Landscape</button></div>
+        </div>
+        <div class="toolbar-views">
+          <div class="toolbar-cluster print-only" id="previewZoomControls" hidden>
+            <button type="button" class="icon zoom-step" id="zoomOut" aria-label="Zoom out" title="Zoom out (−)">−</button>
+            <input type="range" id="zoom" min="0.1" max="5" step="0.01" value="2.4" aria-label="Zoom">
+            <button type="button" class="icon zoom-step" id="zoomIn" aria-label="Zoom in" title="Zoom in (+)">+</button>
+            <span id="zoomValue" class="num">100%</span>
+            <button type="button" class="icon" id="zoomFit" title="Fit sheet (Ctrl+0)">Fit</button>
+          </div>
+          <input type="checkbox" id="showBacks" checked style="display:none">
+          <input type="checkbox" id="showCuts" style="display:none">
+          <label class="row order-only" style="display:none"><input type="checkbox" id="orderShowBacks" style="width:auto"> Show double-faced backs</label>
+          <button type="button" id="btnShowPrintSetup" class="rail-toggle" aria-controls="printSettingsView" aria-expanded="false" title="Show settings (Ctrl+\)" aria-label="Show settings"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg></button>
+        </div>
+      </div>
     </div>
     <div id="preflight" class="preflight" hidden>
-      <div class="preflight-line"><span class="bar-status" id="barStatus" role="status"></span><button type="button" id="btnPreflightToggle" class="link-btn" aria-expanded="false" aria-controls="preflightBody" hidden>Show</button></div>
+      <div class="preflight-line">
+        <span class="pf-dot" aria-hidden="true"></span>
+        <span class="bar-status" id="barStatus" role="status"></span>
+        <button type="button" id="btnPreflightToggle" class="pf-toggle" aria-expanded="false" aria-controls="preflightBody" hidden>Review issues</button>
+      </div>
       <p id="preflightTip" class="preflight-tip print-only" hidden></p>
-      <div id="preflightBody" hidden>
+      <div id="preflightBody" class="preflight-popover" role="region" aria-label="Print checks" hidden>
+        <div class="pf-pop-hdr">
+          <b id="preflightPopTitle">Checks</b>
+          <button type="button" id="btnPreflightClose" class="icon" aria-label="Close checks">×</button>
+        </div>
         <div id="exportReview" class="print-only"></div>
         <div id="orderSummary" class="order-only"></div>
       </div>
@@ -2166,73 +2396,95 @@ body:not(.has-cards) #toggleSidebar{display:none}
     </div>
   </section>
 
-  <section id="printSettingsView" aria-labelledby="settingsViewTitle">
+  <section id="printSettingsView" aria-labelledby="settingsViewTitle" data-page="layout">
     <div class="settings-panel-hdr">
       <h2 id="settingsViewTitle">Print settings</h2>
-      <button type="button" id="btnCloseSetup" aria-controls="printSettingsView" aria-expanded="true">Hide</button>
+      <button type="button" id="btnCloseSetup" class="rail-toggle" aria-controls="printSettingsView" aria-expanded="true" title="Hide settings (Ctrl+\)" aria-label="Hide settings"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg></button>
     </div>
     <div class="insp-note" id="inspSidesNote" role="status" hidden><p>A double-faced card made this job double-sided.</p><div class="row"><button type="button" id="dfcKeep">Keep double-sided</button><button type="button" id="dfcSeparate">Print backs as separate cards</button></div></div>
+
+    <!-- Print mode top switch + 4-category tab bar -->
+    <div class="setup-top print-only" id="setupTop">
+      <div class="frow">
+        <span class="flabel" id="cutWithLabel">Cut with</span>
+        <div class="seg seg-fill" role="radiogroup" aria-labelledby="cutWithLabel">
+          <button type="button" id="btnCutModeCameo" role="radio">Silhouette</button>
+          <button type="button" id="btnCutModeRotary" role="radio">By hand</button>
+        </div>
+      </div>
+      <span id="setupSavedNote" class="visually-hidden">Print settings saves automatically across decks.</span>
+    </div>
+    <div class="inspector-tabs print-only" id="inspectorTabs" role="tablist" aria-label="Print setting categories">
+      <button type="button" role="tab" id="tabNav-layout" data-insp-tab="layout" aria-controls="settingsPage-layout" aria-selected="true" class="on">Sheet</button>
+      <button type="button" role="tab" id="tabNav-printer" data-insp-tab="printer" aria-controls="settingsPage-printer" aria-selected="false">Printing</button>
+      <button type="button" role="tab" id="tabNav-alignment" data-insp-tab="alignment" aria-controls="settingsPage-alignment" aria-selected="false">Align<i class="tab-dot" id="alignTabDot" aria-hidden="true"></i></button>
+      <button type="button" role="tab" id="tabNav-color" data-insp-tab="color" aria-controls="settingsPage-color" aria-selected="false">Color</button>
+    </div>
+
     <div class="settings-pages-wrap">
       <!-- Order Page -->
       <section class="settings-page order-only" id="settingsPage-order" data-section="order">
-        <h3 class="sec-hd sec-static" id="tabNav-order" tabindex="-1"><span class="sec-name">Order</span><span class="sec-val" id="secVal-order"></span></h3>
+        <span class="visually-hidden" id="tabNav-order">Order</span>
+        <span class="visually-hidden" id="secVal-order"></span>
         <div class="sec-body" id="settingsBody-order">
-        <div class="settings-section">
-          <p class="hint" id="orderBracketInfo" hidden></p>
-          <div class="grid2">
-        <div class="field full"><label for="oStock">Cardstock</label><select id="oStock"></select>
-          <details class="adv" id="stockGuide" style="margin-top:8px">
-            <summary>Compare cardstock</summary>
-            <div class="hint">
-              <dl class="stock-guide">
-                <dt><a href="https://www.makeplayingcards.com/s33-card-stock.aspx" target="_blank" rel="noopener">S33 · Superior Smooth</a> <span class="tag">Default</span></dt>
-                <dd>Smooth paper with a black core.</dd>
-                <dt><a href="https://www.makeplayingcards.com/s30-card-stock.aspx" target="_blank" rel="noopener">S30 · Standard Smooth</a></dt>
-                <dd>Smooth paper with a blue core.</dd>
-                <dt><a href="https://www.makeplayingcards.com/s27-card-stock.aspx" target="_blank" rel="noopener">S27 · Smooth</a></dt>
-                <dd>Basic smooth paper for test decks.</dd>
-                <dt><a href="https://www.makeplayingcards.com/m31-linen-card-stock.aspx" target="_blank" rel="noopener">M31 · Linen</a></dt>
-                <dd>Textured paper with a black core.</dd>
-                <dt><a href="https://www.makeplayingcards.com/plastic-card-stock.aspx" target="_blank" rel="noopener">P10 · Plastic</a></dt>
-                <dd>Water-resistant plastic. Foil is unavailable.</dd>
-              </dl>
-              <p><a href="https://www.makeplayingcards.com/design/card-stock-sample.html" target="_blank" rel="noopener">Cardstock sample pack</a></p>
+          <div class="order-bracket-card" id="orderBracketCard" hidden>
+            <div class="order-bracket-top"><b id="orderBracketLabel">18-card package</b><span class="num" id="orderBracketRatio">0 / 18</span></div>
+            <div class="order-bracket-bar"><i id="orderBracketFill"></i></div>
+            <p class="hint" id="orderBracketInfo"></p>
+          </div>
+          <div class="settings-section">
+            <div class="grid2">
+              <div class="field full"><label for="oStock">Cardstock</label><select id="oStock"></select>
+                <details class="adv" id="stockGuide" style="margin-top:8px">
+                  <summary>Compare cardstock</summary>
+                  <div class="hint">
+                    <dl class="stock-guide">
+                      <dt><a href="https://www.makeplayingcards.com/s33-card-stock.aspx" target="_blank" rel="noopener">S33 · Superior Smooth</a> <span class="tag">Default</span></dt>
+                      <dd>Smooth paper with a black core.</dd>
+                      <dt><a href="https://www.makeplayingcards.com/s30-card-stock.aspx" target="_blank" rel="noopener">S30 · Standard Smooth</a></dt>
+                      <dd>Smooth paper with a blue core.</dd>
+                      <dt><a href="https://www.makeplayingcards.com/s27-card-stock.aspx" target="_blank" rel="noopener">S27 · Smooth</a></dt>
+                      <dd>Basic smooth paper for test decks.</dd>
+                      <dt><a href="https://www.makeplayingcards.com/m31-linen-card-stock.aspx" target="_blank" rel="noopener">M31 · Linen</a></dt>
+                      <dd>Textured paper with a black core.</dd>
+                      <dt><a href="https://www.makeplayingcards.com/plastic-card-stock.aspx" target="_blank" rel="noopener">P10 · Plastic</a></dt>
+                      <dd>Water-resistant plastic. Foil is unavailable.</dd>
+                    </dl>
+                    <p><a href="https://www.makeplayingcards.com/design/card-stock-sample.html" target="_blank" rel="noopener">Cardstock sample pack</a></p>
+                  </div>
+                </details>
+              </div>
+              <div class="field full">
+                <label class="check"><input type="checkbox" id="oFoil"> Foil finish</label>
+                <p class="hint" id="oFoilHint" hidden>Foil is unavailable on plastic.</p>
+              </div>
             </div>
+          </div>
+          <div class="settings-section">
+            <h4>Shared cardback</h4>
+            <div class="row">
+              <img id="oBackThumb" alt="" style="width:46px;height:64px;object-fit:cover;border-radius:3px;background:#000;display:none">
+              <button id="oBackBrowse">Browse cardbacks…</button>
+              <button id="oBackUpload">Upload…</button>
+              <button id="oBackClear" class="danger" style="display:none">Remove</button>
+            </div>
+            <input type="file" id="fileOrderBack" accept="image/*" hidden>
+            <p class="hint" id="oBackHint"></p>
+          </div>
+          <details class="adv" id="orderGuideDrawer">
+            <summary>How to upload your order</summary>
+            <ol class="steps" style="margin:8px 0 4px;padding-left:18px;font-size:12px;color:var(--muted)">
+              <li>Choose <b>Download order ZIP</b> in the top bar.</li>
+              <li>Unzip the folder and open MakePlayingCards (Custom Game Cards, 63×88 mm).</li>
+              <li>Upload fronts, backs, and select your chosen cardstock and finish.</li>
+            </ol>
           </details>
-        </div>
-        <div class="field full">
-          <label class="check"><input type="checkbox" id="oFoil"> Foil</label>
-          <p class="hint" id="oFoilHint" hidden>Foil is unavailable on plastic.</p>
-        </div>
-      </div>
-      <h4>Shared cardback</h4>
-      <div class="row">
-        <img id="oBackThumb" alt="" style="width:46px;height:64px;object-fit:cover;border-radius:3px;background:#000;display:none">
-        <button id="oBackBrowse">Browse cardbacks…</button>
-        <button id="oBackUpload">Upload…</button>
-        <button id="oBackClear" class="danger" style="display:none">Remove</button>
-      </div>
-      <input type="file" id="fileOrderBack" accept="image/*" hidden>
-      <p class="hint" id="oBackHint"></p>
-        </div>
         </div>
       </section>
 
-      <!-- The one switch, and where everything below is kept -->
-      <div class="setup-top print-only" id="setupTop">
-        <div class="frow">
-          <span class="flabel" id="cutWithLabel">Cut with</span>
-          <div class="seg seg-fill" role="radiogroup" aria-labelledby="cutWithLabel">
-            <button type="button" id="btnCutModeCameo" role="radio">Silhouette</button>
-            <button type="button" id="btnCutModeRotary" role="radio">By hand</button>
-          </div>
-        </div>
-        <p class="hint" id="setupSavedNote">Everything here saves automatically and is the same for every deck. Silhouette and hand cut each keep their own paper, layout and alignment.</p>
-      </div>
-
-      <!-- Sheet: the paper and what goes on it -->
-      <section class="settings-page print-only" id="settingsPage-layout" data-section="layout">
-        <h3 class="sec-hd sec-static" id="tabNav-layout" tabindex="-1"><span class="sec-name">Sheet</span><span class="sec-val" id="secVal-layout"></span></h3>
+      <!-- Sheet tab: paper, card size, cutting, and layout options -->
+      <section class="settings-page print-only" id="settingsPage-layout" data-section="layout" role="tabpanel" aria-labelledby="tabNav-layout">
+        <span class="visually-hidden" id="secVal-layout"></span>
         <div class="sec-body" id="settingsBody-layout">
           <div class="grid2" id="paperForm"></div>
           <div id="settingsForm"></div>
@@ -2241,28 +2493,130 @@ body:not(.has-cards) #toggleSidebar{display:none}
         </div>
       </section>
 
-      <!-- Printing: both sides and printer driver reference -->
-      <section class="settings-page print-only" id="settingsPage-printer" data-section="printer">
-        <h3 class="sec-hd sec-static" id="tabNav-printer" tabindex="-1"><span class="sec-name">Printing</span><span class="sec-val" id="secVal-printer"></span></h3>
+      <!-- Printing tab: card backs, duplex, and printer driver reference -->
+      <section class="settings-page print-only" id="settingsPage-printer" data-section="printer" role="tabpanel" aria-labelledby="tabNav-printer" hidden>
+        <span class="visually-hidden" id="secVal-printer"></span>
         <div class="sec-body" id="settingsBody-printer">
           <div id="sidesForm"></div>
-          <div class="field full" id="setupGroup-printer"><label for="printerSel">Printer</label><select id="printerSel"></select></div>
-          <div id="printerGuide"></div>
+          <div class="sub-rule">
+            <div class="field full" id="setupGroup-printer"><label for="printerSel">Printer</label><select id="printerSel"></select></div>
+            <div id="printerGuide"></div>
+          </div>
         </div>
       </section>
 
-      <!-- Alignment: what the job will apply, and the way in to calibrating it -->
-      <section class="settings-page print-only" id="settingsPage-alignment" data-section="alignment">
-        <h3 class="sec-hd sec-static" id="tabNav-alignment" tabindex="-1"><span class="sec-name">Alignment</span><span class="sec-val" id="secVal-alignment"></span></h3>
+      <!-- Align tab: live front & back calibration directly in-panel -->
+      <section class="settings-page print-only" id="settingsPage-alignment" data-section="alignment" role="tabpanel" aria-labelledby="tabNav-alignment" hidden>
+        <span class="visually-hidden" id="secVal-alignment"></span>
         <div class="sec-body" id="settingsBody-alignment">
-          <div id="alignSummary"></div>
-          <div class="row"><button type="button" id="btnOpenCalibrate">Calibrate…</button></div>
+          <div id="alignSummary" hidden></div>
+          <button type="button" id="btnOpenCalibrate" hidden>Calibrate…</button>
+          <div id="calibrateView" class="print-only">
+            <div class="cal-hdr">
+              <button type="button" id="btnCalBack" class="link-btn" hidden>‹ Print settings</button>
+              <span id="calTitle" class="visually-hidden" tabindex="-1">Alignment</span>
+              <p class="hint" id="calContext"></p>
+            </div>
+            <div class="alignment-split-grid" id="setupGroup-calibration">
+              <div class="alignment-col" id="alignFrontCol">
+                <div class="col-hdr">
+                  <h4>Front alignment</h4>
+                  <span id="alignFrontSourceBadge" class="src-badge">Not adjusted</span>
+                </div>
+                <p id="alignFrontValuesText" class="hint" hidden></p>
+                <div class="align-fields-grid">
+                  <div class="field">
+                    <label for="input-offsetX">Offset X (mm)</label>
+                    <input type="number" step="0.05" id="input-offsetX" data-align="offsetX" value="0">
+                    <span class="hint">+ right, − left</span>
+                  </div>
+                  <div class="field">
+                    <label for="input-offsetY">Offset Y (mm)</label>
+                    <input type="number" step="0.05" id="input-offsetY" data-align="offsetY" value="0">
+                    <span class="hint">+ down, − up</span>
+                  </div>
+                  <div class="field">
+                    <label for="input-scaleX">Scale X (%)</label>
+                    <input type="number" step="0.1" min="50" max="150" id="input-scaleX" data-align="scaleX" value="100">
+                  </div>
+                  <div class="field">
+                    <label for="input-scaleY">Scale Y (%)</label>
+                    <input type="number" step="0.1" min="50" max="150" id="input-scaleY" data-align="scaleY" value="100">
+                  </div>
+                  <div class="field full">
+                    <label for="input-printRotate">Rotation (°)</label>
+                    <input type="number" step="0.1" min="-180" max="180" id="input-printRotate" data-align="printRotate" value="0">
+                  </div>
+                </div>
+                <div class="col-actions">
+                  <button type="button" id="btnCal" class="test-action-btn">Print alignment sheet (1 page)</button>
+                </div>
+              </div>
+
+              <div class="cal-single-note" id="alignSingleSidedNote" hidden>
+                <span>Single-sided — turn on card backs in Printing to align backs.</span>
+                <button type="button" class="link-btn" id="btnShowBackAlign">Show back fields</button>
+              </div>
+
+              <div class="alignment-col" id="alignBackCol">
+                <div class="col-hdr">
+                  <h4>Back alignment</h4>
+                  <span id="alignBackSourceBadge" class="src-badge">Not adjusted</span>
+                </div>
+                <div class="align-fields-grid">
+                  <div class="field">
+                    <label for="input-backOffsetX">Extra back offset X (mm)</label>
+                    <input type="number" step="0.01" id="input-backOffsetX" data-align="backOffsetX" value="0">
+                    <span class="hint">+ right, − left</span>
+                  </div>
+                  <div class="field">
+                    <label for="input-backOffsetY">Extra back offset Y (mm)</label>
+                    <input type="number" step="0.01" id="input-backOffsetY" data-align="backOffsetY" value="0">
+                    <span class="hint">+ down, − up</span>
+                  </div>
+                  <div class="field">
+                    <label for="input-backScaleX">Back scale X (%)</label>
+                    <input type="number" step="0.01" min="50" max="150" id="input-backScaleX" data-align="backScaleX" value="100">
+                  </div>
+                  <div class="field">
+                    <label for="input-backScaleY">Back scale Y (%)</label>
+                    <input type="number" step="0.01" min="50" max="150" id="input-backScaleY" data-align="backScaleY" value="100">
+                  </div>
+                  <div class="field full">
+                    <label for="input-backRotate">Back rotation (°)</label>
+                    <input type="number" step="0.01" min="-180" max="180" id="input-backRotate" data-align="backRotate" value="0">
+                  </div>
+                </div>
+                <div class="col-actions">
+                  <button type="button" id="btnDuplexWizard" class="accent-outline test-action-btn">Align front and back…</button>
+                  <button type="button" id="btnDuplexTest" class="test-action-btn">Print double-sided test (2 pages)</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="alignmentInputError" class="warn-inline" style="display:none" role="alert"></div>
+
+            <details class="adv" id="alignmentOverlayDetails">
+              <summary>Compare front and back</summary>
+              <div class="row" style="gap:12px;margin:8px 0">
+                <label class="check"><input type="checkbox" id="proofAlignment"> Show on sheet preview</label>
+                <label>Overlay opacity <input id="alignmentOpacity" type="range" min="10" max="100" value="60"></label>
+              </div>
+              <div id="alignmentOverlay"></div>
+            </details>
+
+            <div class="cal-save">
+              <div id="measuredStarts"></div>
+              <p class="hint" id="calProfileStatus" role="status" aria-live="polite"></p>
+            </div>
+            <div class="grid2" id="calForm" style="display:none"></div>
+          </div>
         </div>
       </section>
 
-      <!-- Color & output -->
-      <section class="settings-page print-only" id="settingsPage-color" data-section="color">
-        <h3 class="sec-hd sec-static" id="tabNav-color" tabindex="-1"><span class="sec-name">Color &amp; output</span><span class="sec-val" id="secVal-color"></span></h3>
+      <!-- Color & output tab -->
+      <section class="settings-page print-only" id="settingsPage-color" data-section="color" role="tabpanel" aria-labelledby="tabNav-color" hidden>
+        <span class="visually-hidden" id="secVal-color"></span>
         <div class="sec-body" id="settingsBody-color">
           <div class="frow" id="setupGroup-color">
             <span class="flabel" id="stockLabel">Stock</span>
@@ -2296,15 +2650,15 @@ body:not(.has-cards) #toggleSidebar{display:none}
             </label>
             <p class="hint" id="whiteBaseHint" hidden></p>
           </div>
-          <details class="adv" id="colorAdvDrawer">
+          <details class="adv" id="colorAdvDrawer" open>
             <summary id="colorAdvSummary">Color adjustments</summary>
             <div id="colorSliders"></div>
-            <div class="row color-tools">
-              <button type="button" id="btnCalibrateColor">Calibrate from scan…</button>
-              <button type="button" id="resetColors" hidden>Reset colors</button>
+            <div class="color-tools-grid color-tools">
               <button type="button" id="btnInspFoilPreview" hidden>Preview foil…</button>
-              <button type="button" id="btnInspFoilTestSheet" hidden>Print foil test sheet</button>
-              <button type="button" id="btnExportWhiteBase" hidden>Download white base PDF</button>
+              <button type="button" id="btnCalibrateColor">Calibrate from scan…</button>
+              <button type="button" id="btnInspFoilTestSheet" hidden>Foil test sheet</button>
+              <button type="button" id="btnExportWhiteBase" hidden>White base PDF</button>
+              <button type="button" id="resetColors" hidden>Reset colors</button>
             </div>
           </details>
           <details class="adv" id="outputAdvDrawer">
@@ -2315,108 +2669,10 @@ body:not(.has-cards) #toggleSidebar{display:none}
       </section>
     </div>
 
-    <!-- Calibrate: a view of its own, with the sheet still in sight -->
-    <div id="calibrateView" class="print-only" hidden>
-      <div class="cal-hdr">
-        <button type="button" id="btnCalBack" class="link-btn">‹ Print settings</button>
-        <h3 id="calTitle" tabindex="-1">Calibrate</h3>
-        <p class="hint" id="calContext"></p>
-      </div>
-        <div class="alignment-split-grid" id="setupGroup-calibration">
-          <div class="alignment-col" id="alignFrontCol">
-            <div class="col-hdr">
-              <h4>Front alignment</h4>
-              <span id="alignFrontSourceBadge" class="src-badge">Not adjusted</span>
-            </div>
-            <p id="alignFrontValuesText" class="hint" hidden></p>
-            <div class="align-fields-grid">
-              <div class="field">
-                <label for="input-offsetX">Printer offset X (mm)</label>
-                <input type="number" step="0.05" id="input-offsetX" data-align="offsetX" value="0">
-                <span class="hint">+ right, − left</span>
-              </div>
-              <div class="field">
-                <label for="input-offsetY">Printer offset Y (mm)</label>
-                <input type="number" step="0.05" id="input-offsetY" data-align="offsetY" value="0">
-                <span class="hint">+ down, − up</span>
-              </div>
-              <div class="field">
-                <label for="input-scaleX">Horizontal scale (%)</label>
-                <input type="number" step="0.1" min="50" max="150" id="input-scaleX" data-align="scaleX" value="100">
-              </div>
-              <div class="field">
-                <label for="input-scaleY">Vertical scale (%)</label>
-                <input type="number" step="0.1" min="50" max="150" id="input-scaleY" data-align="scaleY" value="100">
-              </div>
-              <div class="field full">
-                <label for="input-printRotate">Print rotation (°)</label>
-                <input type="number" step="0.1" min="-180" max="180" id="input-printRotate" data-align="printRotate" value="0">
-              </div>
-            </div>
-            <div class="col-actions" style="margin-top:auto">
-              <button type="button" id="btnCal" class="test-action-btn">Print alignment sheet (1 page)</button>
-              <p class="hint" style="margin-top:4px">Use a ruler to check the printed size and position.</p>
-            </div>
-          </div>
-
-          <div class="cal-single-note" id="alignSingleSidedNote" hidden>
-            <span>Single-sided — turn on card backs to align backs.</span>
-            <button type="button" class="link-btn" id="btnShowBackAlign">Show back fields</button>
-          </div>
-
-          <div class="alignment-col" id="alignBackCol">
-            <div class="col-hdr">
-              <h4>Back alignment</h4>
-              <span id="alignBackSourceBadge" class="src-badge">Not adjusted</span>
-            </div>
-            <div class="align-fields-grid">
-              <div class="field">
-                <label for="input-backOffsetX">Extra back offset X (mm)</label>
-                <input type="number" step="0.01" id="input-backOffsetX" data-align="backOffsetX" value="0">
-                <span class="hint">+ right, − left</span>
-              </div>
-              <div class="field">
-                <label for="input-backOffsetY">Extra back offset Y (mm)</label>
-                <input type="number" step="0.01" id="input-backOffsetY" data-align="backOffsetY" value="0">
-                <span class="hint">+ down, − up</span>
-              </div>
-              <div class="field">
-                <label for="input-backScaleX">Back horizontal scale (%)</label>
-                <input type="number" step="0.01" min="50" max="150" id="input-backScaleX" data-align="backScaleX" value="100">
-              </div>
-              <div class="field">
-                <label for="input-backScaleY">Back vertical scale (%)</label>
-                <input type="number" step="0.01" min="50" max="150" id="input-backScaleY" data-align="backScaleY" value="100">
-              </div>
-              <div class="field full">
-                <label for="input-backRotate">Back rotation (°)</label>
-                <input type="number" step="0.01" min="-180" max="180" id="input-backRotate" data-align="backRotate" value="0">
-              </div>
-            </div>
-            <div class="col-actions" style="margin-top:auto;display:flex;flex-direction:column;gap:6px">
-              <button type="button" id="btnDuplexTest" class="test-action-btn">Print double-sided test (2 pages)</button>
-              <button type="button" id="btnDuplexWizard" class="primary test-action-btn">Align front and back</button>
-              <p class="hint" style="margin-top:4px">Print both sides and check where the backs land.</p>
-            </div>
-          </div>
-        </div>
-
-        <div id="alignmentInputError" class="warn-inline" style="display:none" role="alert"></div>
-
-        <details class="adv" id="alignmentOverlayDetails" style="margin:8px 0">
-          <summary>Compare front and back</summary>
-          <div class="row" style="gap:12px;margin:8px 0">
-            <label class="check"><input type="checkbox" id="proofAlignment"> Show on sheet preview</label>
-            <label>Overlay opacity <input id="alignmentOpacity" type="range" min="10" max="100" value="60"></label>
-          </div>
-          <div id="alignmentOverlay"></div>
-        </details>
-
-        <div class="cal-save">
-          <div id="measuredStarts"></div>
-          <p class="hint" id="calProfileStatus" role="status" aria-live="polite"></p>
-        </div>
-        <div class="grid2" id="calForm" style="display:none"></div>
+    <!-- Pinned live job summary footer (always visible across all tabs) -->
+    <div class="inspector-foot" id="inspectorFoot" aria-live="polite">
+      <div class="foot-row"><b id="footPrimary">Letter · 8/sheet</b><span id="footAlign" class="foot-align">Not adjusted</span></div>
+      <div class="foot-chips" id="footSecondary">Single-sided · Standard · 300 DPI</div>
     </div>
   </section>
 
@@ -2747,11 +3003,11 @@ function syncSaveStatus(state = 'saved') {
   if (!el) return;
   if (isTempDeck()) {
     const hasCards = !!deck()?.entries.length;
-    el.textContent = hasCards ? 'Temporary' : '';
+    el.textContent = '';
     el.title = 'Quick print — temporary session; print settings stay saved';
     el.classList.toggle('is-temp', hasCards);
     el.classList.remove('is-saved', 'is-failed');
-    el.hidden = !hasCards;
+    el.hidden = true;
     picker?.classList.toggle('is-temp', hasCards);
     picker?.classList.remove('is-failed');
     $('#retrySave').hidden = true;
@@ -5633,9 +5889,16 @@ function getCardIssues(entry, slots = buildSlots(deck(),queueSettings()), s = qu
 
 function countAffectedCopies(issues,slots){return new Set(slots.filter(slot=>issues.some(issue=>issue.cardback ? slot.bi===undefined&&!slot.back : issue.uid===slot.e.uid&&(issue.copy===undefined||issue.copy===slot.copy))).map(slot=>copyKey(slot.e,slot.copy))).size;}
 function queueIssueButtons(issues) {
-  return issues.map(issue => {
-    const action = issue.type === 'missing_back' ? 'Fix back art' : issue.label;
-    return `<button type="button" class="queue-issue-badge ${issue.type}" data-act="fix-issue" data-face="${issue.faceIdx}" data-side="${issue.side}" data-cardback="${!!issue.cardback}">${esc(action)}</button>`;
+  const seen = new Set();
+  return issues.filter(issue => {
+    const k = `${issue.type}:${issue.side === 'back' && issue.type === 'missing_back' ? 'back' : 'any'}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).map(issue => {
+    const action = issue.type === 'missing_back' ? 'Fix back' : issue.type === 'low_res' ? 'Low res' : issue.type === 'missing_art' ? 'No art' : issue.label;
+    const title = issue.type === 'low_res' ? 'Low-resolution artwork — click to choose higher quality' : issue.label;
+    return `<button type="button" class="queue-issue-badge ${issue.type}" data-act="fix-issue" data-face="${issue.faceIdx}" data-side="${issue.side}" data-cardback="${!!issue.cardback}" title="${esc(title)}">${esc(action)}</button>`;
   }).join('');
 }
 // The deck's physical count reads the same as the header: cards. Copies is kept for
@@ -5902,12 +6165,23 @@ async function openMpcPicker(target) {
     </div>
     <div class="art-picker-footer">
       <p class="hint" id="mpcStatus" role="status">Select an image to apply.</p>
+      ${!isBack && e && e.qty > 1 && copyCount === 1 ? `<label class="check" style="grid-column:auto;margin:0;font-size:12px"><input type="checkbox" id="pickerApplyAllCopies"> Apply to all ${e.qty} copies</label>` : ''}
       <button type="button" class="primary" id="btnApplyCandidate" disabled>${applyBtnLabel}</button>
     </div>`, target.backLabel);
   $('#modal').classList.add('art-picker-modal');
 
   const bd = $('#modal .bd'), find = q => $(q, bd);
   const footer = bd.nextElementSibling, applyButton = $('#btnApplyCandidate', footer);
+  const origCopies = target.copies;
+  $('#pickerApplyAllCopies', footer)?.addEventListener('change', ev => {
+    if (ev.target.checked) {
+      target = {...target, copies: [{uid: e.uid, copies: Array.from({length: e.qty}, (_, q) => q)}]};
+      applyButton.textContent = `Apply to all ${e.qty} copies`;
+    } else {
+      target = {...target, copies: origCopies};
+      applyButton.textContent = applyBtnLabel;
+    }
+  });
   const pickerDeck = S.deckId, pickerActive = () => bd.isConnected && $('#overlay').classList.contains('on') && S.deckId === pickerDeck;
   let revision = 0, applying = false;
   const status = text => $('#mpcStatus', footer).textContent = text;
@@ -6722,17 +6996,34 @@ function renderOrder() {
     : 'Add cards before downloading XML.';
   $('#orderSteps').innerHTML = orderStepsHtml();
   const sv = $('#secVal-order'); if (sv) sv.textContent = `${S.mpc.stock.replace(/^\((\w+)\).*/, '$1')} · ${$('#oFoil').checked ? 'foil' : 'non-foil'}${cb ? ' · back set' : ''}`;
-  const bInfo = $('#orderBracketInfo');
+  const bInfo = $('#orderBracketInfo'), bCard = $('#orderBracketCard'), bLabel = $('#orderBracketLabel'), bRatio = $('#orderBracketRatio'), bFill = $('#orderBracketFill');
   if (bInfo) {
-    if (!order.slot) { bInfo.hidden = true; bInfo.textContent = ''; }
-    else if (order.slot > 612) { bInfo.hidden = false; bInfo.textContent = `${order.slot} cards — exceeds the 612-card maximum; split into two orders.`; }
-    else {
+    if (!order.slot) {
+      bInfo.hidden = true; bInfo.textContent = '';
+      if (bCard) bCard.hidden = true;
+    } else if (order.slot > 612) {
+      if (bCard) bCard.hidden = false;
+      if (bLabel) bLabel.textContent = 'Exceeds 612-card limit';
+      if (bRatio) bRatio.textContent = `${order.slot} / 612`;
+      if (bFill) { bFill.style.width = '100%'; bFill.style.background = 'var(--danger)'; }
+      bInfo.hidden = false; bInfo.textContent = `${order.slot} cards — split into two orders.`;
+    } else {
       const open = bracket - order.slot;
+      if (bCard) bCard.hidden = false;
+      if (bLabel) bLabel.textContent = `${bracket}-card package`;
+      if (bRatio) bRatio.textContent = `${order.slot} / ${bracket}`;
+      if (bFill) { bFill.style.width = `${Math.min(100, Math.round(order.slot / bracket * 100))}%`; bFill.style.background = 'var(--accent)'; }
       bInfo.hidden = false;
-      bInfo.textContent = `${bracket}-card package · ${open ? `${open} open slot${open === 1 ? '' : 's'}` : 'full'}`;
+      bInfo.textContent = open ? `${open} open slot${open === 1 ? '' : 's'} left in this price bracket.` : 'Bracket full — optimal value.';
     }
   }
-  if (S.mode === 'order') syncPreflight(preflightCount());
+  if (S.mode === 'order') {
+    syncPreflight(preflightCount());
+    const fp = $('#footPrimary'), fa = $('#footAlign'), fs = $('#footSecondary');
+    if (fp) fp.textContent = order.slot ? (order.slot > 612 ? `${order.slot} cards` : `${bracket}-card bracket`) : 'Empty order';
+    if (fa) { fa.textContent = `${S.mpc.stock.replace(/^\((\w+)\).*/, '$1')} · ${$('#oFoil').checked ? 'Foil' : 'Non-foil'}`; fa.className = 'foot-align'; }
+    if (fs) fs.textContent = order.slot ? `${order.slot} card${order.slot === 1 ? '' : 's'} · ${cb ? 'Shared back set' : 'No shared back'}` : 'Add cards to start an order';
+  }
   applyServerShare();
 }
 $('#oStock').onchange = e => { S.mpc.stock = e.target.value; save(); renderOrder(); };
@@ -7495,7 +7786,7 @@ async function renderCards() {
         <button class="icon more" data-act="more" title="Card options" aria-label="Options for ${esc(e.name)}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></button>
       </div>
     </div>`;
-  }).join('');
+  }).join('') + `<div class="decklist-total" aria-label="Deck total"><b>${total} card${total === 1 ? '' : 's'}</b><span>${d.entries.length} name${d.entries.length === 1 ? '' : 's'}${tokens ? ` · ${tokens} token${tokens === 1 ? '' : 's'}` : ''}</span></div>`;
   for (const e of d.entries) {
     const f = e.faces[0];
     if (f?.custom && !blobUrls.has(f.custom)) {
@@ -10006,14 +10297,17 @@ function openHelp() {
       <dt><kbd>F</kbd> <kbd>B</kbd> <kbd>O</kbd></dt><dd>Front, back, or both sides</dd>
       <dt><kbd>G</kbd></dt><dd>Cut guides on or off</dd>
       <dt><kbd>${mod}</kbd>+<kbd>0</kbd></dt><dd>Fit the sheet</dd>
+      <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Zoom in or out</dd>
       <dt><kbd>${mod}</kbd>+scroll</dt><dd>Zoom around the pointer (or pinch)</dd>
       <dt><kbd>Space</kbd>+drag</dt><dd>Pan a zoomed sheet</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Clear selection or close popover</dd>
       <dt><kbd>Del</kbd></dt><dd>Delete selected cards</dd>
       <dt><kbd>${mod}</kbd>+<kbd>Z</kbd></dt><dd>Undo, while an Undo message is showing</dd>
       <dt><kbd>/</kbd></dt><dd>Add or filter cards</dd>
       <dt><kbd>A</kbd></dt><dd>Add cards</dd>
       <dt><kbd>?</kbd></dt><dd>This help</dd>
       <dt><kbd>${mod}</kbd>+<kbd>B</kbd></dt><dd>Show or hide the card list</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>\\</kbd></dt><dd>Show or hide the settings panel</dd>
       <dt><kbd>${mod}</kbd>+<kbd>Enter</kbd></dt><dd>Add the pasted decklist</dd>
     </dl></section>`;
   openModal(`<div class="hd"><b>Help</b><button data-close>Close</button></div>
@@ -11488,7 +11782,7 @@ async function openColorCalModal() {
         </div>
         <div class="foil-cmp-col foil-sim-col">
           <b>Predicted next print</b>
-          <div class="card-crop-preview"><canvas id="ccalPredCvs"></canvas></div>
+          <div class="card-crop-preview"><div id="ccalPredEmpty" class="ccal-empty-pred">Load a scan to preview corrected print</div><canvas id="ccalPredCvs" hidden></canvas></div>
         </div>
       </div>
 
@@ -11516,8 +11810,8 @@ async function openColorCalModal() {
       <div class="ccal-footer">
         <span class="hint" id="ccalStatus" role="status" style="margin:0">Load a scan of a printed card to compare against the original art.</span>
         <div class="row" style="gap:6px">
-          <button type="button" id="ccalApplySave" disabled>Apply &amp; save ${esc(sName.toLowerCase())} default</button>
-          <button type="button" class="primary" id="ccalApply" disabled>Apply to deck</button>
+          <button type="button" id="ccalApplySave" disabled>Save as ${esc(sName.toLowerCase())} default</button>
+          <button type="button" class="primary" id="ccalApply" disabled>Apply to print setup</button>
         </div>
       </div>
     </div>`);
@@ -11599,8 +11893,10 @@ async function openColorCalModal() {
   }
 
   function updatePredictionView() {
-    const p = activePair(), predCvs = $('#ccalPredCvs', bd);
+    const p = activePair(), predCvs = $('#ccalPredCvs', bd), predEmpty = $('#ccalPredEmpty', bd);
     if (!lastModel || !p.origCvs || !predCvs) return;
+    if (predEmpty) predEmpty.hidden = true;
+    predCvs.hidden = false;
     const predicted = renderPredictedPrint(p.origCvs, lastModel, working);
     predCvs.width = predicted.width; predCvs.height = predicted.height;
     predCvs.getContext('2d').drawImage(predicted, 0, 0);
@@ -11625,8 +11921,9 @@ async function openColorCalModal() {
       lastModel = null; lastSolved = null;
       diagEl.hidden = true; resEl.hidden = true;
       applyBtn.disabled = saveBtn.disabled = true;
-      const predCvs = $('#ccalPredCvs', bd);
-      if (predCvs) { predCvs.width = 180; predCvs.height = 250; predCvs.getContext('2d').clearRect(0, 0, 180, 250); }
+      const predCvs = $('#ccalPredCvs', bd), predEmpty = $('#ccalPredEmpty', bd);
+      if (predCvs) { predCvs.hidden = true; predCvs.width = 180; predCvs.height = 250; predCvs.getContext('2d').clearRect(0, 0, 180, 250); }
+      if (predEmpty) predEmpty.hidden = false;
       statusEl.textContent = 'Load a scan of a printed card to compare against the original art.';
       return;
     }
@@ -12008,7 +12305,7 @@ function renderSettings() {
     if (f.type === 'check') return `<label class="check"><input type="checkbox" id="setting-${f.k}" data-k="${f.k}" ${s[f.k] ? 'checked' : ''}> ${f.label}</label>`;
     if (f.type === 'backimg') {
       const has = s.backImage || deck().cardback;
-      if (!has && !s.backs) return `<div class="row back-pick"><button type="button" data-mpcback>Browse cardbacks…</button><button type="button" data-backup>Upload back…</button><input type="file" accept="image/*" hidden id="fileBack"></div>`;
+      if (!s.backs && !has) return '';
       return `<div class="row back-pick" role="group" aria-label="Shared cardback"><img id="backThumb" alt="Shared cardback" style="width:34px;height:47px;object-fit:cover;border-radius:3px;background:#000;${has ? '' : 'display:none'}"><button type="button" data-mpcback>${has ? 'Change…' : 'Browse cardbacks…'}</button><button type="button" data-backup>Upload…</button>${has ? '<button type="button" class="danger" data-backclear>Remove</button>' : ''}<input type="file" accept="image/*" hidden id="fileBack"></div>${has && !s.backs ? '<p class="hint">Turn on "Print a shared back" to use it.</p>' : ''}`;
     }
     let input;
@@ -12212,10 +12509,23 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
   const colorVal = $('#secVal-color');
   if (colorVal) colorVal.textContent = `${stockName(s)} · ${s.dpi || 300} DPI`;
   const calStat = getCalibrationStatus(s), el = $('#secVal-alignment');
+  const alignWord = ALIGN_STATUS_WORD[calStat.status] || calStat.status;
+  const alignCls = calStat.status.toLowerCase();
   if (el) {
-    el.textContent = ALIGN_STATUS_WORD[calStat.status] || calStat.status;
+    el.textContent = alignWord;
     el.title = calStat.label;
-    el.className = 'sec-val align-state ' + calStat.status.toLowerCase();
+    el.className = 'visually-hidden sec-val align-state ' + alignCls;
+  }
+  const dot = $('#alignTabDot');
+  if (dot) {
+    dot.className = 'tab-dot ' + alignCls;
+    dot.title = calStat.label;
+  }
+  if (S.mode === 'print') {
+    const fp = $('#footPrimary'), fa = $('#footAlign'), fs = $('#footSecondary');
+    if (fp) fp.textContent = `${paperName(s)} · ${L.per}/sheet (${L.cols}×${L.rows})`;
+    if (fa) { fa.textContent = alignWord; fa.className = 'foot-align ' + alignCls; fa.title = calStat.label; }
+    if (fs) fs.textContent = `${!hasBacks ? 'Single-sided' : s.duplexMethod === 'auto' ? '2-sided (auto)' : '2-sided (hand)'} · ${stockName(s)} · ${s.dpi || 300} DPI`;
   }
   const sidesNote = $('#inspSidesNote'); if (sidesNote) sidesNote.hidden = !dfcNote;
 }
@@ -12849,8 +13159,13 @@ function syncPreviewControls() {
 }
 function setPreviewFocus(on) {
   document.body.classList.toggle('preview-focus',on);
-  $('#toggleSidebar').textContent = on ? 'Show card list' : 'Hide card list';
-  $('#toggleSidebar').setAttribute('aria-expanded', String(!on));
+  const toggle = $('#toggleSidebar');
+  if (toggle) {
+    const lbl = on ? 'Show card list' : 'Hide card list';
+    toggle.title = `${lbl} (Ctrl+B)`;
+    toggle.setAttribute('aria-label', lbl);
+    toggle.setAttribute('aria-expanded', String(!on));
+  }
   syncCardSelection();
   if (S.zoomMode === 'fit') renderPreview();
 }
@@ -12976,7 +13291,7 @@ async function drawPreview() {
   if (S.zoomMode === 'fit') fitSheetZoom(L);
   $('#zoomFit').setAttribute('aria-pressed', String(S.zoomMode === 'fit'));
   const z = S.zoom;
-  $('#zoomValue').textContent = S.zoomMode === 'fit' ? 'Fit' : Math.round(z / 2.4 * 100) + '%';
+  $('#zoomValue').textContent = Math.round(z / 2.4 * 100) + '%';
   $('#stage').style.setProperty('--stage-controls-height',$('.stage-controls').offsetHeight+'px');
   updateProofCardSummary(slots,s);
   updateInspectorSummary(s, L, slots);
@@ -13162,9 +13477,21 @@ new ResizeObserver(sizeOrderGallery).observe($('#pages'));
 async function drawGallery(gen, wrap, z) {
   const d=deck(), cb=orderSharedBack(d), count=d.entries.reduce((n,e)=>n+e.qty,0), sharedCount=d.entries.filter(e=>e.faces.length===1).reduce((n,e)=>n+e.qty,0);
   const previews=new Map(),thumbnail=face=>{const key=artworkKey(face);if(!previews.has(key))previews.set(key,thumbSrc(face));return previews.get(key);};
+  const cntEl = $('#orderBarCount');
+  if (cntEl) cntEl.textContent = `${count} ${count === 1 ? 'card' : 'cards'}`;
+  const sideSeg = $('#orderSideSeg'), densWrap = $('#orderDensityWrap');
+  if (sideSeg) {
+    sideSeg.hidden = !count;
+    for (const b of $$('[data-order-side]', sideSeg)) {
+      const on = (b.dataset.orderSide === 'back') === !!S.orderShowBacks;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
+  }
+  if (densWrap) densWrap.hidden = !count;
+  const densSel = $('#orderDensity');
+  if (densSel) densSel.value = String(S.orderDensity || 180);
   const root=document.createElement('div');root.className='order-gallery';
-  const queueHidden = innerWidth <= 820 || document.body.classList.contains('preview-focus');
-  root.innerHTML=`<div class="order-gallery-tools"><div class="order-gallery-name"><b>Order gallery</b><span>${count} ${count===1?'card':'cards'}</span></div><div class="seg" role="group" aria-label="Gallery side" ${count?'':'hidden'}><button data-order-side="front" aria-pressed="${!S.orderShowBacks}" class="${!S.orderShowBacks?'on':''}">Front</button><button data-order-side="back" aria-pressed="${!!S.orderShowBacks}" class="${S.orderShowBacks?'on':''}">Back</button></div><label ${count?'':'hidden'}>Card size <select id="orderDensity" aria-label="Gallery card size"><option value="120">Compact</option><option value="180">Medium</option><option value="240">Large</option></select></label><button id="orderQueueToggle" aria-expanded="${!queueHidden}" aria-controls="tab-cards">${queueHidden?'Show card list':'Hide card list'}</button><button type="button" id="btnOrderShowSettings" aria-controls="printSettingsView" aria-expanded="${settingsPanelShown()}">Show settings</button></div>`;
   if(sharedCount){const prompt=document.createElement('div');prompt.className='order-back-prompt';prompt.innerHTML=cb?'<img alt="Shared cardback"><b>Shared cardback</b><button class="gal-cb">Change cardback</button><button class="order-back-clear">Clear cardback</button>':`<span>${sharedCount} ${sharedCount===1?'copy needs':'copies need'} a shared back.</span><button class="gal-cb">Choose a cardback</button>`;if(cb)thumbnail(cb).then(u=>{if(gen===previewGen&&u)$('img',prompt).src=u;});root.appendChild(prompt);}
   const grid=document.createElement('div');grid.className='gal';const firstTiles=[];
   for(const e of d.entries){if(!e.qty||!e.faces.length)continue;for(let copy=0;copy<e.qty;copy++){
@@ -13180,21 +13507,22 @@ async function drawGallery(gen, wrap, z) {
   // Like the sheet, a redraw keeps what is on screen until the new tiles have art.
   if(wrap.querySelector('img[src]')){await Promise.race([Promise.all(firstTiles),sleep(450)]);if(gen!==previewGen)return;}
   const galleryScroll=wrap.querySelector('.order-gallery')?$('#stage').scrollTop:null;
-  wrap.replaceChildren(root);if(galleryScroll!==null)$('#stage').scrollTop=galleryScroll;$('#orderDensity').value=String(S.orderDensity || 180);sizeOrderGallery();syncCardSelection();
-  $('#orderQueueToggle').onclick = async () => {
-    if (innerWidth <= 820) {
-      setWorkspaceView('cards');
-      focusNavigationTarget($('#btnAddCards'), $('#listIn'), $('[data-mview=cards]'));
-      return;
-    }
-    toggleCardList();
-    await drawPreview();
-    focusNavigationTarget($('#orderQueueToggle'));
-  };
-  $('#btnOrderShowSettings').onclick = () => toggleInspector(true);
-  root.addEventListener('click',async ev=>{const side=ev.target.closest('[data-order-side]');if(side){S.orderShowBacks=side.dataset.orderSide==='back';save();await drawPreview();$('[data-order-side="'+side.dataset.orderSide+'"]')?.focus();}if(ev.target.closest('.order-back-clear'))$('#oBackClear').click();const issue=ev.target.closest('[data-order-issue]:not(.gal-cb)');if(issue){const e=deck().entries.find(e=>e.uid===issue.dataset.orderIssue);selectCardCopy(e.uid,+issue.dataset.orderCopy,+issue.dataset.orderFace);openMpcPicker({e,i:+issue.dataset.orderFace,deckId:S.deckId,copies:[{uid:e.uid,copies:[+issue.dataset.orderCopy]}]});}});
-  $('#orderDensity').onchange=ev=>{S.orderDensity=+ev.target.value;sizeOrderGallery();save();};
+  wrap.replaceChildren(root);if(galleryScroll!==null)$('#stage').scrollTop=galleryScroll;sizeOrderGallery();syncCardSelection();
+  root.addEventListener('click',async ev=>{if(ev.target.closest('.order-back-clear'))$('#oBackClear').click();const issue=ev.target.closest('[data-order-issue]:not(.gal-cb)');if(issue){const e=deck().entries.find(e=>e.uid===issue.dataset.orderIssue);selectCardCopy(e.uid,+issue.dataset.orderCopy,+issue.dataset.orderFace);openMpcPicker({e,i:+issue.dataset.orderFace,deckId:S.deckId,copies:[{uid:e.uid,copies:[+issue.dataset.orderCopy]}]});}});
 }
+$('#orderSideSeg')?.addEventListener('click', async ev => {
+  const side = ev.target.closest('[data-order-side]');
+  if (!side) return;
+  S.orderShowBacks = side.dataset.orderSide === 'back';
+  save();
+  await drawPreview();
+  side.focus();
+});
+$('#orderDensity')?.addEventListener('change', ev => {
+  S.orderDensity = +ev.target.value;
+  sizeOrderGallery();
+  save();
+});
 
 function renderStats() {
   if (S.mode === 'order') {
@@ -13269,17 +13597,28 @@ $('#stage').addEventListener('wheel', ev => {
   renderPreview();
 }, {passive:false});
 $('#zoom').oninput = e => { S.zoomMode = 'manual'; S.zoom = +e.target.value; save(); renderPreview(); };
+function stepZoom(factor) {
+  S.zoomMode = 'manual';
+  S.zoom = Math.max(0.1, Math.min(5, Math.round(S.zoom * factor * 100) / 100));
+  $('#zoom').value = S.zoom;
+  save();
+  renderPreview();
+}
+$('#zoomOut')?.addEventListener('click', () => stepZoom(0.84));
+$('#zoomIn')?.addEventListener('click', () => stepZoom(1.18));
 function fitSheetZoom(L) {
   const stage = $('#stage');
   if (S.mode === 'order' || !stage.clientWidth || !stage.clientHeight) return;
-  const css = getComputedStyle(stage), controls = $('.stage-controls');
-  const availableWidth = stage.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 16;
+  const css = getComputedStyle(stage), controls = $('.stage-controls'), pf = $('#preflight');
+  const availableWidth = stage.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - 34;
   const controlsHeight = controls.offsetHeight + parseFloat(getComputedStyle(controls).marginBottom);
+  const pfHeight = pf && !pf.hidden ? pf.offsetHeight + parseFloat(getComputedStyle(pf).marginTop) + parseFloat(getComputedStyle(pf).marginBottom) : 0;
   const selection = $('#cardSelection');
   const selectionHeight = selection.parentElement === stage && !selection.hidden
     ? selection.offsetHeight + parseFloat(getComputedStyle(selection).marginBottom) : 0;
+  // Reserve space for top mm ruler (~18px) and bottom sheet size label (~26px) so the entire sheet fits cleanly.
   const availableHeight = stage.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)
-    - controlsHeight - selectionHeight - 8;
+    - controlsHeight - pfHeight - selectionHeight - 48;
   const fit = Math.min(availableWidth / L.W, availableHeight / L.H);
   S.zoom = Math.max(0.1, Math.min(5, Math.floor(fit * 100) / 100));
   $('#zoom').value = S.zoom;
@@ -14027,7 +14366,8 @@ function renderGuideTab() {
     const near = [...new Set((pre.reminders || []).flat())];
     $('#preflightTip').hidden = !near.length || !job.sheets.length;
     $('#preflightTip').textContent = near.length ? `Tip: while the cutter scans, cover the artwork beside the ${near.join(' and ')} with a sticky note.` : '';
-    if (pre.errors.length) $('#preflight').dataset.open = '1';
+    if (!slots.length) $('#preflight').dataset.open = '';
+    else if (pre.errors.length) $('#preflight').dataset.open = '1';
     syncPreflight(pre.errors.length + pre.warnings.length, pre.errors.length > 0);
     if (pre.errors.length) {
       review.innerHTML = `<div class="warn" style="border-color:var(--danger)"><b>Fix before downloading</b><ul class="review-issues">${pre.errors.map(reviewIssueActions).join('')}</ul></div>`;
@@ -14037,7 +14377,18 @@ function renderGuideTab() {
     }
     if (pre.warnings.length) {
       const canFillLowRes = pre.warnings.some(issue => issue.type === 'low_dpi') && deck().entries.some(e => e.qty && !e.mpc && e.faces.some(isPreview));
-      review.innerHTML = `<div class="warn"><div class="warn-hdr"><b>Check before printing</b>${canFillLowRes ? '<button type="button" data-fill-missing-art>Fill missing art</button>' : ''}</div><ul class="review-issues">${pre.warnings.map(reviewIssueActions).join('')}</ul></div>`;
+      const lowResIdx = [], otherIdx = [];
+      pre.warnings.forEach((issue, idx) => {
+        if (issue.type === 'low_dpi') lowResIdx.push(idx);
+        else otherIdx.push(idx);
+      });
+      const shouldGroupLowRes = lowResIdx.length >= 3;
+      const topRows = (shouldGroupLowRes ? otherIdx : pre.warnings.map((_, i) => i)).map(i => reviewIssueActions(pre.warnings[i], i)).join('');
+      const lowResGroup = shouldGroupLowRes ? `<details class="issue-group">
+        <summary><span class="issue-group-title"><span class="num">${lowResIdx.length}</span> cards have low-resolution art</span><span class="issue-group-acts">${canFillLowRes ? '<button type="button" data-fill-missing-art>Fill missing art</button>' : ''}<button type="button" data-review-issue="${lowResIdx[0]}">Review first</button></span></summary>
+        <ul class="review-issues">${lowResIdx.map(i => reviewIssueActions(pre.warnings[i], i)).join('')}</ul>
+      </details>` : '';
+      review.innerHTML = `<div class="warn">${topRows ? `<ul class="review-issues">${topRows}</ul>` : ''}${lowResGroup}${!shouldGroupLowRes && canFillLowRes ? '<div class="row" style="margin-top:8px"><button type="button" data-fill-missing-art>Fill missing art</button></div>' : ''}</div>`;
     } else {
       review.innerHTML = '';
     }
@@ -14135,9 +14486,11 @@ function syncPreflight(count, hasErrors = false) {
   strip.hidden = !deck()?.entries.length;
   toggle.hidden = !count;
   const open = !!count && strip.dataset.open === '1';
-  if (body.hidden !== !open) reveal(body, open);
+  body.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
-  toggle.textContent = open ? 'Hide' : count === 1 ? 'Show issue' : `Show ${count} issues`;
+  toggle.textContent = open ? 'Hide' : count === 1 ? 'Review 1 issue' : `Review ${count} issues`;
+  const popTitle = $('#preflightPopTitle');
+  if (popTitle) popTitle.textContent = hasErrors ? 'Fix before downloading' : S.mode === 'order' ? 'Order checks' : 'Check before printing';
   strip.classList.toggle('has-issues', !!count && !hasErrors);
   strip.classList.toggle('has-errors', !!count && hasErrors);
 }
@@ -14150,12 +14503,25 @@ function showPreflight() {
   $('#preflight').dataset.open = '1';
   if (S.mode === 'order') renderOrder(); else renderGuideTab();
   syncPreflight(preflightCount());
-  requestAnimationFrame(() => focusNavigationTarget($('#btnPreflightToggle'), $('#btnExport')));
+  requestAnimationFrame(() => focusNavigationTarget($('#btnPreflightClose'), $('#btnPreflightToggle'), $('#btnExport')));
+}
+function closePreflight() {
+  if (!$('#preflight')?.dataset.open) return;
+  $('#preflight').dataset.open = '';
+  syncPreflight(preflightCount());
 }
 $('#btnPreflightToggle').onclick = () => {
   $('#preflight').dataset.open = $('#preflightBody').hidden ? '1' : '';
   syncPreflight(preflightCount());
 };
+$('#btnPreflightClose')?.addEventListener('click', () => {
+  closePreflight();
+  $('#btnPreflightToggle')?.focus();
+});
+document.addEventListener('click', ev => {
+  const pf = $('#preflight');
+  if (pf?.dataset.open === '1' && !pf.contains(ev.target)) closePreflight();
+});
 function renderExportButton() {
   const order = S.mode === 'order', empty = !deck()?.entries.length;
   const button = $('#btnExport');
@@ -14975,22 +15341,23 @@ function duplexFlipDiagram(L, mode, frontEdge) {
   const landscape = L.W > L.H;
   const lr = (L.W <= L.H) === (mode === 'long');
   const backEdge = edgeSwaps(lr, frontEdge) ? OPPOSITE_EDGE[frontEdge] : frontEdge;
-  const w = landscape ? 96 : 74, h = landscape ? 74 : 96, top = 34, mid = top + 48;
-  const ax = 26, bx = 320 - 26 - w, ay = top + (96 - h) / 2;
+  const w = landscape ? 92 : 70, h = landscape ? 70 : 92, top = 46, mid = top + 46;
+  const ax = 28, bx = 320 - 28 - w, ay = top + (92 - h) / 2;
   // The turn is drawn in whatever is left between the two sheets once their feed
   // arrows are allowed for, so the arc never lands on top of one of them.
-  const mL = ax + w + (frontEdge === 'right' ? 20 : 3), mR = bx - (backEdge === 'left' ? 20 : 3);
-  const mx = (mL + mR) / 2, half = Math.max(14, Math.min(28, (mR - mL) / 2 - 2));
+  const mL = ax + w + (frontEdge === 'right' ? 20 : 4), mR = bx - (backEdge === 'left' ? 20 : 4);
+  const mx = (mL + mR) / 2, half = Math.max(14, Math.min(26, (mR - mL) / 2 - 2));
+  const feedCol = '#eed98a';
   const chevron = (x, y, dir) => {
     const d = {left:[-1, 0], right:[1, 0], up:[0, -1], down:[0, 1]}[dir];
-    const arrows = [0, 7].map(o => {
+    const arrows = [0, 6].map(o => {
       const px = x + d[0] * o, py = y + d[1] * o;
-      return d[0] ? `<path d="M${px} ${py - 5} L${px + d[0] * 5} ${py} L${px} ${py + 5}" fill="none" stroke="#ad9ff2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
-                  : `<path d="M${px - 5} ${py} L${px} ${py + d[1] * 5} L${px + 5} ${py}" fill="none" stroke="#ad9ff2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      return d[0] ? `<path d="M${px} ${py - 4.5} L${px + d[0] * 4.5} ${py} L${px} ${py + 4.5}" fill="none" stroke="${feedCol}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+                  : `<path d="M${px - 4.5} ${py} L${px} ${py + d[1] * 4.5} L${px + 4.5} ${py}" fill="none" stroke="${feedCol}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     }).join('');
-    const sx = x + d[0] * 16, sy = y + d[1] * 16;
-    const slot = d[0] ? `<line x1="${sx}" y1="${sy - 12}" x2="${sx}" y2="${sy + 12}" stroke="#6b7482" stroke-width="4" stroke-linecap="round"/>`
-                      : `<line x1="${sx - 12}" y1="${sy}" x2="${sx + 12}" y2="${sy}" stroke="#6b7482" stroke-width="4" stroke-linecap="round"/>`;
+    const sx = x + d[0] * 14, sy = y + d[1] * 14;
+    const slot = d[0] ? `<line x1="${sx}" y1="${sy - 11}" x2="${sx}" y2="${sy + 11}" stroke="#6c6f76" stroke-width="3.5" stroke-linecap="round"/>`
+                      : `<line x1="${sx - 11}" y1="${sy}" x2="${sx + 11}" y2="${sy}" stroke="#6c6f76" stroke-width="3.5" stroke-linecap="round"/>`;
     return arrows + slot;
   };
   // The sheet, with a blocky F for the printed side. On the turned sheet the F is
@@ -14998,33 +15365,33 @@ function duplexFlipDiagram(L, mode, frontEdge) {
   const sheet = (x, y, edge, turned) => {
     const cx = x + w / 2, cy = y + h / 2;
     const flip = !turned ? '' : lr ? `translate(${2 * cx} 0) scale(-1 1)` : `translate(0 ${2 * cy}) scale(1 -1)`;
-    const glyph = `<g transform="${flip ? flip + ' ' : ''}translate(${cx - 13} ${cy - 20}) scale(1.05)">` +
+    const glyph = `<g transform="${flip ? flip + ' ' : ''}translate(${cx - 12} ${cy - 19}) scale(1.0)">` +
       `<path d="M0 0 H24 V7 H8 V16 H20 V23 H8 V38 H0 Z" fill="${turned ? 'none' : '#2f3e52'}" stroke="${turned ? '#8e9bad' : 'none'}" stroke-width="1.5" stroke-dasharray="${turned ? '3 3' : '0'}"/></g>`;
     const edgeLine = {
-      left:   [x, y, x, y + h, x - 11, cy, 'left'],
-      right:  [x + w, y, x + w, y + h, x + w + 11, cy, 'right'],
-      top:    [x, y, x + w, y, cx, y - 11, 'up'],
-      bottom: [x, y + h, x + w, y + h, cx, y + h + 11, 'down'],
+      left:   [x, y, x, y + h, x - 9, cy, 'left'],
+      right:  [x + w, y, x + w, y + h, x + w + 9, cy, 'right'],
+      top:    [x, y, x + w, y, cx, y - 9, 'up'],
+      bottom: [x, y + h, x + w, y + h, cx, y + h + 9, 'down'],
     }[edge];
-    const note = turned ? `<text x="${cx}" y="${y + h - 7}" text-anchor="middle" font-size="7.5" fill="#8e9bad">page 1, face down</text>` : '';
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${turned ? '#20262f' : '#e8edf4'}" stroke="#7d8898" stroke-width="1.5"/>${glyph}${note}` +
-      `<line x1="${edgeLine[0]}" y1="${edgeLine[1]}" x2="${edgeLine[2]}" y2="${edgeLine[3]}" stroke="#ad9ff2" stroke-width="5" stroke-linecap="round"/>` +
+    const note = turned ? `<text x="${cx}" y="${y + h - 6}" text-anchor="middle" font-size="7.5" fill="#a8abb2">page 1, face down</text>` : '';
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${turned ? '#20262f' : '#f5f6f2'}" stroke="#6c6f76" stroke-width="1.5"/>${glyph}${note}` +
+      `<line x1="${edgeLine[0]}" y1="${edgeLine[1]}" x2="${edgeLine[2]}" y2="${edgeLine[3]}" stroke="${feedCol}" stroke-width="4.5" stroke-linecap="round"/>` +
       chevron(edgeLine[4], edgeLine[5], edgeLine[6]);
   };
   const turnArt = lr
-    ? `<line x1="${mx}" y1="${top + 4}" x2="${mx}" y2="${top + 92}" stroke="#4a515c" stroke-width="1.5" stroke-dasharray="5 4"/>
-       <path d="M${mx - half} ${mid + 4} A ${half} ${half * 0.63} 0 0 1 ${mx + half} ${mid + 4}" fill="none" stroke="#d7dde5" stroke-width="2.5" stroke-linecap="round"/>
-       <path d="M${mx + half} ${mid + 4} l-7 -5 M${mx + half} ${mid + 4} l-2 8" fill="none" stroke="#d7dde5" stroke-width="2.5" stroke-linecap="round"/>`
+    ? `<line x1="${mx}" y1="${top + 4}" x2="${mx}" y2="${top + 88}" stroke="#4a515c" stroke-width="1.5" stroke-dasharray="5 4"/>
+       <path d="M${mx - half} ${mid + 4} A ${half} ${half * 0.63} 0 0 1 ${mx + half} ${mid + 4}" fill="none" stroke="#ecedef" stroke-width="2.2" stroke-linecap="round"/>
+       <path d="M${mx + half} ${mid + 4} l-6 -4.5 M${mx + half} ${mid + 4} l-2 7" fill="none" stroke="#ecedef" stroke-width="2.2" stroke-linecap="round"/>`
     : `<line x1="${mx - half}" y1="${mid + 4}" x2="${mx + half}" y2="${mid + 4}" stroke="#4a515c" stroke-width="1.5" stroke-dasharray="5 4"/>
-       <path d="M${mx} ${mid - 23} A 17 27 0 0 1 ${mx} ${mid + 31}" fill="none" stroke="#d7dde5" stroke-width="2.5" stroke-linecap="round"/>
-       <path d="M${mx} ${mid + 31} l-5 -7 M${mx} ${mid + 31} l8 -2" fill="none" stroke="#d7dde5" stroke-width="2.5" stroke-linecap="round"/>`;
-  const label = (x, line1, line2) => `<text x="${x + w / 2}" y="22" text-anchor="middle" font-size="11" fill="#edf0f5" font-weight="600">${line1}</text>` +
-    `<text x="${x + w / 2}" y="${top + 104}" text-anchor="middle" font-size="10" fill="#ddd4ff">${line2}</text>`;
-  return `<svg viewBox="0 0 320 166" role="img" aria-label="Page 1 goes in ${paperEdgeName(frontEdge, L)} first, the sheet is turned ${lr ? 'left to right' : 'top to bottom'}, page 2 goes in ${paperEdgeName(backEdge, L)} first" style="width:100%;height:auto">
+       <path d="M${mx} ${mid - 22} A 16 25 0 0 1 ${mx} ${mid + 29}" fill="none" stroke="#ecedef" stroke-width="2.2" stroke-linecap="round"/>
+       <path d="M${mx} ${mid + 29} l-4.5 -6.5 M${mx} ${mid + 29} l7.5 -2" fill="none" stroke="#ecedef" stroke-width="2.2" stroke-linecap="round"/>`;
+  const label = (x, line1, line2) => `<text x="${x + w / 2}" y="16" text-anchor="middle" font-size="11" fill="#ecedef" font-weight="600">${line1}</text>` +
+    `<text x="${x + w / 2}" y="172" text-anchor="middle" font-size="10" fill="${feedCol}">${line2}</text>`;
+  return `<svg viewBox="0 0 320 194" role="img" aria-label="Page 1 goes in ${paperEdgeName(frontEdge, L)} first, the sheet is turned ${lr ? 'left to right' : 'top to bottom'}, page 2 goes in ${paperEdgeName(backEdge, L)} first" style="width:100%;height:auto">
     ${sheet(ax, ay, frontEdge, false)}${sheet(bx, ay, backEdge, true)}${turnArt}
     ${label(ax, 'PAGE 1 printed', `${paperEdgeName(frontEdge, L)} first`)}
     ${label(bx, 'PAGE 2 on the back', `${paperEdgeName(backEdge, L)} first`)}
-    <text x="160" y="158" text-anchor="middle" font-size="10" fill="#d7dde5">turn it ${lr ? 'left to right' : 'top to bottom'} · ${backEdge === frontEdge ? 'the same edge goes in first' : 'the other edge goes in first'}</text>
+    <text x="160" y="189" text-anchor="middle" font-size="10" fill="#a8abb2">turn it ${lr ? 'left to right' : 'top to bottom'} · ${backEdge === frontEdge ? 'the same edge goes in first' : 'the other edge goes in first'}</text>
   </svg>`;
 }
 // The life-size grid is 6 mm across, so the wizard shows the same picture the back
@@ -16862,8 +17229,8 @@ function renderAccountDataSection() {
   grp.hidden = !ACC.available;
   if (!ACC.available) return;
   if (!ACC.user) {
-    info.textContent = 'Sign in to store your decks, artwork, and printing & alignment settings on this server.';
-    acts.innerHTML = '<button type="button" id="dataAcctSignIn" class="primary">Sign in / Create account</button>';
+    info.textContent = 'Sign in to sync your decks, artwork, and print setup across devices.';
+    acts.innerHTML = '<button type="button" id="dataAcctSignIn">Sign in / Create account…</button>';
     $('#dataAcctSignIn').onclick = () => openAuthModal('login', $('#tab-data').closest('#modal') ? 'Back to backups & data' : '');
     return;
   }
@@ -17440,8 +17807,6 @@ async function initAccount() {
 $('#btnAccount').onclick = () => ACC.user ? openAccountModal() : openAuthModal('login');
 $('#mobAccount').onclick = () => $('#btnAccount').click();
 $('#mobShare').onclick = () => $('#btnShare').click();
-$('#mobBackups').onclick = () => $('#btnSettings').click();
-$('#mobHelp').onclick = () => $('#btnHelp').click();
 
 /* ---------- misc UI ---------- */
 function setWorkspaceView(view, {redraw = true} = {}) {
@@ -17514,58 +17879,82 @@ function clearBackOffsetDraft(keys = ['backOffsetX', 'backOffsetY']) {
   if (!Object.keys(draft).length) alignmentDrafts.delete(key);
 }
 const SETTINGS_PAGES = ['order', 'layout', 'cutting', 'printer', 'alignment', 'color'];
-const modePages = () => S.mode === 'order' ? ['order'] : SETTINGS_PAGES.filter(page => page !== 'order');
-// The print sections are short enough to stay open, so only Order folds. A
-// closed section would hide a setting the sheet depends on, which is what the
-// panel is for. Open sections are read from the DOM, so render code that runs
-// before this point can ask without touching an uninitialised binding.
+const PRINT_TABS = ['layout', 'printer', 'alignment', 'color'];
+const modePages = () => S.mode === 'order' ? ['order'] : PRINT_TABS;
 const FOLDING_PAGES = [];
+function activePrintTab() {
+  const cur = $('#printSettingsView')?.dataset.page;
+  return PRINT_TABS.includes(cur) ? cur : 'layout';
+}
 function sectionOpen(page) {
-  if (!FOLDING_PAGES.includes(page)) return !!$('#settingsPage-' + page);
-  return $('#tabNav-' + page)?.getAttribute('aria-expanded') === 'true';
+  if (S.mode === 'order') return page === 'order';
+  const normalized = page === 'cutting' ? 'layout' : page;
+  return activePrintTab() === normalized;
 }
 function renderSettingsSection(page) {
   if (page === 'alignment') refreshAlignmentPage();
   else if (page === 'printer') renderPrinter();
   else if (page === 'color') renderColorSliders();
-  else if (page === 'cutting') renderCutStatus();
+  else if (page === 'cutting' || page === 'layout') renderCutStatus();
   else if (page === 'order') renderOrder();
 }
-function setSectionOpen(page, open, {render = true, animate = render} = {}) {
-  if (!FOLDING_PAGES.includes(page)) { if (open && render) renderSettingsSection(page); return; }
-  const button = $('#tabNav-' + page), body = $('#settingsBody-' + page);
-  if (!button || !body) return;
-  if (open === sectionOpen(page) && body.hidden === !open) { if (open && render) renderSettingsSection(page); return; }
-  button.setAttribute('aria-expanded', String(open));
-  // Render before the body shows, so it never opens on stale content.
-  if (open && render) { body.hidden = false; renderSettingsSection(page); body.hidden = true; }
-  reveal(body, open, {animate});
+function setSectionOpen(page, open, {render = true} = {}) {
+  if (open) switchSettingsPage(page);
+  else if (render) renderSettingsSection(page);
 }
 function switchSettingsPage(page) {
-  const target = modePages().includes(page) ? page : modePages()[0];
-  $('#printSettingsView').dataset.page = target;
-  setSectionOpen(target, true);
-}
-// Calibrating is a view of its own in the panel, so the sheet stays in sight
-// while the numbers change. Every change saves into the setup as it is made.
-function showCalibrateView(on) {
+  const normalized = page === 'cutting' ? 'layout' : page;
+  const target = modePages().includes(normalized) ? normalized : modePages()[0];
   const panel = $('#printSettingsView');
-  if (on && S.mode !== 'print') return;
-  panel.dataset.view = on ? 'calibrate' : '';
-  $('#calibrateView').hidden = !on;
-  $('.settings-pages-wrap', panel).hidden = on;
-  if (on) refreshAlignmentPage();
+  if (panel) panel.dataset.page = target;
+  if (S.mode === 'print') {
+    for (const tab of PRINT_TABS) {
+      const on = tab === target;
+      const btn = $('#tabNav-' + tab), sec = $('#settingsPage-' + tab);
+      if (btn) {
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-selected', String(on));
+        btn.tabIndex = on ? 0 : -1;
+      }
+      if (sec) sec.hidden = !on;
+    }
+    const wrap = $('.settings-pages-wrap', panel);
+    if (wrap) wrap.scrollTop = 0;
+  } else {
+    const orderSec = $('#settingsPage-order');
+    if (orderSec) orderSec.hidden = false;
+  }
+  renderSettingsSection(target);
+}
+$('#inspectorTabs')?.addEventListener('click', ev => {
+  const btn = ev.target.closest('[data-insp-tab]');
+  if (!btn) return;
+  switchSettingsPage(btn.dataset.inspTab);
+});
+$('#inspectorTabs')?.addEventListener('keydown', ev => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+  const tabs = $$('[data-insp-tab]', $('#inspectorTabs'));
+  const at = tabs.indexOf(document.activeElement);
+  if (at < 0) return;
+  ev.preventDefault();
+  const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : (at + (ev.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  tabs[next]?.focus();
+  switchSettingsPage(tabs[next].dataset.inspTab);
+});
+// Calibration now lives directly inside the Align tab (no sub-view swap).
+function showCalibrateView(on) {
+  if (on && S.mode === 'print') {
+    switchSettingsPage('alignment');
+    $('#calibrateView').hidden = false;
+  } else if (!on && S.mode === 'print' && activePrintTab() === 'alignment') {
+    switchSettingsPage('layout');
+  }
 }
 $('#btnOpenCalibrate').onclick = () => openPrintSettings('alignment');
-$('#btnCalBack').onclick = () => {
-  showCalibrateView(false);
-  requestAnimationFrame(() => {
-    $('#settingsPage-alignment').scrollIntoView({block:'start'});
-    $('#btnOpenCalibrate').focus({preventScroll:true});
-  });
-};
+$('#btnCalBack').onclick = () => switchSettingsPage('layout');
 function openPrintSettings(page = 'layout', opener = document.activeElement) {
-  const target = modePages().includes(page) ? page : modePages()[0];
+  const normalized = page === 'cutting' ? 'layout' : page;
+  const target = modePages().includes(normalized) ? normalized : modePages()[0];
   if (innerWidth <= 820) setWorkspaceView('setup');
   else if (document.body.classList.contains('settings-collapsed')) railChange(() => {
     document.body.classList.remove('settings-collapsed');
@@ -17574,19 +17963,15 @@ function openPrintSettings(page = 'layout', opener = document.activeElement) {
     if (S.zoomMode === 'fit') renderPreview();
   });
   else shareNarrowDesktop('settings');
-  showCalibrateView(target === 'alignment');
   switchSettingsPage(target);
   syncInspectorAccess();
-  if (target === 'cutting' && S.settings.silhouette) $('#cameoAdvDrawer').open = true;
+  if (page === 'cutting' && S.settings.silhouette) $('#cameoAdvDrawer').open = true;
   requestAnimationFrame(() => {
-    const panel = $('#printSettingsView');
-    const section = target === 'alignment' ? $('#calibrateView') : $('#settingsPage-' + target);
-    const top = target === modePages()[0] || target === 'alignment' ? 0 : section.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - $('.settings-panel-hdr').offsetHeight;
-    panel.scrollTo({top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     const field = opener?.id === 'dfcKeep' || opener?.id === 'inspSides' ? $('#setting-dfcMode') : null;
-    const heading = target === 'alignment' ? $('#calTitle')
-      : target === 'cutting' ? (S.settings.silhouette ? $('#scmTemplate') : $('.guide-presets button')) : $('#tabNav-' + target);
-    (field || heading)?.focus({preventScroll:true});
+    const targetEl = page === 'cutting' ? (S.settings.silhouette ? $('#scmTemplate') : $('.guide-presets button'))
+      : target === 'alignment' ? $('#input-offsetX')
+      : $('#tabNav-' + target);
+    (field || targetEl)?.focus({preventScroll:true});
   });
 }
 // Settings apply as they change, so there is never anything to discard on the way out.
@@ -17606,6 +17991,18 @@ addEventListener('keydown', ev => {
       ev.preventDefault();
       openMenu.open = false;
       openMenu.querySelector('summary')?.focus();
+      return;
+    }
+    if ($('#preflight')?.dataset.open === '1') {
+      ev.preventDefault();
+      closePreflight();
+      $('#btnPreflightToggle')?.focus();
+      return;
+    }
+    if (selectedCopies.size && !ev.target.closest?.('input,textarea,select,[contenteditable]')) {
+      ev.preventDefault();
+      selectedCopies.clear();
+      syncCardSelection();
     }
   }
 });
@@ -17621,6 +18018,7 @@ addEventListener('keydown', ev => {
   }
   if (t.closest?.('input,textarea,select,[contenteditable],details.menu[open]')) return;
   if (mod && ev.key === '0') { ev.preventDefault(); $('#zoomFit').click(); return; }
+  if (mod && ev.key === '\\') { ev.preventDefault(); toggleInspector(); return; }
   if (mod && !ev.shiftKey && (ev.key === 'z' || ev.key === 'Z')) {
     const undo = $('#toastAction'), toastEl = $('#toast');
     if (toastEl.style.display && toastEl.style.display !== 'none' && !undo.hidden && /^undo$/i.test(undo.textContent.trim())) { ev.preventDefault(); undo.click(); }
@@ -17636,6 +18034,8 @@ addEventListener('keydown', ev => {
     return;
   }
   if (!mod && (ev.key === 'a' || ev.key === 'A') && !ev.shiftKey) { ev.preventDefault(); $('#btnAddCards').click(); return; }
+  if (!mod && S.mode === 'print' && deck()?.entries.length && (ev.key === '=' || ev.key === '+')) { ev.preventDefault(); stepZoom(1.18); return; }
+  if (!mod && S.mode === 'print' && deck()?.entries.length && ev.key === '-') { ev.preventDefault(); stepZoom(0.84); return; }
   if (mod || S.mode !== 'print' || !deck()?.entries.length) return;
   const act = {'[':'#btnSheetPrev', ']':'#btnSheetNext', f:'#btnProofFront', b:'#btnProofBack', o:'#btnProofBoth', g:'#btnProofGuides'}[ev.key.length === 1 ? ev.key.toLowerCase() : ''];
   const button = act && $(act);
@@ -18048,26 +18448,29 @@ function renderCutStatus() {
       if (s.bleed > 1) why.push(`bleed ${+s.bleed.toFixed(2)} mm is too large for mark clearance`);
       const onlyGuidesOn = s.silhouette && L.fits && noConflict && marksFit && !noneOn && s.bleed <= 1;
       cEl.innerHTML = onlyGuidesOn
-        ? `<div class="warn">Cut guides are on in Silhouette mode.</div><div class="row" style="margin-top:6px"><button class="primary" id="cameoGuidesOff">Turn off cut guides</button></div>`
-        : `<div class="warn"><b>Check cutter setup:</b> ${why.join(', ')}.</div><div class="row" style="margin-top:6px"><button class="primary" id="cameoApply">Reset Cameo layout</button></div>`;
+        ? `<div class="warn">Cut guides are on in Silhouette mode.<div class="row" style="margin-top:6px"><button type="button" id="cameoGuidesOff">Turn off cut guides</button></div></div>`
+        : `<div class="warn"><b>Check cutter setup:</b> ${why.join(', ')}.<div class="row" style="margin-top:6px"><button type="button" id="cameoApply">Reset Cameo layout</button></div></div>`;
       const go = $('#cameoGuidesOff');
       if (go) go.onclick = () => turnOffCutGuides();
       const cb = $('#cameoApply');
       if (cb) cb.onclick = () => applyCameoLayout(s.scmTemplate === 'custom' && !s.scmCustomChosen ? undefined : s.scmTemplate);
     }
   }
+  const gVal = $('#guidesValLabel');
+  if (gVal) gVal.textContent = guidesLabel(s);
   const el = $('#cutStatus'); if (!el) return;
-  const best = bestCutBleed(), ok = !s.silhouette && L.fits && (s.bleed >= 1.5 || (s.orientation === 'portrait' && s.bleed >= 0.75));
+  const best = bestCutBleed(), lowBleed = s.bleed < (s.orientation === 'portrait' ? 0.75 : 1.5);
   const rHint = $('#rotaryBleedHint');
   if (rHint) {
     rHint.textContent = `Extra artwork beyond the cut edge. Try ${best} mm for this layout.`;
   }
   if (s.silhouette) {
-    el.innerHTML = `<div class="warn">This sheet uses registration marks for a Silhouette cutter, so the trimmer guides are off.</div><div class="row" style="margin-top:6px"><button class="primary" id="cutApply">Set up for a trimmer</button></div>`;
+    el.innerHTML = `<div class="warn">This sheet uses registration marks for a Silhouette cutter, so trimmer guides are off.<div class="row" style="margin-top:6px"><button type="button" id="cutApply">Set up for hand cutting</button></div></div>`;
+  } else if (L.fits && lowBleed) {
+    // Grid-fit warning is already shown in #settingsForm; only flag low bleed here to avoid duplicate warnings.
+    el.innerHTML = `<div class="warn">Bleed is ${s.bleed} mm — increase it to at least ${best} mm for clean hand cutting.<div class="row" style="margin-top:6px"><button type="button" id="cutApply">Reset hand-cut layout</button></div></div>`;
   } else {
-    // The chosen guides show as pressed below, so only a problem needs words.
-    el.innerHTML = ok ? ''
-      : `<div class="warn"><b>Check cut guides:</b>${!L.fits ? ' the card grid does not fit the page;' : ''}${s.bleed < (s.orientation === 'portrait' ? 0.75 : 1.5) ? ` bleed is ${s.bleed} mm; increase it for cutting clearance;` : ''}</div><div class="row" style="margin-top:6px"><button class="primary" id="cutApply">Reset hand-cut layout</button></div>`;
+    el.innerHTML = '';
   }
   const b = $('#cutApply');
   if (b) b.onclick = () => applyRotaryLayout('Cut guides reset.');
@@ -18145,12 +18548,17 @@ $('#pages').addEventListener('click', ev => {
 });
 function applyMode() {
   const modeChanged = document.body.dataset.mode !== S.mode;
-  if (S.mode !== 'print') showCalibrateView(false);
   document.body.dataset.mode = S.mode;
   if (modeChanged && innerWidth > 820) {
-    document.body.classList.toggle('preview-focus', listHiddenFor(S.mode));
-    $('#toggleSidebar').textContent = listHiddenFor(S.mode) ? 'Show card list' : 'Hide card list';
-    $('#toggleSidebar').setAttribute('aria-expanded', String(!listHiddenFor(S.mode)));
+    const hidden = listHiddenFor(S.mode);
+    document.body.classList.toggle('preview-focus', hidden);
+    const toggle = $('#toggleSidebar');
+    if (toggle) {
+      const lbl = hidden ? 'Show card list' : 'Hide card list';
+      toggle.title = `${lbl} (Ctrl+B)`;
+      toggle.setAttribute('aria-label', lbl);
+      toggle.setAttribute('aria-expanded', String(!hidden));
+    }
   }
   if (S.mode === 'order') {
     alignmentDrafts.clear();
@@ -18159,7 +18567,7 @@ function applyMode() {
   $('#settingsViewTitle').textContent = S.mode === 'order' ? 'Order settings' : 'Print settings';
   renderExportButton();
   $$('#modeSeg button').forEach(b => { const on = b.dataset.mode === S.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-  if (document.body.dataset.workspaceView === 'setup') modePages().forEach(page => sectionOpen(page) && renderSettingsSection(page));
+  switchSettingsPage(S.mode === 'order' ? 'order' : activePrintTab());
 }
 // Big changes of view (Print at home / Order prints, the phone tabs) run as one
 // View Transition: the rails and the stage move to their new places while the old
@@ -18246,6 +18654,7 @@ document.addEventListener('keydown', ev => {
   items[next]?.focus();
 });
 wireMenu($('#deckMenu'));
+wireMenu($('#appMenu'));
 wireMenu($('#exportMenu'), renderExportMenu);
 $('#listIn').addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); $('#btnImport').click(); } });
 // The status line wraps only between phrases, never inside "2 passes".

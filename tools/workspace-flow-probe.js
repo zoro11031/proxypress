@@ -59,7 +59,7 @@
     click('#toggleSidebar');
     check($('#toggleSidebar').getAttribute('aria-expanded') === 'false', 'The card list toggle should announce when the list is hidden.');
     click('#toggleSidebar');
-    check($('#toggleSidebar').textContent === 'Hide card list' && $('#toggleSidebar').getAttribute('aria-expanded') === 'true', 'Showing the card list again should update its toggle.');
+    check($('#toggleSidebar').getAttribute('aria-label') === 'Hide card list' && $('#toggleSidebar').getAttribute('aria-expanded') === 'true', 'Showing the card list again should update its toggle.');
   }
   check($('#preflight').hidden, 'An empty deck has nothing to check, so the check line stays hidden.');
   openPrintSettings('layout');
@@ -628,16 +628,18 @@
   renderAll();
   setWorkspaceView('proof');
   await drawPreview();
-  check(visible('#orderQueueToggle'), 'The empty Order gallery should offer access to the queue.');
-  const listWasHidden = document.body.classList.contains('preview-focus');
-  click('#orderQueueToggle');
   if (innerWidth <= 820) {
+    check(visible('[data-mview=cards]'), 'The empty Order gallery should offer access to the queue.');
+    click('[data-mview=cards]');
     check(document.body.dataset.workspaceView === 'cards', 'The mobile gallery should return to Cards.');
   } else {
+    check(visible('#toggleSidebar'), 'The empty Order gallery should offer access to the queue.');
+    const listWasHidden = document.body.classList.contains('preview-focus');
+    click('#toggleSidebar');
     check(document.body.classList.contains('preview-focus') !== listWasHidden, 'The gallery toggle should show or hide the card list.');
-    await waitFor(()=>$('#orderQueueToggle')?.textContent === (listWasHidden ? 'Hide card list' : 'Show card list'));
-    check(visible('#orderQueueToggle'), 'The toggle should stay visible either way.');
-    click('#orderQueueToggle');
+    await waitFor(()=>$('#toggleSidebar')?.getAttribute('aria-label') === (listWasHidden ? 'Hide card list' : 'Show card list'));
+    check(visible('#toggleSidebar'), 'The toggle should stay visible either way.');
+    click('#toggleSidebar');
     check(document.body.classList.contains('preview-focus') === listWasHidden, 'A second click should put the card list back.');
   }
 

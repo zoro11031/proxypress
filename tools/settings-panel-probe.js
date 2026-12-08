@@ -36,8 +36,12 @@
       else check('Narrow windows give the card list\'s room to settings', !visible($('#tab-cards')));
     }
     check('Panel has no horizontal scroll', panel.scrollWidth <= panel.clientWidth + 1);
-    check('Header stays put while scrolling', getComputedStyle($('.settings-panel-hdr')).position === 'sticky');
-    check('Every print section is open', ['layout','printer','alignment','color'].every(page => !$('#settingsBody-' + page).hidden));
+    check('Header stays pinned above scrolling tab body', $('.settings-panel-hdr').getBoundingClientRect().bottom <= $('.settings-pages-wrap').getBoundingClientRect().top + 1);
+    check('Tabbed inspector shows active tab and hides inactive tabs', visible($('#settingsPage-layout')) && !visible($('#settingsPage-printer')) && !visible($('#settingsPage-alignment')) && !visible($('#settingsPage-color')));
+    check('Pinned summary footer stays visible across tabs', visible($('#inspectorFoot')) && $('#footPrimary').textContent.length > 0);
+    $('#tabNav-color').click();
+    check('Clicking Color tab reveals Color controls and hides Sheet', visible($('#settingsPage-color')) && !visible($('#settingsPage-layout')));
+    $('#tabNav-layout').click();
     check('No profile or layout pickers, one paper size', $$('#panelProfile, #alignProfile, #calProfileSel, #layoutPresetSel, #colorMenu').length === 0 && !$('#cameoPaperSize'));
     check('Cut with is the first control and says it saves', !!$('#setupTop #btnCutModeCameo') && /saves automatically/.test($('#setupSavedNote').textContent));
 
