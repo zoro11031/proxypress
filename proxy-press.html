@@ -12547,7 +12547,7 @@ function refreshAlignmentPage() {
   $('#btnCal').closest('.col-actions').hidden = frontLocked;
   $('#btnDuplexWizard').textContent = frontLocked ? 'Align backs to fronts' : 'Align front and back';
   const ctx = $('#calContext');
-  if (ctx) ctx.textContent = `${p.name.replace(/ \(.*\)$/, '')} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
+  if (ctx) ctx.textContent = `Saved automatically for ${cutSide() === 'silhouette' ? 'Silhouette' : 'hand'} cutting on: ${p.name.replace(/ \(.*\)$/, '')} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
   // What the job will apply, side by side with where each number came from.
   const sum = $('#alignSummary');
   if (sum) {
