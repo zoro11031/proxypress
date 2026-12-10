@@ -31,7 +31,7 @@
     $('#rotaryGuidePlacement').value='inside'; $('#rotaryGuidePlacement').dispatchEvent(new Event('change'));
     $('#rotaryGuidePlacement').value='outside'; $('#rotaryGuidePlacement').dispatchEvent(new Event('change'));
     eq('UI placement survives reload', cleanSettings(cleanSettings(S.settings)).guidePlacement, 'outside');
-    $('#rotarySection [data-guide="all"]').click();
+    $('#rotarySection [data-guide="outline"]').click();
     eq('preset keeps shape',S.settings.guideShape,'ticks');
     eq('preset keeps placement',S.settings.guidePlacement,'outside');
     for (const bleed of [0,0.5,1,2]) for (const gap of [0,1,4]) for (const guideShape of ['ticks','brackets']) {

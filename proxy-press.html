@@ -436,6 +436,8 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .guide-presets button{padding:7px 2px;font-size:12px;line-height:1.2;white-space:normal;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;border-color:var(--hair);background:var(--fill);border-radius:var(--r-md);min-width:0;overflow:hidden}
 .guide-presets button:hover{border-color:var(--field);background:var(--fill)}
 .guide-presets button.on{border-color:var(--accent);background:rgb(var(--accent-rgb) / .08);color:var(--accent2)}
+.guide-presets button::before{content:'';flex:none;width:12px;height:12px;border:1px solid var(--field);border-radius:3px;box-sizing:border-box}
+.guide-presets button.on::before{content:'\2713';border-color:var(--accent);background:var(--accent);color:var(--bg);font-size:10px;line-height:10px;text-align:center;font-weight:700}
 .guide-presets svg{width:26px;height:32px;fill:none;stroke:currentColor;stroke-width:1.3}
 .guide-colors,.corner-guide-colors{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
 .guide-colors button,.corner-guide-colors button{width:24px;height:24px;min-height:0;border-radius:50%;padding:0;background:var(--swatch);border:2px solid var(--line)}
@@ -1568,6 +1570,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .frow>select+.menu{grid-column:auto}
 .frow>select:has(+.menu){grid-column:2}
 #setupTop .frow+.frow{margin-top:8px}
+#setupTop .preset-info{grid-column:2/-1;margin:-4px 0 0}
 .seg-fill{display:flex;width:100%}
 .seg-fill>*{flex:1 1 0;min-width:0}
 .seg-fill button{min-height:var(--ctl);padding:0 8px}
@@ -1627,7 +1630,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 #whiteBaseHint{margin:0}
 #sidesForm{display:flex;flex-direction:column;gap:10px}
 #cutStatus:empty,#cameoStatus:empty{display:none}
-#printSettingsView .guide-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0}
+#printSettingsView .guide-presets{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:0}
 #printSettingsView .guide-presets button{flex-direction:row;justify-content:flex-start;align-items:center;gap:5px;padding:4px 6px;min-height:30px;font-size:12px;text-align:left}
 #printSettingsView .guide-presets svg{width:13px;height:16px;flex:none}
 #setupGroup-color{grid-template-columns:6.2em minmax(0,1fr) auto}
@@ -1771,17 +1774,13 @@ body[data-mode=order] .stage-controls+.preflight{margin:-6px 0 12px}
 .inspector-tabs button{min-height:36px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);font-size:12px;font-weight:500;padding:0 4px;gap:5px;white-space:nowrap}
 .inspector-tabs button:hover{color:var(--text)}
 .inspector-tabs button.on{color:var(--accent2);font-weight:600;border-bottom-color:var(--accent)}
-.inspector-tabs .tab-dot{width:6px;height:6px;border-radius:50%;display:none;flex:none}
-.inspector-tabs .tab-dot.measured{display:inline-block;background:var(--ok)}
-.inspector-tabs .tab-dot.manual,.inspector-tabs .tab-dot.saved{display:inline-block;background:var(--accent)}
-.inspector-tabs .tab-dot.estimated{display:inline-block;background:var(--warning)}
 .settings-pages-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 14px 16px;scrollbar-gutter:stable}
 #printSettingsView .settings-page{border-bottom:0}
 #printSettingsView .sec-body{padding:0;gap:12px}
 #printSettingsView .sub-rule{border-top:1px solid var(--hair);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 #printSettingsView .sub-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 #printSettingsView .sub-hdr .sub-val{font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-#printSettingsView .guide-presets{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#printSettingsView .guide-presets{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #printSettingsView .guide-presets button{justify-content:center;padding:5px 4px;min-height:32px;font-size:12px;white-space:nowrap;overflow:hidden}
 #printSettingsView .guide-presets svg{width:13px;height:15px;flex:none}
 #printSettingsView .alignment-col{border-top:1px solid var(--hair);padding:12px 0 0;gap:10px}
@@ -2138,14 +2137,12 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
       <!-- ROTARY TRIMMER SECTION -->
       <div id="rotarySection">
         <div id="cutStatus"></div>
-        <div class="sub-hdr"><span class="flabel" id="guidesLabel" style="white-space:nowrap">Cut guides</span><span class="sub-val" id="guidesValLabel"></span></div>
+        <div class="sub-hdr"><span class="flabel" id="guidesLabel" style="white-space:nowrap">Cut guides</span></div>
         <div class="guide-presets" role="group" aria-labelledby="guidesLabel">
-          <button type="button" data-guide="all" title="Enable sheet cut lines, corner brackets, and card outlines"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38" stroke-dasharray="2 2" opacity=".7"/><path d="M3 13V3h10m10 0h10v10M3 31v10h10m10 0h10V31"/><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>All</button>
           <button type="button" data-guide="lines" title="Full-sheet cut lines"><svg viewBox="0 0 36 44" aria-hidden="true"><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>Cut lines</button>
           <button type="button" data-guide="corners" title="Corner brackets on each card"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M3 13V3h10m10 0h10v10M3 31v10h10m10 0h10V31"/></svg>Corners</button>
           <button type="button" data-guide="outline" title="Full border outline around each card"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38"/></svg>Outlines</button>
-          <button type="button" data-guide="margin" title="Cut ticks in the outer sheet margin only"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M10 1v6m16-6v6M10 37v6m16-6v6M1 13h6m22 0h6M1 31h6m22 0h6"/></svg>Margin</button>
-          <button type="button" data-guide="none" title="Print without cut guides"><svg viewBox="0 0 36 44" aria-hidden="true"><rect x="3" y="3" width="30" height="38" stroke-dasharray="2 3" opacity=".3"/><path d="m6 36 24-28"/></svg>None</button>
+          <button type="button" data-guide="margin" title="Cut ticks in the outer sheet margin only. Turns off the other guides."><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M10 1v6m16-6v6M10 37v6m16-6v6M1 13h6m22 0h6M1 31h6m22 0h6"/></svg>Margin</button>
         </div>
 
         <details class="adv" id="rotaryAdvDrawer" style="margin-top:12px">
@@ -2417,6 +2414,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
             <button id="presetDelete" role="menuitem">Delete preset</button>
           </div>
         </details>
+        <p class="hint preset-info" id="presetInfo"></p>
       </div>
       <div class="frow">
         <span class="flabel" id="cutWithLabel">Cut with</span>
@@ -2430,7 +2428,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
     <div class="inspector-tabs print-only" id="inspectorTabs" role="tablist" aria-label="Print setting categories">
       <button type="button" role="tab" id="tabNav-layout" data-insp-tab="layout" aria-controls="settingsPage-layout" aria-selected="true" class="on">Sheet</button>
       <button type="button" role="tab" id="tabNav-printer" data-insp-tab="printer" aria-controls="settingsPage-printer" aria-selected="false">Printing</button>
-      <button type="button" role="tab" id="tabNav-alignment" data-insp-tab="alignment" aria-controls="settingsPage-alignment" aria-selected="false">Align<i class="tab-dot" id="alignTabDot" aria-hidden="true"></i></button>
+      <button type="button" role="tab" id="tabNav-alignment" data-insp-tab="alignment" aria-controls="settingsPage-alignment" aria-selected="false">Align</button>
       <button type="button" role="tab" id="tabNav-color" data-insp-tab="color" aria-controls="settingsPage-color" aria-selected="false">Color</button>
     </div>
 
@@ -2620,7 +2618,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
 
             <div class="cal-save">
               <div id="measuredStarts"></div>
-              <p class="hint" id="calProfileStatus" role="status" aria-live="polite"></p>
+              <p class="visually-hidden" id="calProfileStatus" role="status" aria-live="polite"></p>
             </div>
             <div class="grid2" id="calForm" style="display:none"></div>
           </div>
@@ -2684,7 +2682,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
 
     <!-- Pinned live job summary footer (always visible across all tabs) -->
     <div class="inspector-foot" id="inspectorFoot" aria-live="polite">
-      <div class="foot-row"><b id="footPrimary">Letter · 8/sheet</b><span id="footAlign" class="foot-align">Not adjusted</span></div>
+      <div class="foot-row"><b id="footPrimary">Letter · 8 per sheet</b><span id="footAlign" class="foot-align">Not adjusted</span></div>
       <div class="foot-chips" id="footSecondary">Single-sided · Standard · 300 DPI</div>
     </div>
   </section>
@@ -2882,7 +2880,7 @@ const PRINTERS = [
       ['Print quality', 'Best available for the selected media'], ['Two-sided printing', 'Manual re-feed for cardstock'], ['Scale', 'Actual size / 100%']],
     tips:['Cardstock 176–200g is supported from Tray 1 when flipping by hand only.', 'Match the paper type and weight to the sheet; choose a lighter paper type for lighter stock.', '300gsm cardstock exceeds the listed media range. Use lighter paper with a backing card in a sleeve.'],
     sources:[['Paper types and trays', 'https://support.hp.com/sg-en/document/ish_7095504-5795932-16']]},
-  {id:'mf753', name:'Canon Color imageCLASS MF753Cdw / MF753Cdw II (laser)', kind:'Laser',
+  {id:'mf753', name:'Canon MF753Cdw / MF753Cdw II (laser)', kind:'Laser',
     paper:'Black-core laser cardstock, 310gsm or 300gsm', presets:['b-laser-land', 'b-laser-port', 'b-foil-land', 'b-foil-port'],
     settings:[
       ['Paper source', 'Multi-Purpose Tray'],
@@ -10795,7 +10793,7 @@ const FIELDS = [
   {k:'dfcMode', label:'Double-faced cards', type:'select', full:true, show:() => deck().entries.some(e => e.qty > 0 && e.kind!=='TOKEN' && e.faces.length > 1), opts:[['duplex','Print on both sides'],['separate','Print as separate cards'],['front','Print the front only']]},
   {k:'duplexMethod', label:'Double-sided printing', type:'select', show:s => s.backs || (s.dfcMode === 'duplex' && deck().entries.some(e => e.qty > 0 && e.faces.length > 1)), opts:[['manual','Flip by hand'],['auto','Printer flips']]},
   {k:'duplexFlip', adv:true, label:'Flip edge', type:'select', show:s => s.backs || (s.dfcMode === 'duplex' && deck().entries.some(e => e.qty > 0 && e.faces.length > 1)), opts:[['long','Long edge'],['short','Short edge']]},
-  {k:'backs', label:'Print a shared back', type:'check'},
+  {k:'backs', label:'Print the same back on every card', type:'check'},
   {k:'backImage', type:'backimg'},
   {sec:'Alignment'},
   {k:'scaleX', adv:true, label:'Horizontal scale (%)', type:'num', step:0.01},
@@ -12321,7 +12319,7 @@ function renderSettings() {
     if (f.type === 'backimg') {
       const has = s.backImage || deck().cardback;
       if (!s.backs && !has) return '';
-      return `<div class="row back-pick" role="group" aria-label="Shared cardback"><img id="backThumb" alt="Shared cardback" style="width:34px;height:47px;object-fit:cover;border-radius:3px;background:#000;${has ? '' : 'display:none'}"><button type="button" data-mpcback>${has ? 'Change…' : 'Browse cardbacks…'}</button><button type="button" data-backup>Upload…</button>${has ? '<button type="button" class="danger" data-backclear>Remove</button>' : ''}<input type="file" accept="image/*" hidden id="fileBack"></div>${has && !s.backs ? '<p class="hint">Turn on "Print a shared back" to use it.</p>' : ''}`;
+      return `<div class="row back-pick" role="group" aria-label="Shared cardback"><img id="backThumb" alt="Shared cardback" style="width:34px;height:47px;object-fit:cover;border-radius:3px;background:#000;${has ? '' : 'display:none'}"><button type="button" data-mpcback>${has ? 'Change…' : 'Browse cardbacks…'}</button><button type="button" data-backup>Upload…</button>${has ? '<button type="button" class="danger" data-backclear>Remove</button>' : ''}<input type="file" accept="image/*" hidden id="fileBack"></div>${has && !s.backs ? '<p class="hint">Turn on "Print the same back on every card" to use it.</p>' : ''}`;
     }
     let input;
     const label = ['backOffsetX', 'backOffsetY'].includes(f.k) ? `${f.label} (${offsetUnit})` : f.label;
@@ -12349,7 +12347,7 @@ function renderSettings() {
   if (sides) {
     const twoSided = buildSlots().some(x => x.back);
     const flip = !twoSided || !L.scm ? '' : '<p class="hint">Flip on the long edge, as the Card Maker template needs.</p>';
-    sides.innerHTML = `<h4 class="subhd">Card backs</h4>${fields(['dfcMode'])}<div class="grid2">${fields(['duplexMethod'])}${L.scm ? '' : fields(['duplexFlip'])}</div>${flip}${fields(['backs'])}${fields(['backImage'])}`;
+    sides.innerHTML = `<h4 class="subhd">Card backs</h4>${fields(['backs'])}${fields(['backImage'])}${fields(['dfcMode'])}${twoSided || s.backs ? `<div class="grid2">${fields(['duplexMethod'])}${L.scm ? '' : fields(['duplexFlip'])}</div>${flip}` : ''}`;
   }
 
   const keys = layoutOptionKeys(L);
@@ -12531,14 +12529,9 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
     el.title = calStat.label;
     el.className = 'visually-hidden sec-val align-state ' + alignCls;
   }
-  const dot = $('#alignTabDot');
-  if (dot) {
-    dot.className = 'tab-dot ' + alignCls;
-    dot.title = calStat.label;
-  }
   if (S.mode === 'print') {
     const fp = $('#footPrimary'), fa = $('#footAlign'), fs = $('#footSecondary');
-    if (fp) fp.textContent = `${paperName(s)} · ${L.per}/sheet (${L.cols}×${L.rows})`;
+    if (fp) fp.textContent = `${paperName(s)} · ${L.per} per sheet (${L.cols}×${L.rows})`;
     if (fa) { fa.textContent = alignWord; fa.className = 'foot-align ' + alignCls; fa.title = calStat.label; }
     if (fs) fs.textContent = `${!hasBacks ? 'Single-sided' : s.duplexMethod === 'auto' ? '2-sided (auto)' : '2-sided (hand)'} · ${stockName(s)} · ${s.dpi || 300} DPI`;
   }
@@ -12562,7 +12555,7 @@ function refreshAlignmentPage() {
   $('#btnCal').closest('.col-actions').hidden = frontLocked;
   $('#btnDuplexWizard').textContent = frontLocked ? 'Align backs to fronts' : 'Align front and back';
   const ctx = $('#calContext');
-  if (ctx) ctx.textContent = `Saved automatically to preset "${setupName()}", ${cutSide() === 'silhouette' ? 'Silhouette' : 'hand'} cutting: ${p.name.replace(/ \(.*\)$/, '')} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
+  if (ctx) ctx.textContent = `Saves to preset "${setupName()}" · ${cutSide() === 'silhouette' ? 'Silhouette' : 'By hand'} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
   // What the job will apply, side by side with where each number came from.
   const sum = $('#alignSummary');
   if (sum) {
@@ -12860,7 +12853,7 @@ function switchSetup(id) {
   toast(`Using preset "${target.name}".`);
 }
 async function newSetup() {
-  const name = (await askText({title:'New preset', label:'Preset name', value:`${setupName()} copy`, ok:'Create preset', hint:'The new preset starts as a copy of the current one.', max:60}))?.trim();
+  const name = (await askText({title:'New preset', label:'Preset name', value:'', ok:'Create preset', hint:'The new preset starts as a copy of the current one.', max:60}))?.trim();
   if (!name) return;
   const cur = storeActiveSetup();
   activateSetup({...structuredClone(cur), id:uid(), name}, [...(S.setup.saved || []), cur]);
@@ -12873,7 +12866,7 @@ async function renameSetup() {
 }
 async function deleteSetup() {
   const saved = S.setup?.saved || [];
-  if (!saved.length) return;
+  if (!saved.length) { toast('Create another preset before deleting this one.'); return; }
   const name = setupName();
   if (!await askConfirm({title:'Delete preset?', message:`Delete "${name}" and its alignment numbers?`, ok:'Delete preset', danger:true})) return;
   const gone = storeActiveSetup();
@@ -12888,7 +12881,8 @@ function renderPresetSel() {
   S.setup.id ||= uid();
   const all = [{id:S.setup.id, name:setupName()}, ...(S.setup.saved || [])].sort((a, b) => a.name.localeCompare(b.name));
   sel.innerHTML = all.map(x => `<option value="${esc(x.id)}" ${x.id === S.setup.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
-  $('#presetDelete').disabled = !(S.setup.saved || []).length;
+  const s = S.settings;
+  if (s) $('#presetInfo').textContent = `${printerOf(S.printer).name.replace(/ \(.*\)$/, '')} · ${paperName(s)} · ${stockName(s)}`;
 }
 $('#presetSel').onchange = e => switchSetup(e.target.value);
 $('#presetNew').onclick = () => { $('#presetMenu').removeAttribute('open'); newSetup(); };
@@ -13320,7 +13314,7 @@ function emptyWorkspaceHtml(order = false) {
   </div>` : '';
   return `<div class="empty">
     <h2>${order ? 'No cards to order yet' : temp ? 'Quick print' : 'No cards to preview yet'}</h2>
-    <p class="hint">${order ? 'Search a card, paste a decklist, or drop card images anywhere on this window.' : temp ? 'Temporary sheet — clears on reload. Add cards on the left, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
+    <p class="hint">${order ? 'Search a card, paste a decklist, or drop card images anywhere on this window.' : temp ? 'Cards on this sheet are not saved. Add cards on the left, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
     <button class="primary empty-add" data-start="paste">Add cards</button>
     <div class="empty-shortcuts">
       <button type="button" data-start="file">Import file…</button>
@@ -18513,9 +18507,8 @@ function renderCutStatus() {
     ? `Uses Silhouette Card Maker layout (${s.regInset} mm mark inset).`
     : 'Cut with the PDF and cut files from the same layout.';
   const cur = activeGuides(s);
-  const allOn = cur.lines && cur.corners && cur.outline;
   const noneOn = !cur.lines && !cur.corners && !cur.outline && !cur.margin;
-  const presetOn = {all: allOn, none: noneOn, lines: cur.lines, corners: cur.corners, outline: cur.outline, margin: cur.margin};
+  const presetOn = {lines: cur.lines, corners: cur.corners, outline: cur.outline, margin: cur.margin};
   $$('.guide-presets button').forEach(b => {
     const on = !!presetOn[b.dataset.guide];
     b.classList.toggle('on', on);
@@ -18537,7 +18530,7 @@ function renderCutStatus() {
       if (!L.fits) why.push('the card grid does not fit the page');
       if (!noConflict) why.push('cards overlap registration marks');
       if (!marksFit) why.push('registration marks extend off the PDF page');
-      if (!noneOn) why.push('cut guides are on (should be None)');
+      if (!noneOn) why.push('cut guides are on');
       if (s.bleed > 1) why.push(`bleed ${+s.bleed.toFixed(2)} mm is too large for mark clearance`);
       const onlyGuidesOn = s.silhouette && L.fits && noConflict && marksFit && !noneOn && s.bleed <= 1;
       cEl.innerHTML = onlyGuidesOn
@@ -18549,8 +18542,6 @@ function renderCutStatus() {
       if (cb) cb.onclick = () => applyCameoLayout(s.scmTemplate === 'custom' && !s.scmCustomChosen ? undefined : s.scmTemplate);
     }
   }
-  const gVal = $('#guidesValLabel');
-  if (gVal) gVal.textContent = guidesLabel(s);
   const el = $('#cutStatus'); if (!el) return;
   const best = bestCutBleed(), lowBleed = s.bleed < (s.orientation === 'portrait' ? 0.75 : 1.5);
   const rHint = $('#rotaryBleedHint');
@@ -18594,10 +18585,8 @@ $('#rotarySection').addEventListener('click', ev => {
   const preset = ev.target.closest('[data-guide]'), color = ev.target.closest('[data-guide-color]'), corner = ev.target.closest('[data-corner-color]');
   if (preset) {
     const k = preset.dataset.guide;
-    if (k === 'all') {
-      S.settings.guides = 'all';
-    } else if (k === 'none' || k === 'margin') {
-      S.settings.guides = S.settings.guides === k ? 'none' : k;
+    if (k === 'margin') {
+      S.settings.guides = S.settings.guides === 'margin' ? 'none' : 'margin';
     } else {
       const g = activeGuides(S.settings);
       g.margin = false;

@@ -478,7 +478,7 @@
   check(visible('#alignFrontCol') && visible('#btnCal') && +$('#input-offsetX').value === handOffsetX, 'Hand cutting should bring back its own front alignment, not the Silhouette one.');
   openPrintSettings('cutting');
   click('[data-guide="margin"]');
-  check(S.settings.guides === 'margin' && $('[data-guide="none"]').getAttribute('aria-pressed') === 'false', 'Margin marks should be selectable from the guide buttons.');
+  check(S.settings.guides === 'margin' && $('[data-guide="margin"]').getAttribute('aria-pressed') === 'true' && $('[data-guide="corners"]').getAttribute('aria-pressed') === 'false', 'Margin marks should be selectable from the guide buttons.');
   click('[data-guide="corners"]');
   check(S.settings.guides === 'corners', 'Choosing corners should replace margin-only guides.');
   backToProof();
