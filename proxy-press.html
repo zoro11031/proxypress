@@ -3146,6 +3146,8 @@ async function load(opts = {}) {
   }
   const storedSetup = cleanSetup(ui?.setup);
   S.setup = storedSetup || migrateSetup();
+  // The setup from before presets existed, on the MF753: named once, as asked on 2026-12-10.
+  if (!S.setup.name && !S.setup.saved?.length && S.printer === 'mf753') S.setup.name = 'Canon ImageClass 310 GSM Proxyjak';
   S.settings = settingsFromSetup(deck()?.printSettings, S.setup.cut);
   S.calibrationProfileId = setupProfile(S.setup.cut).id;
   // On the first load the numbers on screen are the ones to keep for this sheet.
