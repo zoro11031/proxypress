@@ -1567,6 +1567,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .frow>.seg,.frow>select{grid-column:2/-1}
 .frow>select+.menu{grid-column:auto}
 .frow>select:has(+.menu){grid-column:2}
+#setupTop .frow+.frow{margin-top:8px}
 .seg-fill{display:flex;width:100%}
 .seg-fill>*{flex:1 1 0;min-width:0}
 .seg-fill button{min-height:var(--ctl);padding:0 8px}
@@ -2405,6 +2406,18 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
 
     <!-- Print mode top switch + 4-category tab bar -->
     <div class="setup-top print-only" id="setupTop">
+      <div class="frow">
+        <label class="flabel" for="presetSel">Preset</label>
+        <select id="presetSel"></select>
+        <details class="menu" id="presetMenu">
+          <summary title="Preset options" aria-label="Preset options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
+          <div class="menu-list" role="menu">
+            <button id="presetNew" role="menuitem">New preset…</button>
+            <button id="presetRename" role="menuitem">Rename preset…</button>
+            <button id="presetDelete" role="menuitem">Delete preset</button>
+          </div>
+        </details>
+      </div>
       <div class="frow">
         <span class="flabel" id="cutWithLabel">Cut with</span>
         <div class="seg seg-fill" role="radiogroup" aria-labelledby="cutWithLabel">
@@ -12547,7 +12560,7 @@ function refreshAlignmentPage() {
   $('#btnCal').closest('.col-actions').hidden = frontLocked;
   $('#btnDuplexWizard').textContent = frontLocked ? 'Align backs to fronts' : 'Align front and back';
   const ctx = $('#calContext');
-  if (ctx) ctx.textContent = `Saved automatically for ${cutSide() === 'silhouette' ? 'Silhouette' : 'hand'} cutting on: ${p.name.replace(/ \(.*\)$/, '')} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
+  if (ctx) ctx.textContent = `Saved automatically to preset "${setupName()}", ${cutSide() === 'silhouette' ? 'Silhouette' : 'hand'} cutting: ${p.name.replace(/ \(.*\)$/, '')} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
   // What the job will apply, side by side with where each number came from.
   const sum = $('#alignSummary');
   if (sum) {
@@ -12789,7 +12802,8 @@ function cleanCalSettings(raw) {
   const scoped = Object.keys(raw).some(k => k.includes('/') || k === 'any');
   return scoped ? sanitizePlainMap(raw, /^([\w:.-]{1,40}\/(portrait|landscape)|any)$/, slot) : (slot(raw) || {});
 }
-function cleanSetup(raw) {
+// `stored` is a preset kept in setup.saved: it also carries its printer and color adjustments.
+function cleanSetup(raw, stored = false) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.v !== 1 || !raw.sides || typeof raw.sides !== 'object') return null;
   const value = v => typeof v === 'number' ? (Number.isFinite(v) ? v : undefined) : typeof v === 'boolean' ? v : typeof v === 'string' ? v.slice(0, 64) : undefined;
   const flat = o => sanitizePlainMap(o, /^[a-zA-Z0-9_]{1,40}$/, value);
@@ -12801,8 +12815,83 @@ function cleanSetup(raw) {
     if (isObj(sd.cal?.settings)) setup.sides[side].cal.settings = cleanCalSettings(sd.cal.settings);
   }
   setup.color = pickKeys(flat(raw.color), COLOR_SETUP_KEYS);
+  if (typeof raw.id === 'string' && /^[\w-]{1,64}$/.test(raw.id)) setup.id = raw.id;
+  if (typeof raw.name === 'string' && raw.name.trim()) setup.name = raw.name.trim().slice(0, 60);
+  if (stored) {
+    setup.id ||= uid();
+    setup.printer = PRINTERS.some(p => p.id === raw.printer) ? raw.printer : null;
+    setup.foilColorDefaults = cleanFoilColors(raw.foilColorDefaults);
+    setup.standardColorDefaults = cleanFoilColors(raw.standardColorDefaults);
+  } else if (Array.isArray(raw.saved)) {
+    const ids = new Set([setup.id]);
+    setup.saved = raw.saved.slice(0, 50).map(x => cleanSetup(x, true)).filter(x => x && !ids.has(x.id) && ids.add(x.id));
+  }
   return setup;
 }
+// Presets. The active preset is S.setup and saves itself like before; the others
+// wait in S.setup.saved, each with its own printer and color adjustments.
+const DEFAULT_SETUP_NAME = 'Default';
+const setupName = () => S.setup?.name || DEFAULT_SETUP_NAME;
+function storeActiveSetup() {
+  captureSetup();
+  S.setup.id ||= uid();
+  const {saved, ...rest} = S.setup;
+  return {...structuredClone(rest), name:setupName(), printer:S.printer, foilColorDefaults:structuredClone(S.foilColorDefaults ?? null), standardColorDefaults:structuredClone(S.standardColorDefaults ?? null)};
+}
+function activateSetup(next, saved) {
+  const {printer, foilColorDefaults, standardColorDefaults, ...setup} = structuredClone(next);
+  S.setup = {...setup, saved};
+  if (printer) { const pr = printerOf(printer); S.printer = pr.id; S.printerByKind = {...S.printerByKind, [pr.kind]:pr.id}; }
+  S.foilColorDefaults = foilColorDefaults || null;
+  S.standardColorDefaults = standardColorDefaults || null;
+  S.settings = settingsFromSetup(deck()?.printSettings, S.setup.cut);
+  S.calibrationProfileId = setupProfile(S.setup.cut).id;
+  resolveAppliedCalibration();
+  S.showCuts = !!S.settings.showCuts;
+  S.activePreset = null; save(); renderAll();
+}
+function switchSetup(id) {
+  const saved = S.setup?.saved || [], target = saved.find(x => x.id === id);
+  if (!target) return;
+  const cur = storeActiveSetup();
+  activateSetup(target, [...saved.filter(x => x !== target), cur]);
+  toast(`Using preset "${target.name}".`);
+}
+async function newSetup() {
+  const name = (await askText({title:'New preset', label:'Preset name', value:`${setupName()} copy`, ok:'Create preset', hint:'The new preset starts as a copy of the current one.', max:60}))?.trim();
+  if (!name) return;
+  const cur = storeActiveSetup();
+  activateSetup({...structuredClone(cur), id:uid(), name}, [...(S.setup.saved || []), cur]);
+  toast(`Created preset "${name}".`);
+}
+async function renameSetup() {
+  const name = (await askText({title:'Rename preset', label:'Preset name', value:setupName(), ok:'Rename', max:60}))?.trim();
+  if (!name) return;
+  S.setup.name = name; save(); renderPresetSel();
+}
+async function deleteSetup() {
+  const saved = S.setup?.saved || [];
+  if (!saved.length) return;
+  const name = setupName();
+  if (!await askConfirm({title:'Delete preset?', message:`Delete "${name}" and its alignment numbers?`, ok:'Delete preset', danger:true})) return;
+  const gone = storeActiveSetup();
+  activateSetup(saved[0], saved.slice(1));
+  toast(`Deleted "${name}". Using "${setupName()}".`, 9000, {label:'Undo', fn:() => {
+    const cur = storeActiveSetup();
+    activateSetup(gone, [...(S.setup.saved || []), cur]);
+  }});
+}
+function renderPresetSel() {
+  const sel = $('#presetSel'); if (!sel || !S.setup) return;
+  S.setup.id ||= uid();
+  const all = [{id:S.setup.id, name:setupName()}, ...(S.setup.saved || [])].sort((a, b) => a.name.localeCompare(b.name));
+  sel.innerHTML = all.map(x => `<option value="${esc(x.id)}" ${x.id === S.setup.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  $('#presetDelete').disabled = !(S.setup.saved || []).length;
+}
+$('#presetSel').onchange = e => switchSetup(e.target.value);
+$('#presetNew').onclick = () => { $('#presetMenu').removeAttribute('open'); newSetup(); };
+$('#presetRename').onclick = () => { $('#presetMenu').removeAttribute('open'); renameSetup(); };
+$('#presetDelete').onclick = () => { $('#presetMenu').removeAttribute('open'); deleteSetup(); };
 const setupProfiles = () => S.setup ? SETUP_SIDES.map(side => S.setup.sides[side]?.cal).filter(Boolean) : [];
 const calProfiles = () => [...BUILTIN_CAL_PROFILES, ...setupProfiles(), ...(S.calibrationProfiles || [])];
 // The active alignment profile is the setup's, for the side being printed. A
@@ -16763,7 +16852,8 @@ $('#resetSettings').onclick = () => {
     advOpen: S.advOpen,
   };
   S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings, backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
-  S.setup = freshSetup(cutSide()); S.standardColorDefaults = S.foilColorDefaults = null;
+  const keepPresets = {id:S.setup?.id, name:S.setup?.name, saved:S.setup?.saved};
+  S.setup = {...freshSetup(cutSide()), ...keepPresets}; S.standardColorDefaults = S.foilColorDefaults = null;
   S.printer = 'et2800'; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
   S.zoom = innerWidth <= 820 ? Math.max(1, Math.min(2.4, (innerWidth - 40) / layout().W)) : 2.4; S.showBacks = false; S.orderShowBacks = false; S.showCuts = false; S.advOpen = false;
   $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#orderShowBacks').checked = false;
@@ -18375,6 +18465,7 @@ function switchCut(side) {
   else { applyRotaryLayout('Layout ready for hand cutting.'); resolveAppliedCalibration(); save(); renderAll(); }
 }
 function renderCutStatus() {
+  renderPresetSel();
   const s = S.settings, L = layout();
 
   const btnCameo = $('#btnCutModeCameo');
@@ -18654,6 +18745,7 @@ document.addEventListener('keydown', ev => {
   items[next]?.focus();
 });
 wireMenu($('#deckMenu'));
+wireMenu($('#presetMenu'));
 wireMenu($('#appMenu'));
 wireMenu($('#exportMenu'), renderExportMenu);
 $('#listIn').addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); $('#btnImport').click(); } });
