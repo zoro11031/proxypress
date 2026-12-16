@@ -55,6 +55,11 @@ On a self-hosted server you can also **Sign in** or create an account to store y
 
 You can also **Create share link**, and anyone with the link can open that copy. Artwork you upload and match to a card becomes searchable for other users on the same server.
 
+## Project docs
+
+- [Product](docs/PRODUCT.md)
+- [Design](docs/DESIGN.md)
+
 ## Credits and license
 
 Thanks to [MPC Autofill](https://mpcfill.com) ([Patreon](https://www.patreon.com/mpcfill)), [Scryfall](https://scryfall.com), [EDHREC](https://edhrec.com) and [Silhouette Card Maker](https://github.com/Alan-Cha/silhouette-card-maker).
