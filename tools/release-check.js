@@ -10,7 +10,7 @@ const info = fs.readFileSync('aur/.SRCINFO', 'utf8');
 assert.equal(aur.match(/^pkgver=(.+)$/m)?.[1], pkg.version, 'AUR version');
 assert.equal(info.match(/^\s*pkgver = (.+)$/m)?.[1], pkg.version, 'AUR source metadata version');
 assert.ok(info.includes(`/v${pkg.version}/Proxy-Press-${pkg.version}.deb`), 'AUR download URL');
-assert.ok(fs.readFileSync('RELEASE_NOTES.md', 'utf8').startsWith(`# Proxy Press v${pkg.version}\n`), 'release notes version');
+assert.ok(fs.readFileSync('docs/RELEASE_NOTES.md', 'utf8').startsWith(`# Proxy Press v${pkg.version}\n`), 'release notes version');
 for (const platform of ['win', 'linux']) assert.equal(pkg.build[platform].artifactName, 'Proxy-Press-${version}.${ext}', `${platform} download filename`);
 if (process.env.GITHUB_REF_TYPE === 'tag') assert.equal(process.env.GITHUB_REF_NAME, 'v' + pkg.version, 'release tag must match package version');
 console.log('PASS release metadata: v' + pkg.version);
