@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package relay
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"proxypress/internal/cache"
+)
+
+func TestMPCSingleflightAndHTTPErrorJSON(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		time.Sleep(60 * time.Millisecond)
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte("<html>503</html>"))
+	}))
+	defer srv.Close()
+
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{MPCBase: srv.URL, ScryfallDelay: -1})
+
+	var wg sync.WaitGroup
+	statuses := make([]int, 4)
+	bodies := make([][]byte, 4)
+	for i := 0; i < 4; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			statuses[idx], bodies[idx], _ = rc.MPC(context.Background(), http.MethodGet, "2/sources/", nil)
+		}(i)
+	}
+	wg.Wait()
+
+	if calls.Load() != 1 {
+		t.Fatalf("expected 1 coalesced upstream call, got %d", calls.Load())
+	}
+	for i := range statuses {
+		var errObj map[string]string
+		if statuses[i] != http.StatusServiceUnavailable || json.Unmarshal(bodies[i], &errObj) != nil || errObj["name"] != "Relay error" {
+			t.Fatalf("caller %d got unexpected status=%d body=%q", i, statuses[i], bodies[i])
+		}
+	}
+
+	// Disallowed endpoint returns 404 without upstream call.
+	st, _, _ := rc.MPC(context.Background(), http.MethodGet, "2/forbidden/", nil)
+	if st != http.StatusNotFound || calls.Load() != 1 {
+		t.Fatalf("expected 404 without upstream call, got st=%d calls=%d", st, calls.Load())
+	}
+}
+
+func TestNoRedirectRejected(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "http://169.254.169.254/latest/meta-data", http.StatusFound)
+	}))
+	defer srv.Close()
+
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{ScryfallBase: srv.URL, ScryfallDelay: -1})
+
+	_, _, err := rc.Scryfall(context.Background(), "/cards/named?exact=Sol+Ring", nil)
+	if err == nil || !strings.Contains(err.Error(), "redirects are not allowed") {
+		t.Fatalf("expected redirect rejection error, got %v", err)
+	}
+}
+
+func TestScryfallCollectionAnd404Rewrite(t *testing.T) {
+	cardID := "11111111-1111-4111-8111-111111111111"
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		switch r.URL.Path {
+		case "/cards/collection":
+			_, _ = w.Write([]byte(`{"object":"list","not_found":[],"data":[{"id":"` + cardID + `","name":"Sol Ring","set":"cmd","collector_number":"261"}]}`))
+		case "/cards/search":
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"object":"error","code":"not_found","status":404,"details":"No cards found"}`))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{ScryfallBase: srv.URL, ScryfallDelay: -1})
+
+	if !IdentMatch(map[string]any{"id": strings.ToUpper(cardID)}, map[string]any{"id": cardID}) {
+		t.Fatal("IdentMatch should handle uppercase UUID")
+	}
+
+	st, raw, err := rc.ScryfallCollection(context.Background(), []map[string]any{{"name": "Sol Ring"}})
+	if err != nil || st != 200 || !strings.Contains(string(raw), "Sol Ring") {
+		t.Fatalf("ScryfallCollection 1 failed: st=%d raw=%s err=%v", st, raw, err)
+	}
+	// Second lookup by id or name should hit per-card cache.
+	_, _, _ = rc.ScryfallCollection(context.Background(), []map[string]any{{"id": cardID}})
+	if calls.Load() != 1 {
+		t.Fatalf("expected cached card by id without 2nd upstream call, calls=%d", calls.Load())
+	}
+
+	// 404 error object rewritten to 200 preserving status=404 in JSON.
+	st, body, _, isErr, err := rc.ScryfallGet(context.Background(), "/cards/search?q=nothing")
+	if err != nil || st != http.StatusOK || !isErr || !strings.Contains(string(body), `"status":404`) {
+		t.Fatalf("expected rewritten 200 error object, got st=%d isErr=%v body=%s err=%v", st, isErr, body, err)
+	}
+}
+
+func TestDeckRelayMoxfieldAndArchidekt(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if strings.HasPrefix(r.URL.Path, "/v2/decks/all/") {
+			_, _ = w.Write([]byte(`{
+				"name": "Fixture",
+				"commanders": {"a": {"quantity": 1, "card": {"name": "Commander Eesha", "set": "jud", "cn": "8"}}},
+				"mainboard": {"b": {"quantity": 2, "card": {"name": "Forest"}}}
+			}`))
+			return
+		}
+		if r.URL.Path == "/api/decks/123/" {
+			_, _ = w.Write([]byte(`{
+				"name": "Archive",
+				"categories": [{"name": "Maybeboard", "includedInDeck": false}],
+				"cards": [
+					{"quantity": 1, "categories": ["Maybeboard"], "card": {"name": "Excluded"}},
+					{"quantity": 2, "categories": ["Sideboard", "Tokens"], "card": {"name": "Treasure"}}
+				]
+			}`))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{MoxfieldBase: srv.URL, ArchidektBase: srv.URL})
+
+	st, raw, _ := rc.Deck(context.Background(), "https://moxfield.com/decks/fixture")
+	var res struct {
+		Text string    `json:"text"`
+		Rows []deckRow `json:"rows"`
+	}
+	if st != 200 || json.Unmarshal(raw, &res) != nil {
+		t.Fatalf("moxfield failed: st=%d raw=%s", st, raw)
+	}
+	if res.Text != "1 Commander Eesha (JUD) 8\n2 Forest" && res.Text != "2 Forest\n1 Commander Eesha (JUD) 8" {
+		// Note: commanders board iterates before mainboard, both rows must be present.
+		t.Fatalf("unexpected moxfield text: %q", res.Text)
+	}
+	if res.Rows[0].Section != "commanders" || res.Rows[1].Section != "mainboard" {
+		t.Fatalf("unexpected moxfield sections: %+v", res.Rows)
+	}
+
+	// Second call hits v2 cache.
+	_, _, _ = rc.Deck(context.Background(), "https://moxfield.com/decks/fixture")
+	if calls.Load() != 1 {
+		t.Fatalf("expected moxfield cache hit, calls=%d", calls.Load())
+	}
+
+	st, raw, _ = rc.Deck(context.Background(), "https://archidekt.com/decks/123")
+	if st != 200 || json.Unmarshal(raw, &res) != nil {
+		t.Fatalf("archidekt failed: st=%d raw=%s", st, raw)
+	}
+	if res.Text != "2 Treasure" || len(res.Rows) != 1 || res.Rows[0].Section != "Sideboard, Tokens" {
+		t.Fatalf("unexpected archidekt result: %+v", res)
+	}
+}
+
+func TestSuggestionsRelay(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		switch r.URL.Path {
+		case "/pages/cards/snapcaster-mage.json":
+			_, _ = w.Write([]byte(`{
+				"similar": ["Mission Briefing"],
+				"container": {"json_dict": {"cardlists": [
+					{"tag": "topcommanders", "cardviews": [{"name": "Excluded commander"}]},
+					{"tag": "highliftcards", "cardviews": [{"name": "Torrential Gearhulk"}]}
+				]}}
+			}`))
+		case "/pages/cards/oversized-response.json":
+			_, _ = w.Write([]byte(strings.Repeat("x", 2*1024*1024+1)))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{EDHRECBase: srv.URL})
+
+	st, raw, _ := rc.Suggestions(context.Background(), "snapcaster-mage")
+	var parsed suggestResponse
+	if st != 200 || json.Unmarshal(raw, &parsed) != nil {
+		t.Fatalf("suggestions failed: st=%d raw=%s", st, raw)
+	}
+	if len(parsed.Cards) != 2 || parsed.Cards[0].Name != "Mission Briefing" || parsed.Cards[1].Name != "Torrential Gearhulk" {
+		t.Fatalf("unexpected suggestions: %+v", parsed.Cards)
+	}
+
+	// Cached second call
+	_, _, _ = rc.Suggestions(context.Background(), "snapcaster-mage")
+	if calls.Load() != 1 {
+		t.Fatalf("expected cache hit, calls=%d", calls.Load())
+	}
+
+	// Invalid slug rejected with 404
+	if st, _, _ := rc.Suggestions(context.Background(), "https://evil.example"); st != 404 {
+		t.Fatalf("expected 404 for invalid slug, got %d", st)
+	}
+
+	// Oversized response returns 502
+	if st, _, _ := rc.Suggestions(context.Background(), "oversized-response"); st != 502 {
+		t.Fatalf("expected 502 for oversized response, got %d", st)
+	}
+}

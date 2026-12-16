@@ -4,12 +4,20 @@ import http.client
 import json
 import os
 from pathlib import Path
+import shlex
 import socket
 import subprocess
 import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def server_cmd(port):
+    custom = os.environ.get("PROXYPRESS_SERVER_CMD", "").strip()
+    if custom:
+        return [*shlex.split(custom), str(port)]
+    return ["python3", "proxy-press-server.py", str(port)]
 
 
 def free_port():
@@ -29,7 +37,7 @@ def start_server(cache, extra_env):
         **extra_env,
     }
     proc = subprocess.Popen(
-        ["python3", "proxy-press-server.py", str(port)],
+        server_cmd(port),
         cwd=ROOT,
         env=env,
         stdout=subprocess.DEVNULL,

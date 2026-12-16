@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import shlex
 import socket
 import sqlite3
 import subprocess
@@ -15,6 +16,13 @@ import time
 
 ROOT = Path(__file__).resolve().parent.parent
 PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=')
+
+
+def server_cmd(port):
+    custom = os.environ.get('PROXYPRESS_SERVER_CMD', '').strip()
+    if custom:
+        return [*shlex.split(custom), str(port)]
+    return ['python3', 'proxy-press-server.py', str(port)]
 
 
 def main():
@@ -32,7 +40,7 @@ def main():
         (custom_assets / 'vendor/jspdf.umd.min.js').write_text('/* stale mounted copy */')
         env['ASSETS'] = str(custom_assets)
         jspdf = (ROOT / 'assets/vendor/jspdf.umd.min.js').read_bytes()
-        server = subprocess.Popen(['python3', 'proxy-press-server.py', str(port)], cwd=args.server_root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        server = subprocess.Popen(server_cmd(port), cwd=args.server_root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         cookie = ''
         checks = 0
         def request(path, body=None, auth=True, mime='application/json', extra=None):
@@ -86,7 +94,7 @@ def main():
             check(request('/shares/'+b, document('f'*64))[0] == 400, 'unuploaded references cannot publish')
             check(request('/shares/'+b, document(digest))[0] == 200, 'publish second deck')
             server.terminate(); server.wait(timeout=10)
-            server = subprocess.Popen(['python3', 'proxy-press-server.py', str(port)], cwd=args.server_root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            server = subprocess.Popen(server_cmd(port), cwd=args.server_root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             for _ in range(100):
                 try:
                     if request('/healthz', auth=False)[0] == 200:

@@ -1,6 +1,11 @@
 *
+!go.mod
+!go.sum
+!cmd
+!cmd/**
+!internal
+!internal/**
 !proxy-press.html
-!proxy-press-server.py
 !og.png
 !assets
 !assets/**

@@ -6,6 +6,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import shlex
 import socket
 import sqlite3
 import subprocess
@@ -17,6 +18,13 @@ PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII="
 )
 PNG2 = PNG + b"\x00"
+
+
+def server_cmd(port):
+    custom = os.environ.get("PROXYPRESS_SERVER_CMD", "").strip()
+    if custom:
+        return [*shlex.split(custom), str(port)]
+    return ["python3", "proxy-press-server.py", str(port)]
 
 
 def main():
@@ -34,7 +42,7 @@ def main():
             "ACCOUNT_STORAGE_MB": "1",
         }
         server = subprocess.Popen(
-            ["python3", "proxy-press-server.py", str(port)],
+            server_cmd(port),
             cwd=ROOT,
             env=env,
             stdout=subprocess.DEVNULL,
@@ -178,7 +186,7 @@ def main():
             server.terminate()
             server.wait(timeout=10)
             server = subprocess.Popen(
-                ["python3", "proxy-press-server.py", str(port)],
+                server_cmd(port),
                 cwd=ROOT,
                 env=env,
                 stdout=subprocess.DEVNULL,
@@ -235,7 +243,7 @@ def main():
             port = sock.getsockname()[1]
         env_pw = {**env, "PASSWORD": "site-secret"}
         server = subprocess.Popen(
-            ["python3", "proxy-press-server.py", str(port)],
+            server_cmd(port),
             cwd=ROOT,
             env=env_pw,
             stdout=subprocess.DEVNULL,

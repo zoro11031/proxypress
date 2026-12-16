@@ -135,7 +135,11 @@ function owns(port) {
     if (!url) {
       const sp = freePort(8650);
       url = `http://127.0.0.1:${sp}`;
-      server = spawn('python3', ['proxy-press-server.py', String(sp)],
+      const customCmd = (process.env.PROXYPRESS_SERVER_CMD || '').trim();
+      const [cmdBin, ...cmdArgs] = customCmd
+        ? [...customCmd.split(/\s+/), String(sp)]
+        : ['python3', 'proxy-press-server.py', String(sp)];
+      server = spawn(cmdBin, cmdArgs,
         {env: {...process.env, PASSWORD: password, NO_BROWSER: '1'}, stdio: 'ignore'});
       setTimeout(() => { try { server.kill(); } catch {} }, KILL_MS).unref();   // deadline at launch
       for (let i = 0; i < 240 && portFree(sp); i++) await sleep(250);   // 60 s: cold CI starts
