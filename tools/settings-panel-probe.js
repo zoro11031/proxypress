@@ -69,7 +69,7 @@
       $('#btnCloseSetup').click();
       check('Hide collapses the panel and gives the sheet the room', !visible(panel) && visible($('#btnShowPrintSetup')));
       $('#btnShowPrintSetup').click();
-      check('Show settings brings it back', visible(panel) && !visible($('#btnShowPrintSetup')));
+      check('Show settings brings it back', visible(panel) && $('#btnShowPrintSetup').getAttribute('aria-expanded') === 'true');
     } else {
       $('[data-mview=proof]').click(); await sleep(700);
       check('Phone Preview tab leaves settings', !visible(panel) && visible(proof));

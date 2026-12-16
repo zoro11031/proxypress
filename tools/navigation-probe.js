@@ -25,7 +25,7 @@
   if(!phone)check('sheet stays visible beside settings',visible($('#stage'))&&(innerWidth<=1100||visible($('#tab-cards'))));
   const paper=$('#paperForm [data-k=pageSize]');paper.value='a4';paper.dispatchEvent(new Event('change',{bubbles:true}));
   check('canonical setup change applied',S.settings.pageSize==='a4');
-  $('#btnOpenCalibrate').click();
+  $('#tabNav-alignment').click();
   check('calibrate opens in the panel beside the sheet',!$('#calibrateView').hidden&&visible(view));
   $('#btnDuplexWizard').click();
   $('#modal [data-close]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));

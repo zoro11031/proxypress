@@ -388,9 +388,9 @@
   await drawPreview();
   renderGuideTab();
   const studio = $('#btnExportStudio3Tab');
-  check($('#btnExport').textContent === 'Download PDF', 'A cutting-machine job still downloads the PDF by default.');
+  check($('#btnExport').textContent === 'Download print & cut ZIP', 'A cutting-machine job downloads the print & cut ZIP by default.');
   renderExportMenu();
-  check($('#exportMenuList [data-export-act]')?.dataset.exportAct === 'studio' && ['dxf','svg','regtest'].every(act=>$(`#exportMenuList [data-export-act=${act}]`)) && !$('#exportMenuList [data-export-act=zip]'), 'The download menu should lead with the Studio cut file, then the other cut files.');
+  check($('#exportMenuList [data-export-act]')?.dataset.exportAct === 'pdf' && ['studio','dxf','svg','regtest'].every(act=>$(`#exportMenuList [data-export-act=${act}]`)), 'The download menu should offer Download PDF only followed by the individual cut files.');
   check(await waitFor(()=>!studio.disabled), 'A stock Letter job should offer a native Studio download for its full sheet.');
   check(/1 of 2 sheets/.test($('#cutFileHint').textContent), 'The check should explain which sheets have Studio files.');
   const originalDownload = download;
@@ -542,7 +542,7 @@
   check(!$('#oFoil').disabled && $('#oFoil').checked && !visible('#oFoilHint'), 'Switching back to paper should restore the foil choice.');
   S.mpc.foil = false;
   renderOrder();
-  check(visible('#stockGuide summary'), 'Compare cardstock should sit beside the stock choice.');
+  check(visible('#stockSummary') && $('#stockSummary').textContent.length > 0, 'Cardstock summary should sit beside the stock choice.');
   click('#oChooseMissingBack');
   check(!!$('#modal') && $('#overlay').classList.contains('on'), 'Choosing a missing back opens the cardback picker.');
   check(!visible('.source-nav-tabs') && visible('#tabPanelCommunity') && visible('#pickerCardbackUpload'), 'A cardback should show community artwork and upload without tabs that go nowhere.');
@@ -562,9 +562,7 @@
     closeModal();
   } else check(false, 'Order review should offer a direct Fix back art action.');
   click('#oZip');
-  check($('#modalTitle')?.textContent === 'Place your order' && !!$('#oStepsDownload'), 'Download order should show how to place the order first.');
-  click('#oStepsDownload');
-  check($('#modalTitle')?.textContent === 'Review ZIP download' && $('#modal .bd').textContent.includes('3 left out'), 'ZIP review should show how many copies will be left out.');
+  check($('#modalTitle')?.textContent === 'Review ZIP download' && $('#modal .bd').textContent.includes('3 left out'), 'ZIP review should show how many copies will be left out without a blocking pre-download steps gate.');
   closeModal();
   deck().entries.splice(-2);
   renderOrder();

@@ -19,7 +19,7 @@
     click($('#localArt figure'));click($('#btnApplyCandidate'));await wait(()=>!$('#overlay').classList.contains('on'));
     check('back correction keeps copy, face and proof location',getPrintJobIssues().length===0&&selectedCopies.has(copyKey(dfc,0))&&S.showBacks&&S.activeSheet===0);
     if(S.filterNeedsArt)click($('#btnFilterNeedsArt'));
-    setWorkspaceView('proof');showSheet(0,'front');selectCardCopy(elves.uid,2,0);await drawPreview();click($('#btnProofChangeArt'));
+    setWorkspaceView('proof');showSheet(0,'front');selectCardCopy(elves.uid,2,0);await drawPreview();click($('#changeSelectedArt'));
     await wait(()=>!!$('[data-src-tab=local]'));click($('[data-src-tab=local]'));await wait(()=>!!$('#localArt figure'));click($('#localArt figure'));click($('#btnApplyCandidate'));await wait(()=>!$('#overlay').classList.contains('on'));
     check('one physical copy changed and siblings retained art',buildSlots().slice(0,4).map(s=>s.front.custom===key).join(',')==='true,true,false,true');
     check('edited copy remains selected on same sheet',selectedCopies.size===1&&S.activeSheet===0);

@@ -63,7 +63,7 @@ button.icon{padding:3px 7px;font-size:14px}
 input[type=number],input[type=text],input[type=password],input[type=search],select,textarea{background:var(--sunk);border:1px solid var(--field);border-radius:var(--r-sm);padding:6px 9px;width:100%;transition:border-color .15s ease,box-shadow .15s ease}
 input[type=number],input[type=text],input[type=password],input[type=search],select{min-height:var(--ctl)}
 input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
-input[type=number]:focus,input[type=text]:focus,input[type=password]:focus,input[type=search]:focus,select:focus,textarea:focus{border-color:var(--focus);outline:none;box-shadow:0 0 0 2px rgb(var(--focus-rgb) / .15)}
+input[type=number]:focus,input[type=text]:focus,input[type=password]:focus,input[type=search]:focus,select:focus,textarea:focus{border-color:var(--focus);outline:2px solid var(--focus);outline-offset:1px}
 input[type=color]{width:100%;height:var(--ctl);background:var(--sunk);border:1px solid var(--field);border-radius:var(--r-sm);padding:2px;cursor:pointer;transition:border-color .15s ease}
 ::placeholder{color:var(--placeholder);opacity:1}
 input[type=number]{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -182,11 +182,11 @@ h3+.hint{margin-top:-6px}
   background-position:var(--mat-x,0) var(--mat-y,0)}
 .import-panel{margin-top:0}
 .quick-add-box{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--hair)}
-.quick-add-box>label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+.quick-add-box>label{display:block;font-size:12px;font-weight:600;margin:0 0 6px}
 .quick-add-row{position:relative;display:flex;gap:5px;align-items:stretch}
 .quick-add-row .cc-ac-wrap{position:relative;flex:1 1 auto;min-width:0}
 .quick-add-row #quickAddCard.has-clear{padding-right:28px}
-.quick-add-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:0;padding:0;border:0;background:none;color:var(--muted);font-size:15px;line-height:1;border-radius:var(--r-sm)}
+.quick-add-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:24px;height:24px;min-height:0;padding:0;border:0;background:none;color:var(--muted);font-size:14px;line-height:1;border-radius:var(--r-sm)}
 .quick-add-clear:hover{color:var(--text);background:var(--fill)}
 .quick-add-clear[hidden]{display:none}
 .quick-add-row #quickAddAc{left:0;right:0;top:calc(100% + 4px)}
@@ -435,9 +435,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .guide-presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin:var(--s3) 0}
 .guide-presets button{padding:7px 2px;font-size:12px;line-height:1.2;white-space:normal;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;border-color:var(--hair);background:var(--fill);border-radius:var(--r-md);min-width:0;overflow:hidden}
 .guide-presets button:hover{border-color:var(--field);background:var(--fill)}
-.guide-presets button.on{border-color:var(--accent);background:rgb(var(--accent-rgb) / .08);color:var(--accent2)}
-.guide-presets button::before{content:'';flex:none;width:12px;height:12px;border:1px solid var(--field);border-radius:3px;box-sizing:border-box}
-.guide-presets button.on::before{content:'\2713';border-color:var(--accent);background:var(--accent);color:var(--bg);font-size:10px;line-height:10px;text-align:center;font-weight:700}
+.guide-presets button.on{border-color:var(--accent);background:rgb(var(--accent-rgb) / .12);color:var(--accent2);font-weight:600}
 .guide-presets svg{width:26px;height:32px;fill:none;stroke:currentColor;stroke-width:1.3}
 .guide-colors,.corner-guide-colors{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
 .guide-colors button,.corner-guide-colors button{width:24px;height:24px;min-height:0;border-radius:50%;padding:0;background:var(--swatch);border:2px solid var(--line)}
@@ -573,10 +571,10 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .mana-grid .mg-btn:hover{transform:scale(1.1)}
 .mana-grid .mg-btn:active{transform:scale(.94)}
 .mana-grid .mg img, .mana-grid .mg-generic{width:22px;height:22px;display:block}
-.mana-grid .mg-generic{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#cac5c0;color:#111;font-weight:700;font-size:13px}
+.mana-grid .mg-generic{display:flex;align-items:center;justify-content:center;border-radius:50%;background:#cac5c0;color:#111;font-weight:700;font-size:12px}
 .mana-grid .mg span:not(.mg-generic){font-size:12px;color:var(--muted);line-height:1.1;grid-column:2 / 4}
 .mana-grid .mg input{padding:1px 2px;width:100%;min-height:0;border:0;background:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-.mana-grid .mg-dec{min-height:22px;width:22px;padding:0;border-radius:var(--r-sm);font-size:13px;line-height:1;color:var(--muted);background:var(--panel);border:1px solid var(--line)}
+.mana-grid .mg-dec{min-height:22px;width:22px;padding:0;border-radius:var(--r-sm);font-size:12px;line-height:1;color:var(--muted);background:var(--panel);border:1px solid var(--line)}
 .mana-grid .mg-dec:hover{color:var(--text);border-color:var(--field)}
 @media (max-width:820px){.mana-grid{grid-template-columns:repeat(2,1fr)}}
 #listIn.compact{min-height:0;height:66px;transition:height .15s}
@@ -648,7 +646,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .slider-reset{font-size:12px;color:var(--muted);background:none;border:none;padding:1px 4px;cursor:pointer;opacity:0.75}
 .slider-reset:hover{color:var(--text);opacity:1;text-decoration:underline}
 .slider-bar{width:100%;height:6px;border-radius:3px;background:var(--panel2);accent-color:var(--accent);cursor:pointer;margin:4px 0}
-.slider-bar:focus{outline:none;box-shadow:0 0 0 2px rgb(var(--accent-rgb) / .3)}
+.slider-bar:focus{outline:2px solid var(--focus);outline-offset:2px}
 #colorSliders .slider-bar,#whiteBaseBox .slider-bar{height:var(--ctl);margin:0;background:transparent}
 .pane details.adv{margin-top:10px}
 .pane details.adv > :not(summary):first-of-type{margin-top:8px}
@@ -726,7 +724,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--f
 .cc-canvas-wrap{position:relative;border-radius:var(--r-md);line-height:0;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .cc-canvas-wrap.empty canvas{cursor:pointer}
 .cc-canvas-wrap.dragover{outline:2px dashed var(--accent);outline-offset:4px}
-.cc-drop-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(12,26,36,.78);color:var(--accent2);font-weight:600;font-size:15px;border-radius:var(--r-md);pointer-events:none;border:2px dashed var(--accent)}
+.cc-drop-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(12,26,36,.78);color:var(--accent2);font-weight:600;font-size:14px;border-radius:var(--r-md);pointer-events:none;border:2px dashed var(--accent)}
 .cc-canvas-wrap.dragover .cc-drop-overlay{display:flex}
 .cc canvas{display:block;border-radius:var(--r-md);cursor:grab;touch-action:none;max-width:100%;height:auto}
 .cc canvas:active{cursor:grabbing}
@@ -735,7 +733,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--f
 .cc-stage-bar button{min-height:28px;padding:3px 9px;font-size:12px}
 .cc-stage-bar button.on{border-color:var(--accent);background:rgb(var(--accent-rgb) / .14);color:var(--accent2)}
 .cc-stage-zoom{display:inline-flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 4px}
-.cc-stage-zoom button{border:0;background:none;min-height:24px;padding:0 7px;font-size:13px;font-weight:600}
+.cc-stage-zoom button{border:0;background:none;min-height:24px;padding:0 7px;font-size:12px;font-weight:600}
 .cc-stage-zoom button:hover{background:var(--panel2)}
 .cc-stage-zoom input[type=range]{width:92px;min-width:0;margin:0 2px}
 .cc-stage-zoom span{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
@@ -751,10 +749,10 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--f
 .cc-ac-wrap{position:relative;flex:1 1 180px;min-width:0}
 .cc-ac-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--panel);border:1px solid var(--field);border-radius:var(--r-md);box-shadow:var(--elevation);max-height:220px;overflow:auto;padding:4px}
 .cc-ac-list[hidden]{display:none}
-.cc-ac-list button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:var(--r-sm);padding:6px 10px;min-height:0;font-size:13px;color:var(--text);justify-content:flex-start}
+.cc-ac-list button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:var(--r-sm);padding:6px 10px;min-height:0;font-size:14px;color:var(--text);justify-content:flex-start}
 .cc-ac-list button:hover,.cc-ac-list button.on{background:rgb(var(--accent-rgb) / .16);color:var(--accent2)}
 .cc-lookup-meta{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.cc-lookup-meta select{flex:1 1 160px;font-size:13px}
+.cc-lookup-meta select{flex:1 1 160px;font-size:12px}
 .cc-lookup-meta[hidden]{display:none}
 .cc-tabs{display:flex;gap:2px;padding:6px 16px 0;border-bottom:1px solid var(--line);background:var(--panel)}
 .cc-tabs button{border:0;border-bottom:2px solid transparent;border-radius:var(--r-sm) var(--r-sm) 0 0;background:none;color:var(--muted);padding:8px 14px;min-height:36px;font-weight:500;font-size:14px;gap:6px}
@@ -772,7 +770,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--f
 .cc-drop-thumb{width:46px;height:46px;border-radius:var(--r-sm);object-fit:cover;background:var(--panel2);border:1px solid var(--line);flex:0 0 auto}
 .cc-drop-thumb[hidden]{display:none}
 .cc-drop-info{flex:1;min-width:0}
-.cc-drop-title{font-size:13px;font-weight:600;color:var(--text);margin:0}
+.cc-drop-title{font-size:14px;font-weight:600;color:var(--text);margin:0}
 .cc-drop-sub{font-size:12px;color:var(--muted);margin:2px 0 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cc-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:12px;font-weight:600;background:var(--panel2);color:var(--muted)}
 .cc-badge.ok{background:rgb(var(--ok-rgb) / .15);color:var(--ok)}
@@ -796,7 +794,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border:1px solid var(--f
 .cc-symbar button:hover{border-color:var(--accent);color:var(--accent2)}
 .cc textarea{min-height:54px;font-family:inherit;font-size:14px;line-height:1.45}
 .cc textarea#cc-text{min-height:92px}
-.cc-pane[data-cc-pane="text"] .cc-sec-hd label{text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;color:var(--muted)}
+.cc-pane[data-cc-pane="text"] .cc-sec-hd label{text-transform:none;letter-spacing:0;font-weight:500;font-size:12px;color:var(--muted)}
 .cc .field{margin-bottom:10px}
 .cc .field:last-child{margin-bottom:0}
 .cc-frame-row{display:flex;gap:6px;align-items:center}
@@ -993,7 +991,7 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 #btnSaveTempDeck:hover{background:rgb(var(--accent-rgb) / .2);border-color:var(--accent)}
 @media(max-width:820px){#btnSaveTempDeck{display:none}}
 .deck-picker{position:relative}
-.deck-picker>summary{display:inline-flex;align-items:center;gap:7px;min-height:var(--ctl);max-width:240px;padding:0 10px 0 11px;border:1px solid var(--field);border-radius:var(--r-md);background:var(--panel2);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;list-style:none}
+.deck-picker>summary{display:inline-flex;align-items:center;gap:7px;min-height:var(--ctl);max-width:240px;padding:0 10px 0 11px;border:1px solid var(--field);border-radius:var(--r-md);background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;list-style:none}
 .deck-picker>summary::-webkit-details-marker{display:none}
 .deck-picker>summary:hover{border-color:var(--accent)}
 .deck-picker.is-temp>summary{border-color:rgb(var(--warning-rgb) / .48);color:var(--warning);background:rgb(var(--warning-rgb) / .08)}
@@ -1005,10 +1003,10 @@ body[data-mode=order] main{grid-template-columns:280px minmax(0,1fr)}
 .deck-picker-pop{position:absolute;left:0;top:calc(100% + 5px);z-index:60;width:min(340px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--field);border-radius:var(--r-md);box-shadow:var(--elevation);padding:8px;display:flex;flex-direction:column;gap:6px}
 .dp-top{display:flex;gap:6px;align-items:center}
 .dp-top[hidden]{display:none}
-.dp-top input{flex:1 1 auto;min-width:0;min-height:32px;padding:4px 9px;font-size:13px}
+.dp-top input{flex:1 1 auto;min-width:0;min-height:32px;padding:4px 9px;font-size:14px}
 .dp-new-form{display:flex;gap:6px;align-items:center}
 .dp-new-form[hidden]{display:none}
-.dp-new-form input{flex:1 1 auto;min-width:0;min-height:32px;padding:4px 9px;font-size:13px}
+.dp-new-form input{flex:1 1 auto;min-width:0;min-height:32px;padding:4px 9px;font-size:14px}
 .dp-new-form button{flex:none;min-height:32px;padding:4px 10px;font-size:12px}
 .dp-sec-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 0 6px}
 .dp-sec-hd{font-size:12px;font-weight:600;color:var(--muted)}
@@ -1227,9 +1225,7 @@ summary{min-height:24px}
 .bar-actions{display:flex;gap:8px;flex-shrink:0}
 /* A pasted deck name can be any length; the picker never pushes the header apart. */
 header .deckbar select{max-width:min(34vw,340px);text-overflow:ellipsis}
-#btnSettings,#btnHelp{display:inline-flex;align-items:center;gap:5px;width:auto;padding:0 10px;font-size:12px}#btnSettings .ico,#btnHelp .ico{display:block;flex:none}
-@media(max-width:1520px){#stats{display:none}}
-@media(max-width:1280px){#btnSettings,#btnHelp{width:var(--ctl);padding:0}#btnSettings .lbl,#btnHelp .lbl{display:none}}
+#appMenu .menu-list button{width:100%;justify-content:flex-start}
 /* Presets are a ruled table: hairlines between cells in any arrangement. */
 #printSettingsView .pick{gap:1px;background:var(--line);border-block:1px solid var(--line);border-top:0}
 #printSettingsView .pick button,#printSettingsView .pick .preset-item{background:var(--bg);border:0;border-radius:0}
@@ -1272,7 +1268,6 @@ body[data-mode=order] .gal .tile:has(img.selected){border-color:transparent;back
   #modeSeg{grid-row:1;grid-column:2;justify-self:start}
   .hzone-act{grid-row:1;grid-column:3}
   .hzone-deck{grid-row:2;grid-column:1/-1}
-  #btnSettings{padding-inline:8px}
 }
 @media(max-width:480px){header h1{font-size:0;gap:0}header h1 .logo{width:24px;height:24px}#modeSeg{grid-row:1;grid-column:2}.hzone-deck{grid-row:2}}
 @media(max-width:820px){body[data-mode=print] #stage{padding-left:26px}body[data-mode=print] .stage-controls{margin-left:-26px;padding-left:12px}#cardList .card{grid-template-columns:22px 46px 30px minmax(0,1fr) 44px}#cardList .card .drag-handle{width:22px;min-width:22px;min-height:44px}#cardList .card .qty input{width:46px;min-height:44px}#cardList .card-select,#cardList .card-art{min-height:44px}#cardList .card-select input{width:22px;height:22px}}
@@ -1379,7 +1374,7 @@ body[data-mode=print] .stage-controls+.preflight{margin:-12px 0 28px}
   header h1{grid-row:1;grid-column:1}
   .hzone-brand,.hzone-act{display:contents}
   #modeSeg{grid-row:1;grid-column:2;justify-self:start}
-  #btnAccount,#btnShare,#btnHelp,#btnSettings{display:none!important}
+  #btnAccount,#btnShare{display:none!important}
   #mobileUtilMenu{display:block;grid-row:1;grid-column:3;justify-self:end}
   .hzone-deck{grid-row:2;grid-column:1/3;min-width:0}
   #exportSplit{grid-row:2;grid-column:3;justify-self:end}
@@ -1407,10 +1402,10 @@ header .deckbar select{min-width:0}
 /* Card thumbnails stay clickable to change art; selection mode toggles via Select cards or Shift/Ctrl-click. */
 #cardList .card .qty{display:inline-flex;align-items:center;gap:0;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-sm)}
 #cardList .card .qty:hover,#cardList .card .qty:focus-within{border-color:var(--field)}
-#cardList .card .qty>button{display:inline-flex;min-height:28px;min-width:16px;padding:0 2px;border:0;background:none;color:var(--muted);font-size:13px;line-height:1;opacity:.6}
+#cardList .card .qty>button{display:inline-flex;min-height:28px;min-width:16px;padding:0 2px;border:0;background:none;color:var(--muted);font-size:12px;line-height:1;opacity:.6}
 #cardList .card:is(:hover,:focus-within) .qty>button{opacity:1}
 #cardList .card .qty>button:hover{color:var(--text);background:var(--fill)}
-#cardList .card .qty input{width:24px;min-height:28px;border:0;background:none;padding:0;font:700 13px var(--mono);text-align:center}
+#cardList .card .qty input{width:24px;min-height:28px;border:0;background:none;padding:0;font:700 12px var(--mono);text-align:center}
 #cardList .card .qty input:focus{box-shadow:none}
 @media(max-width:820px){
   #cardList .card{grid-template-columns:22px 94px 30px minmax(0,1fr) 44px}
@@ -1559,7 +1554,8 @@ body:not(.has-cards) #toggleSidebar{display:none}
 #printSettingsView .settings-pages-wrap[hidden],#calibrateView[hidden]{display:none}
 #printSettingsView .settings-page{border-bottom:1px solid var(--line)}
 #printSettingsView .settings-page:last-child{border-bottom:0}
-.sec-hd.sec-static{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0 10px;outline:none}
+.sec-hd.sec-static{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 0 10px}
+.sec-hd.sec-static:focus-visible,.cal-hdr h3:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .sec-hd.sec-static .sec-name{font-size:14px;font-weight:600;color:var(--text)}
 .sec-hd.sec-static .sec-val:empty{display:none}
 #printSettingsView .sec-body{gap:12px;padding:0 0 16px}
@@ -1574,7 +1570,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .seg-fill{display:flex;width:100%}
 .seg-fill>*{flex:1 1 0;min-width:0}
 .seg-fill button{min-height:var(--ctl);padding:0 8px}
-.seg-radio label{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--ctl);padding:0 8px;margin:0;color:var(--muted);font-size:13px;cursor:pointer;transition:background .15s,color .15s}
+.seg-radio label{position:relative;display:flex;align-items:center;justify-content:center;min-height:var(--ctl);padding:0 8px;margin:0;color:var(--muted);font-size:14px;cursor:pointer;transition:background .15s,color .15s}
 .seg-radio label.on{background:var(--accent-wash);color:var(--accent2);font-weight:600;box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb) / .45)}
 .seg-radio input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
 .seg-radio label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
@@ -1610,7 +1606,7 @@ body:not(.has-cards) #toggleSidebar{display:none}
 #measuredStarts button{white-space:normal;text-align:left;max-width:100%}
 #measuredStarts .hint{margin:0 0 6px}
 .cal-hdr{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 0 0}
-.cal-hdr h3{margin:4px 0 0;font-size:14px;outline:none}
+.cal-hdr h3{margin:4px 0 0;font-size:14px}
 #calibrateView .alignment-split-grid{grid-template-columns:minmax(0,1fr);gap:12px}
 .cal-single-note{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 10px;border:1px dashed var(--line);border-radius:var(--r-md);font-size:12px;color:var(--muted)}
 .cal-single-note[hidden]{display:none}
@@ -1649,8 +1645,8 @@ header .deckbar{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 aut
 #btnSaveTempDeck{flex:none;min-height:var(--ctl);padding:0 10px;font-size:12px;border-radius:var(--r-sm)}
 @media(min-width:821px) and (max-width:1180px){
   .deck-picker>summary{max-width:clamp(96px,15vw,165px)}
-  header h1{font-size:16px}
-  #modeSeg button{padding:5px 9px;font-size:13px}
+  header h1{font-size:14px}
+  #modeSeg button{padding:5px 9px;font-size:12px}
 }
 @media(min-width:821px) and (max-width:1040px){
   header h1{font-size:0;gap:0}
@@ -1679,21 +1675,63 @@ header .deckbar{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 aut
 
 /* Symmetric panel toggles & unified stage toolbar */
 .stage-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:7px 16px;min-height:48px;background:var(--panel);border-bottom:1px solid var(--line)}
+body:not(.has-cards) .stage-controls{background:transparent;border-bottom-color:transparent;min-height:40px}
+@media(max-width:820px){body:not(.has-cards) .stage-controls{display:none!important}}
+@media(min-width:821px){body:not(.has-cards):not(.preview-focus) .empty-add{display:none}}
+body:not(.has-cards) #btnAddCards{background:var(--action);color:var(--action-ink);border-color:var(--action-edge);font-weight:700}
+body:not(.has-cards) #btnAddCards:hover{background:var(--action-hover);border-color:var(--action-hover)}
 .stage-controls .stage-heading{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:nowrap}
 .stage-controls .toolbar,.stage-controls .toolbar-views{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 .rail-toggle{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border-radius:var(--r-sm);background:var(--panel2);border:1px solid var(--line);color:var(--muted);flex:none;display:inline-flex;align-items:center;justify-content:center}
 .rail-toggle:hover{color:var(--text);border-color:var(--field)}
+.rail-toggle[aria-expanded=true]{color:var(--accent2);border-color:rgb(var(--accent-rgb) / .38);background:var(--accent-wash)}
 #toggleSidebar{font-size:inherit;width:32px;min-width:32px;height:32px;min-height:32px;padding:0;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
 #toggleSidebar::before{display:none!important;content:none!important}
-#toggleSidebar[aria-expanded=true]{color:var(--accent2);border-color:rgb(var(--accent-rgb) / .38);background:var(--accent-wash)}
+#toggleSidebar[aria-expanded=true],#btnShowPrintSetup[aria-expanded=true]{color:var(--accent2);border-color:rgb(var(--accent-rgb) / .38);background:var(--accent-wash)}
 body:not(.has-cards) #toggleSidebar{display:inline-flex}
 @media(min-width:821px){
-  #btnShowPrintSetup{display:none}
-  body.settings-collapsed #btnShowPrintSetup{display:inline-flex}
+  #btnShowPrintSetup{display:inline-flex}
+  #btnCloseSetup{display:none}
 }
 @media(max-width:820px){
   #toggleSidebar,#btnShowPrintSetup{display:none!important}
 }
+/* Unified contextual selection bar docked at bottom of stage (and above #mbar on phone) */
+#proofCardFooter{display:none!important}
+#cardSelection{position:sticky;bottom:12px;top:auto;z-index:18;display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin:16px auto 0;padding:10px 14px;max-width:760px;width:fit-content;background:var(--panel);border:1px solid rgb(var(--accent-rgb) / .45);border-radius:var(--r-md);box-shadow:var(--elevation)}
+#cardSelection[hidden]{display:none!important}
+#stage > #cardSelection{top:auto;bottom:12px;margin:16px auto 0}
+body[data-mode=order] #stage > #cardSelection{top:auto;bottom:12px;margin:16px auto 0}
+.sel-bar-info{display:flex;flex-direction:column;gap:2px;min-width:0;margin-right:4px}
+.sel-bar-info b{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.sel-bar-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.sel-bar-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#cardSelection .sel-bar-acts>button{flex:0 0 auto;min-height:32px;padding:4px 10px;font-size:12px;border-radius:var(--r-sm)}
+#cardSelection .sel-bar-acts>button.primary{background:var(--action);color:var(--action-ink);border-color:var(--action-edge);font-weight:700;text-decoration:none}
+#cardSelection .sel-bar-acts>button.primary:hover:enabled{background:var(--action-hover);border-color:var(--action-hover)}
+#cardSelection .sel-bar-acts>button.danger-solid{background:var(--danger-solid);color:#fff;border-color:var(--danger-solid);font-weight:700}
+#cardSelection .sel-bar-acts>button.danger-solid:hover:enabled{background:#cf4239;border-color:#cf4239}
+#cardSelection .sel-bar-acts>button:not(.danger-solid):not(.primary){border-color:var(--line);background:var(--panel2);color:var(--text);text-decoration:none}
+#cardSelection .sel-bar-acts>button:not(.danger-solid):not(.primary):hover:enabled{border-color:var(--field);background:var(--fill)}
+#cardSelection .sel-bar-acts>button:disabled{opacity:.45}
+@media(max-width:820px){
+  #cardSelection,#stage > #cardSelection,body[data-mode=order] #stage > #cardSelection{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));width:auto;max-width:none;margin:0;z-index:25;padding:10px 12px}
+  .sel-bar-info b{max-width:none}
+}
+/* Inline decklist filter row (separated from Quick Add) */
+.queue-title-row{display:flex;align-items:center;gap:6px}
+#btnToggleCardFilter{margin-left:auto;min-height:28px;padding:2px 8px;font-size:12px;gap:4px;background:none;border-color:transparent;color:var(--muted)}
+#btnToggleCardFilter:hover{color:var(--text);background:var(--panel2);border-color:var(--line)}
+#btnToggleCardFilter[aria-pressed=true]{color:var(--accent2);background:var(--accent-wash);border-color:rgb(var(--accent-rgb) / .38)}
+#cardFilterRow{display:flex;align-items:center;gap:6px;margin:0 0 8px}
+#cardFilterRow[hidden]{display:none}
+#cardFilterRow .filter-in-wrap{position:relative;flex:1 1 auto;min-width:0}
+#cardFilterRow input{width:100%;padding-right:26px;font-size:12px;min-height:32px}
+#btnClearCardFilter{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:22px;height:22px;min-height:0;padding:0;border:0;background:none;color:var(--muted);font-size:14px;line-height:1;border-radius:var(--r-sm)}
+#btnClearCardFilter:hover{color:var(--text);background:var(--fill)}
+#btnClearCardFilter[hidden]{display:none}
+.queue-actions{display:flex;gap:4px;flex-wrap:wrap}
+.queue-actions button{flex:1 1 auto;min-width:0;white-space:nowrap;padding-inline:8px}
 .order-bar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
 .order-bar-title{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
 .order-bar-title b{font-size:14px;font-weight:650;color:var(--text)}
@@ -1701,7 +1739,7 @@ body:not(.has-cards) #toggleSidebar{display:inline-flex}
 .order-size-ctl{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
 .order-size-ctl select{width:auto;min-height:30px;padding:2px 8px;font-size:12px}
 #previewZoomControls{display:flex;align-items:center;gap:4px}
-#previewZoomControls .zoom-step{width:26px;min-width:26px;min-height:28px;padding:0;font-size:15px;font-weight:600;line-height:1}
+#previewZoomControls .zoom-step{width:26px;min-width:26px;min-height:28px;padding:0;font-size:14px;font-weight:600;line-height:1}
 #previewZoomControls #zoomValue{font-size:12px;color:var(--muted);min-width:38px;text-align:right}
 #previewZoomControls #zoomFit{min-height:28px;padding:0 9px;font-size:12px}
 @media(max-width:1100px){
@@ -1718,11 +1756,14 @@ body:not(.has-cards) #toggleSidebar{display:inline-flex}
 }
 
 /* Compact status bar + floating grouped Issues Popover (never shifts the sheet) */
-.preflight{position:relative;z-index:20;margin:-14px 0 12px;padding:0;font-size:12px}
-body[data-mode=print] .stage-controls+.preflight{margin:-16px 0 16px}
+.preflight{position:relative;z-index:20;margin:-14px 0 14px;padding:0;font-size:12px}
+body[data-mode=print] .stage-controls+.preflight{margin:-16px 0 22px}
+body[data-mode=print] .stage-controls+.preflight:has(#preflightTip:not([hidden])){margin:-16px 0 32px}
 body[data-mode=order] .stage-controls+.preflight{margin:-6px 0 12px}
+.preflight-tip{margin:6px 0 4px;font-size:12px;color:var(--muted);line-height:1.4}
 @media(max-width:820px){
-  body[data-mode=print] .stage-controls+.preflight{margin:0 0 14px}
+  body[data-mode=print] .stage-controls+.preflight{margin:0 0 22px}
+  body[data-mode=print] .stage-controls+.preflight:has(#preflightTip:not([hidden])){margin:0 0 32px}
 }
 .preflight-line{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 10px;border-radius:var(--r-sm);background:var(--panel);border:1px solid var(--hair)}
 .pf-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
@@ -1736,15 +1777,15 @@ body[data-mode=order] .stage-controls+.preflight{margin:-6px 0 12px}
 #btnPreflightToggle:hover{border-color:var(--accent);color:var(--text)}
 .preflight-popover{position:absolute;top:calc(100% + 6px);left:0;width:min(540px,calc(100vw - 40px));max-height:min(62vh,460px);overflow-y:auto;background:var(--panel);border:1px solid var(--field);border-radius:var(--r-lg);box-shadow:var(--elevation);padding:12px 14px;z-index:40}
 .pf-pop-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid var(--hair)}
-.pf-pop-hdr b{font-size:13px;font-weight:650;color:var(--text)}
+.pf-pop-hdr b{font-size:14px;font-weight:600;color:var(--text)}
 .pf-pop-hdr button{min-height:26px;width:26px;padding:0;border:0;background:none;color:var(--muted);font-size:18px;line-height:1}
 .pf-pop-hdr button:hover{color:var(--text);background:var(--panel2)}
 #preflightBody{margin-top:0;max-width:none}
 #preflightBody .warn{margin:0;padding:0;background:none;border:0}
 #preflightBody .review-issues,#preflightBody .order-issues{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
-#preflightBody .review-issues li,#preflightBody .order-issues li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:7px 0;border-top:1px solid var(--hair);font-size:12.5px}
+#preflightBody .review-issues li,#preflightBody .order-issues li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:7px 0;border-top:1px solid var(--hair);font-size:12px}
 .issue-group{margin-top:6px;border-top:1px solid var(--hair);padding-top:6px}
-.issue-group>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none;padding:4px 0;font-size:12.5px;color:var(--warning);font-weight:600}
+.issue-group>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer;list-style:none;padding:4px 0;font-size:12px;color:var(--warning);font-weight:600}
 .issue-group>summary::-webkit-details-marker{display:none}
 .issue-group-title{display:inline-flex;align-items:center;gap:6px}
 .issue-group-title::before{content:'▸';font-size:11px;opacity:.7;transition:transform .15s}
@@ -1767,47 +1808,69 @@ body[data-mode=order] .stage-controls+.preflight{margin:-6px 0 12px}
 @media(max-width:820px){
   body[data-workspace-view=setup] #printSettingsView{display:flex;border-left:0;padding:0}
 }
-.settings-panel-hdr{position:static;flex:none;padding:9px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
-#printSettingsView .insp-note{flex:none;margin:0;padding:10px 14px;background:rgb(var(--accent-rgb) / .08);border-bottom:1px solid rgb(var(--accent-rgb) / .3)}
-.setup-top{flex:none;padding:10px 14px;border-bottom:1px solid var(--line);gap:0}
+.settings-panel-hdr{position:static;flex:none;padding:7px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+#printSettingsView .insp-note{flex:none;margin:0;padding:8px 14px;background:rgb(var(--accent-rgb) / .08);border-bottom:1px solid rgb(var(--accent-rgb) / .3)}
+.setup-top{flex:none;padding:7px 14px;border-bottom:1px solid var(--line);gap:6px}
+.setup-top .frow{gap:6px}
 .inspector-tabs{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--sunk);border-bottom:1px solid var(--line);padding:0 6px}
-.inspector-tabs button{min-height:36px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);font-size:12px;font-weight:500;padding:0 4px;gap:5px;white-space:nowrap}
+.inspector-tabs button{min-height:34px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);font-size:12px;font-weight:500;padding:0 4px;gap:5px;white-space:nowrap}
 .inspector-tabs button:hover{color:var(--text)}
 .inspector-tabs button.on{color:var(--accent2);font-weight:600;border-bottom-color:var(--accent)}
-.settings-pages-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:12px 14px 16px;scrollbar-gutter:stable}
+.settings-pages-wrap{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px 14px 16px;scrollbar-gutter:stable}
 #printSettingsView .settings-page{border-bottom:0}
 #printSettingsView .sec-body{padding:0;gap:12px}
+/* Flat On The Mat: hairline-ruled flat disclosures inside the right rail */
+#printSettingsView details.adv{background:none;border:0;border-top:1px solid var(--hair);border-radius:0;padding:8px 0 2px;margin:4px 0 0}
+#printSettingsView details.adv>summary{padding:4px 0;font-size:12px;font-weight:600;color:var(--text)}
+#printSettingsView details.adv>summary:hover{color:var(--accent2)}
+#printSettingsView .cal-single-note{border:0;border-top:1px solid var(--hair);border-radius:0;background:none;padding:10px 0 0}
 #printSettingsView .sub-rule{border-top:1px solid var(--hair);padding-top:12px;display:flex;flex-direction:column;gap:10px}
 #printSettingsView .sub-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 #printSettingsView .sub-hdr .sub-val{font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #printSettingsView .guide-presets{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-#printSettingsView .guide-presets button{justify-content:center;padding:5px 4px;min-height:32px;font-size:12px;white-space:nowrap;overflow:hidden}
-#printSettingsView .guide-presets svg{width:13px;height:15px;flex:none}
+#printSettingsView .guide-presets button{justify-content:flex-start;padding:5px 8px;min-height:32px;font-size:12px;white-space:nowrap;overflow:hidden;gap:6px}
+#printSettingsView .guide-presets svg{width:14px;height:16px;flex:none}
 #printSettingsView .alignment-col{border-top:1px solid var(--hair);padding:12px 0 0;gap:10px}
 #printSettingsView .alignment-col:first-child{border-top:0;padding-top:0}
 #printSettingsView .col-actions{display:flex;flex-direction:column;gap:6px;margin-top:2px}
 #printSettingsView .cal-hdr{padding:0;gap:2px}
 #printSettingsView .cal-save{position:static;margin:6px 0 0;padding:10px 0 0;border-top:1px solid var(--hair);background:none}
-.color-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.color-tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:10px}
 .color-tools-grid button{min-height:32px;padding:4px 8px;font-size:12px;width:100%}
 .color-tools-grid #resetColors{grid-column:1/-1}
-.inspector-foot{flex:none;border-top:1px solid var(--line);background:var(--sunk);padding:9px 14px;display:flex;flex-direction:column;gap:3px}
+.color-tools-grid button:not([hidden]):last-child:nth-child(odd){grid-column:1/-1}
+.inspector-foot{flex:none;border-top:1px solid var(--line);background:var(--sunk);padding:8px 14px;display:flex;flex-direction:column;gap:2px}
 .inspector-foot .foot-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font:12px/1.3 var(--mono);font-variant-numeric:tabular-nums}
 .inspector-foot .foot-row b{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inspector-foot .foot-align{color:var(--muted);white-space:nowrap;flex:none}
 .inspector-foot .foot-align.measured{color:var(--ok)}
 .inspector-foot .foot-align.estimated{color:var(--warning)}
 .inspector-foot .foot-align.manual,.inspector-foot .foot-align.saved{color:var(--accent2)}
-.inspector-foot .foot-chips{font:11.5px/1.35 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inspector-foot .foot-chips{font:12px/1.35 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* Order bracket visualizer card */
-.order-bracket-card{display:flex;flex-direction:column;gap:6px;padding:10px 12px;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-md)}
-.order-bracket-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px}
+/* Order package visualizer (flat on the mat) */
+.order-bracket-card{display:flex;flex-direction:column;gap:6px;padding:0 0 12px;background:none;border:0;border-bottom:1px solid var(--hair);border-radius:0}
+.order-bracket-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px}
 .order-bracket-top b{color:var(--text);font-weight:600}
 .order-bracket-top .num{color:var(--accent2);font-weight:600}
 .order-bracket-bar{height:5px;border-radius:3px;background:var(--panel2);overflow:hidden}
 .order-bracket-bar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width var(--motion-quick) var(--ease-out)}
-.order-bracket-card .hint{margin:0;font-size:11.5px}
+.order-bracket-card .hint{margin:0;font-size:12px}
+/* Duplex 3-step progressive wizard */
+.duplex-steps-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:8px 0 12px;padding:3px;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-md)}
+.duplex-step-btn{min-height:32px;padding:4px 8px;border:0;border-radius:var(--r-sm);background:none;color:var(--muted);font-size:12px;font-weight:500;text-align:center}
+.duplex-step-btn:hover{color:var(--text)}
+.duplex-step-btn.on{background:var(--accent-wash);color:var(--accent2);font-weight:600}
+.duplex-step-pane[hidden]{display:none}
+.duplex-step-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:10px;border-top:1px solid var(--hair)}
+/* Shared modal slider row */
+.modal-sliders{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.modal-sliders .slider-row{display:grid;grid-template-columns:6.8em minmax(0,1fr) 4.8em 26px;align-items:center;gap:6px}
+.modal-sliders .slider-row>label:first-child{font-size:12px;color:var(--muted)}
+.modal-sliders .slider-row .slider-bar{margin:0}
+.modal-sliders .slider-reset{display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;opacity:1;text-decoration:none}
+.modal-sliders .slider-reset:disabled{visibility:hidden}
+.modal-sliders .slider-reset .ico{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6}
 
 /* Clean Empty State & Card List Density */
 body:not(.has-cards) #btnMultiSelect{display:none}
@@ -1839,6 +1902,34 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
 .foil-ctrl-group{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0}
 .ccal-empty-pred{width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px 10px;border:1.5px dashed var(--line);border-radius:var(--r-md);color:var(--muted);font-size:12px;line-height:1.4}
 
+/* Stage 3: 42px mobile touch target floor across all interactive controls */
+@media(max-width:820px){
+  body[data-mode=print] #previewSheetNav{flex:0 1 auto;gap:4px}
+  body[data-mode=print] #btnSheetPrev,body[data-mode=print] #btnSheetNext{min-width:42px;min-height:42px;padding:0}
+  body[data-mode=print] #sheetJumpSel{min-height:42px;min-width:74px;padding:6px 26px 6px 8px;font-size:14px}
+  body[data-mode=print] #proofViewSeg button{min-height:42px;padding:0 10px}
+  body[data-mode=print] #btnProofGuides{min-height:42px;padding:0 12px}
+  body[data-mode=print] #previewZoomControls .zoom-step{min-width:42px;width:42px;min-height:42px}
+  body[data-mode=print] #previewZoomControls #zoomFit{min-width:42px;min-height:42px;padding:0 10px}
+  #btnPreflightToggle{min-height:42px;padding:0 12px}
+  #orderSideSeg button,#orderDensity{min-height:42px}
+  #cardList .card{grid-template-columns:36px 104px 34px minmax(0,1fr) 44px;gap:4px}
+  #cardList .card .drag-handle{width:36px;min-width:36px;min-height:44px}
+  #cardList .card .qty>button{min-width:36px;min-height:42px}
+  #cardList .card .qty input{width:30px;min-height:42px}
+  #cardList .card .nm{min-height:42px;display:flex;align-items:center}
+  #cardList .queue-card-issues button{min-height:42px;padding:4px 10px;font-size:12px}
+  .queue-sub-row.has-issues .queue-issue-actions button,.queue-sub-row.has-issues #btnFilterNeedsArt{min-height:42px;padding:0 10px}
+  #btnToggleCardFilter,#btnAddCards,#btnQuickCreateCard,#btnMultiSelect,#btnQuickAdd,#cardListFilter{min-height:42px}
+  #btnQuickAdd{min-width:42px}
+  #cardSelection .sel-bar-acts>button{min-height:42px;padding:0 12px}
+  .inspector-tabs button{min-height:42px}
+  #printSettingsView details.adv>summary{min-height:42px;display:flex;align-items:center}
+  #printSettingsView .guide-presets button,#printSettingsView .color-tools-grid button,#printSettingsView .seg button,#printSettingsView .col-actions button{min-height:42px}
+  .deck-picker-pop .dp-row-main,.deck-picker-pop .dp-row-act,.deck-picker-pop #dpNewBtn,.deck-picker-pop .dp-acts button{min-height:42px}
+  .deck-picker-pop .dp-row-act{min-width:42px}
+}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -1854,7 +1945,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
   <div class="hzone hzone-deck">
     <div class="deckbar">
       <select id="deckSel" aria-label="Deck" hidden></select>
-      <details class="menu deck-picker is-temp" id="deckPicker">
+      <details class="menu deck-picker" id="deckPicker">
         <summary id="deckPickerBtn" aria-label="Switch or manage decks"><span class="dp-dot" aria-hidden="true"></span><span class="dp-name" id="deckPickerName">Quick print</span><svg class="ico dp-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
         <div class="deck-picker-pop" id="deckPickerPop" role="dialog" aria-label="Decks">
           <div class="dp-top" id="dpTop" hidden>
@@ -1875,11 +1966,6 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
       <details class="menu" id="deckMenu">
         <summary title="Deck options" aria-label="Deck options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
         <div class="menu-list" role="menu">
-          <button id="deckSaveTemp" role="menuitem" hidden>Save as deck…</button>
-          <button id="deckNew" role="menuitem" hidden>New deck</button>
-          <button id="deckTemp" role="menuitem" hidden>Quick print</button>
-          <button id="deckRename" role="menuitem" hidden>Rename deck</button>
-          <button id="deckDup" role="menuitem" hidden>Duplicate deck</button>
           <button id="btnTokens" role="menuitem" hidden>Add needed tokens</button>
           <button id="btnCopyList" role="menuitem">Copy decklist</button>
           <button id="btnExportCustomPngs" role="menuitem" hidden>Export custom cards (PNG)</button>
@@ -1893,7 +1979,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
       </details>
     </div>
     <button type="button" id="btnSaveTempDeck" title="Save this temporary session as a deck" hidden>Save deck</button>
-    <span class="stats" id="stats"></span><span id="saveStatus" class="is-saved" role="status" hidden>Saved</span><button id="retrySave" hidden>Retry save</button>
+    <span id="saveStatus" class="is-saved" role="status" hidden>Saved</span><button id="retrySave" hidden>Retry save</button>
   </div>
   <div class="hzone hzone-act">
     <button type="button" id="btnShare" class="hdr-util share-btn"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2.5M5 5.2 8 2.2l3 3M3.5 8.5v5h9v-5"/></svg><span class="lbl">Share</span></button>
@@ -2000,12 +2086,13 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
         <div class="queue-hd">
           <div class="queue-title-row">
             <b>Cards</b><span id="queueCopyCount" class="queue-copies">0 cards</span>
+            <button type="button" id="btnToggleCardFilter" aria-pressed="false" aria-controls="cardFilterRow" title="Filter decklist" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11l-4.2 5v4l-2.6-1.3V8.5z"/></svg>Filter</button>
           </div>
           <div class="queue-actions">
-            <button type="button" id="btnAddCards" aria-haspopup="dialog">Add cards</button><button type="button" id="btnMultiSelect" aria-pressed="false" disabled>Select cards</button>
+            <button type="button" id="btnAddCards" aria-haspopup="dialog">Add cards</button><button type="button" id="btnQuickCreateCard">Create card</button><button type="button" id="btnMultiSelect" aria-pressed="false" aria-label="Select cards" disabled>Select</button>
           </div>
-          <div class="queue-sub-row" id="queueSubRow">
-            <div id="queueReadyStatus" class="queue-status">0 fronts ready</div>
+          <div class="queue-sub-row" id="queueSubRow" hidden>
+            <div id="queueReadyStatus" class="queue-status"></div>
             <div class="queue-issue-actions" id="queueIssueActions" hidden>
               <button type="button" id="btnMpcAuto">Fill missing art</button>
               <button type="button" id="btnFilterNeedsArt" class="tag" aria-pressed="false">Filter art issues</button>
@@ -2017,8 +2104,8 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
         <div class="quick-add-box">
           <div class="quick-add-row">
             <div class="cc-ac-wrap">
-              <input type="text" id="quickAddCard" placeholder="Add a card…" aria-label="Add or filter cards" autocomplete="off" aria-autocomplete="list" aria-controls="quickAddAc">
-              <button type="button" id="btnClearQuickAdd" class="quick-add-clear" aria-label="Clear filter" title="Clear" hidden>×</button>
+              <input type="text" id="quickAddCard" placeholder="Add a card…" aria-label="Add a card" autocomplete="off" aria-autocomplete="list" aria-controls="quickAddAc">
+              <button type="button" id="btnClearQuickAdd" class="quick-add-clear" aria-label="Clear quick add" title="Clear" hidden>×</button>
               <div class="cc-ac-list" id="quickAddAc" role="listbox" hidden></div>
             </div>
             <input type="number" id="quickAddQty" min="1" max="99" value="1" aria-label="Copies to add" title="Copies to add">
@@ -2026,17 +2113,17 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
           </div>
           <div id="quickAddMiss" class="quick-add-miss" role="status" aria-live="polite" hidden></div>
         </div>
+        <div id="cardFilterRow" hidden>
+          <div class="filter-in-wrap">
+            <input type="search" id="cardListFilter" placeholder="Filter cards in deck…" aria-label="Filter cards in deck" autocomplete="off">
+            <button type="button" id="btnClearCardFilter" aria-label="Clear deck filter" title="Clear filter" hidden>×</button>
+          </div>
+        </div>
         <div class="resume-import-bar" id="resumeImportBar" hidden>
           <button type="button" id="btnResumeImport" hidden>Resume import</button>
           <button type="button" id="btnDiscardImportDraft" class="icon" title="Discard saved draft" aria-label="Discard saved draft">×</button>
         </div>
         <p class="hint" id="sidebarEmptyHint">Type a card name above and press Enter, or click <b>Add cards</b> to paste a decklist, import a link, or upload images.</p>
-      </div>
-      <div id="cardSelection" aria-label="Card selection" role="group" hidden>
-        <button type="button" id="changeSelectedArt" class="primary" disabled>Change art</button>
-        <button type="button" id="deleteSelectedCards" class="danger-solid" disabled>Delete selected</button>
-        <button type="button" id="selectAllCards" title="Select all cards in the list" disabled>Select all</button>
-        <button type="button" id="clearCardSelection" title="Clear the selection" disabled>Clear</button>
       </div>
       <div class="cards" id="cardList"></div>
       <div id="deckFilterEmpty" hidden>
@@ -2137,6 +2224,11 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
       <!-- ROTARY TRIMMER SECTION -->
       <div id="rotarySection">
         <div id="cutStatus"></div>
+        <div class="field" style="margin-bottom:10px">
+          <label for="rotaryBleed">Bleed (mm)</label>
+          <input type="number" id="rotaryBleed" step="0.05" min="0" max="5" value="2">
+          <span class="hint" id="rotaryBleedHint"></span>
+        </div>
         <div class="sub-hdr"><span class="flabel" id="guidesLabel" style="white-space:nowrap">Cut guides</span></div>
         <div class="guide-presets" role="group" aria-labelledby="guidesLabel">
           <button type="button" data-guide="lines" title="Full-sheet cut lines"><svg viewBox="0 0 36 44" aria-hidden="true"><line x1="0" y1="3" x2="36" y2="3"/><line x1="0" y1="41" x2="36" y2="41"/><line x1="3" y1="0" x2="3" y2="44"/><line x1="33" y1="0" x2="33" y2="44"/></svg>Cut lines</button>
@@ -2145,7 +2237,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
           <button type="button" data-guide="margin" title="Cut ticks in the outer sheet margin only. Turns off the other guides."><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M10 1v6m16-6v6M10 37v6m16-6v6M1 13h6m22 0h6M1 31h6m22 0h6"/></svg>Margin</button>
         </div>
 
-        <details class="adv" id="rotaryAdvDrawer" style="margin-top:12px">
+        <details class="adv" id="rotaryAdvDrawer" style="margin-top:10px">
           <summary>Guide appearance</summary>
           <div class="grid2" style="margin-top:8px">
             <div class="field"><label for="rotaryGuideShape">Corner shape</label><select id="rotaryGuideShape"><option value="brackets">L brackets</option><option value="ticks">Crop ticks</option></select></div>
@@ -2162,11 +2254,6 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
               <label for="rotaryGuideWidth">Line width (mm)</label>
               <input type="number" id="rotaryGuideWidth" step="0.05" min="0.05" max="1" value="0.25">
             </div>
-          </div>
-          <div class="field" style="margin-top:8px">
-            <label for="rotaryBleed">Bleed (mm)</label>
-            <input type="number" id="rotaryBleed" step="0.05" min="0" max="5" value="2">
-            <span class="hint" id="rotaryBleedHint"></span>
           </div>
           <div class="grid2" style="margin-top:8px">
             <div class="field">
@@ -2384,12 +2471,19 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
       </div>
     </div>
     <div id="pages"></div>
-    <div id="proofCardFooter" class="proof-card-footer" style="display:none">
-      <div class="proof-card-info">
+    <div id="cardSelection" aria-label="Card selection" role="group" hidden>
+      <div class="sel-bar-info">
         <b id="proofCardName">Card name</b>
-        <span id="proofCardStatus">Front art ready</span>
+        <div class="sel-bar-meta"><span id="proofCardStatus">Front art ready</span><span id="proofCardTrim" class="proof-card-trim">63 × 88 mm trim</span></div>
       </div>
-      <div id="proofCardTrim" class="proof-card-trim">63 × 88 mm trim</div>
+      <div class="sel-bar-acts">
+        <button type="button" id="changeSelectedArt" class="primary" disabled>Change art</button>
+        <button type="button" id="selectAllCards" title="Select all cards" disabled>Select all</button>
+        <button type="button" id="deleteSelectedCards" class="danger-solid" disabled>Delete</button>
+        <button type="button" id="clearCardSelection" title="Clear selection" disabled>Clear</button>
+      </div>
+    </div>
+    <div id="proofCardFooter" class="proof-card-footer" style="display:none" aria-hidden="true">
       <div class="proof-card-actions"><button type="button" id="btnProofChangeArt" class="primary">Change art</button><button type="button" id="btnProofDelete" class="danger">Delete</button></div>
     </div>
   </section>
@@ -2414,7 +2508,6 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
             <button id="presetDelete" role="menuitem">Delete preset</button>
           </div>
         </details>
-        <p class="hint preset-info" id="presetInfo"></p>
       </div>
       <div class="frow">
         <span class="flabel" id="cutWithLabel">Cut with</span>
@@ -2446,24 +2539,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
           <div class="settings-section">
             <div class="grid2">
               <div class="field full"><label for="oStock">Cardstock</label><select id="oStock"></select>
-                <details class="adv" id="stockGuide" style="margin-top:8px">
-                  <summary>Compare cardstock</summary>
-                  <div class="hint">
-                    <dl class="stock-guide">
-                      <dt><a href="https://www.makeplayingcards.com/s33-card-stock.aspx" target="_blank" rel="noopener">S33 · Superior Smooth</a> <span class="tag">Default</span></dt>
-                      <dd>Smooth paper with a black core.</dd>
-                      <dt><a href="https://www.makeplayingcards.com/s30-card-stock.aspx" target="_blank" rel="noopener">S30 · Standard Smooth</a></dt>
-                      <dd>Smooth paper with a blue core.</dd>
-                      <dt><a href="https://www.makeplayingcards.com/s27-card-stock.aspx" target="_blank" rel="noopener">S27 · Smooth</a></dt>
-                      <dd>Basic smooth paper for test decks.</dd>
-                      <dt><a href="https://www.makeplayingcards.com/m31-linen-card-stock.aspx" target="_blank" rel="noopener">M31 · Linen</a></dt>
-                      <dd>Textured paper with a black core.</dd>
-                      <dt><a href="https://www.makeplayingcards.com/plastic-card-stock.aspx" target="_blank" rel="noopener">P10 · Plastic</a></dt>
-                      <dd>Water-resistant plastic. Foil is unavailable.</dd>
-                    </dl>
-                    <p><a href="https://www.makeplayingcards.com/design/card-stock-sample.html" target="_blank" rel="noopener">Cardstock sample pack</a></p>
-                  </div>
-                </details>
+                <p class="hint" id="stockSummary" style="margin:4px 0 0"></p>
               </div>
               <div class="field full">
                 <label class="check"><input type="checkbox" id="oFoil"> Foil finish</label>
@@ -2520,11 +2596,8 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
       <section class="settings-page print-only" id="settingsPage-alignment" data-section="alignment" role="tabpanel" aria-labelledby="tabNav-alignment" hidden>
         <span class="visually-hidden" id="secVal-alignment"></span>
         <div class="sec-body" id="settingsBody-alignment">
-          <div id="alignSummary" hidden></div>
-          <button type="button" id="btnOpenCalibrate" hidden>Calibrate…</button>
           <div id="calibrateView" class="print-only">
             <div class="cal-hdr">
-              <button type="button" id="btnCalBack" class="link-btn" hidden>‹ Print settings</button>
               <span id="calTitle" class="visually-hidden" tabindex="-1">Alignment</span>
               <p class="hint" id="calContext"></p>
             </div>
@@ -2538,25 +2611,25 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
                 <div class="align-fields-grid">
                   <div class="field">
                     <label for="input-offsetX">Offset X (mm)</label>
-                    <input type="number" step="0.05" id="input-offsetX" data-align="offsetX" value="0">
+                    <input type="number" step="0.05" min="-100" max="100" id="input-offsetX" data-align="offsetX" value="0">
                     <span class="hint">+ right, − left</span>
                   </div>
                   <div class="field">
                     <label for="input-offsetY">Offset Y (mm)</label>
-                    <input type="number" step="0.05" id="input-offsetY" data-align="offsetY" value="0">
+                    <input type="number" step="0.05" min="-100" max="100" id="input-offsetY" data-align="offsetY" value="0">
                     <span class="hint">+ down, − up</span>
                   </div>
                   <div class="field">
                     <label for="input-scaleX">Scale X (%)</label>
-                    <input type="number" step="0.1" min="50" max="150" id="input-scaleX" data-align="scaleX" value="100">
+                    <input type="number" step="0.1" min="90" max="110" id="input-scaleX" data-align="scaleX" value="100">
                   </div>
                   <div class="field">
                     <label for="input-scaleY">Scale Y (%)</label>
-                    <input type="number" step="0.1" min="50" max="150" id="input-scaleY" data-align="scaleY" value="100">
+                    <input type="number" step="0.1" min="90" max="110" id="input-scaleY" data-align="scaleY" value="100">
                   </div>
                   <div class="field full">
                     <label for="input-printRotate">Rotation (°)</label>
-                    <input type="number" step="0.1" min="-180" max="180" id="input-printRotate" data-align="printRotate" value="0">
+                    <input type="number" step="0.1" min="-15" max="15" id="input-printRotate" data-align="printRotate" value="0">
                   </div>
                 </div>
                 <div class="col-actions">
@@ -2565,7 +2638,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
               </div>
 
               <div class="cal-single-note" id="alignSingleSidedNote" hidden>
-                <span>Single-sided — turn on card backs in Printing to align backs.</span>
+                <span>Single-sided. Turn on card backs in Printing to align backs.</span>
                 <button type="button" class="link-btn" id="btnShowBackAlign">Show back fields</button>
               </div>
 
@@ -2577,25 +2650,25 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
                 <div class="align-fields-grid">
                   <div class="field">
                     <label for="input-backOffsetX">Extra back offset X (mm)</label>
-                    <input type="number" step="0.01" id="input-backOffsetX" data-align="backOffsetX" value="0">
+                    <input type="number" step="0.01" min="-100" max="100" id="input-backOffsetX" data-align="backOffsetX" value="0">
                     <span class="hint">+ right, − left</span>
                   </div>
                   <div class="field">
                     <label for="input-backOffsetY">Extra back offset Y (mm)</label>
-                    <input type="number" step="0.01" id="input-backOffsetY" data-align="backOffsetY" value="0">
+                    <input type="number" step="0.01" min="-100" max="100" id="input-backOffsetY" data-align="backOffsetY" value="0">
                     <span class="hint">+ down, − up</span>
                   </div>
                   <div class="field">
                     <label for="input-backScaleX">Back scale X (%)</label>
-                    <input type="number" step="0.01" min="50" max="150" id="input-backScaleX" data-align="backScaleX" value="100">
+                    <input type="number" step="0.01" min="90" max="110" id="input-backScaleX" data-align="backScaleX" value="100">
                   </div>
                   <div class="field">
                     <label for="input-backScaleY">Back scale Y (%)</label>
-                    <input type="number" step="0.01" min="50" max="150" id="input-backScaleY" data-align="backScaleY" value="100">
+                    <input type="number" step="0.01" min="90" max="110" id="input-backScaleY" data-align="backScaleY" value="100">
                   </div>
                   <div class="field full">
                     <label for="input-backRotate">Back rotation (°)</label>
-                    <input type="number" step="0.01" min="-180" max="180" id="input-backRotate" data-align="backRotate" value="0">
+                    <input type="number" step="0.01" min="-15" max="15" id="input-backRotate" data-align="backRotate" value="0">
                   </div>
                 </div>
                 <div class="col-actions">
@@ -2609,9 +2682,13 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
 
             <details class="adv" id="alignmentOverlayDetails">
               <summary>Compare front and back</summary>
-              <div class="row" style="gap:12px;margin:8px 0">
+              <div style="display:flex;flex-direction:column;gap:8px;margin:8px 0">
                 <label class="check"><input type="checkbox" id="proofAlignment"> Show on sheet preview</label>
-                <label>Overlay opacity <input id="alignmentOpacity" type="range" min="10" max="100" value="60"></label>
+                <div class="slider-row" style="grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center">
+                  <label for="alignmentOpacity">Overlay opacity</label>
+                  <input id="alignmentOpacity" class="slider-bar" type="range" min="10" max="100" value="60">
+                  <span id="alignmentOpacityVal" class="num" style="min-width:3.2em;text-align:right">60%</span>
+                </div>
               </div>
               <div id="alignmentOverlay"></div>
             </details>
@@ -2620,7 +2697,6 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
               <div id="measuredStarts"></div>
               <p class="visually-hidden" id="calProfileStatus" role="status" aria-live="polite"></p>
             </div>
-            <div class="grid2" id="calForm" style="display:none"></div>
           </div>
         </div>
       </section>
@@ -2661,8 +2737,8 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
             </label>
             <p class="hint" id="whiteBaseHint" hidden></p>
           </div>
-          <details class="adv" id="colorAdvDrawer" open>
-            <summary id="colorAdvSummary">Color adjustments</summary>
+          <div id="colorSlidersWrap" class="sub-rule">
+            <h4 class="subhd" id="colorAdvSummary" style="margin:0">Color adjustments</h4>
             <div id="colorSliders"></div>
             <div class="color-tools-grid color-tools">
               <button type="button" id="btnInspFoilPreview" hidden>Preview foil…</button>
@@ -2671,9 +2747,9 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
               <button type="button" id="btnExportWhiteBase" hidden>White base PDF</button>
               <button type="button" id="resetColors" hidden>Reset colors</button>
             </div>
-          </details>
+          </div>
           <details class="adv" id="outputAdvDrawer">
-            <summary id="outputAdvSummary">Export quality</summary>
+            <summary id="outputAdvSummary">PDF quality</summary>
             <div class="grid2" id="outputForm"></div>
           </details>
         </div>
@@ -2993,7 +3069,7 @@ const assetHashCache = new Map();
 const TEMP_DECK_ID = '__temp__';
 const TEMP_ORPHANS_KEY = 'pp_temp_orphans';
 const S = { decks:[], deckId:null, tempDeck:null, lastSavedDeckId:null, settings:{...DEFAULTS}, presets:[], activePreset:null, calibrationProfileId:null, calibrationProfiles:[], zoom:2.4, zoomMode:'fit', showBacks:false, orderShowBacks:false, foilColorDefaults:null, standardColorDefaults:null };
-const isTempDeck = (d = deck()) => !!(d && (d.temp || d.id === TEMP_DECK_ID));
+const isTempDeck = (d = deck()) => !!(d && (d.temp || d.id === TEMP_DECK_ID) && !S.decks.some(x => x.id === d.id));
 const allDecks = () => S.tempDeck ? [...S.decks, S.tempDeck] : S.decks;
 const deck = () => {
   if (S.deckId === TEMP_DECK_ID) {
@@ -3015,7 +3091,7 @@ function syncSaveStatus(state = 'saved') {
   if (isTempDeck()) {
     const hasCards = !!deck()?.entries.length;
     el.textContent = '';
-    el.title = 'Quick print — temporary session; print settings stay saved';
+    el.title = 'Quick print: temporary session; print settings stay saved';
     el.classList.toggle('is-temp', hasCards);
     el.classList.remove('is-saved', 'is-failed');
     el.hidden = true;
@@ -5932,9 +6008,9 @@ function renderQueueStatus(issues,slots) {
   } else {
     filter.setAttribute('aria-pressed', String(!!S.filterNeedsArt));
   }
-  const hasCardIssues = issues.some(issue => !issue.cardback);
+  const hasMissingArt = issues.some(issue => !issue.cardback && (issue.type === 'missing_art' || issue.type === 'missing_back' || issue.type === 'unreadable'));
   const hasSharedBackIssue = issues.some(issue => issue.cardback);
-  $('#btnMpcAuto').hidden = !hasCardIssues;
+  $('#btnMpcAuto').hidden = !hasMissingArt;
   const turnOffBack = $('#btnTurnOffSharedBack');
   if (turnOffBack) turnOffBack.hidden = !hasSharedBackIssue;
   const subRow = $('#queueSubRow'), actWrap = $('#queueIssueActions');
@@ -6927,7 +7003,7 @@ async function exportMpcZip(reviewed = false, snapshot = null) {
     const base = orderName(order.d);
     download(makeZip([{name:`${base}.xml`, data:new TextEncoder().encode(xml)}, ...files]), `${base} (print order).zip`);
     busy(false);
-    toast(`Downloaded ${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} and ${files.length} image${files.length === 1 ? '' : 's'}.`, 8000, {label:'Order steps', fn:() => showOrderSteps('', 'How to place the order')});
+    toast(`Downloaded ${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} and ${files.length} image${files.length === 1 ? '' : 's'}.`, 8000, {label:'How to upload', fn:() => showOrderSteps('', 'How to place the order')});
     return true;
   } catch (err) { toast('Export failed: ' + err.message, 8000); }
   finally { await release(); busy(false); }
@@ -6966,6 +7042,15 @@ function renderOrder() {
   $('#oFoilHint').hidden = !plastic;
   if (plastic) $('#oFoil').setAttribute('aria-describedby','oFoilHint');
   else $('#oFoil').removeAttribute('aria-describedby');
+  const STOCK_DESC = {
+    '(S33) Superior Smooth': 'Smooth paper with a black core (default).',
+    '(S30) Standard Smooth': 'Smooth paper with a blue core.',
+    '(S27) Smooth': 'Basic smooth paper for test decks.',
+    '(M31) Linen': 'Textured linen paper with a black core.',
+    '(P10) Plastic': 'Water-resistant plastic. Foil is unavailable.'
+  };
+  const stockSum = $('#stockSummary');
+  if (stockSum) stockSum.textContent = STOCK_DESC[S.mpc.stock] || '';
   const cb = order.sharedBack, thumb = $('#oBackThumb');
   thumb.style.display = cb ? '' : 'none';
   $('#oBackClear').style.display = cb ? '' : 'none';
@@ -7019,7 +7104,7 @@ function renderOrder() {
       if (bLabel) bLabel.textContent = 'Exceeds 612-card limit';
       if (bRatio) bRatio.textContent = `${order.slot} / 612`;
       if (bFill) { bFill.style.width = '100%'; bFill.style.background = 'var(--danger)'; }
-      bInfo.hidden = false; bInfo.textContent = `${order.slot} cards — split into two orders.`;
+      bInfo.hidden = false; bInfo.textContent = `${order.slot} cards. Split into two orders.`;
     } else {
       const open = bracket - order.slot;
       if (bCard) bCard.hidden = false;
@@ -7027,13 +7112,13 @@ function renderOrder() {
       if (bRatio) bRatio.textContent = `${order.slot} / ${bracket}`;
       if (bFill) { bFill.style.width = `${Math.min(100, Math.round(order.slot / bracket * 100))}%`; bFill.style.background = 'var(--accent)'; }
       bInfo.hidden = false;
-      bInfo.textContent = open ? `${open} open slot${open === 1 ? '' : 's'} left in this price bracket.` : 'Bracket full — optimal value.';
+      bInfo.textContent = open ? `${open} open slot${open === 1 ? '' : 's'} left in this package.` : 'Package full.';
     }
   }
   if (S.mode === 'order') {
     syncPreflight(preflightCount());
     const fp = $('#footPrimary'), fa = $('#footAlign'), fs = $('#footSecondary');
-    if (fp) fp.textContent = order.slot ? (order.slot > 612 ? `${order.slot} cards` : `${bracket}-card bracket`) : 'Empty order';
+    if (fp) fp.textContent = order.slot ? (order.slot > 612 ? `${order.slot} cards` : `${bracket}-card package`) : 'Empty order';
     if (fa) { fa.textContent = `${S.mpc.stock.replace(/^\((\w+)\).*/, '$1')} · ${$('#oFoil').checked ? 'Foil' : 'Non-foil'}`; fa.className = 'foot-align'; }
     if (fs) fs.textContent = order.slot ? `${order.slot} card${order.slot === 1 ? '' : 's'} · ${cb ? 'Shared back set' : 'No shared back'}` : 'Add cards to start an order';
   }
@@ -7069,17 +7154,7 @@ $('#oBackClear').onclick = async () => {
   save(); renderAll();
   toast('Shared cardback removed.');
 };
-// The steps come before the download, so they are read while they still matter;
-// the dialog's own button downloads the ZIP.
-$('#oZip').onclick = () => {
-  const snapshot = reviewedOrderSnapshots.zip;
-  if (!snapshot?.slot) return exportMpcZip(false, snapshot);
-  openModal(`<div class="hd"><b>Place your order</b><button data-close>Cancel</button></div>
-    <div class="bd"><p class="hint">Download the order ZIP, then:</p>${orderStepsHtml()}
-    <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="primary" id="oStepsDownload">Download order ZIP</button></div></div>`);
-  $('#modal').classList.add('narrow');
-  $('#oStepsDownload').onclick = () => { closeModal(true); exportMpcZip(false, snapshot); };
-};
+$('#oZip').onclick = () => exportMpcZip(false, reviewedOrderSnapshots.zip);
 $('#oXml').onclick = () => exportMpcXml(false,reviewedOrderSnapshots.xml);
 
 function cleanOrderSettings(raw) {
@@ -7390,7 +7465,6 @@ function renderDeckSel() {
   $('#deckSel').classList.toggle('is-temp', temp);
   const pickerName = $('#deckPickerName');
   if (pickerName) pickerName.textContent = curName;
-  $('#deckSaveTemp').hidden = !temp;
   const closeTemp = $('#deckCloseTemp');
   closeTemp.hidden = !temp || !tempCount;
   closeTemp.textContent = 'Discard quick print';
@@ -7522,16 +7596,16 @@ $('#dpList').addEventListener('submit', ev => {
     renderDeckPicker();
   }
 });
-$('#deckTemp').onclick = () => openTempWorkspace();
-$('#deckSaveTemp').onclick = () => saveTempAsDeck();
 $('#btnSaveTempDeck').onclick = () => saveTempAsDeck();
 $('#deckCloseTemp').onclick = () => closeTempWorkspace();
-$('#deckNew').onclick = async () => {
+if ($('#deckTemp')) $('#deckTemp').onclick = () => openTempWorkspace();
+if ($('#deckSaveTemp')) $('#deckSaveTemp').onclick = () => saveTempAsDeck();
+if ($('#deckNew')) $('#deckNew').onclick = async () => {
   const name = await askText({title:'New deck', label:'Deck name', value:'New deck', ok:'Create deck'}); if (!name) return;
   createSavedDeck(name);
 };
-$('#deckRename').onclick = async () => { const d = deck(); if (!d || isTempDeck(d)) return; const n = await askText({title:'Rename deck', label:'Deck name', value:d.name, ok:'Rename'}); if (n && deck() === d) { d.name = n; save(); renderDeckSel(); schedulePrintReview(); } };
-$('#deckDup').onclick = () => { const d = deck(); if (d && !isTempDeck(d)) duplicateSavedDeck(d, true); };
+if ($('#deckRename')) $('#deckRename').onclick = async () => { const d = deck(); if (!d || isTempDeck(d)) return; const n = await askText({title:'Rename deck', label:'Deck name', value:d.name, ok:'Rename'}); if (n && deck() === d) { d.name = n; save(); renderDeckSel(); schedulePrintReview(); } };
+if ($('#deckDup')) $('#deckDup').onclick = () => { const d = deck(); if (d && !isTempDeck(d)) duplicateSavedDeck(d, true); };
 $('#deckDel').onclick = async () => {
   const d = deck();
   if (!d || isTempDeck(d)) return;
@@ -7561,27 +7635,33 @@ function updateProofCardSummary(slots = buildSlots(), settings = S.settings) {
   const key = (selectionAnchor && selectedCopies.has(selectionAnchor)) ? selectionAnchor : selectedCopies.values().next().value;
   const active = slots.find(slot=>copyKey(slot.e,slot.copy) === key && (S.showBacks || slot.fi === (S.activeFace || 0)))
     || slots.find(slot=>copyKey(slot.e,slot.copy) === key);
-  $('#proofCardFooter').style.display = active ? 'flex' : 'none';
-  if (!active) return;
+  const count = selectedCopies.size;
   const order = S.mode === 'order';
   const showBack = order ? !!S.orderShowBacks : !!S.showBacks;
-  const face = showBack ? active.back : active.front;
-  const count = selectedCopies.size;
-  const extra = count > 1 ? ` (+${count - 1} more)` : '';
-  $('#proofCardName').textContent = (face?.name || active.e.name) + extra;
-  $('#proofCardStatus').textContent = count > 1 ? `${count} cards selected` : !face ? 'No back for this copy' : isPreview(face) ? 'Needs high-resolution art' : showBack ? 'Back art ready' : 'Front art ready';
+  const face = active ? (showBack ? active.back : active.front) : null;
+  if (active) {
+    const extra = count > 1 ? ` (+${count - 1} more)` : '';
+    $('#proofCardName').textContent = (face?.name || active.e.name) + extra;
+    $('#proofCardStatus').textContent = count > 1 ? `${count} cards selected` : !face ? 'No back for this copy' : isPreview(face) ? 'Needs high-resolution art' : showBack ? 'Back art ready' : 'Front art ready';
+  } else {
+    $('#proofCardName').textContent = 'Select cards';
+    $('#proofCardStatus').textContent = 'Click cards to select';
+  }
   const trimEl = $('#proofCardTrim');
-  trimEl.hidden = order;
-  if (!order) trimEl.textContent = `${fmtMm(settings.cardW)} × ${fmtMm(settings.cardH)} mm trim`;
+  if (trimEl) {
+    trimEl.hidden = order || !active;
+    if (!order && active) trimEl.textContent = `${fmtMm(settings.cardW)} × ${fmtMm(settings.cardH)} mm`;
+  }
+  const artLabel = count > 1 ? `Change art (${count})` : active && !face && showBack ? 'Choose cardback' : 'Change art';
+  const delLabel = count > 1 ? `Delete ${count} cards` : 'Delete';
   const artBtn = $('#btnProofChangeArt'), delBtn = $('#btnProofDelete');
-  artBtn.hidden = false;
-  artBtn.textContent = count > 1 ? `Change art (${count})` : !face && showBack ? 'Choose cardback' : 'Change art';
-  delBtn.textContent = count > 1 ? `Delete ${count} cards` : 'Delete';
+  if (artBtn) { artBtn.hidden = !active; artBtn.textContent = artLabel; }
+  if (delBtn) delBtn.textContent = delLabel;
+  if ($('#changeSelectedArt')) $('#changeSelectedArt').textContent = artLabel;
 }
 function selectableCopyKeys() {
-  const stageBar = $('#cardSelection')?.parentElement === $('#stage');
-  const filtered = !stageBar && !!S.filterNeedsArt;
-  const visibleUids = filtered ? new Set($$('#cardList .card:not([hidden])').map(r => r.dataset.uid)) : null;
+  const hasFilter = !!S.filterNeedsArt || !!($('#cardListFilter')?.value || '').trim();
+  const visibleUids = hasFilter ? new Set($$('#cardList .card:not([hidden])').map(r => r.dataset.uid)) : null;
   const entries = visibleUids ? deck().entries.filter(e => visibleUids.has(e.uid)) : deck().entries;
   return entries.flatMap(e => Array.from({length:e.qty}, (_, q) => copyKey(e, q)));
 }
@@ -7589,23 +7669,21 @@ function syncCardSelection() {
   if (selectionDeck !== S.deckId) { selectedCopies.clear(); selectionAnchor = null; selectionDeck = S.deckId; }
   const valid = new Set(deck().entries.flatMap(e => Array.from({length:e.qty}, (_, q) => copyKey(e, q))));
   selectedCopies = new Set([...selectedCopies].filter(k => valid.has(k)));
-  const bar = $('#cardSelection'), mobile = innerWidth <= 820;
-  const stageBar = mobile ? document.body.classList.contains('m-preview')
-    : S.mode === 'order' || document.body.classList.contains('preview-focus') || !$('#tab-cards').classList.contains('on');
-  if (stageBar) { if (bar.parentElement !== $('#stage')) $('#pages').before(bar); }
-  else if (bar.parentElement !== $('#cardList').parentElement) $('#cardList').before(bar);
+  const bar = $('#cardSelection'), mobileCards = innerWidth <= 820 && !document.body.classList.contains('m-preview');
+  const targetParent = mobileCards ? $('#tab-cards') : $('#stage');
+  if (bar && targetParent && bar.parentElement !== targetParent) targetParent.appendChild(bar);
   const count = selectedCopies.size;
-  bar.hidden = !count && (!S.multiSelect || stageBar);
+  bar.hidden = !count && !S.multiSelect;
   const countLabel = `${count} card${count === 1 ? '' : 's'}`;
   const status = $('#cardSelectionCount');
   const announcement = count ? `${countLabel} selected` : 'No cards selected';
-  if (status.textContent !== announcement) status.textContent = announcement;
+  if (status && status.textContent !== announcement) status.textContent = announcement;
   const artBtn = $('#changeSelectedArt'), delBtn = $('#deleteSelectedCards'), allBtn = $('#selectAllCards'), clearBtn = $('#clearCardSelection');
   if (artBtn) {
     artBtn.textContent = count > 1 ? `Change art (${count})` : 'Change art';
     artBtn.disabled = !count;
   }
-  delBtn.textContent = count ? `Delete ${countLabel}` : 'Delete selected';
+  delBtn.textContent = count ? `Delete ${countLabel}` : 'Delete';
   delBtn.disabled = clearBtn.disabled = !count;
   const selectable = selectableCopyKeys();
   allBtn.disabled = !selectable.length || selectable.every(k => selectedCopies.has(k));
@@ -7774,7 +7852,14 @@ async function renderCards() {
   $('#deckHealth').innerHTML = allIssues.length ? `<span style="color:#ff9c95">${allIssues.length} need${allIssues.length === 1 ? 's' : ''} attention</span>` : '';
   const qCopies = $('#queueCopyCount'); if (qCopies) qCopies.innerHTML = cardCountHtml(total);
   const qa = $('#quickAddCard');
-  if (qa) qa.placeholder = any ? 'Add or filter cards…' : 'Add a card…';
+  if (qa) qa.placeholder = 'Add a card…';
+  const filterToggle = $('#btnToggleCardFilter'), filterRow = $('#cardFilterRow'), filterIn = $('#cardListFilter');
+  if (filterToggle) filterToggle.hidden = !any;
+  if (!any) {
+    if (filterRow) filterRow.hidden = true;
+    if (filterIn) filterIn.value = '';
+    if (filterToggle) filterToggle.setAttribute('aria-pressed', 'false');
+  }
   renderQueueStatus(allIssues,slots);
   if (!any) { list.replaceChildren(); applyDeckFilter(); syncCardSelection(); return; }
   const canReorder = d.entries.length > 1;
@@ -7819,12 +7904,10 @@ async function renderCards() {
 function applyDeckFilter() {
   const rows = $$('#cardList .card');
   const d = deck(), s = queueSettings();
-  const rawInput = ($('#quickAddCard')?.value || '').trim();
-  const clearBtn = $('#btnClearQuickAdd');
-  if (clearBtn) clearBtn.hidden = !rawInput;
-  $('#quickAddCard')?.classList.toggle('has-clear', !!rawInput);
-  const {query: parsedQuery} = stripQuickAddPrefix(rawInput);
-  const filterText = (parsedQuery || rawInput).trim().toLowerCase();
+  const filterIn = $('#cardListFilter');
+  const filterText = (filterIn?.value || '').trim().toLowerCase();
+  const clearFilterBtn = $('#btnClearCardFilter');
+  if (clearFilterBtn) clearFilterBtn.hidden = !filterText;
   const hasTextFilter = !!filterText && rows.length > 0;
   const slots = S.filterNeedsArt ? buildSlots(d, s) : [];
   rows.forEach(r => {
@@ -7843,7 +7926,7 @@ function applyDeckFilter() {
   const emptyMsg = $('#deckFilterEmptyMsg');
   if (emptyMsg && filtering && !anyVisible) {
     emptyMsg.textContent = hasTextFilter
-      ? `No cards in this deck match "${parsedQuery || rawInput}". Press Enter to add it.`
+      ? `No cards in this deck match "${filterIn.value.trim()}".`
       : 'No cards match the current filters.';
   }
   if (!$('#cardSelection').hidden) syncCardSelection();
@@ -7852,18 +7935,37 @@ $('#btnClearDeckFilters').onclick = () => {
   S.filterNeedsArt = false;
   const filter = $('#btnFilterNeedsArt');
   if (filter.hasAttribute('aria-pressed')) filter.setAttribute('aria-pressed', 'false');
-  const qa = $('#quickAddCard');
-  if (qa && qa.value) { qa.value = ''; clearQuickAddMiss(); }
+  const fi = $('#cardListFilter');
+  if (fi && fi.value) fi.value = '';
   applyDeckFilter();
-  qa?.focus();
+  fi?.focus();
 };
 $('#btnClearQuickAdd').onclick = () => {
   const qa = $('#quickAddCard');
-  if (qa) { qa.value = ''; qa.focus(); }
+  if (qa) { qa.value = ''; qa.classList.remove('has-clear'); qa.focus(); }
+  $('#btnClearQuickAdd').hidden = true;
   clearQuickAddMiss();
   $('#quickAddAc').hidden = true;
-  applyDeckFilter();
 };
+$('#btnQuickCreateCard')?.addEventListener('click', () => openCardMaker());
+$('#btnToggleCardFilter')?.addEventListener('click', () => {
+  const row = $('#cardFilterRow'), btn = $('#btnToggleCardFilter'), inp = $('#cardListFilter');
+  if (!row || !btn) return;
+  const open = row.hidden;
+  row.hidden = !open;
+  btn.setAttribute('aria-pressed', String(open));
+  if (open) { inp?.focus(); inp?.select(); }
+  else {
+    if (inp) inp.value = '';
+    applyDeckFilter();
+  }
+});
+$('#cardListFilter')?.addEventListener('input', () => applyDeckFilter());
+$('#btnClearCardFilter')?.addEventListener('click', () => {
+  const inp = $('#cardListFilter');
+  if (inp) { inp.value = ''; inp.focus(); }
+  applyDeckFilter();
+});
 function restoreDeckImport() {
   const current = deck(), draft = current.importDraft, textDraft = draft?.format !== 'order-xml' ? draft : null;
   $('#listIn').value = textDraft?.text || '';
@@ -8198,7 +8300,9 @@ async function quickAddSingleCard(name, qty = 1, fallbackName = null, knownCard 
   inp.addEventListener('input', () => {
     clearTimeout(timer);
     clearQuickAddMiss();
-    applyDeckFilter();
+    const hasVal = !!inp.value.trim();
+    if ($('#btnClearQuickAdd')) $('#btnClearQuickAdd').hidden = !hasVal;
+    inp.classList.toggle('has-clear', hasVal);
     const {qtyPrefix, query} = stripQuickAddPrefix(inp.value);
     lastQuery = query; lastQtyPrefix = qtyPrefix;
     if (query.length < 2) return close();
@@ -9781,12 +9885,12 @@ async function openCardMaker(target) {
     </div></div>
     <div class="cc-footer">
       <div class="cc-footer-left">
-        <label class="check"><input type="checkbox" id="ccPngBleed" checked> Include print bleed in PNG export</label>
-        <span class="hint" id="ccSaveHint" style="margin:0"${art ? ' hidden' : ''}>Choose artwork to save or export.</span>
+        <span class="hint" id="ccSaveHint" style="margin:0">${art ? '' : 'Optional: add artwork, or save as a text-only card.'}</span>
       </div>
       <div class="cc-footer-right">
-        <button id="ccExportPng" ${art ? '' : 'disabled'}>Export PNG</button>
-        <button class="primary" id="ccSave" ${art ? '' : 'disabled'}>Save card</button>
+        <label class="check" style="margin-right:4px"><input type="checkbox" id="ccPngBleed" checked> Include bleed</label>
+        <button id="ccExportPng">Download PNG</button>
+        <button class="primary" id="ccSave">Save card</button>
       </div>
     </div>`, target.backLabel);
   $('#modal').classList.add('cc-modal');
@@ -9834,10 +9938,10 @@ async function openCardMaker(target) {
     }
     $('#ccArt').textContent = art ? 'Change art…' : 'Choose art…';
     $('#ccArt').classList.toggle('primary', !art);
-    $('#ccSave').disabled = !art;
-    $('#ccExportPng').disabled = !art;
+    $('#ccSave').disabled = false;
+    $('#ccExportPng').disabled = false;
     const hint = $('#ccSaveHint'); if (hint) hint.hidden = !!art;
-    $('#ccStatus').textContent = art ? 'Drag art to pan · Scroll to zoom · Ctrl+V to paste' : 'Drop, paste (Ctrl+V), or click the card to add art';
+    $('#ccStatus').textContent = art ? 'Drag art to pan · Scroll to zoom · Ctrl+V to paste' : 'Drop, paste (Ctrl+V), or click the card to add art (optional)';
   };
   syncArtCard();
   // Tabs
@@ -10201,20 +10305,18 @@ async function openCardMaker(target) {
   };
   $('#ccFace').onchange = ev => { ccFaceIndex = +ev.target.value; if (ccCard) fillFrom(ccCard); };
   $('#ccExportPng').onclick = async () => {
-    if (!art) return toast('Choose your art first.');
     const includeBleed = $('#ccPngBleed')?.checked !== false;
-    busy(true, 'Exporting PNG…');
+    busy(true, 'Preparing PNG…');
     try {
       const c = await renderCustomCard({...t}, art, 600 / 25.4);
       const blob = await customCardCanvasToPngBlob(c, includeBleed);
       const label = t.skin || t.name || 'Custom card';
       download(blob, customCardFilename(label));
-      toast(`Exported ${label} as PNG.`);
-    } catch (err) { toast('Could not export PNG: ' + err.message, 6000); }
+      toast(`Downloaded ${label} as PNG.`);
+    } catch (err) { toast('Could not download PNG: ' + err.message, 6000); }
     busy(false);
   };
   $('#ccSave').onclick = async () => {
-    if (!art) return toast('Choose your art first.');
     busy(true, 'Drawing your card…');
     try {
       const c = await renderCustomCard(t, art, 600 / 25.4);
@@ -10298,7 +10400,7 @@ function openHelp() {
       <p>Match the paper size, direction and tray to <b>Print settings → Printing</b>.</p></section>
     <section class="help-sec"><h3>Double-sided cards</h3>
       <p>Cards with backs print in two passes. With automatic double-sided printing, choose the flip edge shown in the print instructions in the <b>Download</b> menu. Printing by hand, turn the sheet over the way the print instructions say and feed it back in.</p>
-      <p>If the backs land out of place, open <b>Print settings → Alignment</b> and use <b>Align front and back</b>.</p></section>
+      <p>If the backs land out of place, open <b>Print settings → Align</b> and use <b>Align front and back</b>.</p></section>
     <section class="help-sec"><h3>Cutting</h3>
       <p>With a trimmer or scissors, cut along the guides into strips, then into cards. A fixed stop on the trimmer keeps every card the same size.</p>
       <p>With a Silhouette cutter, download the Studio cut file once from the <b>Download</b> menu, then download the PDF for each print run. Place the sheet on the mat as the print instructions describe and make a small test cut first.</p></section>`;
@@ -10314,9 +10416,10 @@ function openHelp() {
       <dt><kbd>${mod}</kbd>+scroll</dt><dd>Zoom around the pointer (or pinch)</dd>
       <dt><kbd>Space</kbd>+drag</dt><dd>Pan a zoomed sheet</dd>
       <dt><kbd>Esc</kbd></dt><dd>Clear selection or close popover</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>A</kbd></dt><dd>Select all cards</dd>
       <dt><kbd>Del</kbd></dt><dd>Delete selected cards</dd>
-      <dt><kbd>${mod}</kbd>+<kbd>Z</kbd></dt><dd>Undo, while an Undo message is showing</dd>
-      <dt><kbd>/</kbd></dt><dd>Add or filter cards</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>Z</kbd></dt><dd>Undo last action</dd>
+      <dt><kbd>/</kbd></dt><dd>Quick add a card</dd>
       <dt><kbd>A</kbd></dt><dd>Add cards</dd>
       <dt><kbd>?</kbd></dt><dd>This help</dd>
       <dt><kbd>${mod}</kbd>+<kbd>B</kbd></dt><dd>Show or hide the card list</dd>
@@ -10711,11 +10814,39 @@ $('#cardList').addEventListener('contextmenu', ev => {
   const e = deck().entries.find(x => x.uid === row.dataset.uid); if (!e) return;
   ev.preventDefault(); openCtx(ev.clientX, ev.clientY, e, 0);
 });
+function openCardEditorForCopy(e, copy, faceAttr) {
+  if (!e) return;
+  if (faceAttr === 'back') { openMpcPicker({cardback:true}); return; }
+  const faceIdx = +faceAttr || 0;
+  if (e.faces[faceIdx]?.template) { openCardMaker({e, i:faceIdx}); return; }
+  openMpcPicker({e, i:faceIdx, deckId:S.deckId, copies:[{uid:e.uid, copies:[copy]}]});
+}
 $('#pages').addEventListener('click', ev => {
   const im = ev.target.closest('img[data-copy]');
   if (im) { ev.preventDefault(); const e = deck().entries.find(e => e.uid === im.dataset.uid); if (e) selectCopy(e, +im.dataset.copy, ev); return; }
   if (ev.target.closest('.gal-cb')) openMpcPicker({cardback:true}); });
-$('#pages').addEventListener('keydown', ev => { if (ev.target.matches('img[data-copy]') && ['Enter', ' '].includes(ev.key)) { ev.preventDefault(); const e = deck().entries.find(e => e.uid === ev.target.dataset.uid); if (e) selectCopy(e, +ev.target.dataset.copy, ev); } });
+$('#pages').addEventListener('dblclick', ev => {
+  const im = ev.target.closest('img[data-copy]');
+  if (!im) return;
+  ev.preventDefault();
+  const e = deck().entries.find(x => x.uid === im.dataset.uid);
+  if (e) openCardEditorForCopy(e, +im.dataset.copy, im.dataset.face);
+});
+$('#pages').addEventListener('keydown', ev => {
+  if (!ev.target.matches('img[data-copy]')) return;
+  if (ev.key === ' ') {
+    ev.preventDefault();
+    const e = deck().entries.find(x => x.uid === ev.target.dataset.uid);
+    if (e) selectCopy(e, +ev.target.dataset.copy, ev);
+  } else if (ev.key === 'Enter') {
+    ev.preventDefault();
+    const e = deck().entries.find(x => x.uid === ev.target.dataset.uid);
+    if (!e) return;
+    const copy = +ev.target.dataset.copy;
+    if (selectedCopies.has(copyKey(e, copy))) openCardEditorForCopy(e, copy, ev.target.dataset.face);
+    else selectCopy(e, copy, ev);
+  }
+});
 $('#pages').addEventListener('contextmenu', ev => {
   if (ev.defaultPrevented) return;
   const im = ev.target.closest('img[data-uid]'); if (!im) return;
@@ -10796,18 +10927,18 @@ const FIELDS = [
   {k:'backs', label:'Print the same back on every card', type:'check'},
   {k:'backImage', type:'backimg'},
   {sec:'Alignment'},
-  {k:'scaleX', adv:true, label:'Horizontal scale (%)', type:'num', step:0.01},
-  {k:'scaleY', adv:true, label:'Vertical scale (%)', type:'num', step:0.01},
-  {k:'backOffsetUnit', adv:true, label:'Back offset units', type:'select', opts:[['mm','Millimetres (mm)'],['in','Inches (in)']]},
-  {k:'offsetX', adv:true, label:'Printer offset X (mm)', type:'num', step:0.1},
-  {k:'offsetY', adv:true, label:'Printer offset Y (mm)', type:'num', step:0.1},
-  {k:'backOffsetX', adv:true, label:'Extra back-page offset X', type:'num', step:0.01},
-  {k:'backOffsetY', adv:true, label:'Extra back-page offset Y', type:'num', step:0.01},
+  {k:'scaleX', adv:true, label:'Horizontal scale (%)', type:'num', step:0.01, min:90, max:110},
+  {k:'scaleY', adv:true, label:'Vertical scale (%)', type:'num', step:0.01, min:90, max:110},
+  {k:'backOffsetUnit', adv:true, label:'Back offset units', type:'select', opts:[['mm','Millimeters (mm)'],['in','Inches (in)']]},
+  {k:'offsetX', adv:true, label:'Printer offset X (mm)', type:'num', step:0.1, min:-100, max:100},
+  {k:'offsetY', adv:true, label:'Printer offset Y (mm)', type:'num', step:0.1, min:-100, max:100},
+  {k:'backOffsetX', adv:true, label:'Extra back-page offset X', type:'num', step:0.01, min:-100, max:100},
+  {k:'backOffsetY', adv:true, label:'Extra back-page offset Y', type:'num', step:0.01, min:-100, max:100},
   {k:'backScaleX', adv:true, label:'Back-page scale X (%)', type:'num', step:0.01, min:90, max:110},
   {k:'backScaleY', adv:true, label:'Back-page scale Y (%)', type:'num', step:0.01, min:90, max:110},
-  {k:'printRotate', adv:true, label:'Print rotation (\u00b0)', type:'num', step:0.01, min:-3, max:3, full:true},
-  {k:'backRotate', adv:true, label:'Back-page rotation (\u00b0)', type:'num', step:0.01, min:-3, max:3, full:true},
-  {sec:'Export quality'},
+  {k:'printRotate', adv:true, label:'Print rotation (\u00b0)', type:'num', step:0.01, min:-15, max:15, full:true},
+  {k:'backRotate', adv:true, label:'Back-page rotation (\u00b0)', type:'num', step:0.01, min:-15, max:15, full:true},
+  {sec:'PDF quality'},
   {k:'dpi', adv:true, label:'PDF image resolution', type:'select', num:true, opts:[[300,'300 DPI'],[600,'600 DPI'],[800,'800 DPI'],[1200,'1200 DPI'],[1440,'1440 DPI']]},
   {k:'jpeg', adv:true, label:'JPEG quality', type:'num', step:1, min:50, max:100},
   {k:'brightness', adv:true, label:'Brightness (%)', type:'num', step:1, min:50, max:150},
@@ -10917,11 +11048,13 @@ function cleanSettings(raw) {
   }
   out.backScaleRel = true;
   if (!['mm', 'in'].includes(out.backOffsetUnit)) out.backOffsetUnit = 'mm';
+  for (const k of ['pageW', 'pageH', 'cardW', 'cardH', 'scaleX', 'scaleY', 'backScaleX', 'backScaleY']) {
+    if (!Number.isFinite(out[k]) || out[k] <= 0) out[k] = DEFAULTS[k];
+  }
   for (const f of FIELDS) if (f.type === 'num') {
     if (f.min !== undefined) out[f.k] = Math.max(f.min, out[f.k]);
     if (f.max !== undefined) out[f.k] = Math.min(f.max, out[f.k]);
   }
-  for (const k of ['pageW', 'pageH', 'cardW', 'cardH', 'scaleX', 'scaleY']) if (out[k] <= 0) out[k] = DEFAULTS[k];
   for (const k of ['cols', 'rows']) out[k] = Math.max(0, Math.floor(out[k]));
   if (raw?.guideWidth === 0.15) out.guideWidth = 0.25;
   if (raw?.guideColorsSet !== true) {
@@ -11120,31 +11253,20 @@ async function openFoilToneModal() {
 
       <div class="foil-ctrl-group" style="margin-top:10px">
         <b style="font-size:12px;color:var(--accent2)">Print colors</b>
-        <div class="grid2" style="gap:8px 14px;margin-top:6px">
-          <div class="insp-field">
-            <label for="foilBri">Brightness: <b id="foilBriVal">${draft.brightness}%</b></label>
-            <input type="range" id="foilBri" class="slider-bar" min="50" max="150" value="${draft.brightness}">
-          </div>
-          <div class="insp-field">
-            <label for="foilMid">Midtones: <b id="foilMidVal">${draft.midtones}%</b></label>
-            <input type="range" id="foilMid" class="slider-bar" min="50" max="200" value="${draft.midtones}">
-          </div>
-          <div class="insp-field">
-            <label for="foilShd">Shadows: <b id="foilShdVal">${draft.shadows}%</b></label>
-            <input type="range" id="foilShd" class="slider-bar" min="0" max="100" value="${draft.shadows}">
-          </div>
-          <div class="insp-field">
-            <label for="foilSat">Saturation: <b id="foilSatVal">${draft.saturation}%</b></label>
-            <input type="range" id="foilSat" class="slider-bar" min="50" max="200" value="${draft.saturation}">
-          </div>
-          <div class="insp-field">
-            <label for="foilCon">Contrast: <b id="foilConVal">${draft.contrast}%</b></label>
-            <input type="range" id="foilCon" class="slider-bar" min="50" max="200" value="${draft.contrast}">
-          </div>
-          <div class="insp-field">
-            <label for="foilTint">Foil tint: <b id="foilTintVal">${draft.foilTint}%</b></label>
-            <input type="range" id="foilTint" class="slider-bar" min="0" max="30" value="${draft.foilTint}">
-          </div>
+        <div class="modal-sliders">
+          ${PRINT_COLOR_CONTROLS.map(({k, label, min, max}) => {
+            const def = DEFAULT_FOIL_COLORS[k] ?? DEFAULTS[k];
+            const val = draft[k] ?? def;
+            return `<div class="slider-row" data-foil-row="${k}">
+              <label for="foilRange-${k}">${label}</label>
+              <input type="range" class="slider-bar" id="foilRange-${k}" data-foil-k="${k}" min="${min}" max="${max}" step="1" value="${val}">
+              <label class="slider-val" for="foilNum-${k}">
+                <input type="number" class="slider-val-input" id="foilNum-${k}" data-foil-k="${k}" min="${min}" max="${max}" step="1" inputmode="numeric" value="${val}" aria-label="${label} percentage">
+                <span class="slider-val-unit">%</span>
+              </label>
+              <button type="button" class="slider-reset" data-foil-reset="${k}" aria-label="Reset ${label} to ${def}%" title="Reset to ${def}%"${val === def ? ' disabled' : ''}><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.5v3h3"/></svg></button>
+            </div>`;
+          }).join('')}
         </div>
       </div>
 
@@ -11211,33 +11333,36 @@ async function openFoilToneModal() {
 
   await updateArt();
 
+  const syncFoilSliderRow = (k, editing = null) => {
+    const def = DEFAULT_FOIL_COLORS[k] ?? DEFAULTS[k];
+    for (const inp of [$(`#foilRange-${k}`, bd), $(`#foilNum-${k}`, bd)]) {
+      if (inp && inp !== editing) inp.value = draft[k];
+    }
+    const rb = $(`[data-foil-reset="${k}"]`, bd);
+    if (rb) rb.disabled = draft[k] === def;
+  };
+  bd.addEventListener('click', ev => {
+    const rb = ev.target.closest('[data-foil-reset]');
+    if (!rb) return;
+    const k = rb.dataset.foilReset;
+    draft[k] = DEFAULT_FOIL_COLORS[k] ?? DEFAULTS[k];
+    syncFoilSliderRow(k);
+    updateArt();
+  });
   bd.addEventListener('input', ev => {
+    const fk = ev.target.dataset.foilK;
+    if (fk) {
+      const ctrl = PRINT_COLOR_CONTROLS.find(c => c.k === fk);
+      const n = Number(ev.target.value);
+      if (ctrl && String(ev.target.value).trim() && Number.isFinite(n)) {
+        draft[fk] = Math.max(ctrl.min, Math.min(ctrl.max, Math.round(n)));
+        syncFoilSliderRow(fk, ev.target);
+        updateArt();
+      }
+      return;
+    }
     const id = ev.target.id;
-    if (id === 'foilBri') {
-      draft.brightness = +ev.target.value;
-      const v = $('#foilBriVal', bd); if (v) v.textContent = `${draft.brightness}%`;
-      updateArt();
-    } else if (id === 'foilMid') {
-      draft.midtones = +ev.target.value;
-      const v = $('#foilMidVal', bd); if (v) v.textContent = `${draft.midtones}%`;
-      updateArt();
-    } else if (id === 'foilShd') {
-      draft.shadows = +ev.target.value;
-      const v = $('#foilShdVal', bd); if (v) v.textContent = `${draft.shadows}%`;
-      updateArt();
-    } else if (id === 'foilSat') {
-      draft.saturation = +ev.target.value;
-      const v = $('#foilSatVal', bd); if (v) v.textContent = `${draft.saturation}%`;
-      updateArt();
-    } else if (id === 'foilCon') {
-      draft.contrast = +ev.target.value;
-      const v = $('#foilConVal', bd); if (v) v.textContent = `${draft.contrast}%`;
-      updateArt();
-    } else if (id === 'foilTint') {
-      draft.foilTint = +ev.target.value;
-      const v = $('#foilTintVal', bd); if (v) v.textContent = `${draft.foilTint}%`;
-      updateArt();
-    } else if (id === 'simMidtone') {
+    if (id === 'simMidtone') {
       simParams.midtone = +ev.target.value;
       const v = $('#simMidtoneVal', bd); if (v) v.textContent = simParams.midtone.toFixed(2);
       updateSim();
@@ -11784,7 +11909,7 @@ async function openColorCalModal() {
             <canvas id="ccalScanCvs" hidden></canvas>
             <div id="ccalScanEmpty">
               <b>Drop, paste, or load a scan</b>
-              <p class="hint" style="margin:4px 0 0">Single card or full sheet — drag to crop if needed.</p>
+              <p class="hint" style="margin:4px 0 0">Single card or full sheet. Drag to crop if needed.</p>
             </div>
           </div>
           <div class="ccal-scan-ctrls" id="ccalScanCtrls" hidden>
@@ -11823,8 +11948,7 @@ async function openColorCalModal() {
       <div class="ccal-footer">
         <span class="hint" id="ccalStatus" role="status" style="margin:0">Load a scan of a printed card to compare against the original art.</span>
         <div class="row" style="gap:6px">
-          <button type="button" id="ccalApplySave" disabled>Save as ${esc(sName.toLowerCase())} default</button>
-          <button type="button" class="primary" id="ccalApply" disabled>Apply to print setup</button>
+          <button type="button" class="primary" id="ccalApply" disabled>Apply</button>
         </div>
       </div>
     </div>`);
@@ -11933,7 +12057,7 @@ async function openColorCalModal() {
     if (!readyPairs.length) {
       lastModel = null; lastSolved = null;
       diagEl.hidden = true; resEl.hidden = true;
-      applyBtn.disabled = saveBtn.disabled = true;
+      applyBtn.disabled = true; if (saveBtn) saveBtn.disabled = true;
       const predCvs = $('#ccalPredCvs', bd), predEmpty = $('#ccalPredEmpty', bd);
       if (predCvs) { predCvs.hidden = true; predCvs.width = 180; predCvs.height = 250; predCvs.getContext('2d').clearRect(0, 0, 180, 250); }
       if (predEmpty) predEmpty.hidden = false;
@@ -11944,7 +12068,7 @@ async function openColorCalModal() {
     lastSolved = solveColorCalibration(lastModel, printedSettings(), foil);
     if (resetWorking) Object.assign(working, lastSolved.suggested);
     diagEl.hidden = false; resEl.hidden = false;
-    applyBtn.disabled = saveBtn.disabled = false;
+    applyBtn.disabled = false; if (saveBtn) saveBtn.disabled = false;
     renderCalSliders();
     updatePredictionView();
     statusEl.textContent = `Analyzed ${readyPairs.length} card${readyPairs.length === 1 ? '' : 's'}. Fine-tune sliders or apply.`;
@@ -12137,7 +12261,7 @@ async function openColorCalModal() {
     });
   };
   $('#ccalApply', bd).onclick = () => applyResult(false);
-  $('#ccalApplySave', bd).onclick = () => applyResult(true);
+  if ($('#ccalApplySave', bd)) $('#ccalApplySave', bd).onclick = () => applyResult(true);
 
   const onPaste = ev => {
     if (!bd.isConnected) { removeEventListener('paste', onPaste); return; }
@@ -12224,14 +12348,12 @@ function renderColorSliders(editing = null) {
   reset.hidden = matchesPrintColors(base);
   reset.textContent = `Reset to built-in ${name} colors`;
   const customColors = !matchesPrintColors(base);
-  const colorAdv = $('#colorAdvDrawer');
-  if (colorAdv && (foil || customColors)) colorAdv.open = true;
   const colorAdvSum = $('#colorAdvSummary');
   if (colorAdvSum) colorAdvSum.textContent = customColors ? 'Color adjustments (customized)' : 'Color adjustments';
   const colorVal = $('#secVal-color');
   if (colorVal) colorVal.textContent = `${stockName(S.settings)} · ${S.settings.dpi || 300} DPI`;
   const outSum = $('#outputAdvSummary');
-  if (outSum) outSum.textContent = `Export quality · ${S.settings.dpi || 300} DPI`;
+  if (outSum) outSum.textContent = `PDF quality · ${S.settings.dpi || 300} DPI`;
 }
 $('#btnCalibrateColor').onclick = () => openColorCalModal();
 $('#btnInspFoilPreview').onclick = () => openFoilToneModal();
@@ -12303,7 +12425,7 @@ function renderSettings() {
   const s = S.settings, L = layout();
   let warn = '';
   if (!L.fits) warn += `<div class="warn">${L.cols} × ${L.rows} cards won’t fit on this page.<div class="row"><button type="button" data-fix-fit>Auto-fit cards</button></div></div>`;
-  if (s.silhouette && regConflict(L)) warn += `<div class="warn">Artwork overlaps the cutter’s registration marks.<div class="row"><button type="button" data-fix-cameo>Reset Cameo layout</button></div></div>`;
+  if (s.silhouette && regConflict(L)) warn += `<div class="warn">Artwork overlaps the cutter’s registration marks.<div class="row"><button type="button" data-fix-cameo>Reset Silhouette layout</button></div></div>`;
   // Only warn when the chosen printer is one we have a sheet list for. An unknown
   // printer stays silent rather than being told its paper is wrong.
   if (sheetFeedable(S.printer, L.W, L.H) === false) {
@@ -12346,8 +12468,9 @@ function renderSettings() {
   const sides = $('#sidesForm');
   if (sides) {
     const twoSided = buildSlots().some(x => x.back);
-    const flip = !twoSided || !L.scm ? '' : '<p class="hint">Flip on the long edge, as the Card Maker template needs.</p>';
-    sides.innerHTML = `<h4 class="subhd">Card backs</h4>${fields(['backs'])}${fields(['backImage'])}${fields(['dfcMode'])}${twoSided || s.backs ? `<div class="grid2">${fields(['duplexMethod'])}${L.scm ? '' : fields(['duplexFlip'])}</div>${flip}` : ''}`;
+    const flip = !twoSided || !L.scm ? '' : '<p class="hint">Flip on the long edge, as the Silhouette template needs.</p>';
+    sides.innerHTML = `<div class="settings-section" style="border-top:0;padding-top:0"><h4 class="subhd">This deck</h4>${fields(['backs'])}${fields(['backImage'])}${fields(['dfcMode'])}</div>`
+      + (twoSided || s.backs ? `<div class="sub-rule"><h4 class="subhd" style="margin:0">Printer &amp; sides</h4><div class="grid2">${fields(['duplexMethod'])}${L.scm ? '' : fields(['duplexFlip'])}</div>${flip}</div>` : '');
   }
 
   const keys = layoutOptionKeys(L);
@@ -12636,7 +12759,7 @@ function renderAlignmentOverlay() {
   const selected=page.findIndex(slot=>selectedCopies.has(copyKey(slot.e,slot.copy)));
   let displacement='';
   if(selected>=0 && page[selected].back){const center=back=>points(selected,back).split(' ').map(pair=>pair.split(',').map(Number)).reduce((sum,pt)=>[sum[0]+pt[0]/4,sum[1]+pt[1]/4],[0,0]);const front=center(false),back=center(true);displacement=`<p class="hint">Selected copy ${page[selected].copy+1}: back displacement X ${(back[0]-front[0]).toFixed(2)} mm, Y ${(back[1]-front[1]).toFixed(2)} mm.</p>`;}
-  container.innerHTML = `<p class="hint">Solid dark outlines show the front. Dashed blue outlines show the back, viewed through the front of the sheet.</p><svg role="img" aria-label="Expected front and back alignment in millimetres" viewBox="-2 -2 ${L.W+4} ${L.H+4}" style="display:block;width:100%;background:#e8e5de"><rect width="${L.W}" height="${L.H}" fill="#fff" stroke="#777" stroke-width="0.3"/>${outlines}</svg><p class="hint">${fmtMm(L.W)} × ${fmtMm(L.H)} mm. ${status.frontLocked ? 'Front: Fixed by template.' : `Front: X ${s.offsetX}, Y ${s.offsetY} mm.`} Extra back: X ${s.backOffsetX}, Y ${s.backOffsetY} mm.</p>${displacement}<p class="hint">${esc(status.label)}. This is the expected alignment; print the test sheets to measure your printer.</p>`;
+  container.innerHTML = `<p class="hint">Solid dark outlines show the front. Dashed blue outlines show the back, viewed through the front of the sheet.</p><svg role="img" aria-label="Expected front and back alignment in millimeters" viewBox="-2 -2 ${L.W+4} ${L.H+4}" style="display:block;width:100%;background:#e8e5de"><rect width="${L.W}" height="${L.H}" fill="#fff" stroke="#777" stroke-width="0.3"/>${outlines}</svg><p class="hint">${fmtMm(L.W)} × ${fmtMm(L.H)} mm. ${status.frontLocked ? 'Front: Fixed by template.' : `Front: X ${s.offsetX}, Y ${s.offsetY} mm.`} Extra back: X ${s.backOffsetX}, Y ${s.backOffsetY} mm.</p>${displacement}<p class="hint">${esc(status.label)}. This is the expected alignment; print the test sheets to measure your printer.</p>`;
 }
 function drawProofAlignment() {
   $$('.proof-alignment').forEach(el=>el.remove());
@@ -12645,7 +12768,8 @@ function drawProofAlignment() {
   const layer=svg.cloneNode(true),L=layout();layer.classList.add('proof-alignment');layer.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`);
   $('rect',layer)?.remove();Object.assign(layer.style,{position:'absolute',inset:'0',width:'100%',height:'100%',background:'none',pointerEvents:'none',zIndex:'10',opacity:$('#alignmentOpacity').value/100});paper.appendChild(layer);
 }
-$('#proofAlignment').onchange=()=>{drawProofAlignment();syncProofViewButtons();};$('#alignmentOpacity').oninput=drawProofAlignment;
+$('#proofAlignment').onchange=()=>{drawProofAlignment();syncProofViewButtons();};
+$('#alignmentOpacity').oninput=()=>{const v=$('#alignmentOpacityVal');if(v)v.textContent=`${$('#alignmentOpacity').value}%`;drawProofAlignment();};
 function resolveAppliedCalibration() {
   const profile = calProfiles().find(p=>p.id === S.calibrationProfileId);
   if (!profile) return;
@@ -12881,8 +13005,6 @@ function renderPresetSel() {
   S.setup.id ||= uid();
   const all = [{id:S.setup.id, name:setupName()}, ...(S.setup.saved || [])].sort((a, b) => a.name.localeCompare(b.name));
   sel.innerHTML = all.map(x => `<option value="${esc(x.id)}" ${x.id === S.setup.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
-  const s = S.settings;
-  if (s) $('#presetInfo').textContent = `${printerOf(S.printer).name.replace(/ \(.*\)$/, '')} · ${paperName(s)} · ${stockName(s)}`;
 }
 $('#presetSel').onchange = e => switchSetup(e.target.value);
 $('#presetNew').onclick = () => { $('#presetMenu').removeAttribute('open'); newSetup(); };
@@ -12996,7 +13118,7 @@ $('#printSettingsView').addEventListener('change', async ev => {
       if (rows.length) {
         if (window.confirm !== nativeConfirm) {
           if (window.confirm(`The page turns on the paper, so the alignment numbers no longer point the same way. Turn them with it?\n\n${rows.join('\n')}\n\n`
-            + `The two rotations are angles about the page centre and do not change. Print the alignment sheet to check, and save the result as a profile so this sheet keeps its own set.`))
+            + `The two rotations are angles about the page center and do not change. Print the alignment sheet to check, and save the result as a profile so this sheet keeps its own set.`))
             Object.assign(s, next);
         } else {
           askConfirm({
@@ -13026,7 +13148,7 @@ $('#printSettingsView').addEventListener('change', async ev => {
       const stock = preferredScmSettings(s);
       if (stock) Object.assign(s, stock);
       else if (!s.scmCustomChosen) {
-        if (had !== 'custom') toast(`No Card Maker template is ${s.orientation} for this paper and card. Using Proxy Press marks.`);
+        if (had !== 'custom') toast(`No Silhouette template is ${s.orientation} for this paper and card. Using Proxy Press marks.`);
         Object.assign(s, {...cameoPaperLayout(s.orientation), scmTemplate:'custom', regOrientation:'auto'});
       }
     }
@@ -13163,11 +13285,10 @@ function renderPrinter() {
   const rest = [...pr.settings.slice(5), ...(pr.more || [])];
   $('#printerGuide').innerHTML = `<p class="hint">Paper: ${esc(pr.paper)}</p>
     <details class="adv" id="driverDetails" ${driverOpen ? 'open' : ''}>
-      <summary>Print dialog settings</summary>
-      <table class="drv" style="margin-top:8px">${pr.settings.slice(0, 5).map(row).join('')}</table>
+      <summary>Print dialog settings &amp; tips</summary>
+      <table class="drv" style="margin-top:8px">${[...pr.settings, ...(pr.more || [])].map(row).join('')}</table>
       ${pr.sources ? `<p class="hint">${pr.sources.map(([label, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>`).join(' · ')}</p>` : ''}
-      ${rest.length ? `<details class="adv"><summary>More printer settings</summary><table class="drv">${rest.map(row).join('')}</table></details>` : ''}
-      <details class="adv"><summary>Printing tips</summary><ul class="tips hint" style="padding-left:18px;margin-top:8px">${[...pr.tips, ...COMMON_TIPS].map(t => `<li>${t}</li>`).join('')}</ul></details>
+      <ul class="tips hint" style="padding-left:18px;margin-top:8px">${[...pr.tips, ...COMMON_TIPS].map(t => `<li>${t}</li>`).join('')}</ul>
     </details>`;
 
 }
@@ -13314,7 +13435,7 @@ function emptyWorkspaceHtml(order = false) {
   </div>` : '';
   return `<div class="empty">
     <h2>${order ? 'No cards to order yet' : temp ? 'Quick print' : 'No cards to preview yet'}</h2>
-    <p class="hint">${order ? 'Search a card, paste a decklist, or drop card images anywhere on this window.' : temp ? 'Cards on this sheet are not saved. Add cards on the left, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
+    <p class="hint">${order ? 'Search a card, paste a decklist, or drop card images anywhere on this window.' : temp ? 'Cards on this sheet are not saved. Add cards to start, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
     <button class="primary empty-add" data-start="paste">Add cards</button>
     <div class="empty-shortcuts">
       <button type="button" data-start="file">Import file…</button>
@@ -13363,7 +13484,8 @@ async function drawPreview() {
   $('#previewZoomControls').hidden = !hasSheets;
   const jumpSel = $('#sheetJumpSel');
   if (jumpSel) {
-    jumpSel.innerHTML = pages.map((_, i) => `<option value="${i}" ${i === S.activeSheet ? 'selected' : ''}>Sheet ${i + 1} of ${pages.length}</option>`).join('');
+    const compact = innerWidth <= 820;
+    jumpSel.innerHTML = pages.map((_, i) => `<option value="${i}" ${i === S.activeSheet ? 'selected' : ''}>${compact ? `${i + 1} / ${pages.length}` : `Sheet ${i + 1} of ${pages.length}`}</option>`).join('');
     jumpSel.disabled = pages.length < 2;
   }
   const btnPrev = $('#btnSheetPrev'); if (btnPrev) btnPrev.disabled = S.activeSheet <= 0;
@@ -13577,7 +13699,6 @@ async function drawGallery(gen, wrap, z) {
   const densSel = $('#orderDensity');
   if (densSel) densSel.value = String(S.orderDensity || 180);
   const root=document.createElement('div');root.className='order-gallery';
-  if(sharedCount){const prompt=document.createElement('div');prompt.className='order-back-prompt';prompt.innerHTML=cb?'<img alt="Shared cardback"><b>Shared cardback</b><button class="gal-cb">Change cardback</button><button class="order-back-clear">Clear cardback</button>':`<span>${sharedCount} ${sharedCount===1?'copy needs':'copies need'} a shared back.</span><button class="gal-cb">Choose a cardback</button>`;if(cb)thumbnail(cb).then(u=>{if(gen===previewGen&&u)$('img',prompt).src=u;});root.appendChild(prompt);}
   const grid=document.createElement('div');grid.className='gal';const firstTiles=[];
   for(const e of d.entries){if(!e.qty||!e.faces.length)continue;for(let copy=0;copy<e.qty;copy++){
     const tile=document.createElement('div');tile.className='tile';const back=!!S.orderShowBacks,face=back ? e.faces[1] || (e.faces.length===1 ? cb : null) : e.faces[0],faceIndex=back ? e.faces.length>1?1:'back' : 0;
@@ -13610,9 +13731,10 @@ $('#orderDensity')?.addEventListener('change', ev => {
 });
 
 function renderStats() {
+  const statsEl = $('#stats');
   if (S.mode === 'order') {
     const o = buildMpcOrder(true), miss = o.skipped.length + o.noBack.length;
-    $('#stats').textContent = `${o.slot} card${o.slot === 1 ? '' : 's'} in order${miss ? ` · ${miss} need art` : ''}`;
+    if (statsEl) statsEl.textContent = `${o.slot} card${o.slot === 1 ? '' : 's'} in order${miss ? ` · ${miss} need art` : ''}`;
     $('#mbarCount').textContent = o.slot ? `${o.slot} cards` : '';
     return;
   }
@@ -13620,7 +13742,7 @@ function renderStats() {
   const backs = slots.some(x => x.back);
   const tokens = slots.filter(s => s.e?.kind === 'TOKEN').length;
   const tokenBreakdown = tokens ? ` (${slots.length - tokens} deck, ${tokens} token${tokens === 1 ? '' : 's'})` : '';
-  $('#stats').textContent = `${slots.length} card${slots.length===1?'':'s'}${tokenBreakdown} · ${pages} sheet${pages === 1 ? '' : 's'}${backs ? ' (double-sided)' : ''}`;
+  if (statsEl) statsEl.textContent = `${slots.length} card${slots.length===1?'':'s'}${tokenBreakdown} · ${pages} sheet${pages === 1 ? '' : 's'}${backs ? ' (double-sided)' : ''}`;
   $('#mbarCount').textContent = slots.length ? `${pages} sheet${pages === 1 ? '' : 's'}` : '';
 }
 $$('#mbar button').forEach(b => b.onclick = () => {
@@ -14362,7 +14484,7 @@ function issueQuickFix(issue) {
     if (L.scm && (s.offsetX || s.offsetY)) {
       return {label:'Reset front offset', fn:() => applySettingFix(() => { S.settings.offsetX = 0; S.settings.offsetY = 0; }, 'Front offset reset.')};
     }
-    return {label:'Reset Cameo layout', fn:fixCameoLayoutWithUndo};
+    return {label:'Reset Silhouette layout', fn:fixCameoLayoutWithUndo};
   }
   if (issue.type === 'trim_clip') {
     if (!L.fits || s.cols || s.rows) return {label:'Auto-fit grid', fn:fixGridFit};
@@ -14396,10 +14518,14 @@ function renderGuideTab() {
   if (S.mode === 'order') {
     const order = buildMpcOrder(true), backs = [...order.backs.values()].reduce((n,item)=>n+item.slots.length,0);
     const warnings = order.skipped.length || order.noBack.length || !order.cardback && backs < order.slot || order.slot > 612;
+    const issueCount = preflightCount();
+    const mobile = innerWidth <= 820;
     $('#barStatus').textContent = !deck().entries.length ? 'Add cards to start an order.'
-      : `${!order.slot ? 'Fix artwork issues' : warnings ? 'Review warnings' : 'Ready to order'} · ${order.slot} card${order.slot === 1 ? '' : 's'} in order`;
+      : mobile
+        ? `${!order.slot ? 'Fix art' : issueCount ? `${issueCount} issue${issueCount === 1 ? '' : 's'}` : 'Ready'} · ${order.slot} card${order.slot === 1 ? '' : 's'}`
+        : `${!order.slot ? 'Fix artwork issues' : issueCount ? `${issueCount} issue${issueCount === 1 ? '' : 's'}` : warnings ? 'Issues found' : 'Ready to order'} · ${order.slot} card${order.slot === 1 ? '' : 's'} in order`;
     $('#barStatus').classList.toggle('has-issues', !!deck().entries.length && (!order.slot || !!warnings));
-    syncPreflight(preflightCount(), !!deck().entries.length && !order.slot);
+    syncPreflight(issueCount, !!deck().entries.length && !order.slot);
     return;
   }
   const job = buildPrintJob(), s = job.settings, L = job.layout;
@@ -14446,7 +14572,12 @@ function renderGuideTab() {
     latestPrintReview = {key:job.key, scopeKey, issues:[...pre.errors,...pre.warnings]};
     refreshArtworkIssues();
     const sheetStatus = scope.value === 'current' ? `Sheet ${exportSheetIndex() + 1} of ${job.sheets.length}` : `${pre.stats.sheets} sheet${pre.stats.sheets === 1 ? '' : 's'}`;
-    $('#barStatus').textContent = !job.sheets.length ? 'Add cards to start printing.' : `${pre.errors.length ? 'Fix print issues' : pre.warnings.length ? 'Review warnings' : 'Ready to print'} · ${sheetStatus}${job.hasBacks ? ' · 2 passes' : ''} · print at 100%`;
+    const totalIssues = pre.errors.length + pre.warnings.length;
+    const mobile = innerWidth <= 820;
+    $('#barStatus').textContent = !job.sheets.length ? 'Add cards to start printing.'
+      : mobile
+        ? `${pre.errors.length ? `${pre.errors.length} error${pre.errors.length === 1 ? '' : 's'}` : pre.warnings.length ? `${totalIssues} issue${totalIssues === 1 ? '' : 's'}` : 'Ready'} · ${sheetStatus}`
+        : `${pre.errors.length ? 'Fix print issues' : pre.warnings.length ? `${totalIssues} issue${totalIssues === 1 ? '' : 's'}` : 'Ready to print'} · ${sheetStatus}${job.hasBacks ? ' · 2 passes' : ''} · print at 100%`;
     $('#barStatus').classList.toggle('has-issues', !!job.sheets.length && !!(pre.errors.length || pre.warnings.length));
     const near = [...new Set((pre.reminders || []).flat())];
     $('#preflightTip').hidden = !near.length || !job.sheets.length;
@@ -14573,7 +14704,7 @@ function syncPreflight(count, hasErrors = false) {
   const open = !!count && strip.dataset.open === '1';
   body.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
-  toggle.textContent = open ? 'Hide' : count === 1 ? 'Review 1 issue' : `Review ${count} issues`;
+  toggle.textContent = open ? 'Hide' : innerWidth <= 820 ? 'Issues' : (count === 1 ? '1 issue' : `${count} issues`);
   const popTitle = $('#preflightPopTitle');
   if (popTitle) popTitle.textContent = hasErrors ? 'Fix before downloading' : S.mode === 'order' ? 'Order checks' : 'Check before printing';
   strip.classList.toggle('has-issues', !!count && !hasErrors);
@@ -14608,12 +14739,16 @@ document.addEventListener('click', ev => {
   if (pf?.dataset.open === '1' && !pf.contains(ev.target)) closePreflight();
 });
 function renderExportButton() {
-  const order = S.mode === 'order', empty = !deck()?.entries.length;
+  const order = S.mode === 'order', cameo = !order && !!S.settings.silhouette, empty = !deck()?.entries.length;
   const button = $('#btnExport');
   // The file type hides on the narrowest phones so the deck name keeps some room.
   // One flex item, so the button's gap does not open up inside the label.
-  button.innerHTML = order ? '<span>Download order<span class="lbl-extra"> ZIP</span></span>' : '<span>Download<span class="lbl-extra"> PDF</span></span>';
-  button.title = empty ? 'Add cards first' : order ? 'Download MakePlayingCards order ZIP' : 'PDF of every sheet';
+  button.innerHTML = order
+    ? '<span>Download order<span class="lbl-extra"> ZIP</span></span>'
+    : cameo
+      ? '<span>Download<span class="lbl-extra"> print &amp; cut ZIP</span></span>'
+      : '<span>Download<span class="lbl-extra"> PDF</span></span>';
+  button.title = empty ? 'Add cards first' : order ? 'Download order ZIP' : cameo ? 'ZIP with PDF and matching Silhouette cut files' : 'PDF of every sheet';
   button.disabled = empty;
   // Share: a link when a server can hold it, otherwise the deck file to send.
   const share = $('#btnShare'), link = serverAvailable();
@@ -14629,6 +14764,7 @@ function renderExportButton() {
 $('#btnShare').onclick = () => serverAvailable() ? createShareLink() : $(S.mode === 'order' ? '#orderPrintDeckOut' : '#printDeckOut').click();
 $('#btnExport').onclick = () => {
   if (S.mode === 'order') return $('#oZip').onclick();
+  if (S.settings.silhouette) return exportPDF(true, true);
   return exportPDF(true);
 };
 async function exportOneSheet() {
@@ -14660,11 +14796,13 @@ function renderExportMenu() {
   } else {
     const whiteBase = S.settings.stock === 'foil' && S.settings.whiteBase && S.settings.whiteBase !== 'off';
     html = (whiteBase ? item('whitebase', 'White base PDF (pass 1)', {disabled:!hasCards, title:'Grayscale mask for pass-1 white toner printing'}) + sep : '')
-      + (cameo ? item('studio', `Studio cut file, sheet ${sheetNo}`, {disabled:!hasCards})
-        + item('dxf', `DXF cut file, sheet ${sheetNo}`, {disabled:!hasCards}) + item('svg', `SVG cut file, sheet ${sheetNo}`, {disabled:!hasCards})
+      + (cameo ? item('pdf', 'Download PDF only', {disabled:!hasCards}) + sep
+        + item('studio', `Studio cut file (sheet ${sheetNo})`, {disabled:!hasCards})
+        + item('dxf', `DXF cut file (sheet ${sheetNo})`, {disabled:!hasCards})
+        + item('svg', `SVG cut file (sheet ${sheetNo})`, {disabled:!hasCards})
         + item('regtest', 'Registration test page', {title:'Marks and card outlines, no artwork'}) + sep : '')
       + (sheets > 1 ? item('sheet', `Download sheet ${(S.activeSheet ?? 0) + 1} only`) + sep : '')
-      + share + sep + item('help', cameo ? 'Print and cut instructions' : 'Print instructions');
+      + share + sep + item('help', cameo ? 'Print &amp; cut instructions' : 'Print instructions');
   }
   $('#exportMenuList').innerHTML = html.replace(/^(<hr[^>]*>)+|(<hr[^>]*>)+$/g, '').replace(/(<hr[^>]*>){2,}/g, sep);
 }
@@ -14674,6 +14812,7 @@ $('#exportMenuList').addEventListener('click', ev => {
   const click = id => $('#' + id).click();
   ({
     xml: () => click('oXml'),
+    pdf: () => exportPDF(true),
     whitebase: () => exportWhiteBasePDF(),
     studio: () => downloadCutFile('studio3', S.activeSheet ?? 0),
     dxf: () => downloadCutFile('dxf', S.activeSheet ?? 0),
@@ -15523,60 +15662,95 @@ function openDuplexWizard(state = {}, backLabel = '') {
       <span class="duplex-pass-pill" id="duplexPass1Pill">Pass 1 · Initial scan</span>
       <span class="duplex-pass-pill" id="duplexPass2Pill">Pass 2 · Verify &amp; refine</span>
     </div>
-    <p class="hint" style="margin-top:0">${L.scm ? 'The template fixes the front. Run Pass 1 at 0, apply, then print and scan Pass 2 to lock in real-print drift.' : 'Use the <b>Alignment sheet</b> to check the front first. Run Pass 1 at 0, apply, then print and scan Pass 2 to refine.'}</p>
+    <div class="duplex-steps-nav" role="tablist" aria-label="Alignment steps">
+      <button type="button" role="tab" class="duplex-step-btn on" data-dup-step="1" aria-selected="true">1. Print test</button>
+      <button type="button" role="tab" class="duplex-step-btn" data-dup-step="2" aria-selected="false">2. Enter holes</button>
+      <button type="button" role="tab" class="duplex-step-btn" data-dup-step="3" aria-selected="false">3. Review &amp; apply</button>
+    </div>
 
-    <h4 class="wiz-h">1. ${L.scm ? 'Use long-edge flip' : 'Choose how the paper flips'}</h4>
-    <div class="duplex-choices" id="duplexWizardChoices" role="radiogroup" aria-label="Double-sided flip">${choicesHtml()}</div>
-    <div class="field full" style="margin-top:10px"><label for="duplexWizardFrontEdge">Which edge of page 1 went into the printer first?</label>
-      <select id="duplexWizardFrontEdge">${['left', 'right', 'top', 'bottom'].map(x => `<option value="${x}" ${x === curFrontEdge ? 'selected' : ''}>${esc(edgeOptionLabel(x))}</option>`).join('')}</select>
-      <div class="hint">The yellow line shows the edge that goes in first.</div></div>
-    <p class="callout-box" id="duplexWizardFeed" style="margin:10px 0"></p>
-
-    <h4 class="wiz-h" id="duplexWizardStep2H">2. Print the test</h4>
-    <ol class="steps">
-      <li>Download the <button id="duplexWizardTest" class="icon">double-sided test</button> and print page 1 at <b>Actual size / 100%</b>.</li>
-      <li>Flip the sheet as shown above and print page 2 on the back.</li>
-    </ol>
-    <label class="check duplex-toner-opt"><input type="checkbox" id="duplexWizardToner"${tonerLoad ? ' checked' : ''}><span><b>Match card toner load</b> — fills card slots outside the grids so laser fuser heat and feed drag match real cards</span></label>
-    <p class="hint duplex-test-note" id="duplexWizardTestNote" hidden>Downloads with your Pass 1 alignment baked in (<span class="num" id="duplexWizardTestNoteVals"></span>). <button type="button" id="duplexWizardTestReset" class="icon">Reset to 0 first</button></p>
-
-    <h4 class="wiz-h" id="duplexWizardStep3H">3. Enter the readings</h4>
-    <div class="warn duplex-base-warn" id="duplexWizardBaseWarn" hidden>
-      <div><b>Pass 2 refinement — active baseline:</b> <span class="num" id="duplexWizardBaseVals"></span></div>
-      <div class="duplex-base-opts" id="duplexWizardBaseOpts" role="radiogroup" aria-label="Test sheet baseline">
-        <label class="check"><input type="radio" name="duplexBaseMode" value="current"${baselineMode === 'current' ? ' checked' : ''}><span><b>Pass 2 — refine current values</b> (sheet printed with the baseline above)</span></label>
-        <label class="check"><input type="radio" name="duplexBaseMode" value="zero"${baselineMode === 'zero' ? ' checked' : ''}><span><b>Pass 1 — replace from 0</b> (sheet printed at 0, unadjusted)</span></label>
+    <div class="duplex-step-pane" id="duplexStep1" data-dup-pane="1">
+      <p class="hint" style="margin-top:0">${L.scm ? 'The template fixes the front. Run Pass 1 at 0, apply, then print and scan Pass 2 to lock in real-print drift.' : 'Use the <b>Alignment sheet</b> to check the front first. Run Pass 1 at 0, apply, then print and scan Pass 2 to refine.'}</p>
+      <h4 class="wiz-h">${L.scm ? 'Use long-edge flip' : 'Choose how the paper flips'}</h4>
+      <div class="duplex-choices" id="duplexWizardChoices" role="radiogroup" aria-label="Double-sided flip">${choicesHtml()}</div>
+      <div class="field full" style="margin-top:10px"><label for="duplexWizardFrontEdge">Which edge of page 1 went into the printer first?</label>
+        <select id="duplexWizardFrontEdge">${['left', 'right', 'top', 'bottom'].map(x => `<option value="${x}" ${x === curFrontEdge ? 'selected' : ''}>${esc(edgeOptionLabel(x))}</option>`).join('')}</select>
+        <div class="hint">The yellow line shows the edge that goes in first.</div></div>
+      <p class="callout-box" id="duplexWizardFeed" style="margin:10px 0"></p>
+      <h4 class="wiz-h" id="duplexWizardStep2H">Print the test</h4>
+      <ol class="steps">
+        <li>Download the <button id="duplexWizardTest" class="icon">double-sided test</button> and print page 1 at <b>Actual size / 100%</b>.</li>
+        <li>Flip the sheet as shown above and print page 2 on the back.</li>
+      </ol>
+      <label class="check duplex-toner-opt"><input type="checkbox" id="duplexWizardToner"${tonerLoad ? ' checked' : ''}><span><b>Match card toner load</b> (fills card slots outside the grids so laser fuser heat and feed drag match real cards)</span></label>
+      <p class="hint duplex-test-note" id="duplexWizardTestNote" hidden>Downloads with your Pass 1 alignment baked in (<span class="num" id="duplexWizardTestNoteVals"></span>). <button type="button" id="duplexWizardTestReset" class="icon">Reset to 0 first</button></p>
+      <div class="duplex-step-foot">
+        <span></span>
+        <button type="button" class="primary" data-dup-goto="2">Next: Enter holes →</button>
       </div>
     </div>
-    <p class="hint">Push a pin through each ring center from page 1. Read where holes land on page 2 (1 square = 1 mm).</p>
-    <div class="duplex-read">${duplexReadSvg()}</div>
-    <div class="row" style="margin-top:10px;align-items:end">
-      <div class="field"><label for="duplexWizardCard">Card</label><select id="duplexWizardCard">${Array.from({length: L.per}, (_, i) => `<option value="${i + 1}">Card ${i + 1}</option>`).join('')}</select></div>
-      <button type="button" id="duplexWizardScanBtn" aria-describedby="duplexWizardScanHint">Read a scan of page 2…</button><input id="duplexWizardScan" type="file" accept="image/*" hidden>
-    </div>
-    <p class="hint" id="duplexWizardScanHint">Pierce points, place black paper behind page 2, and scan at <span class="num">600</span> DPI or higher.</p>
-    <table class="duplex-points" id="duplexWizardPoints"><thead><tr><th scope="col">Point</th><th scope="col">X (mm)</th><th scope="col">Y (mm)</th></tr></thead><tbody></tbody></table>
-    <p class="hint" id="duplexWizardEntered" aria-live="polite"></p>
-    <p class="hint" id="duplexWizardSum" aria-live="polite"></p>
-    ${L.scm ? `<details class="duplex-scm" id="duplexWizardScm"><summary>Card Maker offset</summary>
-      <p class="hint">Use these numbers only for external <code>create_pdf.py</code> files, not Proxy Press exports.</p>
-      <div class="row" style="align-items:end">
-        <div class="field"><label for="duplexScmX">X steps</label><input id="duplexScmX" type="text" inputmode="numeric"></div>
-        <div class="field"><label for="duplexScmY">Y steps</label><input id="duplexScmY" type="text" inputmode="numeric"></div>
-        <div class="field"><label for="duplexScmA">Angle (°)</label><input id="duplexScmA" type="text" inputmode="decimal"></div>
+
+    <div class="duplex-step-pane" id="duplexStep2" data-dup-pane="2" hidden>
+      <h4 class="wiz-h" id="duplexWizardStep3H" style="margin-top:0">Scan or enter holes</h4>
+      <div class="warn duplex-base-warn" id="duplexWizardBaseWarn" hidden>
+        <div><b>Pass 2 refinement. Active baseline:</b> <span class="num" id="duplexWizardBaseVals"></span></div>
+        <div class="duplex-base-opts" id="duplexWizardBaseOpts" role="radiogroup" aria-label="Test sheet baseline">
+          <label class="check"><input type="radio" name="duplexBaseMode" value="current"${baselineMode === 'current' ? ' checked' : ''}><span><b>Pass 2: refine current values</b> (sheet printed with the baseline above)</span></label>
+          <label class="check"><input type="radio" name="duplexBaseMode" value="zero"${baselineMode === 'zero' ? ' checked' : ''}><span><b>Pass 1: replace from 0</b> (sheet printed at 0, unadjusted)</span></label>
+        </div>
       </div>
-      <div class="row" style="margin-top:8px"><button type="button" id="duplexScmUse">Use these</button><button type="button" id="duplexScmLoadBtn">Load offset_data.json…</button><input id="duplexScmLoad" type="file" accept=".json,application/json" hidden></div>
-      <p class="hint" id="duplexScmNow"></p>
-      <p class="hint" id="duplexScmNext" hidden></p>
-    </details>` : ''}
-    ${draft && BACK_CAL_KEYS.some(k => Object.hasOwn(draft,k)) ? '<p class="hint">Applying readings replaces your unapplied back-page values.</p>' : ''}
-    <div class="row" style="margin-top:8px"><button id="duplexWizardApply" class="primary">Apply readings</button><button id="duplexWizardClear">Clear readings</button><button id="duplexWizardZero">Reset back alignment</button></div>
-    <p id="duplexWizardStatus" class="hint" role="status"></p>
+      <p class="hint">Push a pin through each ring center from page 1. Read where holes land on page 2 (1 square = 1 mm).</p>
+      <div class="duplex-read">${duplexReadSvg()}</div>
+      <div class="row" style="margin-top:10px;align-items:end">
+        <div class="field"><label for="duplexWizardCard">Card</label><select id="duplexWizardCard">${Array.from({length: L.per}, (_, i) => `<option value="${i + 1}">Card ${i + 1}</option>`).join('')}</select></div>
+        <button type="button" id="duplexWizardScanBtn" aria-describedby="duplexWizardScanHint">Read a scan of page 2…</button><input id="duplexWizardScan" type="file" accept="image/*" hidden>
+      </div>
+      <p class="hint" id="duplexWizardScanHint">Pierce points, place black paper behind page 2, and scan at <span class="num">600</span> DPI or higher.</p>
+      <table class="duplex-points" id="duplexWizardPoints"><thead><tr><th scope="col">Point</th><th scope="col">X (mm)</th><th scope="col">Y (mm)</th></tr></thead><tbody></tbody></table>
+      <p class="hint" id="duplexWizardEntered" aria-live="polite"></p>
+      <div class="duplex-step-foot">
+        <button type="button" data-dup-goto="1">← Back</button>
+        <button type="button" class="primary" data-dup-goto="3">Next: Review &amp; apply →</button>
+      </div>
+    </div>
+
+    <div class="duplex-step-pane" id="duplexStep3" data-dup-pane="3" hidden>
+      <h4 class="wiz-h" style="margin-top:0">Review &amp; apply</h4>
+      <p class="hint" id="duplexWizardSum" aria-live="polite"></p>
+      ${draft && BACK_CAL_KEYS.some(k => Object.hasOwn(draft,k)) ? '<p class="hint">Applying readings replaces your unapplied back-page values.</p>' : ''}
+      <div class="row" style="margin-top:8px"><button id="duplexWizardApply" class="primary">Apply readings</button><button id="duplexWizardClear">Clear readings</button><button id="duplexWizardZero">Reset back alignment</button></div>
+      <p id="duplexWizardStatus" class="hint" role="status"></p>
+      ${L.scm ? `<details class="duplex-scm" id="duplexWizardScm"><summary>Import external offset file</summary>
+        <p class="hint">Import integer step offsets or an <code>offset_data.json</code> file.</p>
+        <div class="row" style="align-items:end">
+          <div class="field"><label for="duplexScmX">X steps</label><input id="duplexScmX" type="text" inputmode="numeric"></div>
+          <div class="field"><label for="duplexScmY">Y steps</label><input id="duplexScmY" type="text" inputmode="decimal"></div>
+          <div class="field"><label for="duplexScmA">Angle (°)</label><input id="duplexScmA" type="text" inputmode="decimal"></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button type="button" id="duplexScmUse">Use these</button><button type="button" id="duplexScmLoadBtn">Load offset_data.json…</button><input id="duplexScmLoad" type="file" accept=".json,application/json" hidden></div>
+        <p class="hint" id="duplexScmNow"></p>
+        <p class="hint" id="duplexScmNext" hidden></p>
+      </details>` : ''}
+      <div class="duplex-step-foot">
+        <button type="button" data-dup-goto="2">← Back</button>
+        <span></span>
+      </div>
+    </div>
   </div>`, backLabel);
   $('#modal').classList.add('duplex');
+  const setDuplexStep = n => {
+    const step = String(n);
+    for (const b of $$('.duplex-step-btn')) {
+      const on = b.dataset.dupStep === step;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on));
+    }
+    for (const p of $$('.duplex-step-pane')) p.hidden = p.dataset.dupPane !== step;
+  };
+  for (const b of $$('[data-dup-step]')) b.onclick = () => setDuplexStep(b.dataset.dupStep);
+  for (const b of $$('[data-dup-goto]')) b.onclick = () => setDuplexStep(b.dataset.dupGoto);
 
   const readings = state.readings instanceof Map ? state.readings : new Map();
-  const POINT_NAMES = {A: 'top left', B: 'top right', C: 'bottom left', D: 'bottom right', E: 'centre'};
+  const POINT_NAMES = {A: 'top left', B: 'top right', C: 'bottom left', D: 'bottom right', E: 'center'};
   const num = v => { const x = String(v ?? '').trim().replace(/−/g, '-').replace(',', '.'); return x === '' ? NaN : Number(x); };
   const show = v => Number.isFinite(v) ? String(v) : '';
   const entered = () => [...readings].filter(([, r]) => Number.isFinite(r.x) && Number.isFinite(r.y)).map(([id, r]) => ({id, x: r.x, y: r.y}));
@@ -15642,11 +15816,11 @@ function openDuplexWizard(state = {}, backLabel = '') {
       } else {
         const beforeAfter = `Pass 2 measured <span class="num">${fit.rawRms.toFixed(2)}</span> mm avg (<span class="num">${fit.rawMax.toFixed(2)}</span> mm max) residual`;
         if (fit.verified) {
-          notes.push(`<span class="duplex-verified">Already aligned:</span> ${beforeAfter} — ready to print cards, or apply this tiny polish.`);
+          notes.push(`<span class="duplex-verified">Already aligned:</span> ${beforeAfter}. Ready to print cards, or apply this tiny polish.`);
         } else {
           notes.push(`Adding onto current back alignment (<span class="num">${esc(baseText)}</span>). ${beforeAfter}.`);
         }
-        if (fit.scaleLocked) notes.push(`Keeping Pass 1 size (<span class="num">${s.backScaleX.toFixed(2)}% × ${s.backScaleY.toFixed(2)}%</span>) locked — Pass 2 residual is a clean shift + angle.`);
+        if (fit.scaleLocked) notes.push(`Keeping Pass 1 size (<span class="num">${s.backScaleX.toFixed(2)}% × ${s.backScaleY.toFixed(2)}%</span>) locked because Pass 2 residual is a clean shift and angle.`);
       }
     }
     if (!fit.active.includes('backRotate')) notes.push('These points are close together, so they correct the offset only. Add points on cards far apart to correct the angle and the size as well.');
@@ -15660,7 +15834,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
       const nextEl = $('#duplexScmNext');
       if (nextEl) {
         nextEl.hidden = false;
-        nextEl.innerHTML = `From these readings: <code class="num">offset_pdf.py --x_offset ${o.x} --y_offset ${o.y} --angle ${o.angle}</code>${fit.active.some(k => k.startsWith('backScale')) ? ' (it has no size setting)' : ''}`;
+        nextEl.innerHTML = `Computed offset: <span class="num">X ${o.x}, Y ${o.y}, angle ${o.angle}°</span>${fit.active.some(k => k.startsWith('backScale')) ? ' (no size setting)' : ''}`;
       }
     }
     $('#duplexWizardSum').innerHTML = `${lines.join('<br>')}${notes.length ? `<br>${notes.join(' ')}` : ''}`;
@@ -15668,7 +15842,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
   const scmNow = () => {
     if (!L.scm) return;
     const o = scmOffsetFromBack(s);
-    $('#duplexScmNow').innerHTML = `Now set: <code class="num">--x_offset ${o.x} --y_offset ${o.y} --angle ${o.angle}</code>.`;
+    $('#duplexScmNow').innerHTML = `Current offset: <span class="num">X ${o.x}, Y ${o.y}, angle ${o.angle}°</span>.`;
   };
   if (L.scm) {
     const useScm = (o, from) => {
@@ -15940,7 +16114,7 @@ $('#btnCal').onclick = () => {
   t.gap(1);
   t.write('2   If either is wrong, find the measurement in the table and type the new value into Horizontal scale (%) for A, or Vertical scale (%) for B. Then print this sheet again.');
   t.gap(1);
-  t.write('3   Once A and B read 100.0 mm, measure from each paper edge to the centre of the top-left cross: both should be 10.0 mm. If not:');
+  t.write('3   Once A and B read 100.0 mm, measure from each paper edge to the center of the top-left cross: both should be 10.0 mm. If not:');
   t.gap(1);
   t.write(`Printer offset X (mm)  =  ${s.offsetX.toFixed(2)}  -  (measured from the left edge  -  10.0)`, {indent:6, size:7});
   t.write(`Printer offset Y (mm)  =  ${s.offsetY.toFixed(2)}  -  (measured from the top edge  -  10.0)`, {indent:6, size:7});
@@ -16847,10 +17021,10 @@ $('#resetSettings').onclick = () => {
     showCuts: S.showCuts,
     advOpen: S.advOpen,
   };
-  S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings, backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
+  S.settings = {...DEFAULTS, backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
   const keepPresets = {id:S.setup?.id, name:S.setup?.name, saved:S.setup?.saved};
   S.setup = {...freshSetup(cutSide()), ...keepPresets}; S.standardColorDefaults = S.foilColorDefaults = null;
-  S.printer = 'et2800'; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
+  S.printer = PRINTERS[0].id; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
   S.zoom = innerWidth <= 820 ? Math.max(1, Math.min(2.4, (innerWidth - 40) / layout().W)) : 2.4; S.showBacks = false; S.orderShowBacks = false; S.showCuts = false; S.advOpen = false;
   $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#orderShowBacks').checked = false;
   save(); renderAll();
@@ -17735,22 +17909,24 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
 async function openAccountModal(backLabel = '') {
   if (!ACC.user) { openAuthModal('login', backLabel); return; }
   const mig = await readLocalMigrationSource();
+  const hasSyncAlert = ACC.syncStatus === 'syncing' || ACC.syncStatus === 'conflict' || ACC.syncStatus === 'error' || ACC.dirty;
   const syncBadgeClass = ACC.syncStatus === 'error' || ACC.syncStatus === 'conflict' ? 'warn' : 'ok';
   const syncLabel = ACC.syncStatus === 'syncing' ? 'Syncing…'
     : ACC.syncStatus === 'conflict' ? 'Conflict'
     : ACC.syncStatus === 'error' ? 'Sync paused'
-    : ACC.updated ? `Synced · ${formatSyncTime(ACC.updated)}` : 'Ready';
+    : ACC.dirty ? 'Unsynced changes' : '';
   const sessionDesc = ACC.remember ? 'Remembered on this browser (30 days)' : 'This browser session only';
-  const calCount = (S.calibrationProfiles || []).length;
+  const setupCount = 1 + (S.setup?.saved?.length || 0);
+  const needsSync = ACC.dirty || ACC.syncStatus === 'error';
 
   openModal(`<div class="hd"><b>Account</b><button data-close>Close</button></div><div class="bd">
     <div class="acct-summary">
-      <div class="acct-summary-head"><span class="acct-user">${esc(ACC.user.username)}</span><span class="acct-badge ${syncBadgeClass}" id="acctModalSyncBadge">${esc(syncLabel)}</span></div>
-      <p class="hint">${esc(sessionDesc)}</p>
-      <p class="hint">${S.decks.length} ${S.decks.length === 1 ? 'deck' : 'decks'} · ${calCount} calibration ${calCount === 1 ? 'profile' : 'profiles'} · ${S.presets.length} ${S.presets.length === 1 ? 'preset' : 'presets'}</p>
+      <div class="acct-summary-head"><span class="acct-user">${esc(ACC.user.username)}</span>${hasSyncAlert ? `<span class="acct-badge ${syncBadgeClass}" id="acctModalSyncBadge">${esc(syncLabel)}</span>` : ''}</div>
+      <p class="hint">${esc(sessionDesc)}${ACC.updated ? ` · Last synced ${esc(formatSyncTime(ACC.updated))}` : ''}</p>
+      <p class="hint">${S.decks.length} ${S.decks.length === 1 ? 'deck' : 'decks'} · ${setupCount} print ${setupCount === 1 ? 'setup' : 'setups'}</p>
     </div>
     <div class="row" style="flex-wrap:wrap;margin-bottom:12px">
-      <button type="button" id="acctSyncNow" class="primary">Sync now</button>
+      <button type="button" id="acctSyncNow"${needsSync ? ' class="primary"' : ''}>Sync now</button>
       <button type="button" id="acctPullLatest">Reload from account</button>
       <button type="button" id="acctOpenMigrate">Import stored decks…${mig.newDeckCount ? ` (${mig.newDeckCount})` : ''}</button>
     </div>
@@ -17779,8 +17955,13 @@ async function openAccountModal(backLabel = '') {
     $('#acctSyncNow').disabled = true; status.textContent = 'Syncing…';
     const ok = await syncAccountNow({quiet:true});
     $('#acctSyncNow').disabled = false;
-    status.textContent = ok ? 'All decks and print/alignment settings are synced.' : (ACC.syncError || 'Sync failed.');
-    if ($('#acctModalSyncBadge')) $('#acctModalSyncBadge').textContent = ok ? `Synced · ${formatSyncTime(ACC.updated)}` : 'Sync paused';
+    $('#acctSyncNow').classList.toggle('primary', !ok);
+    status.textContent = ok ? 'All decks and print settings are synced.' : (ACC.syncError || 'Sync failed.');
+    const badge = $('#acctModalSyncBadge');
+    if (badge) {
+      if (ok) badge.remove();
+      else badge.textContent = 'Sync paused';
+    }
   };
   $('#acctPullLatest').onclick = async () => {
     if (ACC.dirty) {
@@ -17818,7 +17999,16 @@ async function openAccountModal(backLabel = '') {
     finally { $('#acctPwSubmit').disabled = false; }
   };
   $('#acctSignOut').onclick = () => signOutAccount({all:false});
-  $('#acctSignOutAll').onclick = () => signOutAccount({all:true});
+  $('#acctSignOutAll').onclick = async () => {
+    const ok = await askConfirm({
+      title: 'Sign out all devices',
+      message: 'Sign out of this device and every other signed-in browser?',
+      ok: 'Sign out all devices',
+      cancel: 'Cancel',
+      danger: true
+    });
+    if (ok) signOutAccount({all:true});
+  };
 }
 
 async function signOutAccount({all = false} = {}) {
@@ -17928,7 +18118,13 @@ function switchTab(name) {
 function settingsPanelShown() { return !!$('#printSettingsView').getClientRects().length; }
 function syncInspectorAccess() {
   const shown = settingsPanelShown();
-  $('#btnShowPrintSetup').setAttribute('aria-expanded', String(shown));
+  const btn = $('#btnShowPrintSetup');
+  if (btn) {
+    const lbl = shown ? 'Hide settings' : 'Show settings';
+    btn.title = `${lbl} (Ctrl+\\)`;
+    btn.setAttribute('aria-label', lbl);
+    btn.setAttribute('aria-expanded', String(shown));
+  }
   $('#btnOrderShowSettings')?.setAttribute('aria-expanded', String(shown));
   $('#btnCloseSetup').setAttribute('aria-expanded', String(shown));
 }
@@ -18036,8 +18232,8 @@ function showCalibrateView(on) {
     switchSettingsPage('layout');
   }
 }
-$('#btnOpenCalibrate').onclick = () => openPrintSettings('alignment');
-$('#btnCalBack').onclick = () => switchSettingsPage('layout');
+if ($('#btnOpenCalibrate')) $('#btnOpenCalibrate').onclick = () => openPrintSettings('alignment');
+if ($('#btnCalBack')) $('#btnCalBack').onclick = () => switchSettingsPage('layout');
 function openPrintSettings(page = 'layout', opener = document.activeElement) {
   const normalized = page === 'cutting' ? 'layout' : page;
   const target = modePages().includes(normalized) ? normalized : modePages()[0];
@@ -18069,7 +18265,7 @@ function openSetupGroup(group, opener = document.activeElement) {
 }
 function closeSetupGroup() { backToProof(); }
 $('#btnCloseSetup').onclick = () => toggleInspector(false);
-$('#btnShowPrintSetup').onclick = () => toggleInspector(true);
+$('#btnShowPrintSetup').onclick = () => toggleInspector();
 addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && !ev.defaultPrevented && !$('#overlay').classList.contains('on')) {
     const openMenu = $('details.menu[open]');
@@ -18103,11 +18299,33 @@ addEventListener('keydown', ev => {
     return;
   }
   if (t.closest?.('input,textarea,select,[contenteditable],details.menu[open]')) return;
+  if (mod && (ev.key === 'a' || ev.key === 'A') && !ev.shiftKey && deck()?.entries.length) {
+    ev.preventDefault();
+    const keys = selectableCopyKeys();
+    keys.forEach(k => selectedCopies.add(k));
+    if (keys.length && !selectionAnchor) selectionAnchor = keys[0];
+    syncCardSelection();
+    return;
+  }
+  if (!mod && ev.key === 'Enter' && selectedCopies.size && !t.closest?.('button,a,summary,[role=button],[role=menuitem]')) {
+    ev.preventDefault();
+    openSelectedArtPicker();
+    return;
+  }
   if (mod && ev.key === '0') { ev.preventDefault(); $('#zoomFit').click(); return; }
   if (mod && ev.key === '\\') { ev.preventDefault(); toggleInspector(); return; }
   if (mod && !ev.shiftKey && (ev.key === 'z' || ev.key === 'Z')) {
     const undo = $('#toastAction'), toastEl = $('#toast');
-    if (toastEl.style.display && toastEl.style.display !== 'none' && !undo.hidden && /^undo$/i.test(undo.textContent.trim())) { ev.preventDefault(); undo.click(); }
+    if (toastEl.style.display && toastEl.style.display !== 'none' && !undo.hidden && /^undo$/i.test(undo.textContent.trim())) {
+      ev.preventDefault();
+      undo.click();
+      return;
+    }
+    if (undoStack.length) {
+      ev.preventDefault();
+      const entry = undoStack.pop();
+      entry?.fn?.();
+    }
     return;
   }
   if (mod && (ev.key === 'b' || ev.key === 'B')) { if ($('#toggleSidebar').getClientRects().length) { ev.preventDefault(); $('#toggleSidebar').click(); } return; }
@@ -18132,14 +18350,14 @@ function commitAlignmentInputs({silent = false} = {}) {
   const fields = [
     { id: 'input-offsetX', k: 'offsetX', min: -100, max: 100 },
     { id: 'input-offsetY', k: 'offsetY', min: -100, max: 100 },
-    { id: 'input-scaleX', k: 'scaleX', min: 50, max: 150 },
-    { id: 'input-scaleY', k: 'scaleY', min: 50, max: 150 },
-    { id: 'input-printRotate', k: 'printRotate', min: -180, max: 180 },
+    { id: 'input-scaleX', k: 'scaleX', min: 90, max: 110 },
+    { id: 'input-scaleY', k: 'scaleY', min: 90, max: 110 },
+    { id: 'input-printRotate', k: 'printRotate', min: -15, max: 15 },
     { id: 'input-backOffsetX', k: 'backOffsetX', min: -100, max: 100 },
     { id: 'input-backOffsetY', k: 'backOffsetY', min: -100, max: 100 },
-    { id: 'input-backScaleX', k: 'backScaleX', min: 50, max: 150 },
-    { id: 'input-backScaleY', k: 'backScaleY', min: 50, max: 150 },
-    { id: 'input-backRotate', k: 'backRotate', min: -180, max: 180 },
+    { id: 'input-backScaleX', k: 'backScaleX', min: 90, max: 110 },
+    { id: 'input-backScaleY', k: 'backScaleY', min: 90, max: 110 },
+    { id: 'input-backRotate', k: 'backRotate', min: -15, max: 15 },
   ];
   const err = $('#alignmentInputError');
   let invalidField = null;
@@ -18316,6 +18534,15 @@ if ($('#btnInspSetup')) $('#btnInspSetup').onclick = () => switchTab('setup');
 if ($('#btnInspAdv')) $('#btnInspAdv').onclick = () => switchTab('cutting');
 let toastT;
 let toastMs = 3000;
+const undoStack = [];
+const MAX_UNDO = 10;
+function pushUndo(label, fn) {
+  if (typeof fn !== 'function') return null;
+  const entry = {label: label || 'Action', fn};
+  undoStack.push(entry);
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+  return entry;
+}
 function hideToast() {
   const t = $('#toast'); if (!t.style.display || t.style.display === 'none') return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { t.style.display = 'none'; return; }
@@ -18324,13 +18551,24 @@ function hideToast() {
 }
 function toast(msg, ms = 3000, action = null) {
   const t = $('#toast'), button = $('#toastAction');
-  const duration = action && /^undo$/i.test(action.label || '') ? Math.max(ms, 10000) : ms;
+  const isUndo = !!(action && /^undo$/i.test(action.label || '') && typeof action.fn === 'function');
+  const undoEntry = isUndo ? pushUndo(msg, action.fn) : null;
+  const duration = isUndo ? Math.max(ms, 10000) : ms;
   toastMs = duration;
   t.classList.toggle('has-action', !!action);
   $('#toastMessage').textContent = msg;
   button.hidden = !action;
   button.textContent = action?.label || '';
-  button.onclick = action ? ev => { ev.stopPropagation(); t.style.display = 'none'; clearTimeout(toastT); action.fn(); } : null;
+  button.onclick = action ? ev => {
+    ev.stopPropagation();
+    t.style.display = 'none';
+    clearTimeout(toastT);
+    if (undoEntry) {
+      const idx = undoStack.indexOf(undoEntry);
+      if (idx >= 0) undoStack.splice(idx, 1);
+    }
+    action.fn();
+  } : null;
   t.style.display = 'flex';
   clearTimeout(toastT);
   t.getAnimations().forEach(a => a.cancel());
@@ -18424,9 +18662,9 @@ function applyCameoLayout(variant = scmVariantFor(S.settings, S.settings.orienta
   if (stock) S.settings.duplexFlip = 'long';
   setShowCuts(false);
   S.activePreset = null; save(); renderAll();
-  toast(stock ? `${templateName(stock)} template: ${dirName(stock).toLowerCase()}, ${layout().per} cards.`
+  toast(stock ? `${stock.scmTemplate === 'borderless' ? 'Borderless Silhouette' : 'Silhouette'} template: ${dirName(stock).toLowerCase()}, ${layout().per} cards.`
     : variant === 'custom' ? 'Proxy Press marks: the layout is yours to set.'
-    : 'No Card Maker template for this paper and card. Using Proxy Press marks.');
+    : 'No Silhouette template for this paper and card. Using Proxy Press marks.');
 }
 
 function applyRotaryLayout(message) {
@@ -18504,7 +18742,7 @@ function renderCutStatus() {
   $('#scmExportOptions').hidden = !L.scm;
   const templateHint = $('#scmTemplateHint');
   templateHint.textContent = L.scm
-    ? `Uses Silhouette Card Maker layout (${s.regInset} mm mark inset).`
+    ? `Uses Silhouette template layout (${s.regInset} mm mark inset).`
     : 'Cut with the PDF and cut files from the same layout.';
   const cur = activeGuides(s);
   const noneOn = !cur.lines && !cur.corners && !cur.outline && !cur.margin;
@@ -18535,7 +18773,7 @@ function renderCutStatus() {
       const onlyGuidesOn = s.silhouette && L.fits && noConflict && marksFit && !noneOn && s.bleed <= 1;
       cEl.innerHTML = onlyGuidesOn
         ? `<div class="warn">Cut guides are on in Silhouette mode.<div class="row" style="margin-top:6px"><button type="button" id="cameoGuidesOff">Turn off cut guides</button></div></div>`
-        : `<div class="warn"><b>Check cutter setup:</b> ${why.join(', ')}.<div class="row" style="margin-top:6px"><button type="button" id="cameoApply">Reset Cameo layout</button></div></div>`;
+        : `<div class="warn"><b>Check cutter setup:</b> ${why.join(', ')}.<div class="row" style="margin-top:6px"><button type="button" id="cameoApply">Reset Silhouette layout</button></div></div>`;
       const go = $('#cameoGuidesOff');
       if (go) go.onclick = () => turnOffCutGuides();
       const cb = $('#cameoApply');
