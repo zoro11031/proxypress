@@ -1,15 +1,9 @@
-# Proxy Press v0.15.0
+# Proxy Press v0.16.0
 
-## Named print presets
+## Go HTTP backend
 
-- Added named print presets in Print setup so you can save, switch, rename, and delete printer, paper, stock, and calibration combinations.
-- Displays the active preset's printer, paper size, and stock summary under the Preset selector.
-- Automatically names an existing pre-preset Canon MF753 setup as Canon ImageClass 310 GSM Proxyjak.
-- Simplified cut guides to four independent checkboxes (turning on Margin turns the others off) and moved alignment auto-save notice into the Align tab.
-
-## Workspace, stage, and dialog redesign
-
-- Unified the card selection bar (`#cardSelection`) across Print and Order modes, replacing the duplicate proof footer (`#proofCardFooter`).
-- Updated the stage toolbar and download menu so Silhouette cutting-machine jobs default to downloading the print and cut ZIP, with individual PDF, Studio, DXF, SVG, and registration test downloads in the menu.
-- Consolidated the Order gallery by removing the duplicate boxed cardback prompt in favor of preflight and side-panel cardback controls, replacing the cardstock comparison disclosure with an inline summary, and opening the ZIP review modal directly from Download order.
-- Added fallback to default scale (`100`) in `cleanSettings` when `scaleX`, `scaleY`, `backScaleX`, or `backScaleY` is `<= 0` or non-finite.
+- Rewrote the self-hosted HTTP server in Go (`cmd/proxypress-server` and `internal/{auth,cache,config,httpserver,ratelimit,relay,store}`), replacing the Python `ThreadingHTTPServer` runtime in the Docker image with a static `CGO_ENABLED=0` binary.
+- Preserved full compatibility with existing `shares.sqlite3` and `accounts.sqlite3` databases (via pure-Go `modernc.org/sqlite`), `CACHE/session.key` session signing, 310,000-iteration `pbkdf2_sha256` password hashes, disk cache entries, CSP `<script>` hash injection, and CLI/environment configuration.
+- Preserved all HTTP endpoints, security headers, ETag/304 handling, multi-tier rate limiting, Slow-POST and header/URI limits, and upstream relays for Scryfall, community art search, Moxfield, Archidekt, and EDHREC.
+- Updated `Dockerfile` to a multi-stage `golang:1.27-alpine` build targeting `alpine:3.21` as a non-root user.
+- Added an opt-in `PROXYPRESS_SERVER_CMD` hook to `tools/accounts-check.py`, `tools/ddos-check.py`, `tools/shares-check.py`, and `tools/console-check.js` so existing HTTP verification suites run directly against the Go binary.
