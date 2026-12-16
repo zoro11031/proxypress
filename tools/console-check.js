@@ -136,9 +136,15 @@ function owns(port) {
       const sp = freePort(8650);
       url = `http://127.0.0.1:${sp}`;
       const customCmd = (process.env.PROXYPRESS_SERVER_CMD || '').trim();
-      const [cmdBin, ...cmdArgs] = customCmd
-        ? [...customCmd.split(/\s+/), String(sp)]
-        : ['python3', 'proxy-press-server.py', String(sp)];
+      let cmdBin, cmdArgs;
+      if (customCmd) {
+        [cmdBin, ...cmdArgs] = [...customCmd.split(/\s+/), String(sp)];
+      } else {
+        const bin = path.join(os.tmpdir(), 'proxypress-server-check');
+        execFileSync('go', ['build', '-o', bin, './cmd/proxypress-server'], {stdio: 'inherit'});
+        cmdBin = bin;
+        cmdArgs = [String(sp)];
+      }
       server = spawn(cmdBin, cmdArgs,
         {env: {...process.env, PASSWORD: password, NO_BROWSER: '1'}, stdio: 'ignore'});
       setTimeout(() => { try { server.kill(); } catch {} }, KILL_MS).unref();   // deadline at launch

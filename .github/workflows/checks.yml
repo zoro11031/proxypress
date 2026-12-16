@@ -15,6 +15,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build and test Go server
+        run: |
+          go test -race -count=1 ./...
+          go build -o "$RUNNER_TEMP/proxypress-server" ./cmd/proxypress-server
+          echo "PROXYPRESS_SERVER_CMD=$RUNNER_TEMP/proxypress-server" >> "$GITHUB_ENV"
       - name: Use the runner's Chrome for browser checks
         shell: bash
         run: |
@@ -29,15 +37,12 @@ jobs:
           npm run pack
       - name: Server and release checks
         run: |
-          python3 -m py_compile proxy-press-server.py
           node tools/desktop-server-check.js
           node tools/release-check.js
           xvfb-run -a node tools/electron-offline-check.js
-          python3 tools/deck-relay-check.py
-          python3 tools/suggestions-check.py
-          python3 tools/art-check.py
           python3 tools/shares-check.py
-          python3 tools/backend-audit-check.py
+          python3 tools/accounts-check.py
+          python3 tools/ddos-check.py
       - name: Workspace regression checks
         run: node tools/overhaul-check.js
       - name: Keep check logs

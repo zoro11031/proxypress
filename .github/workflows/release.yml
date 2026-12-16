@@ -45,9 +45,15 @@ jobs:
           node tools/release-check.js
           node tools/desktop-server-check.js
 
-      - name: Check server suggestions
+      - name: Setup Go
         if: runner.os == 'Linux'
-        run: python3 tools/suggestions-check.py
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Check Go backend tests
+        if: runner.os == 'Linux'
+        run: go test -race -count=1 ./...
 
       - name: Install Electron dependencies
         working-directory: electron

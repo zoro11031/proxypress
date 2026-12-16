@@ -17,7 +17,9 @@ def server_cmd(port):
     custom = os.environ.get("PROXYPRESS_SERVER_CMD", "").strip()
     if custom:
         return [*shlex.split(custom), str(port)]
-    return ["python3", "proxy-press-server.py", str(port)]
+    bin_path = Path(tempfile.gettempdir()) / "proxypress-server-check"
+    subprocess.run(["go", "build", "-o", str(bin_path), "./cmd/proxypress-server"], cwd=ROOT, check=True)
+    return [str(bin_path), str(port)]
 
 
 def free_port():

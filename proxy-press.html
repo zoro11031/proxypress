@@ -5880,7 +5880,7 @@ function mpcArt(card) {
 function mpcOfflineHtml() {
   if (location.protocol.startsWith('http')) return `<div class="warn">Couldn't reach the online art search. It may be down or busy, so try again in a minute.</div>`;
   return `<div class="warn">Online art search needs the server, because the art database only accepts searches from its own site.<br>
-    Run <code>python3 proxy-press-server.py</code> in the folder with this page, then open <b>http://localhost:8642</b>.</div>
+    Run the Proxy Press server (<code>go run ./cmd/proxypress-server</code>) in the folder with this page, then open <b>http://localhost:8642</b>.</div>
     <p class="hint">Your decks are stored per address, so use ⚙ → Export backup here and import it there to bring them across.</p>`;
 }
 
