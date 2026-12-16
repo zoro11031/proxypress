@@ -7,3 +7,5 @@ dist/
 out/
 electron/node_modules/
 electron/dist/
+.impeccable/
+docs/superpowers/
