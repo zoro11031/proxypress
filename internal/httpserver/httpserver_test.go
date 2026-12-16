@@ -87,7 +87,7 @@ func setupTestEnv(t *testing.T, mutateCfg func(*config.Config), opts ...relay.Op
 
 	rl := ratelimit.NewRateLimiter(cfg)
 	authMgr := auth.NewManager(cfg)
-	c := cache.New(cfg)
+	c := cache.New(&cfg)
 	st := store.New(cfg)
 	t.Cleanup(func() { _ = st.Close() })
 
