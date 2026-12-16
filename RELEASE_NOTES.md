@@ -1,14 +1,15 @@
-# Proxy Press v0.14.0
+# Proxy Press v0.15.0
 
-## Workspace redesign
+## Named print presets
 
-- **Tabbed Print setup inspector.** Print settings are now organized into four focused tabs — **Sheet**, **Printing**, **Align**, and **Color** — with a pinned bottom summary showing the active paper, layout, duplex mode, alignment, and color state. Calibration now lives directly inside the **Align** tab.
-- **Floating Checks popover.** Preflight checks stay collapsed in a compact status bar and open as a floating popover instead of pushing the sheet preview down the page. Multiple low-resolution warnings are grouped into a collapsible list, and issues no longer auto-expand on your first deck.
-- **Cleaner header and unified stage toolbar.** Backups & data and Help & shortcuts now live in the header overflow menu, deck controls no longer collide on 1024px laptop screens, and Print and Order modes share a consistent stage toolbar and rail toggles (`Ctrl+\` toggles Print setup).
-- **Accurate Fit zoom and zoom buttons.** **Fit** now keeps the full sheet, ruler, and bottom dimension label visible without vertical clipping. The zoom readout shows the exact percentage alongside dedicated `−` and `+` buttons and keyboard shortcuts.
-- **Order workspace & card list refinements.** Order mode now displays a bracket progress card with inline upload steps. Card rows deduplicate status pills without text clipping, hide bulk selection on empty decks, and clear selection with `Escape`.
+- Added named print presets in Print setup so you can save, switch, rename, and delete printer, paper, stock, and calibration combinations.
+- Displays the active preset's printer, paper size, and stock summary under the Preset selector.
+- Automatically names an existing pre-preset Canon MF753 setup as Canon ImageClass 310 GSM Proxyjak.
+- Simplified cut guides to four independent checkboxes (turning on Margin turns the others off) and moved alignment auto-save notice into the Align tab.
 
-## Dialogs & fixes
+## Workspace, stage, and dialog redesign
 
-- **Duplex Wizard, Art Picker, Custom Card Maker, and Color Calibration.** Fixed arrow and label overlaps in the Duplex Wizard diagram, added an inline *Apply to all copies* toggle in the Art Picker footer, fixed vertical canvas clipping in Custom Card Maker, and corrected Color Calibration labels and empty preview states.
-- **Split-card search and profile sync reliability.** Improved community art search fallbacks for split, Adventure, and Prepared cards (`Front // Back`), and hardened saved profile synchronization.
+- Unified the card selection bar (`#cardSelection`) across Print and Order modes, replacing the duplicate proof footer (`#proofCardFooter`).
+- Updated the stage toolbar and download menu so Silhouette cutting-machine jobs default to downloading the print and cut ZIP, with individual PDF, Studio, DXF, SVG, and registration test downloads in the menu.
+- Consolidated the Order gallery by removing the duplicate boxed cardback prompt in favor of preflight and side-panel cardback controls, replacing the cardstock comparison disclosure with an inline summary, and opening the ZIP review modal directly from Download order.
+- Added fallback to default scale (`100`) in `cleanSettings` when `scaleX`, `scaleY`, `backScaleX`, or `backScaleY` is `<= 0` or non-finite.
