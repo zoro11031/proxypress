@@ -1,6 +1,7 @@
 .env
 __pycache__/
-cache/
+/cache/
+electron/cache/
 node_modules/
 dist/
 out/

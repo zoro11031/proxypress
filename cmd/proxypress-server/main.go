@@ -59,7 +59,7 @@ func main() {
 	}
 
 	rl := ratelimit.NewRateLimiter(cfg)
-	c := cache.New(cfg)
+	c := cache.New(&cfg)
 	st := store.New(cfg)
 	defer func() { _ = st.Close() }()
 
