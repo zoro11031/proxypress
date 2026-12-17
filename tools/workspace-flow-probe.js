@@ -388,9 +388,9 @@
   await drawPreview();
   renderGuideTab();
   const studio = $('#btnExportStudio3Tab');
-  check($('#btnExport').textContent === 'Download print & cut ZIP', 'A cutting-machine job downloads the print & cut ZIP by default.');
+  check($('#btnExport').textContent === 'Download PDF', 'A cutting-machine job still downloads the PDF by default.');
   renderExportMenu();
-  check($('#exportMenuList [data-export-act]')?.dataset.exportAct === 'pdf' && ['studio','dxf','svg','regtest'].every(act=>$(`#exportMenuList [data-export-act=${act}]`)), 'The download menu should offer Download PDF only followed by the individual cut files.');
+  check($('#exportMenuList [data-export-act]')?.dataset.exportAct === 'zip' && ['studio','dxf','svg','regtest'].every(act=>$(`#exportMenuList [data-export-act=${act}]`)), 'The download menu should offer the print & cut ZIP, then the individual cut files.');
   check(await waitFor(()=>!studio.disabled), 'A stock Letter job should offer a native Studio download for its full sheet.');
   check(/1 of 2 sheets/.test($('#cutFileHint').textContent), 'The check should explain which sheets have Studio files.');
   const originalDownload = download;

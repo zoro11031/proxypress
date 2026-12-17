@@ -2320,9 +2320,9 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
         </section>
         <section class="review-section review-downloads" aria-labelledby="guideDownloadsTitle">
           <h3 id="guideDownloadsTitle">Downloads</h3>
-          <button id="btnExportCameoJob" class="primary" hidden>Download print &amp; cut ZIP</button>
-          <p class="hint" id="cameoJobHint" hidden></p>
           <button id="btnExportPdfTab" class="primary">Download PDF</button>
+          <button id="btnExportCameoJob" hidden>Download print &amp; cut ZIP</button>
+          <p class="hint" id="cameoJobHint" hidden></p>
           <details class="adv review-file-options" id="separateCutFiles" hidden>
             <summary>Separate cut files</summary>
             <div class="row"><button id="btnExportStudio3Tab" aria-describedby="cutFileHint">Download Studio file</button><button id="btnExportDxfTab">Download DXF</button><button id="btnExportSvgTab">Download SVG</button><button id="btnRegTestPdfTab" title="Registration marks and card outlines, no artwork">Download registration test page</button></div>
@@ -14546,8 +14546,6 @@ function renderGuideTab() {
   const bundle = $('#btnExportCameoJob'), bundleHint = $('#cameoJobHint');
   bundle.hidden = bundleHint.hidden = !isCameo;
   bundle.disabled = true;
-  $('#btnExportPdfTab').classList.toggle('primary', !isCameo);
-  $('#btnExportPdfTab').textContent = isCameo ? 'Download PDF only' : 'Download PDF';
   if (isCameo) {
     bundleHint.textContent = `${s.scmTemplate !== 'custom' ? 'Silhouette ' + templateName(s) : 'Proxy Press marks'} · Print at actual size.`;
   }
@@ -14743,12 +14741,8 @@ function renderExportButton() {
   const button = $('#btnExport');
   // The file type hides on the narrowest phones so the deck name keeps some room.
   // One flex item, so the button's gap does not open up inside the label.
-  button.innerHTML = order
-    ? '<span>Download order<span class="lbl-extra"> ZIP</span></span>'
-    : cameo
-      ? '<span>Download<span class="lbl-extra"> print &amp; cut ZIP</span></span>'
-      : '<span>Download<span class="lbl-extra"> PDF</span></span>';
-  button.title = empty ? 'Add cards first' : order ? 'Download order ZIP' : cameo ? 'ZIP with PDF and matching Silhouette cut files' : 'PDF of every sheet';
+  button.innerHTML = order ? '<span>Download order<span class="lbl-extra"> ZIP</span></span>' : '<span>Download<span class="lbl-extra"> PDF</span></span>';
+  button.title = empty ? 'Add cards first' : order ? 'Download order ZIP' : 'PDF of every sheet';
   button.disabled = empty;
   // Share: a link when a server can hold it, otherwise the deck file to send.
   const share = $('#btnShare'), link = serverAvailable();
@@ -14764,7 +14758,6 @@ function renderExportButton() {
 $('#btnShare').onclick = () => serverAvailable() ? createShareLink() : $(S.mode === 'order' ? '#orderPrintDeckOut' : '#printDeckOut').click();
 $('#btnExport').onclick = () => {
   if (S.mode === 'order') return $('#oZip').onclick();
-  if (S.settings.silhouette) return exportPDF(true, true);
   return exportPDF(true);
 };
 async function exportOneSheet() {
@@ -14796,7 +14789,7 @@ function renderExportMenu() {
   } else {
     const whiteBase = S.settings.stock === 'foil' && S.settings.whiteBase && S.settings.whiteBase !== 'off';
     html = (whiteBase ? item('whitebase', 'White base PDF (pass 1)', {disabled:!hasCards, title:'Grayscale mask for pass-1 white toner printing'}) + sep : '')
-      + (cameo ? item('pdf', 'Download PDF only', {disabled:!hasCards}) + sep
+      + (cameo ? item('zip', 'Print &amp; cut ZIP (PDF and cut files)', {disabled:!hasCards}) + sep
         + item('studio', `Studio cut file (sheet ${sheetNo})`, {disabled:!hasCards})
         + item('dxf', `DXF cut file (sheet ${sheetNo})`, {disabled:!hasCards})
         + item('svg', `SVG cut file (sheet ${sheetNo})`, {disabled:!hasCards})
@@ -14812,7 +14805,7 @@ $('#exportMenuList').addEventListener('click', ev => {
   const click = id => $('#' + id).click();
   ({
     xml: () => click('oXml'),
-    pdf: () => exportPDF(true),
+    zip: () => exportPDF(true, true),
     whitebase: () => exportWhiteBasePDF(),
     studio: () => downloadCutFile('studio3', S.activeSheet ?? 0),
     dxf: () => downloadCutFile('dxf', S.activeSheet ?? 0),
