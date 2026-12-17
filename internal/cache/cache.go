@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -46,9 +47,11 @@ type Cache struct {
 	flights   map[string]*flightCall
 }
 
-// New constructs a cache using the server configuration.
+// New constructs a cache using the server configuration. Cache entries live in
+// their own subfolder: CacheDir also holds accounts.sqlite3, shares.sqlite3 and
+// session.key, and the size cleanup must never reach those.
 func New(cfg *config.Config) *Cache {
-	return NewWithLimits(cfg.CacheDir, config.MemCacheBytes, config.DiskCacheFiles, 24*time.Hour)
+	return NewWithLimits(filepath.Join(cfg.CacheDir, "http"), config.MemCacheBytes, config.DiskCacheFiles, 24*time.Hour)
 }
 
 // NewWithLimits constructs a cache with explicit memory/disk limits.
@@ -77,6 +80,21 @@ func NewWithLimits(dir string, maxBytes int64, maxFiles int, defaultTTL time.Dur
 func hashKey(key string) string {
 	sum := sha256.Sum256([]byte(key))
 	return hex.EncodeToString(sum[:])
+}
+
+// isCacheEntryName reports whether name is a cache entry: 64 lowercase hex
+// characters, or the same with the ".json" suffix the Python server used.
+func isCacheEntryName(name string) bool {
+	name = strings.TrimSuffix(name, ".json")
+	if len(name) != 64 {
+		return false
+	}
+	for _, r := range name {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 func (c *Cache) diskPath(key string) string {
@@ -195,7 +213,9 @@ func (c *Cache) cleanupDisk() {
 	files := make([]fileInfo, 0, len(entries))
 	var total int64
 	for _, de := range entries {
-		if de.IsDir() || len(de.Name()) >= 7 && de.Name()[:7] == ".cache-" {
+		// The cache shares its folder with accounts.sqlite3, shares.sqlite3 and
+		// session.key. Only files this cache wrote may be deleted.
+		if de.IsDir() || !isCacheEntryName(de.Name()) {
 			continue
 		}
 		info, err := de.Info()

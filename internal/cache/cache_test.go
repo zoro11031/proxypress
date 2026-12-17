@@ -4,10 +4,15 @@ package cache
 
 import (
 	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"proxypress/internal/config"
 )
 
 func TestRawAndStringCachePersistence(t *testing.T) {
@@ -63,5 +68,54 @@ func TestCacheExpiryAndSingleflight(t *testing.T) {
 		if value != "coalesced" {
 			t.Fatalf("unexpected singleflight result: %v", value)
 		}
+	}
+}
+
+func TestDiskCleanupKeepsFilesItDidNotWrite(t *testing.T) {
+	dir := t.TempDir()
+	old := time.Now().Add(-48 * time.Hour)
+	keep := []string{"accounts.sqlite3", "accounts.sqlite3-wal", "shares.sqlite3", "session.key"}
+	for _, name := range keep {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, make([]byte, 4096), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	legacy := filepath.Join(dir, fmt.Sprintf("%064x.json", 1))
+	if err := os.WriteFile(legacy, make([]byte, 4096), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(legacy, old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	// Limits far below what the folder holds, so cleanup runs on every write.
+	c := NewWithLimits(dir, 1024, 2, time.Hour)
+	for i := 0; i < 10; i++ {
+		c.PutString(fmt.Sprintf("card-%d", i), "value")
+	}
+
+	for _, name := range keep {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Fatalf("cleanup deleted %s: %v", name, err)
+		}
+	}
+	if _, err := os.Stat(legacy); !os.IsNotExist(err) {
+		t.Fatalf("legacy cache entry should have been removed, stat err=%v", err)
+	}
+}
+
+func TestNewKeepsEntriesOutOfTheDataFolder(t *testing.T) {
+	dir := t.TempDir()
+	c := New(&config.Config{CacheDir: dir})
+	c.PutString("card", "value")
+	if _, err := os.Stat(filepath.Join(dir, "http", hashKey("card"))); err != nil {
+		t.Fatalf("cache entry should be written under http/: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, hashKey("card"))); !os.IsNotExist(err) {
+		t.Fatalf("cache entry should not be written beside the databases, stat err=%v", err)
 	}
 }
