@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-let app, BrowserWindow, shell, Menu, protocol, net;
-try {
-  ({ app, BrowserWindow, shell, Menu, protocol, net } = require('electron'));
-} catch {}
+let app, BrowserWindow, shell, Menu, protocol, net, dialog;
+if (process.versions && process.versions.electron) {
+  try {
+    ({ app, BrowserWindow, shell, Menu, protocol, net, dialog } = require('electron'));
+  } catch {}
+}
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -255,10 +257,10 @@ if (app) {
     const win = new BrowserWindow({
       width: 1400,
       height: 900,
-      minWidth: 960,
+      minWidth: 640,
       minHeight: 640,
       title: 'Proxy Press',
-      backgroundColor: '#121a24',
+      backgroundColor: '#1d1e20',
       darkTheme: true,
       show: false,
       icon: fs.existsSync(iconPath) ? iconPath : undefined,
@@ -339,10 +341,6 @@ if (app) {
           { role: 'reload' },
           { role: 'forceReload' },
           { type: 'separator' },
-          { role: 'resetZoom' },
-          { role: 'zoomIn' },
-          { role: 'zoomOut' },
-          { type: 'separator' },
           { role: 'togglefullscreen' }
         ]
       },
@@ -382,6 +380,7 @@ if (app) {
       try { srv.server.close(); } catch {}
       srv = null;
     }
+    try { dialog.showErrorBox('Proxy Press could not start', String(err?.message || err)); } catch {}
     app.quit();
   });
 
