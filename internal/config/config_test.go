@@ -89,26 +89,26 @@ func TestProxyTrustAndClientIP(t *testing.T) {
 
 func TestLoadEnvAndArgs(t *testing.T) {
 	env := map[string]string{
-		"HOST":                 "0.0.0.0",
-		"PORT":                 "9000",
-		"NO_BROWSER":           "1",
-		"PASSWORD":             "secret",
-		"PUBLIC_URL":           "https://proxy.example.com/",
-		"TRUST_PROXY":          "private",
-		"SHARE_STORAGE_MB":     "10",
-		"SHARE_DECK_MB":        "2",
-		"ACCOUNT_STORAGE_MB":   "3",
-		"MAX_CONNECTIONS":      "2", // clamped to 8
-		"RATE_LIMIT_MAX_CONNS": "0", // clamped to 1
-		"SOCKET_TIMEOUT":       "1", // clamped to 2
-		"BODY_READ_TIMEOUT":    "5",
-		"RATE_LIMIT_ENABLED":   "false",
-		"RATE_LIMIT_RPM":       "120",
-		"RATE_LIMIT_API_RPM":   "60",
-		"RATE_LIMIT_AUTH_RPM":  "10",
+		"HOST":                  "0.0.0.0",
+		"PORT":                  "9000",
+		"NO_BROWSER":            "1",
+		"PASSWORD":              "secret",
+		"PUBLIC_URL":            "https://proxy.example.com/",
+		"TRUST_PROXY":           "private",
+		"SHARE_STORAGE_MB":      "10",
+		"SHARE_DECK_MB":         "2",
+		"ACCOUNT_STORAGE_MB":    "3",
+		"MAX_CONNECTIONS":       "2", // clamped to 8
+		"RATE_LIMIT_MAX_CONNS":  "0", // clamped to 1
+		"SOCKET_TIMEOUT":        "1", // clamped to 2
+		"BODY_READ_TIMEOUT":     "5",
+		"RATE_LIMIT_ENABLED":    "false",
+		"RATE_LIMIT_RPM":        "120",
+		"RATE_LIMIT_API_RPM":    "60",
+		"RATE_LIMIT_AUTH_RPM":   "10",
 		"RATE_LIMIT_GLOBAL_RPM": "500",
-		"DDOS_BAN_SECONDS":     "0",
-		"DDOS_BAN_STRIKES":     "3",
+		"DDOS_BAN_SECONDS":      "0",
+		"DDOS_BAN_STRIKES":      "3",
 	}
 	getenv := func(k string) string { return env[k] }
 
@@ -147,5 +147,62 @@ func TestLoadEnvAndArgs(t *testing.T) {
 		return ""
 	}); err == nil {
 		t.Fatal("expected BASIC_AUTH without colon to fail")
+	}
+}
+
+func TestDesktopFlagsAndEnv(t *testing.T) {
+	env := map[string]string{
+		"HOST":               "0.0.0.0",
+		"PASSWORD":           "secret",
+		"BASIC_AUTH":         "nocolon",
+		"RATE_LIMIT_ENABLED": "1",
+	}
+	getenv := func(k string) string { return env[k] }
+
+	cfg, err := Load([]string{
+		"--desktop",
+		"--exit-on-stdin-eof",
+		"--port", "0",
+		"--app-dir", "/tmp/pp-app",
+		"--assets-dir=/tmp/pp-assets",
+		"--cache-dir", "/tmp/pp-cache",
+	}, getenv)
+	if err != nil {
+		t.Fatalf("Load desktop flags failed: %v", err)
+	}
+	if !cfg.Desktop || !cfg.ExitOnStdinEOF {
+		t.Fatalf("expected Desktop and ExitOnStdinEOF true: %+v", cfg)
+	}
+	if cfg.Host != DefaultHost || cfg.Port != 0 || !cfg.NoBrowser || cfg.RateLimitEnabled {
+		t.Fatalf("unexpected desktop defaults: %+v", cfg)
+	}
+	if cfg.Password != "" || cfg.BasicAuth != "" {
+		t.Fatalf("expected desktop mode to clear auth settings: %+v", cfg)
+	}
+	if cfg.CacheDir != "/tmp/pp-cache" {
+		t.Fatalf("unexpected CacheDir: %q", cfg.CacheDir)
+	}
+
+	// Explicit --host overrides default loopback host in desktop mode.
+	cfgHost, err := Load([]string{"--desktop", "--host=::1", "--port=9001"}, func(string) string { return "" })
+	if err != nil {
+		t.Fatalf("Load --host=::1 failed: %v", err)
+	}
+	if cfgHost.Host != "::1" || cfgHost.Port != 9001 {
+		t.Fatalf("unexpected --host/--port= parse: %+v", cfgHost)
+	}
+
+	// DESKTOP=1 env var enables desktop mode too.
+	cfgEnv, err := Load(nil, func(k string) string {
+		if k == "DESKTOP" {
+			return "1"
+		}
+		return ""
+	})
+	if err != nil {
+		t.Fatalf("Load DESKTOP=1 failed: %v", err)
+	}
+	if !cfgEnv.Desktop || !cfgEnv.NoBrowser || cfgEnv.RateLimitEnabled {
+		t.Fatalf("expected DESKTOP=1 to enable desktop defaults: %+v", cfgEnv)
 	}
 }

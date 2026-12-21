@@ -30,10 +30,15 @@ type mpcResult struct {
 	data   []byte
 }
 
+// IsAllowedMPCPath reports whether pathWithQuery targets an allowed mpcfill.com endpoint.
+func IsAllowedMPCPath(pathWithQuery string) bool {
+	route := strings.SplitN(pathWithQuery, "?", 2)[0]
+	return allowedMPCPaths[route]
+}
+
 // MPC relays GET/POST requests to allowed mpcfill.com endpoints with caching and singleflight.
 func (c *Client) MPC(ctx context.Context, method, pathWithQuery string, body []byte) (int, []byte, error) {
-	route := strings.SplitN(pathWithQuery, "?", 2)[0]
-	if !allowedMPCPaths[route] {
+	if !IsAllowedMPCPath(pathWithQuery) {
 		return http.StatusNotFound, []byte(`{"name":"Not found","message":"Endpoint not relayed"}`), nil
 	}
 

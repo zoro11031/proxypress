@@ -36,7 +36,7 @@ var (
 	sha256HexRe       = regexp.MustCompile(`^[a-f0-9]{64}$`)
 )
 
-// Handler routes HTTP requests for Proxy Press with parity to proxy-press-server.py.
+// Handler routes HTTP requests for Proxy Press.
 type Handler struct {
 	cfg    config.Config
 	rl     *ratelimit.RateLimiter
@@ -300,9 +300,24 @@ func requestPathWithQuery(r *http.Request) (route string, pathWithQuery string) 
 	return route, pathWithQuery
 }
 
+func isServerOnlyRoute(route string) bool {
+	switch route {
+	case "/shares", "/share", "/account", "/art", "/login", "/logout":
+		return true
+	}
+	return strings.HasPrefix(route, "/shares/") ||
+		strings.HasPrefix(route, "/share/") ||
+		strings.HasPrefix(route, "/account/") ||
+		strings.HasPrefix(route, "/art/")
+}
+
 func (h *Handler) handleGetOrHead(w http.ResponseWriter, r *http.Request) {
 	route, pathWithQuery := requestPathWithQuery(r)
 	if !h.enforceRateLimit(w, r, route, r.Method) {
+		return
+	}
+	if h.cfg.Desktop && isServerOnlyRoute(route) {
+		h.send(w, r, http.StatusNotFound, []byte("Not found"), "text/plain")
 		return
 	}
 	if route == "/healthz" {
@@ -406,6 +421,10 @@ func (h *Handler) handleGetOrHead(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handlePost(w http.ResponseWriter, r *http.Request) {
 	route, pathWithQuery := requestPathWithQuery(r)
 	if !h.enforceRateLimit(w, r, route, http.MethodPost) {
+		return
+	}
+	if h.cfg.Desktop && isServerOnlyRoute(route) {
+		h.send(w, r, http.StatusNotFound, []byte("Not found"), "text/plain")
 		return
 	}
 	if route == "/login" && h.auth.HasPassword() {
@@ -1177,31 +1196,39 @@ func (h *Handler) handleArt(w http.ResponseWriter, r *http.Request, route string
 
 func (h *Handler) handleMPC(w http.ResponseWriter, r *http.Request, pathWithQuery string) {
 	subPath := pathWithQuery[len("/mpc/"):]
+	// Check route allowlist before reading body or touching upstream.
+	if !relay.IsAllowedMPCPath(subPath) {
+		h.send(w, r, http.StatusNotFound, []byte(`{"name":"Not found","message":"Endpoint not relayed"}`), "application/json")
+		return
+	}
 	var body []byte
 	if r.Method == http.MethodPost {
-		// Check route allowlist before reading body, matching proxy-press-server.py.
-		status, preview, _ := h.relay.MPC(r.Context(), r.Method, subPath, nil)
-		if status == http.StatusNotFound {
-			h.send(w, r, status, preview, "application/json")
-			return
-		}
 		rawLen := strings.TrimSpace(r.Header.Get("Content-Length"))
-		var length int64
-		if rawLen != "" {
-			parsed, err := strconv.ParseInt(rawLen, 10, 64)
-			if err != nil {
-				length = -1
-			} else {
-				length = parsed
+		var kind bodyReadKind
+		if h.cfg.Desktop && (len(r.TransferEncoding) > 0 || (rawLen == "" && r.ContentLength < 0)) {
+			body, kind = readLimitDeadline(w, r, config.MaxBody, h.cfg.BodyReadTimeout)
+		} else {
+			var length int64
+			if rawLen != "" {
+				parsed, err := strconv.ParseInt(rawLen, 10, 64)
+				if err != nil {
+					length = -1
+				} else {
+					length = parsed
+				}
 			}
+			if length < 0 || length > config.MaxBody {
+				w.Header().Set("Connection", "close")
+				h.send(w, r, http.StatusRequestEntityTooLarge, []byte(`{"name":"Too large","message":"Request body too large"}`), "application/json")
+				return
+			}
+			body, kind = readExactDeadline(w, r, length, h.cfg.BodyReadTimeout)
 		}
-		if length < 0 || length > config.MaxBody {
+		if kind == bodyReadTooLarge {
 			w.Header().Set("Connection", "close")
 			h.send(w, r, http.StatusRequestEntityTooLarge, []byte(`{"name":"Too large","message":"Request body too large"}`), "application/json")
 			return
 		}
-		var kind bodyReadKind
-		body, kind = readExactDeadline(w, r, length, h.cfg.BodyReadTimeout)
 		if kind == bodyReadTimeout {
 			w.Header().Set("Connection", "close")
 			h.send(w, r, http.StatusRequestTimeout, []byte(`{"name":"Timeout","message":"Request body timed out"}`), "application/json")
@@ -1234,25 +1261,41 @@ func (h *Handler) handleSF(w http.ResponseWriter, r *http.Request, pathWithQuery
 			return
 		}
 		rawLen := strings.TrimSpace(r.Header.Get("Content-Length"))
-		var length int64
-		if rawLen != "" {
-			parsed, err := strconv.ParseInt(rawLen, 10, 64)
-			if err != nil {
-				length = -1
-			} else {
-				length = parsed
+		var raw []byte
+		var kind bodyReadKind
+		if h.cfg.Desktop && (len(r.TransferEncoding) > 0 || (rawLen == "" && r.ContentLength < 0)) {
+			raw, kind = readLimitDeadline(w, r, config.MaxBody, h.cfg.BodyReadTimeout)
+			if kind == bodyReadTooLarge {
+				w.Header().Set("Connection", "close")
+				h.send(w, r, http.StatusRequestEntityTooLarge, []byte(`{"object":"error","details":"Bad identifiers"}`), "application/json")
+				return
 			}
-		}
-		if length <= 0 || length > config.MaxBody {
-			w.Header().Set("Connection", "close")
-			status := http.StatusBadRequest
-			if length > config.MaxBody {
-				status = http.StatusRequestEntityTooLarge
+			if kind == bodyReadOK && len(raw) == 0 {
+				w.Header().Set("Connection", "close")
+				h.send(w, r, http.StatusBadRequest, []byte(`{"object":"error","details":"Bad identifiers"}`), "application/json")
+				return
 			}
-			h.send(w, r, status, []byte(`{"object":"error","details":"Bad identifiers"}`), "application/json")
-			return
+		} else {
+			var length int64
+			if rawLen != "" {
+				parsed, err := strconv.ParseInt(rawLen, 10, 64)
+				if err != nil {
+					length = -1
+				} else {
+					length = parsed
+				}
+			}
+			if length <= 0 || length > config.MaxBody {
+				w.Header().Set("Connection", "close")
+				status := http.StatusBadRequest
+				if length > config.MaxBody {
+					status = http.StatusRequestEntityTooLarge
+				}
+				h.send(w, r, status, []byte(`{"object":"error","details":"Bad identifiers"}`), "application/json")
+				return
+			}
+			raw, kind = readExactDeadline(w, r, length, h.cfg.BodyReadTimeout)
 		}
-		raw, kind := readExactDeadline(w, r, length, h.cfg.BodyReadTimeout)
 		if kind == bodyReadTimeout {
 			w.Header().Set("Connection", "close")
 			h.send(w, r, http.StatusRequestTimeout, []byte(`{"object":"error","details":"Request body timed out"}`), "application/json")

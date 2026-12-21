@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/exec"
@@ -45,17 +46,21 @@ func main() {
 		os.Exit(1)
 	}
 
-	if cfg.Password != "" && cfg.BasicAuth != "" {
-		fmt.Println("Both PASSWORD and BASIC_AUTH are set; PASSWORD takes precedence.")
-	}
-	if !config.IsLocalHost(cfg.Host) && cfg.Password == "" && cfg.BasicAuth == "" {
-		fmt.Println("No login set: anyone who can reach this address can use it. Set PASSWORD to require one.")
+	if !cfg.Desktop {
+		if cfg.Password != "" && cfg.BasicAuth != "" {
+			fmt.Println("Both PASSWORD and BASIC_AUTH are set; PASSWORD takes precedence.")
+		}
+		if !config.IsLocalHost(cfg.Host) && cfg.Password == "" && cfg.BasicAuth == "" {
+			fmt.Println("No login set: anyone who can reach this address can use it. Set PASSWORD to require one.")
+		}
 	}
 
 	authMgr := auth.NewManager(cfg)
-	if _, err := authMgr.GetSecret(); err != nil {
-		fmt.Fprintf(os.Stderr, "failed to initialize session secret: %v\n", err)
-		os.Exit(1)
+	if !cfg.Desktop {
+		if _, err := authMgr.GetSecret(); err != nil {
+			fmt.Fprintf(os.Stderr, "failed to initialize session secret: %v\n", err)
+			os.Exit(1)
+		}
 	}
 
 	rl := ratelimit.NewRateLimiter(cfg)
@@ -76,29 +81,49 @@ func main() {
 	}
 
 	actualPort := cfg.Port
+	readyHost := cfg.Host
 	if tcpAddr, ok := ln.Addr().(*net.TCPAddr); ok {
 		actualPort = tcpAddr.Port
+		if tcpAddr.IP != nil && !tcpAddr.IP.IsUnspecified() {
+			readyHost = tcpAddr.IP.String()
+		}
+	}
+	if readyHost == "" || readyHost == "0.0.0.0" || readyHost == "::" {
+		readyHost = config.DefaultHost
 	}
 
-	displayHost := cfg.Host
-	if config.IsLocalHost(cfg.Host) || cfg.Host == "0.0.0.0" || cfg.Host == "" {
-		displayHost = "localhost"
-	}
-	serverURL := fmt.Sprintf("http://%s:%d/", displayHost, actualPort)
-	mode := ""
-	if cfg.Password != "" {
-		mode = " (password page)"
-	} else if cfg.BasicAuth != "" {
-		mode = " (login required)"
-	}
-	fmt.Printf("Proxy Press running at %s%s  (Ctrl+C to stop)\n", serverURL, mode)
+	if cfg.Desktop {
+		fmt.Fprintf(os.Stdout, "PROXYPRESS_READY http://%s\n", net.JoinHostPort(readyHost, strconv.Itoa(actualPort)))
+	} else {
+		displayHost := cfg.Host
+		if config.IsLocalHost(cfg.Host) || cfg.Host == "0.0.0.0" || cfg.Host == "" {
+			displayHost = "localhost"
+		}
+		serverURL := fmt.Sprintf("http://%s:%d/", displayHost, actualPort)
+		mode := ""
+		if cfg.Password != "" {
+			mode = " (password page)"
+		} else if cfg.BasicAuth != "" {
+			mode = " (login required)"
+		}
+		fmt.Printf("Proxy Press running at %s%s  (Ctrl+C to stop)\n", serverURL, mode)
 
-	if !cfg.NoBrowser {
-		go openBrowser(serverURL)
+		if !cfg.NoBrowser {
+			go openBrowser(serverURL)
+		}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	if cfg.ExitOnStdinEOF {
+		go func() {
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			cancel()
+		}()
+	}
 
 	serveErr := make(chan error, 1)
 	go func() {

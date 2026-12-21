@@ -3,6 +3,7 @@
 package relay
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -93,8 +94,10 @@ func (c *Client) Deck(ctx context.Context, rawURL string) (int, []byte, error) {
 			errJSON, _ := json.Marshal(map[string]string{"message": "Could not reach " + siteTitle})
 			return deckResult{status: http.StatusBadGateway, body: errJSON}, nil
 		}
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
 		var payload map[string]any
-		if err := json.Unmarshal(raw, &payload); err != nil || payload == nil {
+		if err := dec.Decode(&payload); err != nil || payload == nil {
 			errJSON, _ := json.Marshal(map[string]string{"message": "Could not reach " + siteTitle})
 			return deckResult{status: http.StatusBadGateway, body: errJSON}, nil
 		}

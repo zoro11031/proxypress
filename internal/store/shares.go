@@ -199,9 +199,7 @@ func (s *Store) ListShares(ctx context.Context) ([]ShareSummary, error) {
 		if rawName.Valid && rawName.String != "" {
 			name = rawName.String
 		}
-		if len(name) > 300 {
-			name = name[:300]
-		}
+		name = truncateRunes(name, 300)
 		item.Name = name
 		items = append(items, item)
 	}
@@ -493,12 +491,9 @@ func ParseAndValidateShareDocument(raw []byte) (*ParsedShareDoc, bool) {
 	if n, ok := deck["name"].(string); ok {
 		name = n
 	} else if _, exists := deck["name"]; exists && deck["name"] != nil {
-		// Mirror Python str(doc["deck"].get("name", "Shared deck"))[:300]
 		name = strAny(deck["name"])
 	}
-	if len(name) > 300 {
-		name = name[:300]
-	}
+	name = truncateRunes(name, 300)
 	return &ParsedShareDoc{
 		Name:   name,
 		Needed: needed,
@@ -621,9 +616,7 @@ func (s *Store) GetSharedImage(ctx context.Context, token, digest string) (mime 
 
 // SearchArt queries instance artwork by normalized name and kind (CARD/TOKEN).
 func (s *Store) SearchArt(ctx context.Context, query, kind string) ([]ArtItem, error) {
-	if len(query) > 300 {
-		query = query[:300]
-	}
+	query = truncateRunes(query, 300)
 	q := ArtName(query)
 	if q == "" {
 		return []ArtItem{}, nil
@@ -912,4 +905,18 @@ func strAny(v any) string {
 	}
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+func truncateRunes(s string, maxRunes int) string {
+	if len(s) <= maxRunes {
+		return s
+	}
+	count := 0
+	for i := range s {
+		if count == maxRunes {
+			return s[:i]
+		}
+		count++
+	}
+	return s
 }

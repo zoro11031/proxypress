@@ -91,63 +91,6 @@ type banEntry struct {
 	until time.Time
 }
 
-type lruMap[K comparable, V any] struct {
-	cap   int
-	order *list.List
-	items map[K]*list.Element
-}
-
-func newLRUMap[K comparable, V any](capacity int) *lruMap[K, V] {
-	return &lruMap[K, V]{
-		cap:   capacity,
-		order: list.New(),
-		items: make(map[K]*list.Element),
-	}
-}
-
-func (m *lruMap[K, V]) get(k K) (V, bool) {
-	el, ok := m.items[k]
-	if !ok {
-		var zero V
-		return zero, false
-	}
-	return el.Value.(V), true
-}
-
-func (m *lruMap[K, V]) getAndTouch(k K) (V, bool) {
-	el, ok := m.items[k]
-	if !ok {
-		var zero V
-		return zero, false
-	}
-	m.order.MoveToBack(el)
-	return el.Value.(V), true
-}
-
-func (m *lruMap[K, V]) set(k K, v V) {
-	if el, ok := m.items[k]; ok {
-		el.Value = v
-		m.order.MoveToBack(el)
-		return
-	}
-	el := m.order.PushBack(v)
-	m.items[k] = el
-	if m.order.Len() > m.cap {
-		front := m.order.Front()
-		if front != nil {
-			m.order.Remove(front)
-			// Caller provides key extractor if needed, or we store pair.
-		}
-	}
-}
-
-func (m *lruMap[K, V]) del(k K) {
-	if el, ok := m.items[k]; ok {
-		m.order.Remove(el)
-		delete(m.items, k)
-	}
-}
-
 type kvPair[K comparable, V any] struct {
 	key K
 	val V

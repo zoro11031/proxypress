@@ -177,22 +177,30 @@ func (c *Client) ScryfallCollection(ctx context.Context, identifiers []map[strin
 		if status != http.StatusOK {
 			return status, raw, nil
 		}
+		outerDec := json.NewDecoder(bytes.NewReader(raw))
+		outerDec.UseNumber()
 		var parsed struct {
 			Data     []json.RawMessage `json:"data"`
 			NotFound []any             `json:"not_found"`
 		}
-		if err := json.Unmarshal(raw, &parsed); err != nil {
+		if err := outerDec.Decode(&parsed); err != nil {
 			return http.StatusBadGateway, []byte("Could not reach Scryfall"), err
 		}
 		if parsed.NotFound != nil {
 			notFound = parsed.NotFound
 		}
 
-		freshMaps := make([]map[string]any, 0, len(parsed.Data))
+		type decodedCard struct {
+			raw  json.RawMessage
+			data map[string]any
+		}
+		freshCards := make([]decodedCard, 0, len(parsed.Data))
 		for _, cardRaw := range parsed.Data {
+			dec := json.NewDecoder(bytes.NewReader(cardRaw))
+			dec.UseNumber()
 			var cm map[string]any
-			if json.Unmarshal(cardRaw, &cm) == nil && cm != nil {
-				freshMaps = append(freshMaps, cm)
+			if dec.Decode(&cm) == nil && cm != nil {
+				freshCards = append(freshCards, decodedCard{raw: cardRaw, data: cm})
 				if idStr, ok := cm["id"].(string); ok && idStr != "" {
 					c.cache.PutRaw(IdentKey(map[string]any{"id": idStr}), cardRaw)
 				}
@@ -201,9 +209,9 @@ func (c *Client) ScryfallCollection(ctx context.Context, identifiers []map[strin
 		}
 
 		for _, ident := range todo {
-			for idx, cm := range freshMaps {
-				if IdentMatch(ident, cm) {
-					c.cache.PutRaw(IdentKey(ident), parsed.Data[idx])
+			for _, fc := range freshCards {
+				if IdentMatch(ident, fc.data) {
+					c.cache.PutRaw(IdentKey(ident), fc.raw)
 					break
 				}
 			}

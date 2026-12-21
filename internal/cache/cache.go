@@ -8,13 +8,23 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"proxypress/internal/config"
+)
+
+const (
+	maxMemItemBytes       = 256 * 1024
+	defaultDiskPruneEvery = 500
+	defaultDiskPruneIntv  = time.Hour
+	staleTempFileAge      = time.Hour
 )
 
 type entry struct {
@@ -33,10 +43,13 @@ type flightCall struct {
 // Cache combines a bounded memory cache with a persistent disk cache and
 // per-key singleflight request coalescing.
 type Cache struct {
-	dir        string
-	maxBytes   int64
-	maxFiles   int
-	defaultTTL time.Duration
+	dir           string
+	maxMemBytes   int64
+	maxDiskBytes  int64
+	maxFiles      int
+	defaultTTL    time.Duration
+	pruneEvery    int
+	pruneInterval time.Duration
 
 	mu       sync.Mutex
 	memory   map[string]*entry
@@ -45,13 +58,25 @@ type Cache struct {
 
 	flightsMu sync.Mutex
 	flights   map[string]*flightCall
+
+	pruneMu          sync.Mutex
+	lastPrune        time.Time
+	writesSincePrune int
 }
 
 // New constructs a cache using the server configuration. Cache entries live in
 // their own subfolder: CacheDir also holds accounts.sqlite3, shares.sqlite3 and
 // session.key, and the size cleanup must never reach those.
 func New(cfg *config.Config) *Cache {
-	return NewWithLimits(filepath.Join(cfg.CacheDir, "http"), config.MemCacheBytes, config.DiskCacheFiles, 24*time.Hour)
+	return newCache(
+		filepath.Join(cfg.CacheDir, "http"),
+		config.MemCacheBytes,
+		-1,
+		config.DiskCacheFiles,
+		config.CardTTL,
+		defaultDiskPruneEvery,
+		defaultDiskPruneIntv,
+	)
 }
 
 // NewWithLimits constructs a cache with explicit memory/disk limits.
@@ -62,18 +87,34 @@ func NewWithLimits(dir string, maxBytes int64, maxFiles int, defaultTTL time.Dur
 	if maxFiles < 0 {
 		maxFiles = 0
 	}
+	return newCache(dir, maxBytes, maxBytes, maxFiles, defaultTTL, defaultDiskPruneEvery, defaultDiskPruneIntv)
+}
+
+func newCache(dir string, maxMemBytes, maxDiskBytes int64, maxFiles int, defaultTTL time.Duration, pruneEvery int, pruneInterval time.Duration) *Cache {
+	if maxMemBytes < 0 {
+		maxMemBytes = 0
+	}
 	if defaultTTL <= 0 {
 		defaultTTL = time.Hour
 	}
+	if pruneEvery <= 0 {
+		pruneEvery = defaultDiskPruneEvery
+	}
+	if pruneInterval <= 0 {
+		pruneInterval = defaultDiskPruneIntv
+	}
 	_ = os.MkdirAll(dir, 0o755)
 	return &Cache{
-		dir:        dir,
-		maxBytes:   maxBytes,
-		maxFiles:   maxFiles,
-		defaultTTL: defaultTTL,
-		memory:     make(map[string]*entry),
-		lru:        list.New(),
-		flights:    make(map[string]*flightCall),
+		dir:           dir,
+		maxMemBytes:   maxMemBytes,
+		maxDiskBytes:  maxDiskBytes,
+		maxFiles:      maxFiles,
+		defaultTTL:    defaultTTL,
+		pruneEvery:    pruneEvery,
+		pruneInterval: pruneInterval,
+		memory:        make(map[string]*entry),
+		lru:           list.New(),
+		flights:       make(map[string]*flightCall),
 	}
 }
 
@@ -83,7 +124,7 @@ func hashKey(key string) string {
 }
 
 // isCacheEntryName reports whether name is a cache entry: 64 lowercase hex
-// characters, or the same with the ".json" suffix the Python server used.
+// characters, or the same with a legacy ".json" suffix.
 func isCacheEntryName(name string) bool {
 	name = strings.TrimSuffix(name, ".json")
 	if len(name) != 64 {
@@ -123,6 +164,15 @@ func (c *Cache) removeMemoryLocked(e *entry) {
 }
 
 func (c *Cache) memoryPut(key string, raw []byte) {
+	// Skip oversized items so a single large payload cannot evict the whole memory LRU.
+	if int64(len(raw)) > maxMemItemBytes || int64(len(raw)) > c.maxMemBytes {
+		c.mu.Lock()
+		if e, ok := c.memory[key]; ok {
+			c.removeMemoryLocked(e)
+		}
+		c.mu.Unlock()
+		return
+	}
 	raw = append([]byte(nil), raw...)
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -142,7 +192,7 @@ func (c *Cache) memoryPut(key string, raw []byte) {
 		c.memory[key] = e
 		c.memBytes += int64(len(e.raw))
 	}
-	for c.memBytes > c.maxBytes && c.lru.Len() > 0 {
+	for c.memBytes > c.maxMemBytes && c.lru.Len() > 0 {
 		c.removeMemoryLocked(c.lru.Back().Value.(*entry))
 	}
 }
@@ -187,9 +237,6 @@ func (c *Cache) diskPut(key string, raw []byte) {
 	if _, err := tmp.Write(raw); err != nil {
 		return
 	}
-	if err := tmp.Sync(); err != nil {
-		return
-	}
 	if err := tmp.Close(); err != nil {
 		return
 	}
@@ -197,10 +244,36 @@ func (c *Cache) diskPut(key string, raw []byte) {
 		return
 	}
 	ok = true
-	c.cleanupDisk()
+	c.maybeCleanupDisk()
 }
 
-func (c *Cache) cleanupDisk() {
+// PruneDisk immediately runs disk cache cleanup (removing stale temp files,
+// expired entries, and oldest cache files above configured limits).
+func (c *Cache) PruneDisk() {
+	if c.dir == "" {
+		return
+	}
+	c.pruneMu.Lock()
+	defer c.pruneMu.Unlock()
+	now := time.Now()
+	c.cleanupDiskLocked(now)
+	c.lastPrune = now
+	c.writesSincePrune = 0
+}
+
+func (c *Cache) maybeCleanupDisk() {
+	c.pruneMu.Lock()
+	defer c.pruneMu.Unlock()
+	c.writesSincePrune++
+	now := time.Now()
+	if c.lastPrune.IsZero() || now.Sub(c.lastPrune) >= c.pruneInterval || c.writesSincePrune >= c.pruneEvery {
+		c.cleanupDiskLocked(now)
+		c.lastPrune = now
+		c.writesSincePrune = 0
+	}
+}
+
+func (c *Cache) cleanupDiskLocked(now time.Time) {
 	entries, err := os.ReadDir(c.dir)
 	if err != nil {
 		return
@@ -213,26 +286,36 @@ func (c *Cache) cleanupDisk() {
 	files := make([]fileInfo, 0, len(entries))
 	var total int64
 	for _, de := range entries {
-		// The cache shares its folder with accounts.sqlite3, shares.sqlite3 and
-		// session.key. Only files this cache wrote may be deleted.
-		if de.IsDir() || !isCacheEntryName(de.Name()) {
+		if de.IsDir() {
+			continue
+		}
+		name := de.Name()
+		if strings.HasPrefix(name, ".cache-") {
+			if info, err := de.Info(); err == nil && now.Sub(info.ModTime()) > staleTempFileAge {
+				_ = os.Remove(filepath.Join(c.dir, name))
+			}
+			continue
+		}
+		// Only files this cache wrote may be deleted.
+		if !isCacheEntryName(name) {
 			continue
 		}
 		info, err := de.Info()
 		if err != nil {
 			continue
 		}
-		files = append(files, fileInfo{filepath.Join(c.dir, de.Name()), info.ModTime(), info.Size()})
+		path := filepath.Join(c.dir, name)
+		if c.defaultTTL > 0 && now.Sub(info.ModTime()) > c.defaultTTL {
+			_ = os.Remove(path)
+			continue
+		}
+		files = append(files, fileInfo{path, info.ModTime(), info.Size()})
 		total += info.Size()
 	}
-	for i := 0; i < len(files); i++ {
-		for j := i + 1; j < len(files); j++ {
-			if files[j].modTime.Before(files[i].modTime) {
-				files[i], files[j] = files[j], files[i]
-			}
-		}
-	}
-	for (len(files) > c.maxFiles && c.maxFiles >= 0) || (total > c.maxBytes && c.maxBytes >= 0) {
+	slices.SortFunc(files, func(a, b fileInfo) int {
+		return a.modTime.Compare(b.modTime)
+	})
+	for (c.maxFiles >= 0 && len(files) > c.maxFiles) || (c.maxDiskBytes >= 0 && total > c.maxDiskBytes) {
 		if len(files) == 0 {
 			break
 		}
@@ -294,11 +377,24 @@ func (c *Cache) Do(key string, fn func() (any, error)) (any, error) {
 	c.flights[key] = call
 	c.flightsMu.Unlock()
 
-	call.val, call.err = fn()
-	close(call.done)
+	normalReturn := false
+	defer func() {
+		r := recover()
+		if r != nil {
+			call.err = fmt.Errorf("singleflight panic: %v", r)
+		} else if !normalReturn {
+			call.err = errors.New("singleflight aborted")
+		}
+		c.flightsMu.Lock()
+		delete(c.flights, key)
+		c.flightsMu.Unlock()
+		close(call.done)
+		if r != nil {
+			panic(r)
+		}
+	}()
 
-	c.flightsMu.Lock()
-	delete(c.flights, key)
-	c.flightsMu.Unlock()
+	call.val, call.err = fn()
+	normalReturn = true
 	return call.val, call.err
 }

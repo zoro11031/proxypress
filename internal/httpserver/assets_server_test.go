@@ -10,7 +10,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -170,7 +169,7 @@ func TestServerProtocolSafeguards(t *testing.T) {
 	cfg.SocketTimeout = 2 * time.Second
 	cfg.BodyReadTimeout = 500 * time.Millisecond
 	cfg.RateLimitEnabled = true
-	cfg.MaxConnsPerIP = 2
+	cfg.MaxConnsPerIP = 8
 
 	rl := ratelimit.NewRateLimiter(cfg)
 	mux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -204,9 +203,8 @@ func TestServerProtocolSafeguards(t *testing.T) {
 	t.Cleanup(func() { _ = srv.Close() })
 
 	// Oversized URI -> 414.
-	ts := &httptest.Server{} // unused, using real addr
-	_ = ts
-	resp, err := http.Get("http://" + addr + "/" + strings.Repeat("a", 4200))
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}}
+	resp, err := client.Get("http://" + addr + "/" + strings.Repeat("a", 4200))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +218,7 @@ func TestServerProtocolSafeguards(t *testing.T) {
 	for i := 0; i < 70; i++ {
 		req.Header.Set(fmt.Sprintf("X-Pad-%d", i), "1")
 	}
-	resp, err = http.DefaultClient.Do(req)
+	resp, err = client.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}

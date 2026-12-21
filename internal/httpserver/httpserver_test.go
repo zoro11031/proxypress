@@ -441,3 +441,165 @@ func TestUpstreamRelaysViaHTTP(t *testing.T) {
 		t.Fatalf("expected 404 for bad suggest slug, got %d", resp.StatusCode)
 	}
 }
+
+type failOnReadBody struct {
+	readCalled bool
+}
+
+func (f *failOnReadBody) Read([]byte) (int, error) {
+	f.readCalled = true
+	return 0, io.EOF
+}
+
+func (f *failOnReadBody) Close() error { return nil }
+
+func TestMPCPostSingleUpstreamCallAndAllowlist(t *testing.T) {
+	var upstreamHits atomic.Int32
+	var gotBody atomic.Value
+	h, ts := setupTestEnv(t, nil, relay.Options{
+		ScryfallDelay: -1,
+		Transport: rtFunc(func(r *http.Request) (*http.Response, error) {
+			upstreamHits.Add(1)
+			raw, _ := io.ReadAll(r.Body)
+			gotBody.Store(string(raw))
+			return jsonHTTPResp(200, map[string]any{"results": []string{"ok"}}), nil
+		}),
+	})
+
+	client := &http.Client{}
+	wantPayload := `{"searchSettings":{},"queries":[{"query":"Sol Ring","cardType":"CARD"}]}`
+	resp, raw := doReq(t, client, "POST", ts.URL+"/mpc/2/editorSearch/", []byte(wantPayload), map[string]string{
+		"Content-Type": "application/json",
+	})
+	if resp.StatusCode != 200 || !strings.Contains(string(raw), "results") {
+		t.Fatalf("unexpected POST /mpc/2/editorSearch/ response: %d %s", resp.StatusCode, string(raw))
+	}
+	if upstreamHits.Load() != 1 {
+		t.Fatalf("expected exactly 1 upstream call for valid MPC POST, got %d", upstreamHits.Load())
+	}
+	if got, _ := gotBody.Load().(string); got != wantPayload {
+		t.Fatalf("upstream received wrong body: got %q, want %q", got, wantPayload)
+	}
+
+	// Disallowed MPC POST must return 404 with 0 upstream calls and without reading the request body.
+	unread := &failOnReadBody{}
+	req := httptest.NewRequest(http.MethodPost, "/mpc/evil/", unread)
+	req.Header.Set("Content-Length", "100")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for disallowed POST /mpc/evil/, got %d", rec.Code)
+	}
+	if unread.readCalled {
+		t.Fatal("disallowed POST /mpc/evil/ should not read request body")
+	}
+	if upstreamHits.Load() != 1 {
+		t.Fatalf("disallowed POST /mpc/evil/ must not call upstream, hits=%d", upstreamHits.Load())
+	}
+}
+
+func TestDesktopModeRoutesAndChunkedPost(t *testing.T) {
+	var sfBody atomic.Value
+	var mpcBody atomic.Value
+	_, ts := setupTestEnv(t, func(cfg *config.Config) {
+		cfg.Desktop = true
+		cfg.RateLimitEnabled = false
+	}, relay.Options{
+		ScryfallDelay: -1,
+		Transport: rtFunc(func(r *http.Request) (*http.Response, error) {
+			raw, _ := io.ReadAll(r.Body)
+			switch r.URL.Host {
+			case "api.scryfall.com":
+				sfBody.Store(string(raw))
+				return jsonHTTPResp(200, map[string]any{
+					"object":    "list",
+					"not_found": []any{},
+					"data":      []any{map[string]any{"id": "11111111-1111-4111-8111-111111111111", "name": "Sol Ring"}},
+				}), nil
+			case "mpcfill.com":
+				mpcBody.Store(string(raw))
+				return jsonHTTPResp(200, map[string]any{"results": []string{"mpc-ok"}}), nil
+			}
+			return jsonHTTPResp(404, map[string]any{}), nil
+		}),
+	})
+
+	client := &http.Client{}
+
+	// Server-only routes return 404 in desktop mode.
+	serverOnly := []struct {
+		method string
+		path   string
+	}{
+		{"GET", "/shares"},
+		{"POST", "/shares"},
+		{"POST", "/shares/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		{"GET", "/share/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+		{"GET", "/share/assets/vendor/jspdf.umd.min.js"},
+		{"GET", "/account"},
+		{"GET", "/account/me"},
+		{"POST", "/account/login"},
+		{"GET", "/art"},
+		{"POST", "/art"},
+		{"GET", "/art/1/image"},
+		{"GET", "/login"},
+		{"POST", "/login"},
+		{"GET", "/logout"},
+		{"POST", "/logout"},
+	}
+	for _, tc := range serverOnly {
+		resp, _ := doReq(t, client, tc.method, ts.URL+tc.path, nil, nil)
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("desktop mode %s %s expected 404, got %d", tc.method, tc.path, resp.StatusCode)
+		}
+	}
+
+	// Chunked POST (ContentLength = -1) works for /sf/cards/collection and /mpc/2/editorSearch/.
+	chunkedReq := func(path string, payload []byte) (*http.Response, []byte) {
+		pr, pw := io.Pipe()
+		go func() {
+			_, _ = pw.Write(payload)
+			_ = pw.Close()
+		}()
+		req, err := http.NewRequest(http.MethodPost, ts.URL+path, pr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.ContentLength = -1
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		raw, _ := io.ReadAll(resp.Body)
+		return resp, raw
+	}
+
+	resp, raw := chunkedReq("/sf/cards/collection", []byte(`{"identifiers":[{"name":"Sol Ring"}]}`))
+	if resp.StatusCode != 200 || !strings.Contains(string(raw), "Sol Ring") {
+		t.Fatalf("chunked POST /sf/cards/collection failed: %d %s", resp.StatusCode, string(raw))
+	}
+	if got, _ := sfBody.Load().(string); !strings.Contains(got, "Sol Ring") {
+		t.Fatalf("upstream Scryfall did not receive chunked body: %q", got)
+	}
+
+	resp, raw = chunkedReq("/mpc/2/editorSearch/", []byte(`{"queries":[{"query":"Sol Ring"}]}`))
+	if resp.StatusCode != 200 || !strings.Contains(string(raw), "mpc-ok") {
+		t.Fatalf("chunked POST /mpc/2/editorSearch/ failed: %d %s", resp.StatusCode, string(raw))
+	}
+	if got, _ := mpcBody.Load().(string); got != `{"queries":[{"query":"Sol Ring"}]}` {
+		t.Fatalf("upstream MPC did not receive chunked body: %q", got)
+	}
+
+	// Oversized chunked POST (> MaxBody) returns 413.
+	oversized := bytes.Repeat([]byte("a"), config.MaxBody+100)
+	resp, _ = chunkedReq("/sf/cards/collection", oversized)
+	if resp.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413 for oversized chunked /sf/cards/collection, got %d", resp.StatusCode)
+	}
+	resp, _ = chunkedReq("/mpc/2/editorSearch/", oversized)
+	if resp.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Fatalf("expected 413 for oversized chunked /mpc/2/editorSearch/, got %d", resp.StatusCode)
+	}
+}

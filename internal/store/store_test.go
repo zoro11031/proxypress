@@ -13,8 +13,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	_ "modernc.org/sqlite"
 
@@ -287,5 +289,57 @@ func TestAccountsLifecycleIsolationAndPermissions(t *testing.T) {
 	}
 	if a2, _, _ := st.CurrentAccount(ctx, tokAlice2); a2 == nil {
 		t.Fatal("current session should remain valid after password change")
+	}
+}
+
+func TestRuneTruncationPreservesUTF8(t *testing.T) {
+	cfg := config.Default()
+	cfg.CacheDir = t.TempDir()
+	st := New(cfg)
+	defer st.Close()
+	ctx := context.Background()
+
+	// 310 multi-byte runes (each 4 bytes = 1240 bytes) must truncate cleanly at 300 runes.
+	longName := strings.Repeat("🔥", 310)
+	tok, err := st.CreateDraftShare(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h1, err := st.UploadShareImage(ctx, tok, "image/png", tinyPNG)
+	if err != nil {
+		t.Fatal(err)
+	}
+	docObj := map[string]any{
+		"app":     "proxy-press",
+		"version": 1,
+		"type":    "linked-deck",
+		"deck": map[string]any{
+			"name": longName,
+			"entries": []any{
+				map[string]any{"qty": 1, "faces": []any{map[string]any{"custom": "a"}}},
+			},
+		},
+		"settings": map[string]any{},
+		"images":   map[string]any{"a": h1},
+	}
+	rawDoc, _ := json.Marshal(docObj)
+	if err := st.PublishShare(ctx, tok, rawDoc); err != nil {
+		t.Fatalf("PublishShare: %v", err)
+	}
+	shares, err := st.ListShares(ctx)
+	if err != nil || len(shares) != 1 {
+		t.Fatalf("ListShares: shares=%+v err=%v", shares, err)
+	}
+	if !utf8.ValidString(shares[0].Name) {
+		t.Fatalf("share name split UTF-8 rune: %q", shares[0].Name)
+	}
+	if utf8.RuneCountInString(shares[0].Name) != 300 {
+		t.Fatalf("expected 300 runes, got %d", utf8.RuneCountInString(shares[0].Name))
+	}
+
+	// SearchArt query with >300 multi-byte runes must also stay valid UTF-8.
+	longQuery := strings.Repeat("é", 310)
+	if _, err := st.SearchArt(ctx, longQuery, "CARD"); err != nil {
+		t.Fatalf("SearchArt with long UTF-8 query failed: %v", err)
 	}
 }

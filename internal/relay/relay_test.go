@@ -224,3 +224,92 @@ func TestSuggestionsRelay(t *testing.T) {
 		t.Fatalf("expected 502 for oversized response, got %d", st)
 	}
 }
+
+func TestIsAllowedMPCPath(t *testing.T) {
+	if !IsAllowedMPCPath("2/editorSearch/") || !IsAllowedMPCPath("2/sources/?foo=bar") {
+		t.Fatal("expected allowed MPC paths to pass")
+	}
+	if IsAllowedMPCPath("2/forbidden/") || IsAllowedMPCPath("../etc/passwd") || IsAllowedMPCPath("") {
+		t.Fatal("expected disallowed MPC paths to fail")
+	}
+}
+
+func TestScryfallCollectionLargeIDsAndMalformedEntries(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		// Leading null entry tests slice alignment; large integer IDs test json.Number decoding.
+		_, _ = w.Write([]byte(`{
+			"object": "list",
+			"not_found": [],
+			"data": [
+				null,
+				{"id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "name": "Large ID Card", "mtgo_id": 12345678, "multiverse_ids": [87654321]}
+			]
+		}`))
+	}))
+	defer srv.Close()
+
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{ScryfallBase: srv.URL, ScryfallDelay: -1})
+
+	idents := []map[string]any{
+		{"mtgo_id": json.Number("12345678")},
+		{"multiverse_id": json.Number("87654321")},
+	}
+	st, _, err := rc.ScryfallCollection(context.Background(), idents)
+	if err != nil || st != http.StatusOK {
+		t.Fatalf("ScryfallCollection failed: st=%d err=%v", st, err)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("expected 1 upstream call, got %d", calls.Load())
+	}
+
+	// Second lookup by mtgo_id and multiverse_id must hit cache with the real card object, not null.
+	st2, raw2, err2 := rc.ScryfallCollection(context.Background(), idents)
+	if err2 != nil || st2 != http.StatusOK || calls.Load() != 1 {
+		t.Fatalf("expected cache hit without 2nd upstream call: st=%d calls=%d err=%v", st2, calls.Load(), err2)
+	}
+	if strings.Contains(string(raw2), "null") || !strings.Contains(string(raw2), "Large ID Card") {
+		t.Fatalf("cached collection payload misaligned or missing card: %s", raw2)
+	}
+}
+
+func TestDeckRelayUseNumberAndZeroQuantity(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/v2/decks/all/") {
+			_, _ = w.Write([]byte(`{
+				"name": "Numeric Deck",
+				"mainboard": {
+					"a": {"quantity": 0, "card": {"name": "Zero Copy", "set": "tst", "cn": 1234567}}
+				}
+			}`))
+			return
+		}
+		if r.URL.Path == "/api/decks/999/" {
+			_, _ = w.Write([]byte(`{
+				"name": "Archidekt Numeric",
+				"categories": [],
+				"cards": [
+					{"quantity": 0, "categories": ["Main"], "card": {"name": "Zero Arch", "edition": {"editioncode": "tst"}, "collectorNumber": 7654321}}
+				]
+			}`))
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{MoxfieldBase: srv.URL, ArchidektBase: srv.URL})
+
+	st, raw, _ := rc.Deck(context.Background(), "https://moxfield.com/decks/num")
+	if st != http.StatusOK || !strings.Contains(string(raw), "0 Zero Copy (TST) 1234567") {
+		t.Fatalf("moxfield numeric formatting failed: st=%d raw=%s", st, raw)
+	}
+
+	st, raw, _ = rc.Deck(context.Background(), "https://archidekt.com/decks/999")
+	if st != http.StatusOK || !strings.Contains(string(raw), "0 Zero Arch (TST) 7654321") {
+		t.Fatalf("archidekt numeric formatting failed: st=%d raw=%s", st, raw)
+	}
+}

@@ -36,7 +36,7 @@ type Server struct {
 }
 
 // NewServer builds a configured Server wrapping handler with connection and
-// protocol safeguards matching proxy-press-server.py.
+// protocol safeguards.
 func NewServer(cfg config.Config, rl *ratelimit.RateLimiter, handler http.Handler) *Server {
 	s := &Server{
 		cfg: cfg,
@@ -128,7 +128,34 @@ const (
 	bodyReadOK bodyReadKind = iota
 	bodyReadTimeout
 	bodyReadIncomplete
+	bodyReadTooLarge
 )
+
+func readLimitDeadline(w http.ResponseWriter, r *http.Request, limit int64, timeout time.Duration) ([]byte, bodyReadKind) {
+	rc := http.NewResponseController(w)
+	deadlineSet := rc.SetReadDeadline(time.Now().Add(timeout)) == nil
+	defer func() {
+		if deadlineSet {
+			_ = rc.SetReadDeadline(time.Time{})
+		}
+	}()
+
+	buf, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
+	if err != nil {
+		if errors.Is(err, os.ErrDeadlineExceeded) {
+			return nil, bodyReadTimeout
+		}
+		var netErr net.Error
+		if errors.As(err, &netErr) && netErr.Timeout() {
+			return nil, bodyReadTimeout
+		}
+		return nil, bodyReadIncomplete
+	}
+	if int64(len(buf)) > limit {
+		return nil, bodyReadTooLarge
+	}
+	return buf, bodyReadOK
+}
 
 func readExactDeadline(w http.ResponseWriter, r *http.Request, length int64, timeout time.Duration) ([]byte, bodyReadKind) {
 	if length == 0 {

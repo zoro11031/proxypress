@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Package config loads and validates runtime configuration from environment
-// variables and CLI arguments with parity to proxy-press-server.py.
+// variables and CLI arguments.
 package config
 
 import (
@@ -215,6 +215,8 @@ type Config struct {
 	Host                string
 	Port                int
 	NoBrowser           bool
+	Desktop             bool
+	ExitOnStdinEOF      bool
 	Password            string
 	BasicAuth           string
 	AssetsDir           string
@@ -264,7 +266,8 @@ func Default() Config {
 }
 
 // Load reads configuration from getenv and CLI args (supporting positional [port],
-// --port, and --no-browser).
+// --port, --no-browser, --desktop, --exit-on-stdin-eof, --host, --app-dir,
+// --assets-dir, and --cache-dir).
 func Load(args []string, getenv func(string) string) (Config, error) {
 	if getenv == nil {
 		getenv = os.Getenv
@@ -289,13 +292,24 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	if getenv("NO_BROWSER") != "" {
 		cfg.NoBrowser = true
 	}
+	if v := strings.ToLower(strings.TrimSpace(getenv("DESKTOP"))); v != "" {
+		switch v {
+		case "0", "false", "no", "off":
+		default:
+			cfg.Desktop = true
+		}
+	}
 	cfg.Password = getenv("PASSWORD")
 	cfg.BasicAuth = getenv("BASIC_AUTH")
+	assetsDirSet := false
+	cacheDirSet := false
 	if v := getenv("ASSETS"); v != "" {
 		cfg.AssetsDir = resolveRealOrAbs(v)
+		assetsDirSet = true
 	}
 	if v := getenv("CACHE"); v != "" {
 		cfg.CacheDir = v
+		cacheDirSet = true
 	}
 	if v := getenv("PUBLIC_URL"); v != "" {
 		cfg.PublicURL = strings.TrimRight(strings.TrimSpace(v), "/")
@@ -328,8 +342,18 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	cfg.DDoSBanSeconds = envInt(getenv, "DDOS_BAN_SECONDS", 300, 0)
 	cfg.DDoSBanStrikes = envInt(getenv, "DDOS_BAN_STRIKES", 10, 1)
 
-	if err := cfg.parseArgs(args); err != nil {
+	cliHostSet, err := cfg.parseArgs(args, assetsDirSet, cacheDirSet)
+	if err != nil {
 		return cfg, err
+	}
+	if cfg.Desktop {
+		if !cliHostSet {
+			cfg.Host = DefaultHost
+		}
+		cfg.NoBrowser = true
+		cfg.RateLimitEnabled = false
+		cfg.Password = ""
+		cfg.BasicAuth = ""
 	}
 	if err := cfg.Validate(); err != nil {
 		return cfg, err
@@ -337,40 +361,130 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	return cfg, nil
 }
 
-func (c *Config) parseArgs(args []string) error {
+func (c *Config) parseArgs(args []string, assetsDirSet, cacheDirSet bool) (cliHostSet bool, err error) {
+	takeValue := func(flagName string, i *int) (string, error) {
+		if *i+1 >= len(args) {
+			return "", fmt.Errorf("%s requires a value", flagName)
+		}
+		*i++
+		return args[*i], nil
+	}
+	setPort := func(val string) error {
+		p, perr := strconv.Atoi(val)
+		if perr != nil || p < 0 || p > 65535 {
+			return fmt.Errorf("invalid --port %q", val)
+		}
+		c.Port = p
+		return nil
+	}
+	setAppDir := func(val string) error {
+		if strings.TrimSpace(val) == "" {
+			return errors.New("--app-dir requires a value")
+		}
+		c.AppDir = resolveRealOrAbs(val)
+		if !assetsDirSet {
+			c.AssetsDir = resolveRealOrAbs(filepath.Join(c.AppDir, "assets"))
+		}
+		if !cacheDirSet {
+			c.CacheDir = filepath.Join(c.AppDir, "cache")
+		}
+		return nil
+	}
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch {
 		case arg == "--no-browser":
 			c.NoBrowser = true
+		case arg == "--desktop":
+			c.Desktop = true
+		case arg == "--exit-on-stdin-eof":
+			c.ExitOnStdinEOF = true
 		case arg == "--port":
-			if i+1 >= len(args) {
-				return errors.New("--port requires a value")
+			val, verr := takeValue("--port", &i)
+			if verr != nil {
+				return cliHostSet, verr
 			}
-			i++
-			p, err := strconv.Atoi(args[i])
-			if err != nil || p < 0 || p > 65535 {
-				return fmt.Errorf("invalid --port %q", args[i])
+			if perr := setPort(val); perr != nil {
+				return cliHostSet, perr
 			}
-			c.Port = p
 		case strings.HasPrefix(arg, "--port="):
-			val := strings.TrimPrefix(arg, "--port=")
-			p, err := strconv.Atoi(val)
-			if err != nil || p < 0 || p > 65535 {
-				return fmt.Errorf("invalid --port %q", val)
+			if perr := setPort(strings.TrimPrefix(arg, "--port=")); perr != nil {
+				return cliHostSet, perr
 			}
-			c.Port = p
+		case arg == "--host":
+			val, verr := takeValue("--host", &i)
+			if verr != nil {
+				return cliHostSet, verr
+			}
+			if strings.TrimSpace(val) == "" {
+				return cliHostSet, errors.New("--host requires a value")
+			}
+			c.Host = val
+			cliHostSet = true
+		case strings.HasPrefix(arg, "--host="):
+			val := strings.TrimPrefix(arg, "--host=")
+			if strings.TrimSpace(val) == "" {
+				return cliHostSet, errors.New("--host requires a value")
+			}
+			c.Host = val
+			cliHostSet = true
+		case arg == "--app-dir":
+			val, verr := takeValue("--app-dir", &i)
+			if verr != nil {
+				return cliHostSet, verr
+			}
+			if aerr := setAppDir(val); aerr != nil {
+				return cliHostSet, aerr
+			}
+		case strings.HasPrefix(arg, "--app-dir="):
+			if aerr := setAppDir(strings.TrimPrefix(arg, "--app-dir=")); aerr != nil {
+				return cliHostSet, aerr
+			}
+		case arg == "--assets-dir":
+			val, verr := takeValue("--assets-dir", &i)
+			if verr != nil {
+				return cliHostSet, verr
+			}
+			if strings.TrimSpace(val) == "" {
+				return cliHostSet, errors.New("--assets-dir requires a value")
+			}
+			c.AssetsDir = resolveRealOrAbs(val)
+			assetsDirSet = true
+		case strings.HasPrefix(arg, "--assets-dir="):
+			val := strings.TrimPrefix(arg, "--assets-dir=")
+			if strings.TrimSpace(val) == "" {
+				return cliHostSet, errors.New("--assets-dir requires a value")
+			}
+			c.AssetsDir = resolveRealOrAbs(val)
+			assetsDirSet = true
+		case arg == "--cache-dir":
+			val, verr := takeValue("--cache-dir", &i)
+			if verr != nil {
+				return cliHostSet, verr
+			}
+			if strings.TrimSpace(val) == "" {
+				return cliHostSet, errors.New("--cache-dir requires a value")
+			}
+			c.CacheDir = val
+			cacheDirSet = true
+		case strings.HasPrefix(arg, "--cache-dir="):
+			val := strings.TrimPrefix(arg, "--cache-dir=")
+			if strings.TrimSpace(val) == "" {
+				return cliHostSet, errors.New("--cache-dir requires a value")
+			}
+			c.CacheDir = val
+			cacheDirSet = true
 		case strings.HasPrefix(arg, "-"):
-			return fmt.Errorf("unknown flag %q", arg)
+			return cliHostSet, fmt.Errorf("unknown flag %q", arg)
 		default:
-			p, err := strconv.Atoi(arg)
-			if err != nil || p < 0 || p > 65535 {
-				return fmt.Errorf("invalid port argument %q", arg)
+			p, perr := strconv.Atoi(arg)
+			if perr != nil || p < 0 || p > 65535 {
+				return cliHostSet, fmt.Errorf("invalid port argument %q", arg)
 			}
 			c.Port = p
 		}
 	}
-	return nil
+	return cliHostSet, nil
 }
 
 // Validate checks configuration invariants.
