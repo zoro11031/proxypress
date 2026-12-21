@@ -11,11 +11,14 @@
   "homepage": "https://github.com/zoro11031/proxypress",
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "start": "electron .",
-    "pack": "electron-builder --dir",
-    "dist": "electron-builder",
-    "dist:win": "electron-builder --win",
-    "dist:linux": "electron-builder --linux AppImage deb rpm pacman"
+    "build:backend": "node build-backend.js",
+    "build:backend:linux": "node build-backend.js --target linux",
+    "build:backend:win": "node build-backend.js --target win",
+    "start": "npm run build:backend && electron .",
+    "pack": "npm run build:backend && electron-builder --dir",
+    "dist": "npm run build:backend && electron-builder",
+    "dist:win": "npm run build:backend:win && electron-builder --win",
+    "dist:linux": "npm run build:backend:linux && electron-builder --linux AppImage deb rpm pacman"
   },
   "devDependencies": {
     "electron": "^45.6.1",
@@ -54,6 +57,10 @@
           "studio3/**/*",
           "vendor/**/*"
         ]
+      },
+      {
+        "from": "bin",
+        "to": "bin"
       }
     ],
     "win": {

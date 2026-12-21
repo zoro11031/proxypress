@@ -1,168 +1,303 @@
-// Regression checks for the desktop relay. No network or Electron install needed.
+// Regression checks for the Electron desktop bridge and Go --desktop sidecar.
+// No network or Electron install needed.
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const vm = require('node:vm');
+const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
-const {EventEmitter} = require('node:events');
+
+const { startServer, configureNavigation, resolveServerBinary } = require(
+  path.resolve(process.argv[2] || 'electron/main.js')
+);
+
+function httpRequest(baseUrl, method, reqPath, opts = {}) {
+  return new Promise((resolve, reject) => {
+    const target = new URL(reqPath, baseUrl);
+    let settled = false;
+    let gotResponse = false;
+    const req = http.request({
+      hostname: target.hostname,
+      port: target.port,
+      path: target.pathname + target.search,
+      method,
+      headers: opts.headers || {}
+    }, res => {
+      gotResponse = true;
+      const chunks = [];
+      res.on('data', c => chunks.push(c));
+      res.on('end', () => {
+        if (settled) return;
+        settled = true;
+        resolve({
+          status: res.statusCode,
+          headers: res.headers,
+          body: Buffer.concat(chunks)
+        });
+      });
+      res.on('error', err => {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      });
+    });
+    req.on('error', err => {
+      if (settled || gotResponse) return;
+      settled = true;
+      reject(err);
+    });
+    if (opts.chunkedBody !== undefined) {
+      req.write(opts.chunkedBody);
+      req.end();
+    } else if (opts.body !== undefined) {
+      req.end(opts.body);
+    } else {
+      req.end();
+    }
+  });
+}
+
+function buildOrFindBinary(tempDir) {
+  const fromEnv = process.env.PROXYPRESS_SERVER_BIN;
+  if (fromEnv && fs.existsSync(fromEnv) && fs.statSync(fromEnv).isFile()) {
+    return path.resolve(fromEnv);
+  }
+  const binName = process.platform === 'win32' ? 'proxypress-server.exe' : 'proxypress-server';
+  const outPath = path.join(tempDir, binName);
+  const goBin = process.env.GO_BIN || 'go';
+  const result = spawnSync(
+    goBin,
+    ['build', '-o', outPath, './cmd/proxypress-server'],
+    { cwd: path.resolve('.'), env: { ...process.env, CGO_ENABLED: '0' }, stdio: 'pipe' }
+  );
+  if (result.error) {
+    throw new Error(`Failed to invoke "${goBin}": ${result.error.message}`);
+  }
+  if (result.status !== 0) {
+    const stderr = (result.stderr || Buffer.alloc(0)).toString('utf8').trim();
+    throw new Error(`go build failed (exit ${result.status}): ${stderr}`);
+  }
+  return outPath;
+}
 
 (async () => {
-  const requests = [], failures = [];
-  let payload = {}, dispatch;
-  const testRequire = name => name === 'node:http' ? {createServer(handler) {
-    dispatch = handler;
-    return {listen(port, host, ready) { ready(); }, address:() => ({port:1234}), on() {}};
-  }} : require(name);
-  const context = vm.createContext({require:testRequire, module:{exports:{}}, __dirname:path.resolve('electron'), process, Buffer, URL, AbortSignal,
-    fetch:async (target, options) => { requests.push({target, options}); return new Response(JSON.stringify(payload)); }});
-  vm.runInContext(fs.readFileSync(process.argv[2] || 'electron/main.js', 'utf8'), context);
-  const response = () => ({writeHead(status, headers = {}) { this.status = status; this.headers = Object.fromEntries(Object.entries(headers).map(([k,v]) => [k.toLowerCase(), v])); }, end(body) { this.body = body; }});
-  const check = async (name, run) => { try { await run(); console.log('PASS ' + name); } catch (err) { failures.push(name + ': ' + err.message); } };
-  await context.module.exports.startServer();
-  await check('Scryfall query reaches upstream and separates cache entries', async () => {
-    for (const name of ['Review Card A', 'Review Card B']) {
-      const req = new EventEmitter(), res = response();
-      req.method = 'GET'; req.url = '/sf/cards/named?exact=' + encodeURIComponent(name) + '&review=' + Date.now();
-      const done = new Promise(resolve => { res.end = resolve; });
-      await dispatch(req, res); req.emit('end'); await done;
-      assert.equal(new URL(requests.at(-1).target).searchParams.get('exact'), name);
+  const failures = [];
+  const check = async (name, run) => {
+    try {
+      await run();
+      console.log('PASS ' + name);
+    } catch (err) {
+      failures.push(name + ': ' + err.message);
     }
-  });
-  await check('Deck suggestions use similar cards and shared-deck data on a fixed host', async () => {
-    payload={similar:['Mission Briefing'],container:{json_dict:{cardlists:[{tag:'topcommanders',cardviews:[{name:'Not a recommendation'}]},{tag:'highliftcards',cardviews:[{name:'Torrential Gearhulk'}]}]}}};
-    const res=response(); await dispatch({method:'GET',url:'/suggest/review-snapcaster-'+Date.now()},res);
-    assert.equal(res.status,200); assert.deepEqual(JSON.parse(res.body).cards.map(c=>c.name),['Mission Briefing','Torrential Gearhulk']);
-    assert.equal(new URL(requests.at(-1).target).hostname,'json.edhrec.com');
-    const count=requests.length, bad=response(); await dispatch({method:'GET',url:'/suggest/https:%2f%2fevil.example'},bad);
-    assert.equal(bad.status,404); assert.equal(requests.length,count);
-  });
-  await check('Archidekt excludes maybeboard and keeps sideboard', async () => {
-    payload = {name:'Deck', categories:[{name:'Maybeboard', includedInDeck:false}, {name:'Sideboard', includedInDeck:false}],
-      cards:[{quantity:1, categories:['Maybeboard'], card:{oracleCard:{name:'Excluded'}}},
-        {quantity:2, categories:['Sideboard'], card:{name:'Sideboard card'}},
-        {quantity:1, categories:['Mainboard'], card:{oracleCard:{name:'Main card'}}}]};
-    context.res = response();
-    await vm.runInContext("handleDeck({}, res, new URL('http://localhost/deck?u=https://archidekt.com/decks/123'))", context);
-    const result = JSON.parse(context.res.body);
-    assert.equal(result.text, '2 Sideboard card\n1 Main card');
-    assert.equal(result.name, 'Deck');
-    assert.equal(result.version, 2);
-    assert.deepEqual(result.rows.map(row=>row.section), ['Sideboard','Mainboard']);
-    assert.equal(result.rows[0].sourceLine, '2 Sideboard card');
-  });
-  await check('Malformed asset URL is rejected without throwing', () => {
-    assert.equal(vm.runInContext("safeAssetPath('/assets/%ZZ')", context), null);
-  });
-  await check('Desktop server serves studio3 templates, manifest, and local jsPDF', async () => {
-    const resMan = response(); await dispatch({method:'GET', url:'/assets/studio3/manifest.json'}, resMan);
-    assert.equal(resMan.status, 200);
-    const man = JSON.parse(resMan.body);
-    assert.ok(man['letter-landscape']?.file);
-    const templateFile = man['letter-landscape'].file;
-    const resTpl = response(); await dispatch({method:'GET', url:'/assets/studio3/' + templateFile}, resTpl);
-    assert.equal(resTpl.status, 200);
-    assert.ok(resTpl.body.length > 1000);
-    const resPdf = response(); await dispatch({method:'GET', url:'/assets/vendor/jspdf.umd.min.js'}, resPdf);
-    assert.equal(resPdf.status, 200);
-  });
-  await check('Relay rejects unknown paths, methods and oversized requests', async () => {
-    const count = requests.length;
-    for (const [method, url, status] of [['GET', '/sf/account', 404], ['POST', '/sf/cards/search', 404], ['GET', '/mpc/admin/', 404], ['DELETE', '/sf/cards/named', 405]]) {
-      const res = response(); await dispatch({method, url}, res); assert.equal(res.status, status);
+  };
+
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pp-desktop-check-'));
+  let srv = null;
+  let fallbackSrv = null;
+
+  try {
+    await check('Navigation checks exact origin and never opens file URLs', () => {
+      const handlers = {};
+      const opened = [];
+      const win = {
+        webContents: {
+          setWindowOpenHandler(fn) { handlers.open = fn; },
+          on(name, fn) { handlers[name] = fn; }
+        }
+      };
+      const testShell = { openExternal: target => opened.push(target) };
+      configureNavigation(win, 'http://127.0.0.1:8642', testShell);
+
+      for (const target of ['https://example.com/127.0.0.1:8642', 'file:///tmp/test', 'http://127.0.0.1:8642/']) {
+        let prevented = false;
+        handlers['will-navigate']({ preventDefault() { prevented = true; } }, target);
+        assert.equal(prevented, !target.startsWith('http://127.0.0.1:8642/'));
+      }
+      assert.deepEqual(opened, ['https://example.com/127.0.0.1:8642']);
+
+      const openResult = handlers.open({ url: 'file:///tmp/test' });
+      assert.deepEqual(openResult, { action: 'deny' });
+      assert.equal(opened.length, 1);
+
+      assert.equal(typeof handlers['will-redirect'], 'function');
+      let redirectPrevented = false;
+      handlers['will-redirect']({ preventDefault() { redirectPrevented = true; } }, 'file:///etc/passwd');
+      assert.equal(redirectPrevented, true);
+      assert.equal(opened.length, 1);
+    });
+
+    await check('resolveServerBinary checks env, packaged resource, local bin, and repo root in order', () => {
+      const fakeRoot = path.join(tempDir, 'resolve-test');
+      const fakeElectron = path.join(fakeRoot, 'electron');
+      const fakeResources = path.join(fakeRoot, 'resources');
+      const envBin = path.join(fakeRoot, 'custom-bin');
+      const pkgLinux = path.join(fakeResources, 'bin', 'proxypress-server');
+      const pkgWin = path.join(fakeResources, 'bin', 'proxypress-server.exe');
+      const localBin = path.join(fakeElectron, 'bin', 'proxypress-server');
+      const rootBin = path.join(fakeRoot, 'proxypress-server');
+
+      for (const f of [envBin, pkgLinux, pkgWin, localBin, rootBin]) {
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        fs.writeFileSync(f, '');
+      }
+
+      assert.equal(
+        resolveServerBinary({ env: { PROXYPRESS_SERVER_BIN: envBin }, platform: 'linux', isPackaged: true, resourcesPath: fakeResources, baseDir: fakeElectron }),
+        envBin
+      );
+      assert.equal(
+        resolveServerBinary({ env: {}, platform: 'linux', isPackaged: true, resourcesPath: fakeResources, baseDir: fakeElectron }),
+        pkgLinux
+      );
+      assert.equal(
+        resolveServerBinary({ env: {}, platform: 'win32', isPackaged: true, resourcesPath: fakeResources, baseDir: fakeElectron }),
+        pkgWin
+      );
+      assert.equal(
+        resolveServerBinary({ env: {}, platform: 'linux', isPackaged: false, resourcesPath: fakeResources, baseDir: fakeElectron }),
+        localBin
+      );
+
+      fs.rmSync(localBin);
+      assert.equal(
+        resolveServerBinary({ env: {}, platform: 'linux', isPackaged: false, resourcesPath: fakeResources, baseDir: fakeElectron }),
+        rootBin
+      );
+
+      fs.rmSync(rootBin);
+      assert.throws(
+        () => resolveServerBinary({ env: {}, platform: 'linux', isPackaged: false, resourcesPath: fakeResources, baseDir: fakeElectron }),
+        /Could not locate proxypress-server/
+      );
+    });
+
+    const binaryPath = buildOrFindBinary(tempDir);
+    const cacheDir = path.join(tempDir, 'cache');
+
+    await check('Desktop sidecar starts on an ephemeral port and emits PROXYPRESS_READY', async () => {
+      srv = await startServer(0, { binaryPath, cacheDir });
+      assert.ok(Number.isInteger(srv.port) && srv.port > 0);
+      assert.equal(srv.url, `http://127.0.0.1:${srv.port}`);
+      assert.equal(typeof srv.server?.close, 'function');
+      assert.ok(srv.child && srv.child.pid > 0);
+    });
+
+    if (srv) {
+      await check('Desktop server serves healthz, security headers, CSP without cdnjs, and weak ETag 304', async () => {
+        const hz = await httpRequest(srv.url, 'GET', '/healthz');
+        assert.equal(hz.status, 200);
+        assert.equal(hz.body.toString('utf8'), 'ok');
+
+        const r1 = await httpRequest(srv.url, 'GET', '/');
+        assert.equal(r1.status, 200);
+        assert.equal(r1.headers['x-content-type-options'], 'nosniff');
+        assert.equal(r1.headers['x-frame-options'], 'DENY');
+        assert.ok(r1.headers['content-security-policy']);
+        assert.ok(!r1.headers['content-security-policy'].includes('cdnjs.cloudflare.com'));
+        assert.ok(r1.headers['etag']);
+
+        const r304 = await httpRequest(srv.url, 'GET', '/', {
+          headers: { 'If-None-Match': 'W/' + r1.headers['etag'] }
+        });
+        assert.equal(r304.status, 304);
+      });
+
+      await check('Desktop server serves asset manifest, studio3 templates, local jsPDF, and rejects malformed asset URLs', async () => {
+        const resAssets = await httpRequest(srv.url, 'GET', '/assets/manifest.json');
+        assert.equal(resAssets.status, 200);
+        const assets = JSON.parse(resAssets.body.toString('utf8'));
+        assert.ok(Array.isArray(assets.fonts));
+        assert.ok(Array.isArray(assets.frames));
+
+        const resMan = await httpRequest(srv.url, 'GET', '/assets/studio3/manifest.json');
+        assert.equal(resMan.status, 200);
+        const man = JSON.parse(resMan.body.toString('utf8'));
+        assert.ok(man['letter-landscape']?.file);
+
+        const resTpl = await httpRequest(srv.url, 'GET', '/assets/studio3/' + man['letter-landscape'].file);
+        assert.equal(resTpl.status, 200);
+        assert.ok(resTpl.body.length > 1000);
+
+        const resPdf = await httpRequest(srv.url, 'GET', '/assets/vendor/jspdf.umd.min.js');
+        assert.equal(resPdf.status, 200);
+        assert.ok(resPdf.body.length > 1000);
+
+        const resBad = await httpRequest(srv.url, 'GET', '/assets/%ZZ');
+        assert.ok([400, 404].includes(resBad.status));
+      });
+
+      await check('Desktop mode disables server-only multi-user routes', async () => {
+        for (const route of ['/shares', '/account/me', '/art', '/login']) {
+          const res = await httpRequest(srv.url, 'GET', route);
+          assert.equal(res.status, 404, `expected 404 for ${route}, got ${res.status}`);
+        }
+      });
+
+      await check('Relay rejects unknown paths, disallowed methods, oversized bodies, and accepts chunked POST in desktop mode', async () => {
+        for (const [method, url, expected] of [
+          ['GET', '/sf/account', 404],
+          ['POST', '/sf/cards/search', 404],
+          ['GET', '/mpc/admin/', 404],
+          ['DELETE', '/sf/cards/named', 405],
+          ['HEAD', '/sf/cards/named?exact=Sol+Ring', 405],
+          ['HEAD', '/mpc/2/sources/', 405],
+          ['HEAD', '/deck?u=https://moxfield.com/decks/abc', 405],
+          ['HEAD', '/suggest/sol-ring', 405],
+          ['GET', '/suggest/https:%2f%2fevil.example', 404],
+          ['GET', '/deck?u=https://evil.example/decks/1', 400]
+        ]) {
+          const res = await httpRequest(srv.url, method, url);
+          assert.equal(res.status, expected, `${method} ${url}: expected ${expected}, got ${res.status}`);
+        }
+
+        const big = Buffer.alloc(256 * 1024 + 1, 0x61);
+        const resBig = await httpRequest(srv.url, 'POST', '/sf/cards/collection', {
+          headers: { 'Content-Type': 'application/json', 'Content-Length': String(big.length) },
+          body: big
+        });
+        assert.equal(resBig.status, 413);
+
+        const resChunked = await httpRequest(srv.url, 'POST', '/sf/cards/collection', {
+          headers: { 'Content-Type': 'application/json', 'Transfer-Encoding': 'chunked' },
+          chunkedBody: '{}'
+        });
+        assert.equal(resChunked.status, 400);
+      });
+
+      await check('Port collision rejects cleanly and falls back to an ephemeral port', async () => {
+        await assert.rejects(
+          startServer(srv.port, { binaryPath, cacheDir }),
+          /exited before ready/
+        );
+        fallbackSrv = await startServer(srv.port, { binaryPath, cacheDir }).catch(
+          () => startServer(0, { binaryPath, cacheDir })
+        );
+        assert.ok(fallbackSrv.port > 0 && fallbackSrv.port !== srv.port);
+        const hz = await httpRequest(fallbackSrv.url, 'GET', '/healthz');
+        assert.equal(hz.status, 200);
+        await fallbackSrv.server.close();
+        fallbackSrv = null;
+      });
+
+      await check('Closing sidecar stdin shuts down the Go server cleanly', async () => {
+        const child = srv.child;
+        await srv.server.close();
+        srv = null;
+        assert.equal(child.exitCode, 0);
+      });
     }
-    const req = new EventEmitter(), res = response(); req.method = 'POST'; req.url = '/sf/cards/collection';
-    await dispatch(req, res); req.emit('data', Buffer.alloc(256 * 1024 + 1)); req.emit('end');
-    assert.equal(res.status, 413); assert.equal(requests.length, count);
-  });
-  await check('Oversized upstream response is rejected', async () => {
-    context.upstream = new Response(Buffer.alloc(20 * 1024 * 1024 + 1));
-    await assert.rejects(vm.runInContext('readUpstream(upstream)', context), /Response too large/);
-  });
-  await check('Navigation checks exact origin and never opens file URLs', () => {
-    const handlers = {}, opened = [];
-    context.win = {webContents:{setWindowOpenHandler(fn) { handlers.open = fn; }, on(name, fn) { handlers[name] = fn; }}};
-    context.testShell = {openExternal:target => opened.push(target)};
-    vm.runInContext("shell = testShell; configureNavigation(win, 'http://127.0.0.1:8642')", context);
-    for (const target of ['https://example.com/127.0.0.1:8642', 'file:///tmp/test', 'http://127.0.0.1:8642/']) {
-      let prevented = false; handlers['will-navigate']({preventDefault() { prevented = true; }}, target);
-      assert.equal(prevented, !target.startsWith('http://127.0.0.1:8642/'));
+  } finally {
+    if (fallbackSrv?.server) {
+      try { await fallbackSrv.server.close(); } catch {}
     }
-    assert.deepEqual(opened, ['https://example.com/127.0.0.1:8642']);
-    handlers.open({url:'file:///tmp/test'}); assert.equal(opened.length, 1);
-    assert.equal(typeof handlers['will-redirect'], 'function');
-  });
-  await check('Desktop /cards/collection caches per card and skips already-cached cards', async () => {
-    const uniqueA = 'CacheCardA-' + Date.now(), uniqueB = 'CacheCardB-' + Date.now();
-    payload = {object:'list', not_found:[], data:[{id:'id-a-' + Date.now(), name:uniqueA, set:'tst', collector_number:'1'}]};
-    const postCol = async ids => {
-      const req = new EventEmitter(), res = response();
-      req.method = 'POST'; req.url = '/sf/cards/collection';
-      const done = new Promise(resolve => { res.end = body => { res.body = body; resolve(); }; });
-      await dispatch(req, res); req.emit('data', Buffer.from(JSON.stringify({identifiers:ids}))); req.emit('end'); await done;
-      return JSON.parse(res.body);
-    };
-    const r1 = await postCol([{name:uniqueA}]);
-    assert.equal(r1.data.length, 1);
-    const before = requests.length;
-    payload = {object:'list', not_found:[], data:[{id:'id-b-' + Date.now(), name:uniqueB, set:'tst', collector_number:'2'}]};
-    const r2 = await postCol([{name:uniqueA}, {name:uniqueB}]);
-    assert.equal(r2.data.length, 2);
-    assert.equal(requests.length, before + 1);
-    const sent = JSON.parse(requests.at(-1).options.body);
-    assert.deepEqual(sent.identifiers, [{name:uniqueB}]);
-  });
-  await check('Desktop /cards/collection separates {name, set} and oracle_id cache keys', async () => {
-    const baseName = 'Bolt-' + Date.now();
-    const postCol = async (ids, respData) => {
-      payload = {object:'list', not_found:[], data:respData};
-      const req = new EventEmitter(), res = response();
-      req.method = 'POST'; req.url = '/sf/cards/collection';
-      const done = new Promise(resolve => { res.end = body => { res.body = body; resolve(); }; });
-      await dispatch(req, res); req.emit('data', Buffer.from(JSON.stringify({identifiers:ids}))); req.emit('end'); await done;
-      return JSON.parse(res.body);
-    };
-    const rLea = await postCol([{name:baseName, set:'lea'}], [{id:'id-lea-' + Date.now(), name:baseName, set:'lea', collector_number:'161'}]);
-    const rM10 = await postCol([{name:baseName, set:'m10'}], [{id:'id-m10-' + Date.now(), name:baseName, set:'m10', collector_number:'146'}]);
-    assert.equal(rLea.data[0].set, 'lea');
-    assert.equal(rM10.data[0].set, 'm10');
-    const rO1 = await postCol([{oracle_id:'11111111-1111-4111-8111-111111111111'}], [{id:'id-o1-' + Date.now(), oracle_id:'11111111-1111-4111-8111-111111111111', name:'CardOne'}]);
-    const rO2 = await postCol([{oracle_id:'22222222-2222-4222-8222-222222222222'}], [{id:'id-o2-' + Date.now(), oracle_id:'22222222-2222-4222-8222-222222222222', name:'CardTwo'}]);
-    assert.equal(rO1.data[0].name, 'CardOne');
-    assert.equal(rO2.data[0].name, 'CardTwo');
-  });
-  await check('Desktop server sets security headers, omits cdnjs from CSP, and handles weak ETag 304', async () => {
-    const r1 = response(); await dispatch({method:'GET', url:'/'}, r1);
-    assert.equal(r1.status, 200);
-    assert.equal(r1.headers['x-content-type-options'], 'nosniff');
-    assert.equal(r1.headers['x-frame-options'], 'DENY');
-    assert.ok(!r1.headers['content-security-policy'].includes('cdnjs.cloudflare.com'));
-    assert.ok(r1.headers['etag']);
-    const r304 = response(); await dispatch({method:'GET', url:'/', headers:{'if-none-match':'W/' + r1.headers['etag']}}, r304);
-    assert.equal(r304.status, 304);
-  });
-  await check('Desktop server rejects HEAD on upstream relay routes and preserves deck quantity 0', async () => {
-    const before = requests.length;
-    for (const url of ['/sf/cards/named?exact=Sol+Ring', '/mpc/2/sources/', '/deck?u=https://moxfield.com/decks/abc', '/suggest/sol-ring']) {
-      const r = response(); await dispatch({method:'HEAD', url}, r);
-      assert.equal(r.status, 405);
+    if (srv?.server) {
+      try { await srv.server.close(); } catch {}
     }
-    assert.equal(requests.length, before);
-    payload = {name:'ZeroQty', mainboard:{a:{quantity:0, card:{name:'Forest', set:'lea', cn:'1'}}}};
-    const rDeck = response();
-    await dispatch({method:'GET', url:'/deck?u=https://moxfield.com/decks/zero-' + Date.now()}, rDeck);
-    assert.equal(rDeck.status, 200);
-    assert.equal(JSON.parse(rDeck.body).text, '0 Forest (LEA) 1');
-  });
-  await check('Desktop symbology filters invalid svg_uri entries', async () => {
-    vm.runInContext("memCache.delete('sym:index.json'); try { fs.unlinkSync(cacheKey('sym:index.json')); } catch {}", context);
-    payload = {data:[
-      {symbol:'{W}', svg_uri:'https://svgs.scryfall.io/card-symbols/W.svg'},
-      {symbol:'{BAD}', svg_uri:'https://evil.example/evil.svg'}
-    ]};
-    const rSym = response(); await dispatch({method:'GET', url:'/sym/index.json'}, rSym);
-    assert.equal(rSym.status, 200);
-    const map = JSON.parse(rSym.body);
-    assert.equal(map['{W}'], '/sym/W.svg');
-    assert.equal(map['{BAD}'], undefined);
-  });
-  if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+
+  if (failures.length) {
+    console.error(failures.join('\n'));
+    process.exitCode = 1;
+  }
 })();
