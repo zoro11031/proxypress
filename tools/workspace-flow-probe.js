@@ -276,7 +276,7 @@
   renderAll();
   showPreflight();
   await waitFor(()=>$('[data-review-issue]'));
-  check($('[data-review-issue]')?.textContent === 'Review print setup', 'The invalid grid should link to Layout.');
+  check($('[data-review-issue]')?.textContent === 'Review print settings', 'The invalid grid should link to Layout.');
   check(!$('#preflightBody').hidden && !$('#overlay').classList.contains('on'), 'Checks should open above the sheet, not in a dialog.');
   click('[data-review-issue]');
   check(sectionOpen('layout') && visible('#printSettingsView'), 'The Layout link should open Layout in the settings panel.');

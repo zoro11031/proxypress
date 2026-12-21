@@ -24,14 +24,14 @@
   color-scheme:dark;
   /* Neutral graphite cutting mat. One live colour, cerulean blue: selection, focus,
      the primary action and changed values. Everything else is graphite and paper. */
-  --bg:#1d1e20;--panel:#232427;--panel2:#2d2e32;--line:#3c3e43;--field:#6c6f76;--text:#ecedef;--muted:#a8abb2;
+  --bg:#1d1e20;--panel:#232427;--panel2:#2d2e32;--line:#3c3e43;--field:#74777f;--text:#ecedef;--muted:#a8abb2;
   --accent:#3daee9;--accent2:#b8e5fa;--accent-ink:#0c1a24;--accent-rgb:61 174 233;
   --action:#3daee9;--action-hover:#5bc0f2;--action-edge:#3daee9;--action-ink:#0c1a24;
   --accent-wash:rgb(var(--accent-rgb) / .12);--focus:#7bcbf6;--focus-rgb:123 203 246;
   --warning:#eed98a;--warning-rgb:238 217 138;--danger:#ff9c95;--danger-rgb:226 97 90;--ok:#a1d7aa;--desk:#1d1e20;
   --hair:#d4d6da1f;--fill:#d4d6da08;--sunk:#17181a;
   --grid-minor:#ffffff05;--grid-major:#ffffff0c;--paper:#f5f6f2;
-  --placeholder:#909399;--ok-rgb:161 215 170;--danger-solid:#b8372f;--scrim:rgb(10 12 13 / .72);
+  --placeholder:#989ba1;--ok-rgb:161 215 170;--danger-solid:#b8372f;--scrim:rgb(10 12 13 / .72);
   /* On the sheet itself: a blank slot reads as paper waiting for ink, in graphite, not brown. */
   --paper-2:#e7e7e3;--paper-ink:#5e6065;--paper-edge:#a3a5aa;
   --r-sm:3px;--r-md:4px;--r-lg:6px;
@@ -80,7 +80,7 @@ header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:ce
 .account-btn.sync-error .acct-dot{display:inline-block;background:var(--warning)}
 .account-btn .lbl{max-width:120px;overflow:hidden;text-overflow:ellipsis}
 /* Header utility controls: uniform square-shouldered buttons across all breakpoints */
-.hdr-util{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--ctl);padding:0 10px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--panel2);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;list-style:none}
+.hdr-util{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--ctl);padding:0 10px;border:1px solid var(--field);border-radius:var(--r-sm);background:var(--panel2);color:var(--text);font-size:12px;font-weight:500;cursor:pointer;list-style:none}
 .hdr-util:hover{border-color:rgb(var(--accent-rgb) / .45);color:var(--text)}
 .hdr-util::-webkit-details-marker{display:none}
 #appMenu>summary{width:var(--ctl);padding:0}
@@ -313,7 +313,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .insp-field .insp-val{font-size:14px;font-weight:600;color:var(--text);padding:2px 0}
 .sheet-nav{display:inline-flex;align-items:center;gap:4px}
 .sheet-nav button{min-height:26px;padding:0 8px;font-size:14px;line-height:1}
-.sheet-nav select{width:auto;min-height:26px;padding:2px 8px;font-size:14px;font-weight:700;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:var(--r-sm)}
+.sheet-nav select{width:auto;min-height:26px;padding:2px 8px;font-size:14px;font-weight:700;background:var(--panel2);color:var(--text);border:1px solid var(--field);border-radius:var(--r-sm)}
 .readiness-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 7px;border-radius:var(--r-sm)}
 .readiness-badge.ready{background:rgb(var(--ok-rgb) / .12);color:var(--ok);border:1px solid rgb(var(--ok-rgb) / .4)}
 .readiness-badge.warnings{background:rgb(var(--warning-rgb) / .15);color:var(--warning);border:1px solid rgb(var(--warning-rgb) / .4)}
@@ -638,7 +638,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .slider-badge-wrap{display:flex;align-items:center;gap:6px}
 .slider-val{display:inline-flex;align-items:center;justify-content:center;background:rgb(var(--accent-rgb) / .1);border:1px solid rgb(var(--accent-rgb) / .28);border-radius:var(--r-sm);padding:2px 7px;cursor:text;transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease;line-height:1}
 .slider-val:hover{border-color:rgb(var(--accent-rgb) / .5);background:rgb(var(--accent-rgb) / .16)}
-.slider-val:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgb(var(--accent-rgb) / .25);background:rgb(var(--accent-rgb) / .22)}
+.slider-val:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgb(var(--accent-rgb) / .25);background:rgb(var(--accent-rgb) / .22);outline:2px solid var(--focus);outline-offset:1px}
 .slider-val input[type=number].slider-val-input{border:0 !important;background:transparent !important;color:var(--accent2);font-weight:700;font-size:12px;font-family:inherit;font-variant-numeric:tabular-nums;text-align:right;width:28px;min-height:unset !important;height:auto !important;padding:0 !important;margin:0 !important;outline:none !important;box-shadow:none !important;-moz-appearance:textfield}
 .slider-val input[type=number].slider-val-input:focus{border:0 !important;outline:none !important;box-shadow:none !important}
 .slider-val input[type=number].slider-val-input::-webkit-outer-spin-button,.slider-val input[type=number].slider-val-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
@@ -1402,7 +1402,7 @@ header .deckbar select{min-width:0}
 /* Card thumbnails stay clickable to change art; selection mode toggles via Select cards or Shift/Ctrl-click. */
 #cardList .card .qty{display:inline-flex;align-items:center;gap:0;background:var(--sunk);border:1px solid var(--hair);border-radius:var(--r-sm)}
 #cardList .card .qty:hover,#cardList .card .qty:focus-within{border-color:var(--field)}
-#cardList .card .qty>button{display:inline-flex;min-height:28px;min-width:16px;padding:0 2px;border:0;background:none;color:var(--muted);font-size:12px;line-height:1;opacity:.6}
+#cardList .card .qty>button{display:inline-flex;min-height:28px;min-width:16px;padding:0 2px;border:0;background:none;color:var(--muted);font-size:12px;line-height:1}
 #cardList .card:is(:hover,:focus-within) .qty>button{opacity:1}
 #cardList .card .qty>button:hover{color:var(--text);background:var(--fill)}
 #cardList .card .qty input{width:24px;min-height:28px;border:0;background:none;padding:0;font:700 12px var(--mono);text-align:center}
@@ -1878,7 +1878,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
 #cardList .card-details .row{align-items:center;gap:6px;min-width:0}
 #cardList .card-details .meta{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cardList .card-details .row .queue-card-issues{flex:0 0 auto;display:inline-flex;gap:4px;overflow:visible}
-#cardList .queue-card-issues button{min-height:18px;padding:0 5px;border-radius:var(--r-sm);background:rgb(var(--warning-rgb) / .13);border:1px solid rgb(var(--warning-rgb) / .35);color:var(--warning);font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap}
+#cardList .queue-card-issues button{min-height:24px;padding:0 5px;border-radius:var(--r-sm);background:rgb(var(--warning-rgb) / .13);border:1px solid rgb(var(--warning-rgb) / .35);color:var(--warning);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
 #cardList .queue-card-issues button.missing_art,#cardList .queue-card-issues button.missing_back,#cardList .queue-card-issues button.unreadable{background:rgb(var(--danger-rgb) / .15);border-color:rgb(var(--danger-rgb) / .4);color:var(--danger)}
 #cardList .queue-card-issues button:hover{filter:brightness(1.15)}
 .decklist-total{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;padding:9px 2px 2px;border-top:3px double var(--text);font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -2010,11 +2010,11 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
         <summary id="importDrawerSummary" style="font-weight:600">Add cards…</summary>
         <div class="import-panel">
           <div class="add-tabs" role="tablist" aria-label="Ways to add cards">
-            <button type="button" role="tab" data-add-tab="list" aria-selected="true" class="on">Decklist &amp; link</button>
-            <button type="button" role="tab" data-add-tab="images" aria-selected="false">Images &amp; custom</button>
-            <button type="button" role="tab" data-add-tab="extras" aria-selected="false">Tokens &amp; ideas<span id="addTokensTabBadge" class="add-tab-badge" hidden></span></button>
+            <button type="button" role="tab" id="addTab-list" data-add-tab="list" aria-controls="addPane-list" aria-selected="true" tabindex="0" class="on">Decklist &amp; link</button>
+            <button type="button" role="tab" id="addTab-images" data-add-tab="images" aria-controls="addPane-images" aria-selected="false" tabindex="-1">Images &amp; custom</button>
+            <button type="button" role="tab" id="addTab-extras" data-add-tab="extras" aria-controls="addPane-extras" aria-selected="false" tabindex="-1">Tokens &amp; ideas<span id="addTokensTabBadge" class="add-tab-badge" hidden></span></button>
           </div>
-          <div class="add-pane on" id="addPane-list" role="tabpanel">
+          <div class="add-pane on" id="addPane-list" role="tabpanel" aria-labelledby="addTab-list">
             <div class="seg import-mode-seg" id="importModeSwitch" role="group" aria-label="Import mode" hidden>
               <button type="button" id="btnAddInstead" class="on" aria-pressed="true">Add to deck</button>
               <button type="button" id="btnModeReplace" aria-pressed="false">Replace deck</button>
@@ -2039,7 +2039,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
             </div>
             <div id="importNote" aria-live="polite"></div>
           </div>
-          <div class="add-pane" id="addPane-images" role="tabpanel" hidden>
+          <div class="add-pane" id="addPane-images" role="tabpanel" aria-labelledby="addTab-images" hidden>
             <div class="import-dropzone" id="addImagesDropZone">
               <svg class="ico" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" style="color:var(--muted)"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L7 20"/></svg>
               <b>Drop card images here, or paste from clipboard</b>
@@ -2054,7 +2054,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
               <button type="button" id="btnMaker">Create a card…</button>
             </div>
           </div>
-          <div class="add-pane" id="addPane-extras" role="tabpanel" hidden>
+          <div class="add-pane" id="addPane-extras" role="tabpanel" aria-labelledby="addTab-extras" hidden>
             <div class="add-action-card" id="addTokensCard">
               <div class="add-action-copy">
                 <b>Needed tokens &amp; emblems</b>
@@ -2150,7 +2150,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
 
         <details class="adv" id="cameoAdvDrawer">
           <summary>Cutting options</summary>
-          <div class="row"><button type="button" id="btnRegTestPdf" aria-describedby="regTestHint">Download registration test page</button></div>
+          <div class="row"><button type="button" id="btnRegTestPdf" aria-describedby="regTestHint">Download registration test sheet</button></div>
           <p class="hint" id="regTestHint">Print it on scrap paper to check the cutter reads the marks.</p>
           <div id="scmExportOptions" class="grid2">
             <div class="field full">
@@ -2325,7 +2325,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
           <p class="hint" id="cameoJobHint" hidden></p>
           <details class="adv review-file-options" id="separateCutFiles" hidden>
             <summary>Separate cut files</summary>
-            <div class="row"><button id="btnExportStudio3Tab" aria-describedby="cutFileHint">Download Studio file</button><button id="btnExportDxfTab">Download DXF</button><button id="btnExportSvgTab">Download SVG</button><button id="btnRegTestPdfTab" title="Registration marks and card outlines, no artwork">Download registration test page</button></div>
+            <div class="row"><button id="btnExportStudio3Tab" aria-describedby="cutFileHint">Download Studio file</button><button id="btnExportDxfTab">Download DXF</button><button id="btnExportSvgTab">Download SVG</button><button id="btnRegTestPdfTab" title="Registration marks and card outlines, no artwork">Download registration test sheet</button></div>
             <p class="hint" id="cutFileHint" role="status"></p>
           </details>
           <button id="btnReviewCutting" hidden>Cutting settings</button>
@@ -2396,7 +2396,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
         <div id="earlierList"></div>
       </section>
       <section class="data-group" aria-labelledby="storageHeading">
-        <h3 id="storageHeading">Browser storage</h3>
+        <h3 id="storageHeading">Saved data</h3>
         <p class="hint" id="storageInfo"></p>
         <div class="row">
           <button id="resetSettings">Reset settings</button>
@@ -2516,13 +2516,13 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
           <button type="button" id="btnCutModeRotary" role="radio">By hand</button>
         </div>
       </div>
-      <span id="setupSavedNote" class="visually-hidden">Print settings saves automatically across decks.</span>
+      <span id="setupSavedNote" class="visually-hidden">Print settings save automatically across decks.</span>
     </div>
     <div class="inspector-tabs print-only" id="inspectorTabs" role="tablist" aria-label="Print setting categories">
-      <button type="button" role="tab" id="tabNav-layout" data-insp-tab="layout" aria-controls="settingsPage-layout" aria-selected="true" class="on">Sheet</button>
-      <button type="button" role="tab" id="tabNav-printer" data-insp-tab="printer" aria-controls="settingsPage-printer" aria-selected="false">Printing</button>
-      <button type="button" role="tab" id="tabNav-alignment" data-insp-tab="alignment" aria-controls="settingsPage-alignment" aria-selected="false">Align</button>
-      <button type="button" role="tab" id="tabNav-color" data-insp-tab="color" aria-controls="settingsPage-color" aria-selected="false">Color</button>
+      <button type="button" role="tab" id="tabNav-layout" data-insp-tab="layout" aria-controls="settingsPage-layout" aria-selected="true" tabindex="0" class="on">Sheet</button>
+      <button type="button" role="tab" id="tabNav-printer" data-insp-tab="printer" aria-controls="settingsPage-printer" aria-selected="false" tabindex="-1">Printing</button>
+      <button type="button" role="tab" id="tabNav-alignment" data-insp-tab="alignment" aria-controls="settingsPage-alignment" aria-selected="false" tabindex="-1">Align</button>
+      <button type="button" role="tab" id="tabNav-color" data-insp-tab="color" aria-controls="settingsPage-color" aria-selected="false" tabindex="-1">Color</button>
     </div>
 
     <div class="settings-pages-wrap">
@@ -2548,10 +2548,10 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
             </div>
           </div>
           <div class="settings-section">
-            <h4>Shared cardback</h4>
+            <h4>Shared card back</h4>
             <div class="row">
               <img id="oBackThumb" alt="" style="width:46px;height:64px;object-fit:cover;border-radius:3px;background:#000;display:none">
-              <button id="oBackBrowse">Browse cardbacks…</button>
+              <button id="oBackBrowse">Browse card backs…</button>
               <button id="oBackUpload">Upload…</button>
               <button id="oBackClear" class="danger" style="display:none">Remove</button>
             </div>
@@ -2633,7 +2633,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
                   </div>
                 </div>
                 <div class="col-actions">
-                  <button type="button" id="btnCal" class="test-action-btn">Print alignment sheet (1 page)</button>
+                  <button type="button" id="btnCal" class="test-action-btn">Print alignment sheet (1 sheet)</button>
                 </div>
               </div>
 
@@ -2767,16 +2767,16 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
 <span id="cardSelectionCount" class="selection-status" role="status"></span>
 
 <div id="workspaceParking" hidden>
-      <div id="exportHelp" class="pane"><div class="guide-tabs">
-        <button type="button" class="guide-tab-btn active" id="tabGuideBtnPrint">Print instructions</button>
-        <button type="button" class="guide-tab-btn" id="tabGuideBtnCut">Cut instructions</button>
+      <div id="exportHelp" class="pane"><div class="guide-tabs" role="tablist" aria-label="Instructions">
+        <button type="button" role="tab" aria-selected="true" aria-controls="tabGuidePanePrint" class="guide-tab-btn active" id="tabGuideBtnPrint">Print instructions</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="tabGuidePaneCut" class="guide-tab-btn" id="tabGuideBtnCut">Cut instructions</button>
       </div>
 
-      <div id="tabGuidePanePrint" class="ptab-content"></div>
-      <div id="tabGuidePaneCut" class="ptab-content" style="display:none"></div></div>
+      <div id="tabGuidePanePrint" role="tabpanel" aria-labelledby="tabGuideBtnPrint" class="ptab-content"></div>
+      <div id="tabGuidePaneCut" role="tabpanel" aria-labelledby="tabGuideBtnCut" class="ptab-content" style="display:none"></div></div>
 </div>
 <div id="overlay"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
-<div id="busy"><div id="busyText" role="status" aria-live="polite">Working…</div><div class="bar"><i id="busyBar"></i></div></div>
+<div id="busy" tabindex="-1"><div id="busyText" role="status" aria-live="polite">Working…</div><div class="bar"><i id="busyBar"></i></div></div>
 <div id="toast"><span id="toastMessage" role="status" aria-live="polite"></span><button type="button" id="toastAction" hidden></button><button type="button" id="toastClose" class="toast-close" aria-label="Dismiss">&times;</button></div>
 <div id="drop">Drop a shared deck, card images, or a decklist here</div>
 <div id="ctx" role="menu"></div>
@@ -3155,7 +3155,7 @@ async function load(opts = {}) {
     opts.reloadOnly ? null : store.get('kv', 'card_cache')
   ]);
   S.decks = decks || [];
-  if (!store.persistent) $('#saveStatus').textContent = 'Save failed — browser storage unavailable';
+  if (!store.persistent) $('#saveStatus').textContent = 'Save failed. Local storage is unavailable.';
   S.presets = presets || [];
   if (!opts.reloadOnly) {
     if (cachedAssets?.sets?.length) {
@@ -5880,8 +5880,8 @@ function mpcArt(card) {
 function mpcOfflineHtml() {
   if (location.protocol.startsWith('http')) return `<div class="warn">Couldn't reach the online art search. It may be down or busy, so try again in a minute.</div>`;
   return `<div class="warn">Online art search needs the server, because the art database only accepts searches from its own site.<br>
-    Run the Proxy Press server (<code>go run ./cmd/proxypress-server</code>) in the folder with this page, then open <b>http://localhost:8642</b>.</div>
-    <p class="hint">Your decks are stored per address, so use ⚙ → Export backup here and import it there to bring them across.</p>`;
+    Start the Proxy Press desktop app or local server, then open <b>http://localhost:8642</b>.</div>
+    <p class="hint">To move decks from this address, open Backups &amp; data, choose Download backup, and import it at the new address.</p>`;
 }
 
 const localIndex = [];
@@ -5986,7 +5986,7 @@ function queueIssueButtons(issues) {
     return true;
   }).map(issue => {
     const action = issue.type === 'missing_back' ? 'Fix back' : issue.type === 'low_res' ? 'Low res' : issue.type === 'missing_art' ? 'No art' : issue.label;
-    const title = issue.type === 'low_res' ? 'Low-resolution artwork — click to choose higher quality' : issue.label;
+    const title = issue.type === 'low_res' ? 'Low-resolution artwork. Click to choose higher quality.' : issue.label;
     return `<button type="button" class="queue-issue-badge ${issue.type}" data-act="fix-issue" data-face="${issue.faceIdx}" data-side="${issue.side}" data-cardback="${!!issue.cardback}" title="${esc(title)}">${esc(action)}</button>`;
   }).join('');
 }
@@ -7014,7 +7014,7 @@ $('#btnMpcAuto').onclick = () => mpcAutofill();
 const TOOL_DL = 'https://github.com/chilli-axe/mpc-autofill/releases/latest/download/';
 function orderStepsHtml() {
   return `<ol class="steps">
-    <li><b>Download the desktop tool.</b>
+    <li><b>Download the autofill tool.</b>
       <div class="dl"><a href="${TOOL_DL}autofill-windows.zip" target="_blank" rel="noopener">Windows</a><a href="${TOOL_DL}autofill-macos-arm.zip" target="_blank" rel="noopener">macOS (Apple silicon)</a><a href="${TOOL_DL}autofill-macos-intel.zip" target="_blank" rel="noopener">macOS (Intel)</a><a href="${TOOL_DL}autofill-linux.zip" target="_blank" rel="noopener">Linux</a></div></li>
     <li>Unzip the tool and your order into the same folder.</li>
     <li>Run the tool and choose <b>MakePlayingCards</b>. Sign in when the browser opens.</li>
@@ -7213,7 +7213,7 @@ function openTempWorkspace() {
 async function saveTempAsDeck() {
   if (!isTempDeck()) return;
   const suggested = deck()?.entries[0]?.name || 'New deck';
-  const name = await askText({title:'Save as deck', label:'Deck name', value:suggested, ok:'Save deck'});
+  const name = await askText({title:'Save deck', label:'Deck name', value:suggested, ok:'Save deck'});
   if (!name || !abandonPrintSettings() || !isTempDeck()) return;
   rememberProjectSetup();
   const savedDeck = JSON.parse(JSON.stringify(S.tempDeck));
@@ -8000,6 +8000,7 @@ function setAddCardsTab(tab = 'list') {
     const on = b.dataset.addTab === activeAddTab;
     b.classList.toggle('on', on);
     b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
   }
   for (const id of ['list', 'images', 'extras']) {
     const pane = $('#addPane-' + id);
@@ -8073,6 +8074,16 @@ for (const b of $$('.add-tabs [data-add-tab]')) {
     if (activeAddTab === 'list') $('#listIn')?.focus();
   };
 }
+$('.add-tabs')?.addEventListener('keydown', ev => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+  const tabs = $$('[data-add-tab]', $('.add-tabs'));
+  const at = tabs.indexOf(document.activeElement);
+  if (at < 0) return;
+  ev.preventDefault();
+  const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : (at + (ev.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+  tabs[next]?.focus();
+  setAddCardsTab(tabs[next].dataset.addTab);
+});
 $('#btnAddTokensModal').onclick = () => addTokens();
 $('#importLocal').onclick = () => $('#filePrintDeck').click();
 $('#btnDiscardImportDraft').onclick = () => {
@@ -8634,10 +8645,16 @@ function focusNavigationTarget(...targets) {
   targets.find(el => el?.isConnected && el !== document.body && !el.disabled && el.getClientRects().length)?.focus({preventScroll:true});
 }
 function labelModal() {
-  const title = $('#modal .hd b');
+  const modal = $('#modal'), title = $('#modal .hd b');
   // The dialog title heads the dialog's own outline, so its h3 sections follow an h2.
-  if (title) { title.id = 'modalTitle'; title.setAttribute('role', 'heading'); title.setAttribute('aria-level', '2'); $('#modal').setAttribute('aria-labelledby', title.id); }
-  else $('#modal').removeAttribute('aria-labelledby');
+  if (title) {
+    title.id = 'modalTitle'; title.setAttribute('role', 'heading'); title.setAttribute('aria-level', '2');
+    modal.setAttribute('aria-labelledby', title.id);
+    modal.removeAttribute('aria-label');
+  } else {
+    modal.removeAttribute('aria-labelledby');
+    modal.setAttribute('aria-label', 'Dialog');
+  }
 }
 function suspendModal() {
   const modal = $('#modal'), body = $('.bd', modal);
@@ -8677,7 +8694,7 @@ function openModal(html, backLabel = '') {
   }
   $$('details.menu[open]').forEach(el => { el.open = false; });
   $('#modal').innerHTML = html; $('#modal').classList.remove('narrow', 'duplex', 'ask', 'cc-modal', 'import-modal', 'color-cal', 'art-picker-modal'); $('#overlay').classList.add('on');
-  for (const el of $$('header, main')) el.inert = true;
+  for (const el of $$('header, main, #mbar')) el.inert = true;
   const parent = modalParents.at(-1), back = $('#modal .hd [data-close]');
   if (parent && back) back.textContent = '← ' + parent.backLabel;
   labelModal();
@@ -8780,7 +8797,7 @@ function closeModal(force = false) {
   const after = modalAfterClose; modalAfterClose = null; if (after) after();
   if (parent) { resumeModal(parent.frame); return true; }
   $('#overlay').classList.remove('on');
-  if (!$('#busy').classList.contains('on')) for (const el of $$('header, main')) el.inert = false;
+  if (!$('#busy').classList.contains('on')) for (const el of $$('header, main, #mbar')) el.inert = false;
   focusNavigationTarget(modalReturnFocus, $('#btnExport'));
   modalReturnFocus = null;
   return true;
@@ -10150,7 +10167,7 @@ async function openCardMaker(target) {
   artModes();
   $('#ccFontFile').onchange = async ev => {
     const f = ev.target.files[0]; ev.target.value = ''; if (!f || !fontSlot) return;
-    try { await new FontFace('PPFontCheck', await f.arrayBuffer()).load(); } catch { return toast(`${f.name} isn't a font file this browser can read.`, 5000); }
+    try { await new FontFace('PPFontCheck', await f.arrayBuffer()).load(); } catch { return toast(`${f.name} could not be read as a font file.`, 5000); }
     const old = S.ccFonts?.[fontSlot];
     S.ccFonts = {...S.ccFonts, [fontSlot]:await storeImage(f)}; S.ccFontNames = {...S.ccFontNames, [fontSlot]:f.name};
     await removeImageIfUnused(old); save(); fontList(); draw();
@@ -10730,7 +10747,7 @@ function openCtx(x, y, e, i, copy) {
   const canMoveUp = entryIdx > 0, canMoveDown = entryIdx >= 0 && entryIdx < deck().entries.length - 1;
   const showCornerColor = S.mode === 'print' && !S.settings.silhouette && activeGuides(S.settings).corners;
   m.innerHTML = cardback
-    ? `<div class="ttl">Card back</div><button data-c="back" role="menuitem">Change cardback…</button>`
+    ? `<div class="ttl">Card back</div><button data-c="back" role="menuitem">Change card back…</button>`
     : `<div class="ttl">${esc(e.faces[i]?.name || e.name)}</div>
        <button data-c="art" role="menuitem">Change art…</button>
        ${allCount > 1 ? `<button data-c="allart" role="menuitem">Change art for all ${allCount} copies…</button>` : ''}
@@ -11831,7 +11848,7 @@ function colorCalDiagnosisHtml(model, predictedError) {
   const matchPct = err => Math.max(0, Math.min(100, Math.round(100 - err)));
   const items = [`<span class="ccal-badge">Match: <b>${matchPct(scanError)}%</b> → <b>${matchPct(predictedError)}%</b></span>`];
   const warns = [];
-  if (minCorrelation < 0.35) warns.push('Low alignment match — drag on scan to crop or rotate');
+  if (minCorrelation < 0.35) warns.push('Low alignment match. Drag on scan to crop or rotate');
   if (Math.abs(shadowDelta) >= 0.04) warns.push(`Shadows ${shadowDelta < 0 ? 'dark' : 'washed'} (${pct(shadowDelta)})`);
   if (Math.abs(midDelta) >= 0.04) warns.push(`Midtones ${midDelta < 0 ? 'dark' : 'light'} (${pct(midDelta)})`);
   if (Math.abs(hiDelta) >= 0.05) warns.push(`Highlights ${hiDelta < 0 ? 'dim' : 'bright'} (${pct(hiDelta)})`);
@@ -13519,7 +13536,7 @@ async function drawPreview() {
   if (S.showBacks && !hasBacks) {
     wrap.innerHTML = `<div class="empty" id="proofBackEmpty">
       <h2>No card backs yet</h2>
-      <p class="hint">Choose a shared cardback to print on the back of single-faced cards.</p>
+      <p class="hint">Choose a shared card back to print on the back of single-faced cards.</p>
       <div class="row" style="justify-content:center;margin-top:12px">
         <button type="button" class="primary" id="proofBrowseBacks">Browse cardbacks…</button>
         <button type="button" id="proofUploadBack">Upload back…</button>
@@ -14070,7 +14087,7 @@ async function exportPDF(skipWizard = true, withCut = false) {
   try { return await exportPrintJob(job, withCut); } finally { await release(); }
 }
 async function exportPrintJob(job, withCut = false) {
-  if (!window.jspdf) return toast('The PDF library could not load from this ProxyPress instance. Reload the page. If it still fails, check the server installation.', 8000);
+  if (!window.jspdf) return toast('Could not create the PDF. Reload the page and try again.', 8000);
   const s = job.settings, L = job.layout;
   if (withCut && !s.silhouette) return;
   if (printJobKey() !== job.key) return toast('The project changed. Review it before downloading.');
@@ -14239,7 +14256,7 @@ function whiteBaseRegPadBoxes(L, s) {
 // whiteBaseRegPads is enabled, solid matte white pads are laid down behind each
 // registration corner before the cards so Pass 2's black marks read cleanly on foil.
 async function exportWhiteBasePDF() {
-  if (!window.jspdf) return toast('The PDF library could not load from this ProxyPress instance. Reload the page. If it still fails, check the server installation.', 8000);
+  if (!window.jspdf) return toast('Could not create the PDF. Reload the page and try again.', 8000);
   const job = buildPrintJob(), s = job.settings, L = job.layout;
   if (s.stock !== 'foil' || s.whiteBase === 'off') return toast('Choose Foil stock and turn on White base first.', 6000, {label:'Open Color settings', fn:() => openPrintSettings('color')});
   const current = $('#exportScope').value === 'current';
@@ -14347,7 +14364,7 @@ function registrationTestDoc(L, s) {
   return {doc, ink, outlines};
 }
 function exportRegistrationTest() {
-  if (!window.jspdf) return toast('The PDF library could not load from this ProxyPress instance. Reload the page. If it still fails, check the server installation.', 8000);
+  if (!window.jspdf) return toast('Could not create the PDF. Reload the page and try again.', 8000);
   const s = S.settings, L = layout(s);
   if (!s.silhouette) return toast('Silhouette mode is off. Switch to Silhouette to add registration marks.', 7000, {label:'Switch to Silhouette', fn:() => applyCameoLayout()});
   if (regMarksClipped(L, s)) return toast('Registration marks extend off the PDF page.', 7000, {label:'Fit marks on page', fn:fixRegMarksClipped});
@@ -14511,7 +14528,7 @@ function issueQuickFix(issue) {
   return null;
 }
 function reviewIssueActions(issue, index) {
-  const labels = {alignment:'Review alignment', setup:'Review print setup', cutting:'Review cutting', cards:'Review artwork', printer:'Review printing'};
+  const labels = {alignment:'Review alignment', setup:'Review print settings', cutting:'Review cutting', cards:'Review artwork', printer:'Review printing'};
   const label = issue.type === 'empty' ? 'Add cards' : issue.cardback || issue.type === 'back_image' ? 'Choose cardback' : labels[issue.tab];
   const fix = issueQuickFix(issue);
   return `<li><span>${esc(issue.message)}</span><div class="row">${fix ? `<button type="button" data-fix-issue="${index}">${esc(fix.label)}</button>` : ''}${label ? `<button type="button" data-review-issue="${index}">${label}</button>` : ''}${issue.retryable ? `<button type="button" data-retry-issue="${index}">Retry image</button>` : ''}</div></li>`;
@@ -15990,7 +16007,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
     readings.clear(); rows(); refresh(); if (L.scm) scmNow();
     const summary = applied.active.map(k => `${FIT_LABEL[k][0]} ${FIT_LABEL[k][1](s[k])}`).join(', ');
     $('#duplexWizardStatus').textContent = wasPass2
-      ? `Pass 2 refinement saved (${summary}). Alignment is dialed in — you can print cards now or scan one more sheet to verify.`
+      ? `Pass 2 refinement saved (${summary}). You can print cards now or scan another sheet to verify.`
       : `Pass 1 saved (${summary}). Now download and print the Pass 2 test${isLaser ? ' (toner-matched is checked)' : ''} and scan again to catch any remaining fuser or feed drift.`;
   };
   $('#duplexWizardClear').onclick = () => { readings.clear(); rows(); refresh(); $('#duplexWizardStatus').textContent = ''; };
@@ -17489,14 +17506,14 @@ function renderAccountDataSection() {
   grp.hidden = !ACC.available;
   if (!ACC.available) return;
   if (!ACC.user) {
-    info.textContent = 'Sign in to sync your decks, artwork, and print setup across devices.';
+    info.textContent = 'Sign in to sync your decks, artwork, and print settings across devices.';
     acts.innerHTML = '<button type="button" id="dataAcctSignIn">Sign in / Create account…</button>';
     $('#dataAcctSignIn').onclick = () => openAuthModal('login', $('#tab-data').closest('#modal') ? 'Back to backups & data' : '');
     return;
   }
   const sessionTxt = ACC.remember ? 'Remembered on this browser' : 'This browser session only';
   const syncTxt = ACC.syncStatus === 'syncing' ? 'Syncing…'
-    : ACC.syncStatus === 'conflict' ? 'Sync conflict — action needed'
+    : ACC.syncStatus === 'conflict' ? 'Sync conflict. Action needed.'
     : ACC.syncStatus === 'error' ? `Sync error: ${ACC.syncError}`
     : ACC.updated ? `Last synced ${formatSyncTime(ACC.updated)}` : 'Ready to sync';
   info.textContent = `Signed in as ${ACC.user.username} · ${sessionTxt} · ${syncTxt}.`;
@@ -17731,11 +17748,11 @@ function openMigrationModal(mig, {auto = false, backLabel = ''} = {}) {
           <label><input type="checkbox" data-mig-deck="${esc(item.id)}" ${item.alreadyInAccount ? '' : 'checked'}><span class="mig-name">${esc(item.name)}</span></label>
           <span class="mig-meta">${item.cards} ${item.cards === 1 ? 'card' : 'cards'}${item.alreadyInAccount ? ' · in account' : ''}</span>
         </div>`).join('')}</div>`
-    : '<p class="hint">No saved decks found on this browser.</p>';
+    : '<p class="hint">No saved decks found on this device.</p>';
 
   openModal(`<div class="hd"><b>Import stored decks &amp; settings</b><button data-close>Close</button></div><div class="bd">
     <div class="mig-sec">
-      <p class="hint">${auto ? `Welcome, ${esc(ACC.user?.username || '')}. We found decks or print settings stored on this browser. Choose what to import into your account.` : 'Import decks and printing/alignment settings stored in this browser into your account.'}</p>
+      <p class="hint">${auto ? `Welcome, ${esc(ACC.user?.username || '')}. Found decks or print settings on this device. Choose what to import into your account.` : 'Import decks and printing/alignment settings stored on this device into your account.'}</p>
       ${deckRows}
       ${mig.hasCustomSettings ? `<label class="check"><input type="checkbox" id="migIncludeSettings" ${defaultCheckSettings ? 'checked' : ''}> Import ${esc(settingsDesc)}</label>` : ''}
       ${hasBrowserItems ? `<label class="check"><input type="checkbox" id="migClearLocal"> Remove the old local browser copy after importing</label>` : ''}
@@ -17819,7 +17836,7 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
       <button type="submit" id="acctRegSubmit" class="primary">Create account</button>
       <p class="err" id="acctRegErr" role="alert"></p>
     </form>
-    ${localDecksCount ? `<p class="hint" style="margin-top:12px">You have ${localDecksCount} ${localDecksCount === 1 ? 'deck' : 'decks'} stored on this browser. After signing in, you can import them into your account.</p>` : ''}
+    ${localDecksCount ? `<p class="hint" style="margin-top:12px">You have ${localDecksCount} ${localDecksCount === 1 ? 'deck' : 'decks'} stored on this device. After signing in, you can import them into your account.</p>` : ''}
   </div>`, backLabel);
   $('#modal').classList.add('narrow');
 
@@ -18064,7 +18081,7 @@ async function initAccount() {
       await refreshProtectedGuestImageKeys();
       if (res.data.hasData) {
         try { await pullAccountFromServer({reload:false}); }
-        catch { ACC.syncStatus = 'error'; ACC.syncError = 'Offline — using cached copy.'; }
+        catch { ACC.syncStatus = 'error'; ACC.syncError = 'Offline. Using local copy.'; }
       } else {
         ACC.syncStatus = 'synced';
       }
@@ -18448,12 +18465,16 @@ if (tabGuideBtnPrint && tabGuideBtnCut) {
   tabGuideBtnPrint.onclick = () => {
     tabGuideBtnPrint.classList.add('active');
     tabGuideBtnCut.classList.remove('active');
+    tabGuideBtnPrint.setAttribute('aria-selected', 'true');
+    tabGuideBtnCut.setAttribute('aria-selected', 'false');
     $('#tabGuidePanePrint').style.display = 'block';
     $('#tabGuidePaneCut').style.display = 'none';
   };
   tabGuideBtnCut.onclick = () => {
     tabGuideBtnCut.classList.add('active');
     tabGuideBtnPrint.classList.remove('active');
+    tabGuideBtnCut.setAttribute('aria-selected', 'true');
+    tabGuideBtnPrint.setAttribute('aria-selected', 'false');
     $('#tabGuidePaneCut').style.display = 'block';
     $('#tabGuidePanePrint').style.display = 'none';
   };
@@ -18487,7 +18508,7 @@ $('#exportReview').addEventListener('click', async ev => {
     openReviewSettings(page);
     if (page === 'alignment') requestAnimationFrame(() => {
       const col = issue.side === 'back' ? $('#alignBackCol') : $('#alignFrontCol');
-      col?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      col?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' });
       const firstInput = issue.side === 'back' ? $('#input-backOffsetX') : $('#input-offsetX');
       firstInput?.focus();
     });
@@ -18582,13 +18603,22 @@ $('#toast').addEventListener('mouseleave', () => {
 $('#toast').addEventListener('focusout', () => {
   if ($('#toast').style.display === 'flex' && !$('#toast').contains(document.activeElement)) { clearTimeout(toastT); toastT = setTimeout(hideToast, Math.min(toastMs, 2500)); }
 });
+let busyReturnFocus = null;
 function busy(on, text) {
-  $('#busy').classList.toggle('on', on);
+  const busyEl = $('#busy'), wasOn = busyEl.classList.contains('on');
+  if (on && !wasOn) busyReturnFocus = document.activeElement;
+  busyEl.classList.toggle('on', on);
   const modalOn = $('#overlay').classList.contains('on');
-  for (const el of $$('header, main')) el.inert = !!on || modalOn;
+  for (const el of $$('header, main, #mbar')) el.inert = !!on || modalOn;
   $('#overlay').inert = !!on;
   if (text) $('#busyText').textContent = text;
   $('#busyBar').style.width = '0';
+  if (on && !wasOn) busyEl.focus({preventScroll:true});
+  if (!on && wasOn) {
+    const target = busyReturnFocus;
+    busyReturnFocus = null;
+    if (target?.isConnected && !target.closest('[inert]') && target !== document.body) target.focus({preventScroll:true});
+  }
 }
 function busyProgress(f, text) { $('#busyBar').style.width = (f*100).toFixed(1) + '%'; if (text) $('#busyText').textContent = text; }
 
@@ -18792,7 +18822,7 @@ function renderCutStatus() {
     el.innerHTML = `<div class="warn">This sheet uses registration marks for a Silhouette cutter, so trimmer guides are off.<div class="row" style="margin-top:6px"><button type="button" id="cutApply">Set up for hand cutting</button></div></div>`;
   } else if (L.fits && lowBleed) {
     // Grid-fit warning is already shown in #settingsForm; only flag low bleed here to avoid duplicate warnings.
-    el.innerHTML = `<div class="warn">Bleed is ${s.bleed} mm — increase it to at least ${best} mm for clean hand cutting.<div class="row" style="margin-top:6px"><button type="button" id="cutApply">Reset hand-cut layout</button></div></div>`;
+    el.innerHTML = `<div class="warn">Bleed is ${s.bleed} mm. Increase it to at least ${best} mm for clean hand cutting.<div class="row" style="margin-top:6px"><button type="button" id="cutApply">Reset hand-cut layout</button></div></div>`;
   } else {
     el.innerHTML = '';
   }

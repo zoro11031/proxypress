@@ -72,7 +72,7 @@
     S.settings = cleanSettings({...DEFAULTS, pageSize:'letter', orientation:'landscape', cols:10, rows:10, backs:false});
     renderAll(); showPreflight();
     await waitFor(() => latestPrintReview?.scopeKey === reviewKey() && latestPrintReview.issues.some(i => i.type === 'trim_clip'));
-    check('trim_clip keeps Review print setup and adds Auto-fit grid', $('[data-review-issue]')?.textContent === 'Review print setup' && $('[data-fix-issue]')?.textContent === 'Auto-fit grid');
+    check('trim_clip keeps Review print settings and adds Auto-fit grid', $('[data-review-issue]')?.textContent === 'Review print settings' && $('[data-fix-issue]')?.textContent === 'Auto-fit grid');
     check('settingsForm inline grid warning has Auto-fit cards button', !!$('#settingsForm [data-fix-fit]'));
     $('[data-fix-issue]').click();
     await waitFor(() => layout().fits && latestPrintReview?.scopeKey === reviewKey() && !latestPrintReview.issues.some(i => i.type === 'trim_clip'));

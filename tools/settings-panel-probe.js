@@ -43,7 +43,7 @@
     check('Clicking Color tab reveals Color controls and hides Sheet', visible($('#settingsPage-color')) && !visible($('#settingsPage-layout')));
     $('#tabNav-layout').click();
     check('No profile or layout pickers, one paper size', $$('#panelProfile, #alignProfile, #calProfileSel, #layoutPresetSel, #colorMenu').length === 0 && !$('#cameoPaperSize'));
-    check('Cut with is the first control and says it saves', !!$('#setupTop #btnCutModeCameo') && /saves automatically/.test($('#setupSavedNote').textContent));
+    check('Cut with is the first control and says it saves', !!$('#setupTop #btnCutModeCameo') && /save automatically/.test($('#setupSavedNote').textContent));
 
     change('#paperForm [data-k=pageSize]', 'a4');
     check('Paper edits the real setup', S.settings.pageSize === 'a4');
