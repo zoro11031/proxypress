@@ -2450,7 +2450,7 @@ body:not(.has-cards) #sidebarEmptyHint{display:none}
           <input type="checkbox" id="showBacks" checked style="display:none">
           <input type="checkbox" id="showCuts" style="display:none">
           <label class="row order-only" style="display:none"><input type="checkbox" id="orderShowBacks" style="width:auto"> Show double-faced backs</label>
-          <button type="button" id="btnShowPrintSetup" class="rail-toggle" aria-controls="printSettingsView" aria-expanded="false" title="Show settings (Ctrl+\)" aria-label="Show settings"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg></button>
+          <button type="button" id="btnShowPrintSetup" class="rail-toggle" aria-controls="printSettingsView" aria-expanded="false" title="Show settings (Ctrl+\)" aria-label="Show settings (Ctrl+\)"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg></button>
         </div>
       </div>
     </div>
@@ -6254,7 +6254,7 @@ async function openMpcPicker(target) {
     </div>
     <div class="art-picker-footer">
       <p class="hint" id="mpcStatus" role="status">Select an image to apply.</p>
-      ${!isBack && e && e.qty > 1 && copyCount === 1 ? `<label class="check" style="grid-column:auto;margin:0;font-size:12px"><input type="checkbox" id="pickerApplyAllCopies"> Apply to all ${e.qty} copies</label>` : ''}
+      ${!isBack && e && e.qty > 1 && copyCount > 0 && copyCount < e.qty ? `<label class="check" style="grid-column:auto;margin:0;font-size:12px"><input type="checkbox" id="pickerApplyAllCopies"> Apply to all ${e.qty} copies</label>` : ''}
       <button type="button" class="primary" id="btnApplyCandidate" disabled>${applyBtnLabel}</button>
     </div>`, target.backLabel);
   $('#modal').classList.add('art-picker-modal');
@@ -7417,7 +7417,7 @@ function renderDeckPicker() {
   const list = $('#dpList');
   if (!list) return;
   if (!saved.length) {
-    list.innerHTML = '<p class="dp-empty">No saved decks yet. Add cards in Quick print, then click Save as deck.</p>';
+    list.innerHTML = '<p class="dp-empty">No saved decks yet. Add cards in Quick print, then click Save deck.</p>';
     return;
   }
   if (!filtered.length) {
@@ -8355,7 +8355,7 @@ $('#btnModeReplace').onclick = () => {
   $('#listIn').focus();
 };
 $('#btnAddCards').onclick = () => openDeckImport();
-$('#btnMultiSelect').onclick = () => { S.multiSelect = !S.multiSelect; if (!S.multiSelect) selectedCopies.clear(); $('#btnMultiSelect').textContent = S.multiSelect ? 'Done' : 'Select cards'; $('#btnMultiSelect').setAttribute('aria-pressed', String(S.multiSelect)); syncCardSelection(); };
+$('#btnMultiSelect').onclick = () => { S.multiSelect = !S.multiSelect; if (!S.multiSelect) selectedCopies.clear(); $('#btnMultiSelect').textContent = S.multiSelect ? 'Done' : 'Select'; $('#btnMultiSelect').setAttribute('aria-pressed', String(S.multiSelect)); syncCardSelection(); };
 $('#btnFilterNeedsArt').onclick = () => {
   const issues=getPrintJobIssues(),slots=buildSlots(deck(),queueSettings());
   if(issues.length===1 && issues[0].cardback)return openMpcPicker({cardback:true});
@@ -8677,10 +8677,12 @@ function openModal(html, backLabel = '') {
   }
   $$('details.menu[open]').forEach(el => { el.open = false; });
   $('#modal').innerHTML = html; $('#modal').classList.remove('narrow', 'duplex', 'ask', 'cc-modal', 'import-modal', 'color-cal', 'art-picker-modal'); $('#overlay').classList.add('on');
+  for (const el of $$('header, main')) el.inert = true;
   const parent = modalParents.at(-1), back = $('#modal .hd [data-close]');
   if (parent && back) back.textContent = '← ' + parent.backLabel;
   labelModal();
-  modalFocusable()[0]?.focus();
+  const bdFocus = modalFocusable().find(el => el.closest('.bd'));
+  (bdFocus || modalFocusable()[0])?.focus();
 }
 // In-app replacements for prompt(): a dialog that resolves to the entered text, or to null on Cancel/Close.
 function askDialog(head, body, wire, headerCancel = 'Cancel') {
@@ -8778,6 +8780,7 @@ function closeModal(force = false) {
   const after = modalAfterClose; modalAfterClose = null; if (after) after();
   if (parent) { resumeModal(parent.frame); return true; }
   $('#overlay').classList.remove('on');
+  if (!$('#busy').classList.contains('on')) for (const el of $$('header, main')) el.inert = false;
   focusNavigationTarget(modalReturnFocus, $('#btnExport'));
   modalReturnFocus = null;
   return true;
@@ -8792,6 +8795,9 @@ $('#overlay').onclick = e => { if (e.target.id === 'overlay' || e.target.hasAttr
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
   if ($('#overlay').classList.contains('on')) { e.preventDefault(); closeModal(); return; }
+  const openMenu = $('details.menu[open]');
+  if (openMenu) { e.preventDefault(); openMenu.open = false; closeCtx(true); openMenu.querySelector(':scope > summary')?.focus(); return; }
+  if ($('#preflight')?.dataset.open === '1') { e.preventDefault(); closePreflight(); $('#btnPreflightToggle')?.focus(); return; }
   if ($('#ctx').classList.contains('on') || $('#deckMenu').open || $('#deckPicker').open) {
     const wasDeckMenu = $('#deckMenu').open, wasDeckPicker = $('#deckPicker').open;
     e.preventDefault(); closeCtx(true); $('#deckMenu').removeAttribute('open'); $('#deckPicker').removeAttribute('open');
@@ -9888,7 +9894,7 @@ async function openCardMaker(target) {
         <span class="hint" id="ccSaveHint" style="margin:0">${art ? '' : 'Optional: add artwork, or save as a text-only card.'}</span>
       </div>
       <div class="cc-footer-right">
-        <label class="check" style="margin-right:4px"><input type="checkbox" id="ccPngBleed" checked> Include bleed</label>
+        <label class="check" style="margin-right:4px"><input type="checkbox" id="ccPngBleed" checked> PNG bleed</label>
         <button id="ccExportPng">Download PNG</button>
         <button class="primary" id="ccSave">Save card</button>
       </div>
@@ -10512,7 +10518,7 @@ async function removeSelectedCopiesWithUndo() {
   selectionAnchor = null;
   if (!d.entries.length && S.multiSelect) {
     S.multiSelect = false;
-    $('#btnMultiSelect').textContent = 'Select cards';
+    $('#btnMultiSelect').textContent = 'Select';
     $('#btnMultiSelect').setAttribute('aria-pressed', 'false');
   }
   save(); renderAll();
@@ -13535,7 +13541,7 @@ async function drawPreview() {
   const backRot = faceRot(L, true), edge = s.duplexFlip === 'short' ? 'short-edge' : 'long-edge';
   const backTransform = backRot === 180 ? 'inverted 180°' : backRot ? `rotated ${Math.abs(backRot)}°` : 'not rotated';
   const backNote = back ? ` · back (${backTransform} for ${edge} feed)` : '';
-  el.innerHTML = `<span class="lbl">Page ${S.activeSheet + 1} · ${fmtMm(L.W)} × ${fmtMm(L.H)} mm${backNote}</span>${pRot ? '' : matRulers(L, z)}`;
+  el.innerHTML = `<span class="lbl">Sheet ${S.activeSheet + 1} · ${fmtMm(L.W)} × ${fmtMm(L.H)} mm${backNote}</span>${pRot ? '' : matRulers(L, z)}`;
   const lines = back ? [] : cachedGuideLines(L, page, s), reg = back ? {rects:[], lines:[]} : regMarks(L, s);
   const underLines = lines.filter(l => !l[6]), overLines = lines.filter(l => l[6]);
   const sw = Math.max(0.75, s.guideWidth*z);
@@ -13842,7 +13848,7 @@ $('#showCuts').onchange = e => {
   if (S.settings.silhouette) {
     e.target.checked = false;
     S.showCuts = false;
-    toast('Cut lines are disabled in Silhouette Cameo mode (plotter cuts the outline).');
+    toast('Cut lines are off when using a Silhouette cutter.');
     return;
   }
   S.showCuts = e.target.checked;
@@ -14695,7 +14701,8 @@ function reveal(el, open, {animate = true} = {}) {
     a.onfinish = a.oncancel = () => { el.style.removeProperty('display'); el.style.removeProperty('overflow'); };
   }
 }
-function syncPreflight(count, hasErrors = false) {
+function syncPreflight(count, hasErrors) {
+  if (hasErrors === undefined) hasErrors = S.mode !== 'order' && latestPrintReview?.scopeKey === reviewKey() && latestPrintReview?.errors?.length > 0;
   const strip = $('#preflight'), toggle = $('#btnPreflightToggle'), body = $('#preflightBody');
   strip.hidden = !deck()?.entries.length;
   toggle.hidden = !count;
@@ -15774,8 +15781,8 @@ function openDuplexWizard(state = {}, backLabel = '') {
     $('#duplexPass1Pill').className = `duplex-pass-pill${inPass2 ? ' done' : ' on'}`;
     $('#duplexPass1Pill').textContent = inPass2 ? '✓ Pass 1 · Applied' : 'Pass 1 · Initial scan';
     $('#duplexPass2Pill').className = `duplex-pass-pill${inPass2 ? ' on' : ''}`;
-    $('#duplexWizardStep2H').textContent = inPass2 ? '2. Print Pass 2 test' : '2. Print Pass 1 test';
-    $('#duplexWizardStep3H').textContent = inPass2 ? '3. Scan Pass 2 & refine' : '3. Scan Pass 1 & apply';
+    $('#duplexWizardStep2H').textContent = inPass2 ? 'Print Pass 2 test' : 'Print Pass 1 test';
+    $('#duplexWizardStep3H').textContent = inPass2 ? 'Scan or enter Pass 2 holes' : 'Scan or enter Pass 1 holes';
     $('#duplexWizardApply').textContent = inPass2 ? 'Apply Pass 2 refinement' : 'Apply Pass 1';
     $('#duplexWizardTestNote').hidden = !hasBack;
     $('#duplexWizardTestNoteVals').textContent = baseText;
@@ -18115,7 +18122,7 @@ function syncInspectorAccess() {
   if (btn) {
     const lbl = shown ? 'Hide settings' : 'Show settings';
     btn.title = `${lbl} (Ctrl+\\)`;
-    btn.setAttribute('aria-label', lbl);
+    btn.setAttribute('aria-label', `${lbl} (Ctrl+\\)`);
     btn.setAttribute('aria-expanded', String(shown));
   }
   $('#btnOrderShowSettings')?.setAttribute('aria-expanded', String(shown));
@@ -18577,7 +18584,9 @@ $('#toast').addEventListener('focusout', () => {
 });
 function busy(on, text) {
   $('#busy').classList.toggle('on', on);
-  for (const el of $$('header, main')) el.inert = !!on;
+  const modalOn = $('#overlay').classList.contains('on');
+  for (const el of $$('header, main')) el.inert = !!on || modalOn;
+  $('#overlay').inert = !!on;
   if (text) $('#busyText').textContent = text;
   $('#busyBar').style.width = '0';
 }
