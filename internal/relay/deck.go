@@ -58,11 +58,11 @@ func (c *Client) Deck(ctx context.Context, rawURL string) (int, []byte, error) {
 		siteTitle = "Archidekt"
 	}
 
-	val, _ := c.cache.Do(key, func() (any, error) {
+	val, doErr := c.cache.Do(key, func() (any, error) {
 		if hit, ok := c.cache.GetString(key, config.DeckTTL); ok {
 			return deckResult{status: http.StatusOK, body: []byte(hit)}, nil
 		}
-		reqCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		reqCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 		defer cancel()
 
 		req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, apiURL, nil)
@@ -215,6 +215,9 @@ func (c *Client) Deck(ctx context.Context, rawURL string) (int, []byte, error) {
 		c.cache.PutString(key, string(out))
 		return deckResult{status: http.StatusOK, body: out}, nil
 	})
-	res := val.(deckResult)
+	res, ok := val.(deckResult)
+	if doErr != nil || !ok {
+		return http.StatusBadGateway, []byte(`{"message":"Could not reach ` + siteTitle + `"}`), nil
+	}
 	return res.status, res.body, nil
 }

@@ -5,6 +5,7 @@
 package relay
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -85,18 +86,28 @@ func defaultOr(v, fallback string) string {
 	return fallback
 }
 
-func (c *Client) waitSFSlot() {
+func (c *Client) waitSFSlot(ctx context.Context) error {
 	if c.sfDelay <= 0 {
-		return
+		return nil
 	}
 	c.sfMu.Lock()
 	defer c.sfMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if !c.sfLast.IsZero() {
 		if wait := c.sfDelay - time.Since(c.sfLast); wait > 0 {
-			time.Sleep(wait)
+			timer := time.NewTimer(wait)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return ctx.Err()
+			case <-timer.C:
+			}
 		}
 	}
 	c.sfLast = time.Now()
+	return nil
 }
 
 // ReadUpstream reads at most limit bytes from r, returning an error if exceeded.

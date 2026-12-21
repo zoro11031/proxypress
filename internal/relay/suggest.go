@@ -40,11 +40,11 @@ func (c *Client) Suggestions(ctx context.Context, slug string) (int, []byte, err
 		return http.StatusOK, hit, nil
 	}
 
-	val, _ := c.cache.Do(key, func() (any, error) {
+	val, doErr := c.cache.Do(key, func() (any, error) {
 		if hit, ok := c.cache.GetRaw(key, config.SearchTTL); ok {
 			return suggestResult{status: http.StatusOK, body: hit}, nil
 		}
-		reqCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		reqCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
 		defer cancel()
 
 		req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, fmt.Sprintf("%s/pages/cards/%s.json", c.edhrecBase, slug), nil)
@@ -131,6 +131,9 @@ func (c *Client) Suggestions(ctx context.Context, slug string) (int, []byte, err
 		c.cache.PutRaw(key, out)
 		return suggestResult{status: http.StatusOK, body: out}, nil
 	})
-	res := val.(suggestResult)
+	res, ok := val.(suggestResult)
+	if doErr != nil || !ok {
+		return http.StatusBadGateway, []byte(`{"message":"Suggestions are unavailable right now"}`), nil
+	}
 	return res.status, res.body, nil
 }

@@ -202,3 +202,21 @@ func TestConnListenerCap(t *testing.T) {
 	_ = s4.Close()
 	_ = c4.Close()
 }
+
+func TestShareRelayRoutesClassifiedAsAPI(t *testing.T) {
+	tok := "abcdefghijklmnopqrstuvwxyzABCDEF"
+	for _, sub := range []string{"/sf/cards/named", "/mpc/2/sources/", "/deck", "/suggest/sol-ring"} {
+		route := "/share/" + tok + sub
+		if got := TierForRoute(route, "GET"); got != TierAPI {
+			t.Errorf("TierForRoute(%q) = %q, want %q", route, got, TierAPI)
+		}
+		if !IsAPIRoute(route) {
+			t.Errorf("IsAPIRoute(%q) = false, want true", route)
+		}
+	}
+	for _, route := range []string{"/share/" + tok, "/share/" + tok + "/", "/share/short/sf/cards/named", "/share/" + tok + "/other"} {
+		if got := TierForRoute(route, "GET"); got != TierGeneral {
+			t.Errorf("TierForRoute(%q) = %q, want %q", route, got, TierGeneral)
+		}
+	}
+}

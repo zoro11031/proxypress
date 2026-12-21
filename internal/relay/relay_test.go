@@ -313,3 +313,113 @@ func TestDeckRelayUseNumberAndZeroQuantity(t *testing.T) {
 		t.Fatalf("archidekt numeric formatting failed: st=%d raw=%s", st, raw)
 	}
 }
+
+func TestCoalescedCallerSurvivesLeaderCancellation(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		time.Sleep(150 * time.Millisecond)
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	}))
+	defer srv.Close()
+
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{MPCBase: srv.URL, ScryfallDelay: -1})
+
+	leaderCtx, cancel := context.WithCancel(context.Background())
+	go func() {
+		time.Sleep(40 * time.Millisecond)
+		cancel()
+	}()
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		_, _, _ = rc.MPC(leaderCtx, http.MethodGet, "2/sources/", nil)
+	}()
+	time.Sleep(10 * time.Millisecond)
+	st, body, _ := rc.MPC(context.Background(), http.MethodGet, "2/sources/", nil)
+	wg.Wait()
+	if st != http.StatusOK || string(body) != `{"ok":true}` {
+		t.Fatalf("coalesced caller got status=%d body=%q after leader canceled", st, body)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("expected 1 upstream call, got %d", calls.Load())
+	}
+}
+
+func TestDeckAndSuggestionsFailedFlightReturn502(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"name":"ok","similar":[]}`))
+	}))
+	defer srv.Close()
+
+	for _, tc := range []struct {
+		name string
+		key  string
+		call func(rc *Client) (int, []byte, error)
+	}{
+		{"suggest", "suggest:sol-ring", func(rc *Client) (int, []byte, error) {
+			return rc.Suggestions(context.Background(), "sol-ring")
+		}},
+		{"deck", "deck:v2:moxfield:abc123", func(rc *Client) (int, []byte, error) {
+			return rc.Deck(context.Background(), "https://moxfield.com/decks/abc123")
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+			rc := New(c, Options{EDHRECBase: srv.URL, MoxfieldBase: srv.URL, ScryfallDelay: -1})
+
+			started := make(chan struct{})
+			release := make(chan struct{})
+			leaderDone := make(chan struct{})
+			go func() {
+				defer close(leaderDone)
+				defer func() { _ = recover() }()
+				_, _ = c.Do(tc.key, func() (any, error) {
+					close(started)
+					<-release
+					panic("leader failed")
+				})
+			}()
+			<-started
+
+			type result struct {
+				status int
+				body   []byte
+			}
+			resCh := make(chan result, 1)
+			go func() {
+				st, body, _ := tc.call(rc)
+				resCh <- result{st, body}
+			}()
+			time.Sleep(100 * time.Millisecond)
+			close(release)
+			<-leaderDone
+
+			select {
+			case res := <-resCh:
+				var obj map[string]string
+				if res.status != http.StatusBadGateway || json.Unmarshal(res.body, &obj) != nil || obj["message"] == "" {
+					t.Fatalf("expected 502 JSON error, got status=%d body=%q", res.status, res.body)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("timed out waiting for coalesced caller")
+			}
+		})
+	}
+}
+
+func TestWaitSFSlotHonorsContext(t *testing.T) {
+	rc := New(cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour), Options{ScryfallDelay: 2 * time.Second})
+	if err := rc.waitSFSlot(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	err := rc.waitSFSlot(ctx)
+	if err == nil || time.Since(start) > time.Second {
+		t.Fatalf("expected prompt context error, got err=%v after %v", err, time.Since(start))
+	}
+}

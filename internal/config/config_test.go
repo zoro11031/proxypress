@@ -206,3 +206,14 @@ func TestDesktopFlagsAndEnv(t *testing.T) {
 		t.Fatalf("expected DESKTOP=1 to enable desktop defaults: %+v", cfgEnv)
 	}
 }
+
+func TestClientIPMultipleForwardedForHeaders(t *testing.T) {
+	priv := ParseProxyTrust("private")
+	h := http.Header{}
+	// A client-supplied header precedes the header added by the trusted proxy.
+	h.Add("X-Forwarded-For", "1.2.3.4")
+	h.Add("X-Forwarded-For", "203.0.113.10")
+	if got := priv.ClientIP("127.0.0.1:4444", h); got != "203.0.113.10" {
+		t.Fatalf("expected rightmost untrusted hop 203.0.113.10 across headers, got %q", got)
+	}
+}

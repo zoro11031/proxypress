@@ -3,12 +3,14 @@
 package httpserver
 
 import (
+	"bufio"
 	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,6 +18,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"proxypress/internal/auth"
 	"proxypress/internal/cache"
@@ -601,5 +604,70 @@ func TestDesktopModeRoutesAndChunkedPost(t *testing.T) {
 	resp, _ = chunkedReq("/mpc/2/editorSearch/", oversized)
 	if resp.StatusCode != http.StatusRequestEntityTooLarge {
 		t.Fatalf("expected 413 for oversized chunked /mpc/2/editorSearch/, got %d", resp.StatusCode)
+	}
+}
+
+func TestPublicShareRelayRateLimitIsJSON(t *testing.T) {
+	_, ts := setupTestEnv(t, func(cfg *config.Config) {
+		cfg.RateLimitEnabled = true
+		cfg.RateLimitRPM = 1000
+		cfg.RateLimitGlobalRPM = 10000
+		cfg.RateLimitAPIRPM = 1
+	})
+	url := ts.URL + "/share/abcdefghijklmnopqrstuvwxyzABCDEF/sf/cards/named?exact=x"
+	limited := false
+	for i := 0; i < 5 && !limited; i++ {
+		resp, raw := doReq(t, &http.Client{}, "GET", url, nil, nil)
+		if resp.StatusCode == http.StatusTooManyRequests {
+			limited = true
+			if !strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") || !strings.Contains(string(raw), "Rate limited") {
+				t.Fatalf("expected JSON 429, got type=%q body=%q", resp.Header.Get("Content-Type"), raw)
+			}
+		}
+	}
+	if !limited {
+		t.Fatal("expected API tier rate limit on public share relay route")
+	}
+}
+
+func TestSuggestRefusalIsJSON(t *testing.T) {
+	_, ts := setupTestEnv(t, func(cfg *config.Config) { cfg.BasicAuth = "admin:pw123" })
+	resp, raw := doReq(t, &http.Client{}, "GET", ts.URL+"/suggest/sol-ring", nil, nil)
+	if resp.StatusCode != http.StatusUnauthorized || !strings.Contains(string(raw), "Signed out") ||
+		!strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") {
+		t.Fatalf("expected JSON 401, got %d type=%q body=%q", resp.StatusCode, resp.Header.Get("Content-Type"), raw)
+	}
+}
+
+func TestLoginAndMPCPostRequireContentLength(t *testing.T) {
+	_, loginTS := setupTestEnv(t, func(cfg *config.Config) { cfg.Password = "secret" })
+	_, mpcTS := setupTestEnv(t, nil)
+	loginHost := strings.TrimPrefix(loginTS.URL, "http://")
+	mpcHost := strings.TrimPrefix(mpcTS.URL, "http://")
+	for _, tc := range []struct{ name, host, head string }{
+		{"login without length", loginHost, "POST /login HTTP/1.1\r\nHost: " + loginHost + "\r\nContent-Type: application/x-www-form-urlencoded\r\n\r\n"},
+		{"login chunked", loginHost, "POST /login HTTP/1.1\r\nHost: " + loginHost + "\r\nContent-Type: application/x-www-form-urlencoded\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"},
+		{"mpc without length", mpcHost, "POST /mpc/2/editorSearch/ HTTP/1.1\r\nHost: " + mpcHost + "\r\nContent-Type: application/json\r\n\r\n"},
+		{"mpc chunked", mpcHost, "POST /mpc/2/editorSearch/ HTTP/1.1\r\nHost: " + mpcHost + "\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			conn, err := net.Dial("tcp", tc.host)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer conn.Close()
+			_ = conn.SetDeadline(time.Now().Add(5 * time.Second))
+			if _, err := conn.Write([]byte(tc.head)); err != nil {
+				t.Fatal(err)
+			}
+			resp, err := http.ReadResponse(bufio.NewReader(conn), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != http.StatusLengthRequired || !resp.Close {
+				t.Fatalf("expected 411 with Connection: close, got %d close=%v", resp.StatusCode, resp.Close)
+			}
+		})
 	}
 }

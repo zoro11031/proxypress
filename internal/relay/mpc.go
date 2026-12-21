@@ -53,7 +53,7 @@ func (c *Client) MPC(ctx context.Context, method, pathWithQuery string, body []b
 		if hit, ok := c.cache.GetString(key, config.MPCTTL); ok {
 			return mpcResult{status: http.StatusOK, data: []byte(hit)}, nil
 		}
-		reqCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		reqCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 60*time.Second)
 		defer cancel()
 
 		var bodyReader *bytes.Reader

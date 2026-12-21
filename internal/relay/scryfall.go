@@ -25,10 +25,12 @@ var (
 
 // Scryfall sends a single 100ms-paced request to api.scryfall.com.
 func (c *Client) Scryfall(ctx context.Context, pathWithQuery string, body any) (int, []byte, error) {
-	c.waitSFSlot()
-
 	reqCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
+
+	if err := c.waitSFSlot(reqCtx); err != nil {
+		return 0, nil, err
+	}
 
 	method := http.MethodGet
 	var reqBody *bytes.Reader
@@ -255,7 +257,7 @@ func (c *Client) ScryfallGet(ctx context.Context, pathWithQuery string) (status 
 			if hit, ok := c.cache.GetRaw(ckey, ttl); ok {
 				return sfGetResult{status: http.StatusOK, raw: hit}, nil
 			}
-			st, raw, err := c.Scryfall(ctx, pathWithQuery, nil)
+			st, raw, err := c.Scryfall(context.WithoutCancel(ctx), pathWithQuery, nil)
 			if err != nil {
 				return nil, err
 			}
@@ -326,7 +328,7 @@ func (c *Client) Symbol(ctx context.Context, name string) ([]byte, bool, error) 
 		if hit, ok := c.cache.GetString(ckey, config.SymbolTTL); ok {
 			return []byte(hit), nil
 		}
-		body, err := c.fetchSymbol(ctx, name)
+		body, err := c.fetchSymbol(context.WithoutCancel(ctx), name)
 		if err != nil {
 			return nil, err
 		}
@@ -344,7 +346,9 @@ func (c *Client) fetchSymbol(ctx context.Context, name string) ([]byte, error) {
 	defer cancel()
 
 	if name == "index.json" {
-		c.waitSFSlot()
+		if err := c.waitSFSlot(reqCtx); err != nil {
+			return nil, err
+		}
 		req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, c.scryfallBase+"/symbology", nil)
 		if err != nil {
 			return nil, err

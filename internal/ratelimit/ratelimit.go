@@ -7,6 +7,7 @@ package ratelimit
 import (
 	"container/list"
 	"net"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -28,8 +29,20 @@ const (
 	TierAuth    Tier = "auth"
 )
 
+var shareRelayRouteRe = regexp.MustCompile(`^/share/[A-Za-z0-9_-]{32}(/(?:sf|mpc|suggest)/.*|/deck)$`)
+
+// normalizeShareRoute strips the /share/<token> prefix from public share relay
+// routes so they are classified like their non-share counterparts.
+func normalizeShareRoute(route string) string {
+	if m := shareRelayRouteRe.FindStringSubmatch(route); m != nil {
+		return m[1]
+	}
+	return route
+}
+
 // TierForRoute maps an HTTP route and method to its rate-limit tier.
 func TierForRoute(route, method string) Tier {
+	route = normalizeShareRoute(route)
 	switch route {
 	case "/login", "/logout", "/account/login", "/account/register", "/account/logout", "/account/password":
 		return TierAuth
@@ -53,6 +66,7 @@ func TierForRoute(route, method string) Tier {
 
 // IsAPIRoute reports whether a 429 response for route should be JSON-formatted.
 func IsAPIRoute(route string) bool {
+	route = normalizeShareRoute(route)
 	for _, prefix := range []string{"/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account", "/suggest/"} {
 		if strings.HasPrefix(route, prefix) {
 			return true

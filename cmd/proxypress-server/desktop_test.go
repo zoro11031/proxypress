@@ -14,11 +14,31 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"proxypress/internal/config"
 )
+
+// lockedBuffer is a bytes.Buffer safe for concurrent writes from the child
+// process copier and reads from the test goroutine.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
 
 var readyLineRe = regexp.MustCompile(`^PROXYPRESS_READY (http://127\.0\.0\.1:(\d+))$`)
 
@@ -76,20 +96,23 @@ func TestDesktopSidecarLifecycleAndRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var stderr bytes.Buffer
+	var stderr lockedBuffer
 	cmd.Stderr = &stderr
 
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start desktop server: %v", err)
 	}
-	exited := false
+	// Only this goroutine calls cmd.Wait, so cleanup and the test body never race on it.
+	waitDone := make(chan error, 1)
+	go func() {
+		waitDone <- cmd.Wait()
+	}()
+	var exited bool
 	t.Cleanup(func() {
 		_ = stdin.Close()
 		if !exited {
-			if cmd.Process != nil {
-				_ = cmd.Process.Kill()
-			}
-			_ = cmd.Wait()
+			_ = cmd.Process.Kill()
+			<-waitDone
 		}
 	})
 
@@ -115,7 +138,9 @@ func TestDesktopSidecarLifecycleAndRoutes(t *testing.T) {
 	}
 	baseURL := m[1]
 
-	client := &http.Client{Timeout: 5 * time.Second}
+	transport := &http.Transport{}
+	client := &http.Client{Timeout: 5 * time.Second, Transport: transport}
+	defer transport.CloseIdleConnections()
 
 	// Health check and app page work.
 	resp, err := client.Get(baseURL + "/healthz")
@@ -193,16 +218,14 @@ func TestDesktopSidecarLifecycleAndRoutes(t *testing.T) {
 		t.Fatalf("expected 413 for oversized chunked /sf/cards/collection, got %d", st)
 	}
 
-	// Closing stdin must trigger graceful shutdown with exit code 0.
+	// Closing stdin must trigger graceful shutdown with exit code 0. Idle
+	// keep-alive connections are closed first so they cannot delay shutdown.
+	client.CloseIdleConnections()
 	if err := stdin.Close(); err != nil {
 		t.Fatal(err)
 	}
-	waitCh := make(chan error, 1)
-	go func() {
-		waitCh <- cmd.Wait()
-	}()
 	select {
-	case err := <-waitCh:
+	case err := <-waitDone:
 		exited = true
 		if err != nil {
 			t.Fatalf("expected clean exit on stdin EOF, got err=%v stderr=%s", err, stderr.String())

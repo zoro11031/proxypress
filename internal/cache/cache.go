@@ -164,6 +164,12 @@ func (c *Cache) removeMemoryLocked(e *entry) {
 }
 
 func (c *Cache) memoryPut(key string, raw []byte) {
+	c.memoryPutAt(key, raw, time.Now())
+}
+
+// memoryPutAt stores raw with an explicit creation time so entries promoted
+// from disk keep their original age instead of restarting the TTL.
+func (c *Cache) memoryPutAt(key string, raw []byte, createdAt time.Time) {
 	// Skip oversized items so a single large payload cannot evict the whole memory LRU.
 	if int64(len(raw)) > maxMemItemBytes || int64(len(raw)) > c.maxMemBytes {
 		c.mu.Lock()
@@ -179,14 +185,14 @@ func (c *Cache) memoryPut(key string, raw []byte) {
 	if e, ok := c.memory[key]; ok {
 		c.memBytes -= int64(len(e.raw))
 		e.raw = raw
-		e.createdAt = time.Now()
+		e.createdAt = createdAt
 		c.memBytes += int64(len(e.raw))
 		c.lru.MoveToFront(e.element)
 	} else {
 		e = &entry{
 			key:       key,
 			raw:       raw,
-			createdAt: time.Now(),
+			createdAt: createdAt,
 		}
 		e.element = c.lru.PushFront(e)
 		c.memory[key] = e
@@ -197,21 +203,21 @@ func (c *Cache) memoryPut(key string, raw []byte) {
 	}
 }
 
-func (c *Cache) diskGet(key string, ttl time.Duration) ([]byte, bool) {
+func (c *Cache) diskGet(key string, ttl time.Duration) ([]byte, time.Time, bool) {
 	path := c.diskPath(key)
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() {
-		return nil, false
+		return nil, time.Time{}, false
 	}
 	if ttl > 0 && time.Since(info.ModTime()) > ttl {
 		_ = os.Remove(path)
-		return nil, false
+		return nil, time.Time{}, false
 	}
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return nil, false
+		return nil, time.Time{}, false
 	}
-	return raw, true
+	return raw, info.ModTime(), true
 }
 
 func (c *Cache) diskPut(key string, raw []byte) {
@@ -331,11 +337,11 @@ func (c *Cache) GetRaw(key string, ttl time.Duration) (json.RawMessage, bool) {
 	if raw, ok := c.memoryGet(key, ttl); ok {
 		return json.RawMessage(raw), true
 	}
-	raw, ok := c.diskGet(key, ttl)
+	raw, modTime, ok := c.diskGet(key, ttl)
 	if !ok {
 		return nil, false
 	}
-	c.memoryPut(key, raw)
+	c.memoryPutAt(key, raw, modTime)
 	return json.RawMessage(raw), true
 }
 
@@ -350,11 +356,11 @@ func (c *Cache) GetString(key string, ttl time.Duration) (string, bool) {
 	if raw, ok := c.memoryGet(key, ttl); ok {
 		return string(raw), true
 	}
-	raw, ok := c.diskGet(key, ttl)
+	raw, modTime, ok := c.diskGet(key, ttl)
 	if !ok {
 		return "", false
 	}
-	c.memoryPut(key, raw)
+	c.memoryPutAt(key, raw, modTime)
 	return string(raw), true
 }
 

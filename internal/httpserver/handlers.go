@@ -198,7 +198,7 @@ func (h *Handler) refuse(w http.ResponseWriter, r *http.Request, rateLimited boo
 		return
 	}
 	path := r.URL.Path
-	for _, p := range []string{"/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account"} {
+	for _, p := range []string{"/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account", "/suggest/"} {
 		if strings.HasPrefix(path, p) {
 			h.send(w, r, http.StatusUnauthorized, []byte(`{"name":"Signed out","message":"Sign in again"}`), "application/json")
 			return
@@ -527,6 +527,10 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rawLen := strings.TrimSpace(r.Header.Get("Content-Length"))
+	if len(r.TransferEncoding) > 0 || rawLen == "" {
+		h.sendLengthRequired(w, r)
+		return
+	}
 	var length int64
 	if rawLen != "" {
 		parsed, err := strconv.ParseInt(rawLen, 10, 64)
@@ -1194,6 +1198,11 @@ func (h *Handler) handleArt(w http.ResponseWriter, r *http.Request, route string
 	h.sendJSON(w, r, http.StatusOK, map[string]int64{"id": artID})
 }
 
+func (h *Handler) sendLengthRequired(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Connection", "close")
+	h.send(w, r, http.StatusLengthRequired, []byte("Content-Length header is required."), "text/plain")
+}
+
 func (h *Handler) handleMPC(w http.ResponseWriter, r *http.Request, pathWithQuery string) {
 	subPath := pathWithQuery[len("/mpc/"):]
 	// Check route allowlist before reading body or touching upstream.
@@ -1205,6 +1214,10 @@ func (h *Handler) handleMPC(w http.ResponseWriter, r *http.Request, pathWithQuer
 	if r.Method == http.MethodPost {
 		rawLen := strings.TrimSpace(r.Header.Get("Content-Length"))
 		var kind bodyReadKind
+		if !h.cfg.Desktop && (len(r.TransferEncoding) > 0 || rawLen == "") {
+			h.sendLengthRequired(w, r)
+			return
+		}
 		if h.cfg.Desktop && (len(r.TransferEncoding) > 0 || (rawLen == "" && r.ContentLength < 0)) {
 			body, kind = readLimitDeadline(w, r, config.MaxBody, h.cfg.BodyReadTimeout)
 		} else {

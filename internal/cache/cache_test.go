@@ -271,3 +271,28 @@ func TestPruneDiskTempFilesAndOrdering(t *testing.T) {
 		}
 	}
 }
+
+func TestDiskPromotionKeepsOriginalAge(t *testing.T) {
+	dir := t.TempDir()
+	c := NewWithLimits(dir, 1024*1024, 100, time.Hour)
+	c.PutString("aged", "value")
+	old := time.Now().Add(-40 * time.Minute)
+	if err := os.Chtimes(c.diskPath("aged"), old, old); err != nil {
+		t.Fatal(err)
+	}
+
+	reopened := NewWithLimits(dir, 1024*1024, 100, time.Hour)
+	if got, ok := reopened.GetString("aged", time.Hour); !ok || got != "value" {
+		t.Fatalf("expected disk hit, got %q ok=%v", got, ok)
+	}
+	reopened.mu.Lock()
+	created := reopened.memory["aged"].createdAt
+	reopened.mu.Unlock()
+	if created.Sub(old).Abs() > time.Second {
+		t.Fatalf("promoted entry createdAt = %v, want disk mtime %v", created, old)
+	}
+	// 40 minutes old with a 30 minute TTL must now miss in memory as well.
+	if _, ok := reopened.GetString("aged", 30*time.Minute); ok {
+		t.Fatal("promoted entry outlived its original TTL")
+	}
+}

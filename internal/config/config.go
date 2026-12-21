@@ -151,7 +151,7 @@ func (pt ProxyTrust) ClientIP(remoteAddr string, headers http.Header) string {
 		}
 	}
 	if headers != nil {
-		if xff := headers.Get("X-Forwarded-For"); xff != "" {
+		if xff := strings.Join(headers.Values("X-Forwarded-For"), ","); xff != "" {
 			var validHops []string
 			for _, part := range strings.Split(xff, ",") {
 				hop := strings.TrimSpace(part)

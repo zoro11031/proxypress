@@ -96,10 +96,10 @@ func main() {
 		fmt.Fprintf(os.Stdout, "PROXYPRESS_READY http://%s\n", net.JoinHostPort(readyHost, strconv.Itoa(actualPort)))
 	} else {
 		displayHost := cfg.Host
-		if config.IsLocalHost(cfg.Host) || cfg.Host == "0.0.0.0" || cfg.Host == "" {
+		if config.IsLocalHost(cfg.Host) || cfg.Host == "0.0.0.0" || cfg.Host == "::" || cfg.Host == "" {
 			displayHost = "localhost"
 		}
-		serverURL := fmt.Sprintf("http://%s:%d/", displayHost, actualPort)
+		serverURL := "http://" + net.JoinHostPort(displayHost, strconv.Itoa(actualPort)) + "/"
 		mode := ""
 		if cfg.Password != "" {
 			mode = " (password page)"
@@ -138,7 +138,9 @@ func main() {
 		}
 	case <-ctx.Done():
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		_ = srv.Shutdown(shutdownCtx)
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			_ = srv.Close()
+		}
 		cancel()
 		if err := <-serveErr; err != nil {
 			fmt.Fprintf(os.Stderr, "server shutdown error: %v\n", err)
