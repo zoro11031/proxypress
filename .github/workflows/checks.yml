@@ -37,12 +37,9 @@ jobs:
           npm run pack
       - name: Server and release checks
         run: |
-          node tools/desktop-server-check.js
+          PROXYPRESS_SERVER_BIN="$PWD/electron/bin/proxypress-server" node tools/desktop-server-check.js
           node tools/release-check.js
           xvfb-run -a node tools/electron-offline-check.js
-          python3 tools/shares-check.py
-          python3 tools/accounts-check.py
-          python3 tools/ddos-check.py
       - name: Workspace regression checks
         run: node tools/overhaul-check.js
       - name: Keep check logs

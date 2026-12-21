@@ -27,9 +27,9 @@ The edge is the end-to-end flow. Deck import, art search, card maker, sheet layo
 - **Where it runs:** self-hosted in Docker with an optional password and share links, or as a desktop build (Electron) for Windows and Linux.
 
 ## Capabilities and Constraints
-- The app is one HTML file with inline CSS and JS, plus a Python standard-library server. No build step, no framework, no npm, no new CDN scripts.
+- The frontend is one HTML file with inline CSS and JS, with no frontend build step, no framework, and no new CDN scripts. A static Go server (`cmd/proxypress-server`) serves both Docker/self-hosted deployments and the Electron desktop app.
 - **Must work fully offline.** The desktop builds run without internet for the app itself, so fonts and assets must be bundled locally (jsPDF already is). Remote font services are not allowed.
-- A strict CSP is generated from hashes of the inline scripts. No inline event handlers, no `eval`. New external hosts must be added to `page_csp`.
+- A strict CSP is generated from hashes of the inline scripts. No inline event handlers, no `eval`. New external hosts must be added to `PageCSP` in `internal/httpserver/assets.go`.
 - **Phone must work well.** The mobile layout gets the same care as desktop.
 - **The UI stays dark.** The white sheet preview is the brightest thing on screen.
 - Settings and decks live in IndexedDB. A renamed or removed setting must be migrated in `cleanSettings`.

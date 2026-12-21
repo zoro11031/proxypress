@@ -104,13 +104,15 @@ function owns(port) {
 }
 
 (async () => {
-  let server, browser, rc = 2, verdict = false;
+  let server, browser, builtBin = null, rc = 2, verdict = false;
   const dialogs = [];
   const stop = () => {
     for (const p of [browser, server]) { try { p && p.kill(); } catch {} }
     try { fs.rmSync(PROF, {recursive: true, force: true}); } catch {}
+    if (builtBin) { const b = builtBin; builtBin = null; try { fs.rmSync(b, {force: true}); } catch {} }
   };
   process.on('exit', stop);
+  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { stop(); process.exit(sig === 'SIGINT' ? 130 : 143); });
   // Ref'd on purpose: see the note at the top of this file. This is the only
   // thing standing between a probe that never settles and an exit 0 with an
   // empty log.
@@ -138,10 +140,18 @@ function owns(port) {
       const customCmd = (process.env.PROXYPRESS_SERVER_CMD || '').trim();
       let cmdBin, cmdArgs;
       if (customCmd) {
-        [cmdBin, ...cmdArgs] = [...customCmd.split(/\s+/), String(sp)];
+        if (fs.existsSync(customCmd)) {
+          cmdBin = customCmd;
+          cmdArgs = [String(sp)];
+        } else {
+          [cmdBin, ...cmdArgs] = [...customCmd.split(/\s+/), String(sp)];
+        }
       } else {
-        const bin = path.join(os.tmpdir(), 'proxypress-server-check');
-        execFileSync('go', ['build', '-o', bin, './cmd/proxypress-server'], {stdio: 'inherit'});
+        const binExt = process.platform === 'win32' ? '.exe' : '';
+        const bin = path.join(os.tmpdir(), `proxypress-server-check-${process.pid}${binExt}`);
+        const goBin = process.env.GO_BIN || 'go';
+        builtBin = bin;
+        execFileSync(goBin, ['build', '-o', bin, './cmd/proxypress-server'], {stdio: 'inherit'});
         cmdBin = bin;
         cmdArgs = [String(sp)];
       }

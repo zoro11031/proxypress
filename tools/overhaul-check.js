@@ -6,10 +6,10 @@
 // The core tier runs on every push: the workspace, the order path, saving and the
 // export snapshots. --full adds the export geometry, double-sided maths and
 // feature checks, which change rarely and are run before a release.
-// Probes that need a live server (instance-art, shared-view) run from
-// art-check.py and shares-check.py; orientation-offset is a measurement tool
-// read by offset-frames.py. Neither belongs here.
-const {spawn}=require('node:child_process');
+// Probes that need a live server (instance-art, shared-view) run separately
+// (for example via console-check.js or shares-check.py --browser);
+// orientation-offset is a measurement tool read by offset-frames.py. Neither belongs here.
+const {spawn,execFileSync}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const argv=process.argv.slice(2), flag=name=>argv.includes(name), value=name=>{const i=argv.indexOf(name);return i<0?null:argv[i+1];};
 const positional=argv.filter((arg,i)=>!arg.startsWith('--')&&!['--jobs','--only'].includes(argv[i-1]));
@@ -78,17 +78,21 @@ const full=[
 let checks=flag('--full')?[...core,...full]:core;
 if(value('--only')){const only=new Set(value('--only').split(','));checks=[...core,...full].filter(([name])=>only.has(name));}
 const jobs=Math.max(1,Number(value('--jobs'))||Math.min(4,os.cpus().length));
-const run=(check,retried=false)=>new Promise((resolve,reject)=>{
+let builtServerBin=null;
+const cleanupServerBin=()=>{if(!builtServerBin)return;const target=builtServerBin;builtServerBin=null;try{fs.rmSync(target,{force:true});}catch{}};
+process.on('exit',cleanupServerBin);
+for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{cleanupServerBin();process.exit(sig==='SIGINT'?130:143);});
+const run=(check,childEnv,retried=false)=>new Promise((resolve,reject)=>{
   const [name,probe,width=1440,height=900,extra=[]]=check;
   const args=['tools/console-check.js','--offline-fixtures','--probe','tools/'+probe,'--width',String(width),'--height',String(height),'--deadline','150','--artifacts',path.join(destination,name+'.json'),...extra];
   const started=Date.now();let output='';
-  const child=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe']});
+  const child=spawn(process.execPath,args,{stdio:['ignore','pipe','pipe'],env:childEnv});
   child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);child.on('error',reject);
   child.on('close',code=>{
     const pass=code===0&&output.includes('app loaded: yes')&&output.includes('probe: true')&&output.includes('PASS - page clean');
     // A run that never got going (the browser or server too slow to start on a
     // loaded CI machine) has no verdict. Try it once more; real failures are not retried.
-    if(!pass&&!retried&&code===2&&!output.includes('app loaded: yes')){console.log(`RETRY ${name} - no verdict: ${(output.match(/INCONCLUSIVE[^\n]*/)||['exit 2'])[0]}`);return resolve(run(check,true));}
+    if(!pass&&!retried&&code===2&&!output.includes('app loaded: yes')){console.log(`RETRY ${name} - no verdict: ${(output.match(/INCONCLUSIVE[^\n]*/)||['exit 2'])[0]}`);return resolve(run(check,childEnv,true));}
     fs.writeFileSync(path.join(destination,name+'.log'),output);
     console.log((pass?'PASS ':'FAIL ')+name+` (${((Date.now()-started)/1000).toFixed(0)}s)`);if(!pass)process.stdout.write(output);
     resolve({name,command:[process.execPath,...args],code,pass,elapsedMs:Date.now()-started});
@@ -96,10 +100,19 @@ const run=(check,retried=false)=>new Promise((resolve,reject)=>{
 });
 (async()=>{
   const started=Date.now(),queue=[...checks],results=[];
-  // console-check picks free ports per run, so runs can share the machine.
-  await Promise.all(Array.from({length:Math.min(jobs,queue.length)},async()=>{while(queue.length)results.push(await run(queue.shift()));}));
+  let childEnv=process.env;
+  if(!(process.env.PROXYPRESS_SERVER_CMD||'').trim()&&queue.length){
+    const binExt=process.platform==='win32'?'.exe':'';
+    builtServerBin=path.join(os.tmpdir(),`proxypress-server-overhaul-${process.pid}${binExt}`);
+    execFileSync(process.env.GO_BIN||'go',['build','-o',builtServerBin,'./cmd/proxypress-server'],{stdio:'inherit'});
+    childEnv={...process.env,PROXYPRESS_SERVER_CMD:builtServerBin};
+  }
+  try{
+    // console-check picks free ports per run, so runs can share the machine.
+    await Promise.all(Array.from({length:Math.min(jobs,queue.length)},async()=>{while(queue.length)results.push(await run(queue.shift(),childEnv));}));
+  }finally{cleanupServerBin();}
   fs.writeFileSync(path.join(destination,'results.json'),JSON.stringify(results,null,2));
   const failed=results.filter(result=>!result.pass);
   console.log(`${results.length-failed.length}/${results.length} passed in ${((Date.now()-started)/1000).toFixed(0)}s with ${jobs} at a time${failed.length?` - failed: ${failed.map(r=>r.name).join(', ')}`:''}`);
   if(failed.length)process.exitCode=1;
-})().catch(err=>{console.error(err);process.exitCode=1;});
+})().catch(err=>{cleanupServerBin();console.error(err);process.exitCode=1;});

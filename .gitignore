@@ -6,6 +6,7 @@ node_modules/
 dist/
 out/
 electron/node_modules/
+electron/bin/
 electron/dist/
 .impeccable/
 docs/superpowers/

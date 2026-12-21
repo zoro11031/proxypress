@@ -40,20 +40,24 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check release metadata and desktop server
-        run: |
-          node tools/release-check.js
-          node tools/desktop-server-check.js
-
       - name: Setup Go
-        if: runner.os == 'Linux'
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
 
-      - name: Check Go backend tests
+      - name: Check Go backend tests (Linux)
         if: runner.os == 'Linux'
         run: go test -race -count=1 ./...
+
+      - name: Check Go backend tests (Windows)
+        if: runner.os == 'Windows'
+        run: go test -count=1 ./...
+
+      - name: Check release metadata
+        run: node tools/release-check.js
+
+      - name: Check desktop server
+        run: node tools/desktop-server-check.js
 
       - name: Install Electron dependencies
         working-directory: electron
