@@ -37,7 +37,7 @@
       near('entered X', S.settings.backOffsetX, -12 * step, 0.0005);
       near('entered Y', S.settings.backOffsetY, -7 * step, 0.0005);
       near('entered angle', S.settings.backRotate, 0.8);
-      if (!/--x_offset 12 --y_offset -7 --angle 0\.8\b/.test(document.querySelector('#duplexScmNow').textContent)) fails.push(`now line: ${document.querySelector('#duplexScmNow').textContent}`);
+      if (!/Current offset: X 12, Y -7, angle 0\.8°/.test(document.querySelector('#duplexScmNow').textContent)) fails.push(`now line: ${document.querySelector('#duplexScmNow').textContent}`);
       set('#duplexScmX', '1.5'); document.querySelector('#duplexScmUse').click();
       near('a fractional step is refused', S.settings.backOffsetX, -12 * step, 0.0005);
 
@@ -54,7 +54,7 @@
       const setRead = (id, x, y) => { for (const [ax, v] of [['x', x], ['y', y]]) { const el = document.querySelector(`#duplexWizardPoints input[data-id="${id}"][data-ax="${ax}"]`); el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); } };
       setRead('1E', '0.5', '-0.25');
       const sum = document.querySelector('#duplexScmNext')?.textContent || '';
-      if (!/offset_pdf\.py --x_offset -?\d+ --y_offset -?\d+ --angle/.test(sum)) fails.push(`Card Maker disclosure has no offset_pdf.py line: ${sum}`);
+      if (!/Computed offset: X -?\d+, Y -?\d+, angle/.test(sum)) fails.push(`Card Maker disclosure has no computed offset line: ${sum}`);
     }
     closeModal(true);
   } catch (e) {

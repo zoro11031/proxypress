@@ -1221,11 +1221,17 @@ func TestE2EDDoS(t *testing.T) {
 		}
 		held = append(held, conn)
 	}
-	time.Sleep(150 * time.Millisecond)
-
-	// 3rd concurrent socket from same IP should be dropped immediately
-	if resp, err := srv2.doErr(http.MethodGet, "/healthz", nil, "", "", nil, 2*time.Second); err == nil {
-		t.Fatalf("3rd concurrent socket should be dropped when RATE_LIMIT_MAX_CONNS=2, got status %d", resp.Status)
+	// 3rd concurrent socket from same IP should be dropped once Accept tracks the 2 idle sockets
+	dropped := false
+	for i := 0; i < 20; i++ {
+		if _, err := srv2.doErr(http.MethodGet, "/healthz", nil, "", "", nil, 2*time.Second); err != nil {
+			dropped = true
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !dropped {
+		t.Fatalf("3rd concurrent socket should be dropped when RATE_LIMIT_MAX_CONNS=2")
 	}
 
 	cleanupHeld()

@@ -16,9 +16,9 @@
     const artBlob = await new Promise(r => c0.toBlob(r, 'image/png'));
     const artKey = await storeImage(artBlob);
 
-    // 1. Open Card Maker with no art: Export PNG must be disabled.
+    // 1. Open Card Maker with no art: text-only Export PNG is enabled.
     await openCardMaker({});
-    check('Export PNG disabled without art', $('#ccExportPng').disabled === true);
+    check('Export PNG enabled for text-only card without art', $('#ccExportPng').disabled === false);
     check('Bleed checkbox checked by default', $('#ccPngBleed').checked === true);
     closeModal(true);
 

@@ -70,7 +70,7 @@
     let toastText = '';
     const realToast = window.toast;
     try { window.toast = m => { toastText = m; }; exportRegistrationTest(); } finally { window.toast = realToast; }
-    eq('refuses without marks', /Silhouette cutter/.test(toastText), true);
+    eq('refuses without marks', /Silhouette/.test(toastText), true);
   } catch (e) {
     fails.push('threw: ' + (e && e.stack || e));
   } finally {

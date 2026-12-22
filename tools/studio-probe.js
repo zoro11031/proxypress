@@ -44,7 +44,7 @@
     const before=JSON.stringify(S.settings), stage=$('#stage');
     setPreviewFocus(true);eq('focus hides sidebar',getComputedStyle($('main>aside')).display,'none');eq('focus keeps settings',JSON.stringify(S.settings),before);
     await drawPreview();eq('page label clears sticky controls',$('.pg .lbl').getBoundingClientRect().top>=$('.stage-controls').getBoundingClientRect().bottom,true);
-    eq('focus button can restore sidebar',$('#toggleSidebar').textContent,'Show card list');
+    eq('focus button can restore sidebar',$('#toggleSidebar').getAttribute('aria-label'),'Show card list');
     const available=stage.clientHeight-$('.stage-controls').offsetHeight-56;
     eq('fit keeps portrait page within available height',layout().H*S.zoom<=available+1,true);
     eq('fit keeps portrait page within available width',layout().W*S.zoom<=stage.clientWidth-56,true);

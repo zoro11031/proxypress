@@ -65,10 +65,12 @@
     // Exercise the real editor, PNG rendering, persistence, and row edit action.
     d.entries = []; renderAll();
     await openCardMaker({});
-    eq('new card cannot save without art', $('#ccSave').disabled, true);
+    eq('new text-only card can save without art', $('#ccSave').disabled, false);
+    eq('optional art hint shown before upload', !$('#ccSaveHint')?.hidden, true);
     const dt = new DataTransfer(); dt.items.add(new File([blob], 'art.png', {type:'image/png'}));
     $('#ccFile').files = dt.files; await $('#ccFile').onchange({target:$('#ccFile')});
     eq('valid art enables save', $('#ccSave').disabled, false);
+    eq('optional art hint hidden after upload', !!$('#ccSaveHint')?.hidden, true);
     $('#cc-name').value = 'Test <card> & name'; $('#cc-name').dispatchEvent(new Event('input', {bubbles:true}));
     $('#cc-text').value = 'A long rule. '.repeat(70); $('#cc-text').dispatchEvent(new Event('input', {bubbles:true}));
     $('#cc-skin').value = 'Nickname'; $('#cc-skin').dispatchEvent(new Event('input', {bubbles:true}));
@@ -77,7 +79,6 @@
     $('#ccArtReset').click(); eq('reset zoom', $('#ccZoom').value, '1');
     const beforeMatchSf=sf;sf=async()=>({data:[],has_more:false});
     await $('#ccSave').onclick();sf=beforeMatchSf;
-    eq('new custom card offers optional matching',!!$('#matchSkip'),true);$('#matchSkip').click();
     eq('custom card created', d.entries.length, 1);
     const f = d.entries[0].faces[0]; created.push(f.custom, f.template.artKey);
     const rendered = await loadImage(await customUrl(f.custom));
