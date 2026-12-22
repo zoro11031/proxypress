@@ -2010,6 +2010,9 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   #cardList .card .more{width:40px;min-width:40px;min-height:44px;padding:0}
   #cardList .copy-badge{display:none}
   .queue-actions button{min-height:44px}
+  .queue-sub-row.has-issues{flex-direction:column;align-items:flex-start;gap:2px}
+  .queue-sub-row.has-issues .queue-issue-actions{display:flex;flex-wrap:wrap;gap:4px 14px}
+  .queue-sub-row.has-issues .queue-issue-actions button,.queue-sub-row.has-issues #btnFilterNeedsArt{min-height:42px;padding:0}
 }
 @media(max-width:480px){
   #cardList .card{grid-template-columns:26px 36px minmax(0,1fr) 40px;grid-template-areas:"drag thumb details more" "drag thumb qty more";gap:2px 6px}
@@ -6681,7 +6684,7 @@ async function openMpcPicker(target) {
     find('#sharedArt').replaceChildren();
     shown = 0; sharedHits = []; sfHits = []; sfShown = 0; sfNext = null; sfBusy = false;
     find('#mpcMore').hidden = find('#sfArtMore').hidden = true;
-    const localStatus = find('#pickerLocalStatus'), noLocalArt = 'No matching images. You can upload one above.';
+    const localStatus = find('#pickerLocalStatus'), noLocalArt = 'No matching local images yet. Upload one or match an image folder above.';
     localStatus.textContent = localHits.length ? '' : noLocalArt;
 
     const jobs = [];
@@ -7665,7 +7668,7 @@ $('#deckPickerPop').addEventListener('keydown', ev => {
     }
     return;
   }
-  const rows = $$('#deckPickerPop .dp-row-main');
+  const rows = $$('#deckPickerPop .dp-row-main, #dpNewBtn').filter(el => !el.closest('[hidden]'));
   if (!rows.length) return;
   ev.preventDefault();
   const at = rows.indexOf(document.activeElement);
@@ -8024,11 +8027,12 @@ async function renderCards() {
       <button type="button" class="card-thumb" data-act="art" tabindex="-1" aria-label="Change art for ${esc(e.name)}"><img alt="" src="${esc(thumbSrcSync(e.faces[0]))}"></button>
       <div class="card-details">
         <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
-        <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : e.custom || (!e.set && e.faces.some(f => f.custom)) ? '<span class="meta-word" title="Your own image">Custom</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
-          ${!issues.length ? (e.faces.length > 1 ? '<span class="tag">DFC</span>' : '') : ''}${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>
-          ${e.faces.length > 1 ? `<button type="button" class="card-row-mini" data-act="flip-dfc" title="Edit back face" aria-label="Edit back face for ${esc(e.name)}">Back</button>` : ''}${e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template) ? `<button type="button" class="card-row-mini is-warn" data-act="match-upload" title="Match uploaded art to a card name" aria-label="Match ${esc(e.name)} to a card">Match</button>` : ''}
+        <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : (e.custom || (!e.set && e.faces.some(f => f.custom))) && !(e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template)) ? '<span class="meta-word" title="Your own image">Custom</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
+          ${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>
+          ${e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template) ? `<button type="button" class="card-row-mini is-warn" data-act="match-upload" title="Match uploaded art to a card name" aria-label="Match ${esc(e.name)} to a card">Match</button>` : ''}
           <div class="queue-card-issues"${issues.length ? '' : ' hidden'}>${queueIssueButtons(issues)}</div>
-          <button type="button" class="card-art" data-act="row-art" aria-label="${e.qty > 1 ? `Change art for all ${e.qty} copies of` : 'Change art for'} ${esc(e.name)}">Change art</button>
+          <button type="button" class="card-art" data-act="row-art" aria-label="${e.faces.length > 1 ? `Change front art for ${esc(e.name)}` : e.qty > 1 ? `Change art for all ${e.qty} copies of ${esc(e.name)}` : `Change art for ${esc(e.name)}`}">${e.faces.length > 1 ? 'Front' : 'Change art'}</button>
+          ${e.faces.length > 1 ? `<button type="button" class="card-row-mini" data-act="flip-dfc" title="Edit back face" aria-label="Edit back face for ${esc(e.name)}">Back</button>` : ''}
         </div>
       </div>
       <span class="copy-badge" style="font-size:12px;color:var(--muted);padding:0 4px">×${e.qty}</span>
@@ -10240,11 +10244,14 @@ async function openCardMaker(target) {
     ta.focus(); ta.setSelectionRange(a + tok.length, a + tok.length);
     t.text = ta.value; draw();
   };
+  let ccSkinUndoArmed = true;
+  $('#cc-skin')?.addEventListener('focus', () => { ccSkinUndoArmed = true; });
   bd.addEventListener('input', ev => {
     if (ev.target.dataset.mana) return applyManaFromGrid();
     if (ev.target.id === 'ccManaText') { t.mana = normalizeMana(ev.target.value); t.colors = manaColors(t.mana); $('#ccManaClear').hidden = !t.mana; return draw(); }
     const k = ev.target.dataset.cc;
     if (k) {
+      if (k === 'skin' && ccSkinUndoArmed) { pushCcUndo(); ccSkinUndoArmed = false; }
       t[k] = ev.target.value;
       if (k === 'skin') { $('#ccSkinOpts').hidden = !isSkinned(t); syncTitle(); syncDots(); }
       else if (k === 'name') syncTitle();
@@ -10259,9 +10266,10 @@ async function openCardMaker(target) {
     $('#ccColor').value = cur;
     $$('[data-cc-color]', bd).forEach(b => { const on = b.dataset.ccColor === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   };
-  $('#ccColor').onchange = ev => { t.color = ev.target.value; syncColorUI(); draw(); };
+  $('#ccColor').onchange = ev => { if (ev.target.value !== t.color) pushCcUndo(); t.color = ev.target.value; syncColorUI(); draw(); };
   $('#ccSwatches').onclick = ev => {
     const b = ev.target.closest('[data-cc-color]'); if (!b) return;
+    if (b.dataset.ccColor !== t.color) pushCcUndo();
     t.color = b.dataset.ccColor; syncColorUI(); draw();
   };
   // Art modes synced with #ccArtMode
@@ -10279,7 +10287,7 @@ async function openCardMaker(target) {
     $$('[data-cc-mode]', bd).forEach(b => { const on = b.dataset.ccMode === cur; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
     $('#ccPopRow').hidden = cur === 'normal';
   };
-  $('#ccArtMode').onchange = ev => { t.artMode = ev.target.value; t.fullArt = t.artMode === 'full'; t.ox = t.oy = 0; artModes(); draw(); };
+  $('#ccArtMode').onchange = ev => { if (ev.target.value !== t.artMode) pushCcUndo(); t.artMode = ev.target.value; t.fullArt = t.artMode === 'full'; t.ox = t.oy = 0; artModes(); draw(); };
   $('#ccArtModePills').onclick = ev => {
     const b = ev.target.closest('[data-cc-mode]'); if (!b || b.disabled) return;
     $('#ccArtMode').value = b.dataset.ccMode;
@@ -10297,6 +10305,7 @@ async function openCardMaker(target) {
   $('#ccPopFile').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; t.popKey = await storeImage(f); $('#ccPopBtn').textContent = 'Change pop-out cutout…'; $('#ccPopClear').hidden = false; draw(); };
   bd.addEventListener('click', ev => { if (ev.target.id === 'ccPopClear') { delete t.popKey; ev.target.hidden = true; $('#ccPopBtn').textContent = 'Upload pop-out cutout…'; draw(); } });
   $('#ccStyle').onchange = ev => {
+    if (ev.target.value !== t.style) pushCcUndo();
     t.style = ev.target.value; S.ccStyle = t.style; save(); artModes(); $('#ccFrameRow').hidden = t.style !== 'custom'; t.ox = t.oy = 0; draw();
   };
   $('#ccFrameBtn').onclick = () => $('#ccFrameFile').click();
@@ -19046,7 +19055,7 @@ function renderCutStatus() {
     const spec = option.value !== 'custom' && scmTemplateFor(s, option.value);
     option.disabled = option.value !== 'custom' && !spec;
     option.textContent = option.value === 'custom' ? 'Custom layout (Proxy Press marks)'
-      : `${option.value === 'borderless' ? 'Borderless Silhouette template' : 'Standard Silhouette template'} · ${spec ? `${spec.cols * spec.rows} cards` : 'none for this size'}`;
+      : `${option.value === 'borderless' ? 'Borderless Silhouette template' : 'Standard Silhouette template'} (${spec ? spec.cols * spec.rows : 'none'})`;
   }
   $('#cameoCustomRegistration').hidden = !!L.scm;
   $('#scmExportOptions').hidden = !L.scm;
