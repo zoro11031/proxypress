@@ -172,9 +172,13 @@
 
   const deckCountBeforeConfirm = S.decks.length;
   click('#deckDel');
+  check(S.decks.length === deckCountBeforeConfirm - 1 && !$('#toastAction').hidden && $('#toastAction').textContent === 'Undo', 'Deleting a deck should offer Undo instead of permanent immediate deletion.');
+  click('#toastAction');
+  check(S.decks.length === deckCountBeforeConfirm, 'Undo should restore the deleted deck.');
+  const confirmPromise = askConfirm({title:'Delete preset?', message:'Test confirmation', ok:'Delete preset', cancel:'Keep preset', danger:true});
   check(document.activeElement === $('#askConfirmCancel'), 'A destructive confirmation should focus its safe action.');
   click('#askConfirmCancel');
-  check(S.decks.length === deckCountBeforeConfirm, 'Keeping the deck should leave it intact.');
+  await confirmPromise;
   openTour();
   $('[data-tour="next"]').focus();
   click('[data-tour="next"]');
@@ -629,7 +633,7 @@
   if (innerWidth <= 820) {
     check(visible('[data-mview=cards]'), 'The empty Order gallery should offer access to the queue.');
     click('[data-mview=cards]');
-    check(document.body.dataset.workspaceView === 'cards', 'The mobile gallery should return to Cards.');
+    check(await waitFor(() => document.body.dataset.workspaceView === 'cards'), 'The mobile gallery should return to Cards.');
   } else {
     check(visible('#toggleSidebar'), 'The empty Order gallery should offer access to the queue.');
     const listWasHidden = document.body.classList.contains('preview-focus');

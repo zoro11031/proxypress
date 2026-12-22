@@ -8,7 +8,7 @@
     const issue=getPrintJobIssues().find(issue=>issue.uid===dfc.uid),target=findIssueTarget(issue);
     check('separated reverse routes to its own front slot and sheet',target.i===1&&target.side==='front'&&target.sheetIndex===1&&target.copyIndex===0);
     showSheet(target.sheetIndex,target.side);selectCardCopy(target.entryId,target.copyIndex,target.i);await drawPreview();
-    let chosen;openMpcPicker=target=>chosen=target;$('#btnProofChangeArt').click();
+    let chosen;openMpcPicker=target=>chosen=target;$('#changeSelectedArt').click();
     check('proof Change art retains selected face and copy',chosen?.i===1&&chosen.copies[0].copies[0]===0);
     await applyArtChoice(chosen,1,f=>{f.custom=key;f.manual=true;});
     check('separated face edit does not change sibling',buildSlots().filter(slot=>slot.fi===1).map(slot=>!!slot.front.custom).join(',')==='true,false');

@@ -33,17 +33,17 @@ const (
 
 const loginPageTemplate = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Proxy Press · Sign in</title>
-<meta name="theme-color" content="#18232e"><!--head--><style>
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#121a24;color:#edf5fa;font:15px/1.4 system-ui,sans-serif}
-form{background:#18232e;border:1px solid #364b5e;border-radius:12px;padding:26px;width:min(340px,calc(100vw - 32px));box-sizing:border-box}
-h1{font-size:19px;margin:0 0 4px}h1 span{color:#ad9ff2}p{color:#afc0cf;font-size:13px;margin:0 0 16px}
-label{display:block;margin-bottom:6px;font-size:13px}input:focus-visible,button:focus-visible{outline:2px solid #d0c5ff;outline-offset:3px}input{width:100%;box-sizing:border-box;background:#111a24;border:1px solid #364b5e;border-radius:7px;padding:9px 10px;color:inherit;font:inherit}
-button{margin-top:12px;width:100%;background:#543eaa;color:#f7f3ff;border:1px solid #8a75db;border-radius:7px;padding:9px;font:inherit;font-weight:600;cursor:pointer}
-button:hover{background:#624ac2}
-.rem{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;color:#afc0cf;cursor:pointer}
-.rem input{width:auto;margin:0}
-.err{color:#ffaaaa;font-size:13px;margin:10px 0 0}</style></head><body>
-<form method="post" action="/login"><h1>Proxy<span>Press</span></h1><p>Enter the password to continue.</p>
+<meta name="theme-color" content="#1d1e20"><!--head--><style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#1d1e20;color:#ecedef;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+form{background:#232427;border:1px solid #3c3e43;border-radius:6px;padding:24px;width:min(340px,calc(100vw - 32px));box-sizing:border-box}
+h1{font-size:18px;font-weight:600;margin:0 0 4px;display:flex;align-items:center;gap:8px}h1 span{color:#3daee9}p{color:#a8abb2;font-size:13px;margin:0 0 16px}
+label{display:block;margin-bottom:6px;font-size:13px}input:focus-visible,button:focus-visible{outline:2px solid #7bcbf6;outline-offset:2px}input{width:100%;box-sizing:border-box;background:#17181a;border:1px solid #74777f;border-radius:3px;padding:9px 10px;color:inherit;font:inherit}
+button{margin-top:12px;width:100%;background:#3daee9;color:#0c1a24;border:1px solid #3daee9;border-radius:3px;padding:9px;font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:#5bc0f2;border-color:#5bc0f2}
+.rem{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:13px;color:#a8abb2;cursor:pointer}
+.rem input{width:auto;margin:0;accent-color:#3daee9}
+.err{color:#ff9c95;font-size:13px;margin:10px 0 0}</style></head><body>
+<form method="post" action="/login"><h1><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg transform='rotate%28-15 24 35%29'%3E%3Crect x='9' y='10' width='28' height='40' rx='3' fill='%235a5c61' stroke='%230F1115' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%28-6 29 34%29'%3E%3Crect x='15' y='10' width='28' height='40' rx='3' fill='%233c3e43' stroke='%230F1115' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%285 36 33%29'%3E%3Crect x='23' y='11' width='28' height='41' rx='3' fill='%231d1e20' stroke='%230F1115' stroke-width='1.2'/%3E%3Crect x='25.5' y='13.5' width='23' height='36' rx='2' fill='none' stroke='%233daee9' stroke-width='1.8'/%3E%3Cpath d='M 32 21 H 38 C 42.5 21 44.5 23 44.5 26.5 C 44.5 30 42.5 31.8 38 31.8 H 35 V 38.5 H 37 V 40 H 30.5 V 38.5 H 32 V 22.5 H 30.5 V 21 Z M 35 23 V 29.8 H 37.8 C 40.5 29.8 41.8 28.5 41.8 26.5 C 41.8 24.5 40.5 23 37.8 23 Z' fill='%23EDF7F8'/%3E%3C/g%3E%3C/svg%3E" alt="" width="24" height="24">Proxy<span>Press</span></h1><p>Enter the password to continue.</p>
 <input type="text" name="username" value="user" autocomplete="username" style="display:none" aria-hidden="true" tabindex="-1">
 <input type="hidden" name="remember_present" value="1">
 <label for="password">Password</label>

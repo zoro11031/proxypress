@@ -21,8 +21,8 @@
     // Multi-select via Shift range and Ctrl toggle on sheet
     const copy = q => $(`#pages img[data-uid="${entry.uid}"][data-copy="${q}"]`);
     copy(0).click();
-    eq('single selection shows proof change-art', $('#btnProofChangeArt').hidden, false);
-    eq('single selection delete button label', $('#btnProofDelete').textContent, 'Delete');
+    eq('single selection shows change-art', $('#changeSelectedArt').disabled, false);
+    eq('single selection delete button label', $('#deleteSelectedCards').textContent, 'Delete 1 card');
     copy(2).dispatchEvent(new MouseEvent('click', {bubbles:true, shiftKey:true}));
     eq('shift selects inclusive range', selectedCopies.size, 3);
     copy(1).dispatchEvent(new MouseEvent('click', {bubbles:true, ctrlKey:true}));
@@ -30,8 +30,7 @@
     eq('partial row selection', $('#cardList [data-act="select"]').indeterminate, true);
     eq('selection actions visible', $('#cardSelection').hidden, false);
     eq('delete button shows selected count', $('#deleteSelectedCards').textContent, 'Delete 2 cards');
-    eq('multi-select offers change-art for the selection', `${$('#btnProofChangeArt').hidden} ${$('#btnProofChangeArt').textContent} ${$('#changeSelectedArt').textContent}`, 'false Change art (2) Change art (2)');
-    eq('multi-select proof delete label', $('#btnProofDelete').textContent, 'Delete 2 cards');
+    eq('multi-select offers change-art for the selection', `${$('#changeSelectedArt').disabled} ${$('#changeSelectedArt').textContent}`, 'false Change art (2)');
 
     // Context menu on a multi-selected card offers single-card art + bulk delete
     openCtx(100, 100, entry, 0, 0);
@@ -53,7 +52,7 @@
     mpcApi = async () => ({languages:[]}); mpcSearch = async () => new Map(); mpcCards = async () => [];
     localIndex.splice(0, localIndex.length, {file:new File([blob], 'Front.png', {type:'image/png'}), key:normName('Front'), words:new Set(['front'])});
     copy(0).click();
-    $('#btnProofChangeArt').click();
+    $('#changeSelectedArt').click();
     await waitFor(() => !!$('[data-src-tab=local]')); $('[data-src-tab=local]').click();
     await waitFor(() => !!$('#localArt figure[data-local]'));
     $('#localArt figure[data-local]').click();

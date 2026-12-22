@@ -74,10 +74,20 @@ func TestAssetManagerPageAndCSP(t *testing.T) {
 		t.Fatalf("expected invalid Host headers to collapse to 1 cache entry, got %d", cacheLen)
 	}
 
-	// LoginPage includes favicon and preview tags.
+	// LoginPage includes favicon, preview tags, graphite/cerulean theme, and inline SVG logo.
 	loginHTML := string(am.LoginPage("example.com", false, `<p class="err">Bad</p>`))
 	if !strings.Contains(loginHTML, `<link rel="icon" href="/og.png">`) || !strings.Contains(loginHTML, `<p class="err">Bad</p>`) {
 		t.Fatalf("LoginPage missing expected fragments: %s", loginHTML)
+	}
+	for _, want := range []string{"#1d1e20", "#232427", "#3daee9", "#74777f", "data:image/svg+xml,"} {
+		if !strings.Contains(loginHTML, want) {
+			t.Fatalf("LoginPage missing graphite/cerulean token or logo %q: %s", want, loginHTML)
+		}
+	}
+	for _, legacy := range []string{"#543eaa", "#ad9ff2", "#121a24", "#18232e", "#d0c5ff"} {
+		if strings.Contains(loginHTML, legacy) {
+			t.Fatalf("LoginPage still contains legacy color %q: %s", legacy, loginHTML)
+		}
 	}
 }
 
