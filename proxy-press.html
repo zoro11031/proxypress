@@ -2234,7 +2234,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
           <button type="button" id="btnResumeImport" hidden>Resume import</button>
           <button type="button" id="btnDiscardImportDraft" class="icon" title="Discard saved draft" aria-label="Discard saved draft">×</button>
         </div>
-        <p class="hint" id="sidebarEmptyHint">Search a card above, or tap <b>Add cards</b> to paste a decklist, import a link, or upload images.</p>
+        <p class="hint" id="sidebarEmptyHint">Search above or use <b>Add cards</b>.</p>
       </div>
       <div class="cards" id="cardList"></div>
       <div id="deckFilterEmpty" hidden>
@@ -2251,9 +2251,9 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
         <div class="field full">
           <label for="scmTemplate">Template</label>
           <select id="scmTemplate" aria-describedby="scmTemplateHint">
-            <option value="standard">Card Maker</option>
-            <option value="borderless">Card Maker borderless</option>
-            <option value="custom">Proxy Press marks</option>
+            <option value="standard">Standard Silhouette template</option>
+            <option value="borderless">Borderless Silhouette template</option>
+            <option value="custom">Custom layout (Proxy Press marks)</option>
           </select>
           <p id="scmTemplateHint" class="hint"></p>
         </div>
@@ -2267,7 +2267,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
             <div class="field full">
               <label for="scmSkip">Skip card positions</label>
               <input id="scmSkip" type="text" maxlength="120" pattern="[0-9, ]*" placeholder="e.g. 1, 5" aria-describedby="scmSkipHint">
-              <p class="hint" id="scmSkipHint">Positions to leave empty on every sheet (e.g. 1, 5).</p>
+              <p class="hint" id="scmSkipHint">Positions to leave empty on every sheet.</p>
             </div>
             <div class="field">
               <label for="scmFit">Front image fit</label>
@@ -2328,7 +2328,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
               </div>
             </div>
           </div>
-          <p class="hint">Keep every mark visible on the mat. The <b>Download</b> menu has the cut files and instructions. <a href="https://alan-cha.github.io/silhouette-card-maker/tutorial/guide/#cutting-settings" target="_blank" rel="noopener">Silhouette test cut guide</a></p>
+          <p class="hint">Keep every mark visible on the mat. The menu next to <b>Download PDF</b> has the cut files and instructions. <a href="https://alan-cha.github.io/silhouette-card-maker/tutorial/guide/#cutting-settings" target="_blank" rel="noopener">Silhouette test cut guide</a></p>
         </details>
       </div>
 
@@ -2446,7 +2446,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
           <p class="hint" id="cameoJobHint" hidden></p>
           <details class="adv review-file-options" id="separateCutFiles" hidden>
             <summary>Separate cut files</summary>
-            <div class="row"><button id="btnExportStudio3Tab" aria-describedby="cutFileHint">Download Studio file</button><button id="btnExportDxfTab">Download DXF</button><button id="btnExportSvgTab">Download SVG</button><button id="btnRegTestPdfTab" title="Registration marks and card outlines, no artwork">Download registration test sheet</button></div>
+            <div class="row"><button id="btnExportStudio3Tab" aria-describedby="cutFileHint">Studio cut file</button><button id="btnExportDxfTab">Download DXF</button><button id="btnExportSvgTab">Download SVG</button><button id="btnRegTestPdfTab" title="Registration marks and card outlines, no artwork">Registration test sheet</button></div>
             <p class="hint" id="cutFileHint" role="status"></p>
           </details>
           <button id="btnReviewCutting" hidden>Cutting settings</button>
@@ -2682,7 +2682,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
             <p class="hint" id="oBackHint"></p>
           </div>
           <details class="adv" id="orderGuideDrawer">
-            <summary>How to upload your order</summary>
+            <summary>How to place the order</summary>
             <div id="orderGuideSteps"></div>
           </details>
         </div>
@@ -2842,7 +2842,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
               <label class="flabel" for="whiteBaseSel">White base</label>
               <select id="whiteBaseSel">
                 <option value="off">Off</option>
-                <option value="smart">Smart mask</option>
+                <option value="smart">Selective mask</option>
                 <option value="uniform">Uniform coat</option>
               </select>
             </div>
@@ -5987,7 +5987,7 @@ async function mpcApi(path, body) {
   const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined;
   const r = await fetch(base + path, body ? {method:'POST', signal, headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {signal});
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.message || j.name || 'HTTP ' + r.status);
+  if (!r.ok) throw new Error(j.message || j.name || 'Server error (' + r.status + '). Try again.');
   return j;
 }
 async function mpcSettings() {
@@ -6090,7 +6090,7 @@ function mpcArt(card) {
   return {drive:card.identifier, srcBleed:MPC_BLEED, file:`${card.name}.${card.extension || 'png'}`, mpcName:card.name, mpcSource:card.sourceName, mpcDpi:card.dpi};
 }
 function mpcOfflineHtml() {
-  if (location.protocol.startsWith('http')) return `<div class="warn">Couldn't reach the online art search. It may be down or busy, so try again in a minute.</div>`;
+  if (location.protocol.startsWith('http')) return `<div class="warn">Could not reach online art search. Try again in a minute.</div>`;
   return `<div class="warn">Online art search needs the server, because the art database only accepts searches from its own site.<br>
     Start the Proxy Press desktop app or local server, then open <b>http://localhost:8642</b>.</div>
     <p class="hint">To move decks from this address, open Backups &amp; data, choose Download backup, and import it at the new address.</p>`;
@@ -6214,12 +6214,12 @@ function renderQueueStatus(issues,slots) {
   $('#queueReadyStatus').innerHTML = !n
     ? `<span class="num">${slots.length}</span> front${slots.length === 1 ? '' : 's'} ready`
     : sharedBackOnly
-      ? 'Shared cardback missing'
+      ? 'Shared card back missing'
       : `<span class="num">${cardEntries}</span> card${cardEntries === 1 ? ' needs' : 's need'} art${hasSharedBackIssue ? ' · no shared back' : ''}`;
   if (!n) S.filterNeedsArt = false;
   const filter = $('#btnFilterNeedsArt');
   filter.hidden = !n;
-  filter.textContent = sharedBackOnly ? 'Choose a cardback' : 'Filter art issues';
+  filter.textContent = sharedBackOnly ? 'Choose a card back' : 'Filter art issues';
   if (sharedBackOnly) {
     S.filterNeedsArt = false;
     filter.removeAttribute('aria-pressed');
@@ -6365,7 +6365,7 @@ async function openMpcPicker(target) {
         : 'Apply to this copy';
 
   const modalTitle = isBack
-    ? 'Choose a cardback'
+    ? 'Choose a card back'
     : e.faces.length > 1
       ? `${esc(e.name)} · editing ${faceIdx === 1 ? 'Back' : 'Front'} (${esc(face()?.name || '')})`
       : `${esc(e.name)} · choose art`;
@@ -7026,7 +7026,7 @@ function autoSummary(r, missedOnly = false) {
   if (!r?.total) return '';
   const list = n => n.slice(0, 5).join(', ') + (n.length > 5 ? '…' : '');
   const fromFolder = r.local ? ` Used ${r.local} image${r.local === 1 ? '' : 's'} from your folder.` : '';
-  if (r.offline) return fromFolder + ` ${r.local ? 'The rest show' : 'Showing'} Scryfall placeholders (not print quality). Online art is picked automatically when the page runs from the server or Docker container.`;
+  if (r.offline) return fromFolder + ` ${r.local ? 'The rest show' : 'Showing'} Scryfall placeholders (not print quality). Online art search requires the Proxy Press server.`;
   if (r.error) return fromFolder + ' Art search failed, so Scryfall placeholders are shown (not print quality). Try "Fill missing art" again shortly.';
   const missed = r.missed.length ? ` No high-res art found for ${list(r.missed)}, so ${r.missed.length === 1 ? 'it uses a' : 'they use'} Scryfall placeholder${r.missed.length === 1 ? '' : 's'}.` : '';
   return missedOnly ? fromFolder + missed : ` High-res art picked for ${r.picked} of ${r.total}.` + fromFolder + missed;
@@ -7119,7 +7119,7 @@ function reviewOrderExport(order, withImages, proceed) {
     <ul class="review-issues">${warnings.map(warning => `<li>${esc(warning)}</li>`).join('')}</ul>
     <div class="row" style="margin-top:12px;flex-wrap:wrap">
       ${offerZip ? '<button type="button" id="orderReviewZip" class="primary">Download ZIP instead</button>' : ''}
-      ${offerBack ? '<button type="button" id="orderReviewChooseBack">Choose cardback</button>' : ''}
+      ${offerBack ? '<button type="button" id="orderReviewChooseBack">Choose card back</button>' : ''}
       ${offerFill ? '<button type="button" id="orderReviewFillArt">Fill missing art</button>' : ''}
       ${fromReview ? '' : '<button type="button" id="orderReviewBack">Order settings</button>'}
       <button type="button" id="orderReviewExport" class="${offerZip ? '' : 'primary'}">${withImages ? 'Download ZIP' : 'Download XML'}</button>
@@ -7192,11 +7192,11 @@ async function exportMpcZip(reviewed = false, snapshot = null) {
       if (f.custom) blob = await store.get('images', f.custom);
       else {
         const r = await fetch(`https://cdn.mpcautofill.com/images/google_drive/full/${f.drive}.jpg?dpi=1500&jpgQuality=100`);
-        if (!r.ok) throw new Error(`Couldn't download ${f.name} (HTTP ${r.status})`);
+        if (!r.ok) throw new Error(`Could not download ${f.name} (status ${r.status}).`);
         blob = await r.blob();
         if (!blob.type.startsWith('image/')) throw new Error(`The download for ${f.name} was not an image. Try again.`);
       }
-      if (!blob?.size) throw new Error(`Couldn't get the image for ${f.name}`);
+      if (!blob?.size) throw new Error(`Could not get the image for ${f.name}.`);
       const typeExt = /png/.test(blob.type) ? 'png' : /webp/.test(blob.type) ? 'webp' : 'jpg';
       let entry;
       if (f.drive && !f.custom) {
@@ -7288,7 +7288,7 @@ function renderOrder() {
   const bracket = MPC_BRACKETS.find(b => b >= order.slot) || MPC_BRACKETS[MPC_BRACKETS.length - 1];
   const sharedBacksNeeded = order.cardback ? 0 : order.slot - orderBackCount(order);
   const issues = gaps.map(({side,text,examples}) => `<li><span>${esc(text)}<br><small class="hint">${esc(examples)}</small></span><button type="button" data-fix-order-art="${side}">Fix ${side} art</button></li>`);
-  if (sharedBacksNeeded) issues.push(`<li><span>${sharedBacksNeeded} ${sharedBacksNeeded === 1 ? 'copy needs' : 'copies need'} a shared cardback</span><button type="button" id="oChooseMissingBack">Choose a cardback</button></li>`);
+  if (sharedBacksNeeded) issues.push(`<li><span>${sharedBacksNeeded} ${sharedBacksNeeded === 1 ? 'copy needs' : 'copies need'} a shared card back</span><button type="button" id="oChooseMissingBack">Choose a card back</button></li>`);
   $('#orderSummary').innerHTML = total ? `<dl class="osum">
       <dt>Included in ZIP</dt><dd>${order.slot} of ${total} copies</dd>
       ${order.slot ? `<dt>Order size</dt><dd>${order.slot > 612 ? 'Split into smaller orders' : `${bracket}-card package`}</dd>` : ''}
@@ -7373,7 +7373,7 @@ async function uploadSharedCardback(file) {
 $('#fileOrderBack').onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   try { await uploadSharedCardback(f); }
-  catch (err) { toast('Couldn’t save the cardback: ' + err.message); }
+  catch (err) { toast('Could not save the card back: ' + err.message); }
 };
 $('#oBackClear').onclick = async () => {
   const old = [S.settings.backImage, deck().cardback?.custom]; S.settings.backImage = null; S.settings.backImageBleed = null; deck().cardback = null;
@@ -7873,7 +7873,7 @@ function updateProofCardSummary(slots = buildSlots(), settings = S.settings) {
     trimEl.hidden = order || !active;
     if (!order && active) trimEl.textContent = `${fmtMm(settings.cardW)} × ${fmtMm(settings.cardH)} mm`;
   }
-  const artLabel = count > 1 && !mixed ? `Change art (${count})` : active && !face && showBack ? 'Choose cardback' : 'Change art';
+  const artLabel = count > 1 && !mixed ? `Change art (${count})` : active && !face && showBack ? 'Choose card back' : 'Change art';
   const artBtn = $('#changeSelectedArt');
   if (artBtn) {
     artBtn.textContent = artLabel;
@@ -10389,7 +10389,7 @@ async function openCardMaker(target) {
     const styleFile = files.find(f => f.name === 'style');
     if (!styleFile) return toast('That folder has no "style" file. Choose a Magic Set Editor style folder, such as magic-new.mse-style.', 7000);
     const layout = parseMseStyle(await styleFile.text());
-    if (!layout.image || !layout.text.box) return toast("Couldn't read the card layout from that style file.", 6000);
+    if (!layout.image || !layout.text.box) return toast('Could not read the card layout from that style file.', 6000);
     busy(true, 'Loading frame set…');
     const images = {};
     for (const f of files) {
@@ -12630,7 +12630,7 @@ function renderColorSliders(editing = null) {
   if (wbOn) {
     wbHint.textContent = wbMode === 'uniform'
       ? 'Pass 1 uniform white coat (knocked out on black borders).'
-      : 'Pass 1 mask: white toner under whites & light art; bare foil in darks & vivid colors.';
+      : 'Pass 1 mask: white toner under light areas, bare foil in dark and saturated areas.';
   }
   for (const input of [$('#whiteBaseStrength'), $('#num-whiteBaseStrength')]) {
     if (input !== editing) input.value = wbStrength;
@@ -12775,7 +12775,7 @@ function renderSettings() {
   // Direction is a choice between two, so it is two buttons rather than a menu.
   // They are radios underneath, so they go through the same change handler as
   // every other setting.
-  const direction = `<div class="frow full"><span class="flabel" id="directionLabel">Direction</span><div class="seg seg-fill seg-radio" role="radiogroup" aria-labelledby="directionLabel">${
+  const direction = `<div class="frow full"><span class="flabel" id="directionLabel">Orientation</span><div class="seg seg-fill seg-radio" role="radiogroup" aria-labelledby="directionLabel">${
     ['portrait', 'landscape'].map(o => `<label class="${s.orientation === o ? 'on' : ''}"><input type="radio" name="sheetDirection" id="setting-orientation-${o}" data-k="orientation" value="${o}" ${s.orientation === o ? 'checked' : ''}>${o === 'portrait' ? 'Portrait' : 'Landscape'}</label>`).join('')}</div></div>`;
   $('#paperForm').innerHTML = fields(['pageSize']).replace('class="field ', 'class="field full ') + direction + fields(['pageW', 'pageH']);
   const form = $('#settingsForm');
@@ -12974,7 +12974,7 @@ function updateInspectorSummary(s = S.settings, L = layout(), slots = buildSlots
     const fp = $('#footPrimary'), fa = $('#footAlign'), fs = $('#footSecondary');
     if (fp) fp.textContent = `${paperName(s)} · ${L.per}/sheet (${L.cols}×${L.rows})`;
     if (fa) { fa.textContent = alignWord; fa.className = 'foot-align ' + alignCls; fa.title = calStat.label; }
-    if (fs) fs.textContent = `${!hasBacks ? 'Single-sided' : s.duplexMethod === 'auto' ? '2-sided (auto)' : '2-sided (hand)'} · ${stockName(s)} · ${s.dpi || 300} DPI`;
+    if (fs) fs.textContent = `${!hasBacks ? 'Single-sided' : s.duplexMethod === 'auto' ? 'Double-sided (auto)' : 'Double-sided (manual)'} · ${stockName(s)} · ${s.dpi || 300} DPI`;
   }
   const sidesNote = $('#inspSidesNote'); if (sidesNote) sidesNote.hidden = !dfcNote;
 }
@@ -12998,7 +12998,7 @@ function refreshAlignmentPage() {
   $('#btnDuplexTest').hidden = !showBack;
   const primaryActs = $('#alignPrimaryActions');
   if (primaryActs) primaryActs.hidden = frontLocked && !showBack;
-  $('#btnDuplexWizard').textContent = frontLocked ? 'Align backs to fronts' : 'Align front and back';
+  $('#btnDuplexWizard').textContent = frontLocked ? 'Align backs to fronts…' : 'Align front and back…';
   const ctx = $('#calContext');
   if (ctx) ctx.textContent = `Saves to preset "${setupName()}" · ${cutSide() === 'silhouette' ? 'Silhouette' : 'By hand'} · ${paperName(s)} ${dirName(s).toLowerCase()} · ${!hasBacks ? sidesLabel(s, false) : `${sidesLabel(s, true)}, ${s.duplexFlip === 'short' ? 'short edge' : 'long edge'}`}`;
   // What the job will apply, side by side with where each number came from.
@@ -13329,7 +13329,7 @@ async function deleteSetup() {
   const saved = S.setup?.saved || [];
   if (!saved.length) { toast('Create another preset before deleting this one.'); return; }
   const name = setupName();
-  if (!await askConfirm({title:'Delete preset?', message:`Delete "${name}" and its alignment numbers?`, ok:'Delete preset', danger:true})) return;
+  if (!await askConfirm({title:'Delete preset', message:`Delete "${name}" and its alignment numbers?`, ok:'Delete preset', danger:true})) return;
   const gone = storeActiveSetup();
   activateSetup(saved[0], saved.slice(1));
   toast(`Deleted "${name}". Using "${setupName()}".`, 9000, {label:'Undo', fn:() => {
@@ -13459,7 +13459,7 @@ $('#printSettingsView').addEventListener('change', async ev => {
             Object.assign(s, next);
         } else {
           askConfirm({
-            title: 'Rotate alignment offsets?',
+            title: 'Rotate alignment offsets',
             message: 'Rotate alignment offsets to match the new paper direction?',
             ok: 'Rotate offsets',
             cancel: 'Keep as-is'
@@ -14459,7 +14459,7 @@ async function exportPrintJob(job, withCut = false) {
   if (soft) {
     const firstSoft = slots.find(x => (x.front && isPreview(x.front) && x.front.png) || (x.back && isPreview(x.back) && x.back.png));
     const ok = window.confirm !== nativeConfirm
-      ? window.confirm(`${soft} card image${soft === 1 ? ' is a Scryfall placeholder' : 's are Scryfall placeholders'}. They're low resolution and will print soft. Export anyway?`)
+      ? window.confirm(`${soft} card image${soft === 1 ? ' is a Scryfall placeholder' : 's are Scryfall placeholders'}. They are low resolution and will print soft. Export anyway?`)
       : await askConfirm({
           title: 'Low-resolution artwork',
           message: `${soft} card${soft === 1 ? ' still uses' : 's still use'} low-res placeholder art and will print soft.`,
@@ -14910,7 +14910,7 @@ function issueQuickFix(issue) {
 }
 function reviewIssueActions(issue, index) {
   const labels = {alignment:'Review alignment', setup:'Review print settings', cutting:'Review cutting', cards:'Review artwork', printer:'Review printing'};
-  const label = issue.type === 'empty' ? 'Add cards' : issue.cardback || issue.type === 'back_image' ? 'Choose cardback' : labels[issue.tab];
+  const label = issue.type === 'empty' ? 'Add cards' : issue.cardback || issue.type === 'back_image' ? 'Choose card back' : labels[issue.tab];
   const fix = issueQuickFix(issue);
   return `<li><span>${esc(issue.message)}</span><div class="row">${fix ? `<button type="button" data-fix-issue="${index}">${esc(fix.label)}</button>` : ''}${label ? `<button type="button" data-review-issue="${index}">${label}</button>` : ''}${issue.retryable ? `<button type="button" data-retry-issue="${index}">Retry image</button>` : ''}</div></li>`;
 }
@@ -14994,7 +14994,7 @@ function renderGuideTab() {
     $('#barStatus').classList.toggle('has-issues', !!job.sheets.length && !!(pre.errors.length || pre.warnings.length));
     const near = [...new Set((pre.reminders || []).flat())];
     $('#preflightTip').hidden = !near.length || !job.sheets.length;
-    $('#preflightTip').textContent = near.length ? `Tip: while the cutter scans, cover the artwork beside the ${near.join(' and ')} with a sticky note.` : '';
+    $('#preflightTip').textContent = near.length ? `Cover artwork beside the ${near.join(' and ')} while scanning.` : '';
     if (!slots.length) $('#preflight').dataset.open = '';
     else if (pre.errors.length) $('#preflight').dataset.open = '1';
     syncPreflight(pre.errors.length + pre.warnings.length, pre.errors.length > 0);
@@ -15037,9 +15037,9 @@ function renderGuideTab() {
   }).catch(err => {
     if (generation !== guideGeneration || reviewKey() !== scopeKey) return;
     cutFileHint.textContent = '';
-    console.error('Couldn’t check print files:', err);
-    $('#barStatus').textContent = 'Couldn’t check print files';
-    review.innerHTML = '<div class="warn">Couldn’t check print files. <button type="button" data-retry-preflight>Try again</button></div>';
+    console.error('Could not check print files:', err);
+    $('#barStatus').textContent = 'Could not check print files';
+    review.innerHTML = '<div class="warn">Could not check print files. <button type="button" data-retry-preflight>Try again</button></div>';
     syncPreflight(1);
   });
   $('#printDeckOut').disabled = $('#orderPrintDeckOut').disabled = !deck().entries.length;
@@ -16265,7 +16265,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
       clearBackOffsetDraft([...Object.keys(vals), 'backScaleX', 'backScaleY']);
       noteCalibration('back', 'measured');
       S.activePreset = null; save(); renderAll(); scmNow(); refresh();
-      $('#duplexWizardStatus').textContent = `Saved the Card Maker offset ${from}: back offset ${inUnit(s.backOffsetX)} by ${inUnit(s.backOffsetY)}, angle ${s.backRotate.toFixed(2)}°, size 100% (Card Maker has no size setting). Print Pass 2 to verify.`;
+      $('#duplexWizardStatus').textContent = `Saved the imported offset ${from}: back offset ${inUnit(s.backOffsetX)} by ${inUnit(s.backOffsetY)}, angle ${s.backRotate.toFixed(2)}°, size 100%. Print Pass 2 to verify.`;
     };
     $('#duplexScmUse').onclick = () => {
       const x = num($('#duplexScmX').value), y = num($('#duplexScmY').value), a = num($('#duplexScmA').value);
@@ -16279,11 +16279,11 @@ function openDuplexWizard(state = {}, backLabel = '') {
       const f = ev.target.files?.[0]; if (!f) return;
       try {
         const j = JSON.parse(await f.text());
-        if (!Number.isInteger(j.x_offset) || !Number.isInteger(j.y_offset) || (j.angle_offset != null && !Number.isFinite(j.angle_offset))) throw new Error('it has no whole x_offset and y_offset');
+        if (!Number.isInteger(j.x_offset) || !Number.isInteger(j.y_offset) || (j.angle_offset != null && !Number.isFinite(j.angle_offset))) throw new Error('it is missing whole X and Y offset values');
         $('#duplexScmX').value = j.x_offset; $('#duplexScmY').value = j.y_offset; $('#duplexScmA').value = j.angle_offset ?? 0;
         useScm({x: j.x_offset, y: j.y_offset, angle: j.angle_offset ?? 0}, `from ${f.name}`);
       } catch (e) {
-        $('#duplexWizardStatus').textContent = `That file is not a Card Maker offset: ${e.message}.`;
+        $('#duplexWizardStatus').textContent = `That file is not a valid offset file: ${e.message}.`;
       } finally { ev.target.value = ''; }
     };
     const o = scmOffsetFromBack(s);
@@ -16369,7 +16369,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
       for (const r of res.readings) readings.set(r.id, {x: r.x, y: r.y});
       rows(); refresh();
       const far = res.shift ? ` The back was about ${Math.round(Math.hypot(...res.shift))} mm off, past the grids, so these readings are a first pass: apply them and print Pass 2 for the exact values.` : '';
-      const baseNote = hasBackAlignment(s) && !replacingFromZero() ? ' Refining Pass 1 values — if this test sheet was printed at 0, select "Pass 1 — replace from 0" above.' : '';
+      const baseNote = hasBackAlignment(s) && !replacingFromZero() ? ' Refining Pass 1 values. If this test sheet was printed at 0, select "Pass 1: replace from 0" above.' : '';
       $('#duplexWizardStatus').textContent = `Read ${res.readings.length} point${res.readings.length === 1 ? '' : 's'} from the scan at about ${Math.round(res.dpi)} dpi.${res.missing.length ? ` No hole found at ${res.missing.join(', ')}. Apply these, print Pass 2, and the next scan reads them all.` : ''}${far}${baseNote} Check the values, then apply.`;
     } catch (e) {
       $('#duplexWizardStatus').textContent = `The scan could not be read: ${e.message}`;
@@ -17036,7 +17036,7 @@ async function importPrintDeck(data, useLayout = true) {
       if (typeof value !== 'string' || !/^data:image\/(png|jpeg|webp|gif|avif|bmp|svg\+xml);base64,[A-Za-z0-9+/=\r\n]+$/.test(value))
         throw new Error('This print deck has missing or invalid image data.');
       size += value.length;
-      if (size > PRINT_DECK_LIMIT) throw new Error('This print deck exceeds the 2 GB file limit. Ask for smaller decks.');
+      if (size > PRINT_DECK_LIMIT) throw new Error('This print deck exceeds the 2 GB file limit. Split it into smaller decks.');
       let blob = null;
       const ref = data.originalShare, hash = ref?.images?.[key], publicOrigin = document.querySelector('meta[name="public-url"]')?.content;
       if (originalsAvailable && ref?.origin && /^[A-Za-z0-9_-]{32}$/.test(ref.token || '') && /^[a-f0-9]{64}$/.test(hash || '') && [location.origin, publicOrigin].includes(ref.origin)) {
@@ -17167,7 +17167,7 @@ async function importServerDeck(token, data, useLayout) {
     const keys = printDeckKeys(d, settings);
     for (const [i, key] of keys.entries()) {
       const hash = data.images?.[key];
-      if (!/^[a-f0-9]{64}$/.test(hash || '')) throw new Error('This shared deck has invalid image references.');
+      if (!/^[a-f0-9]{64}$/.test(hash || '')) throw new Error('This shared deck is damaged and cannot be opened.');
       busyProgress(i / keys.length, `Loading art ${i + 1} of ${keys.length}…`);
       if (!remapped.has(hash)) {
         const response = await fetch(`/share/${token}/images/${hash}`);
@@ -18193,7 +18193,7 @@ function openMigrationModal(mig, {auto = false, backLabel = ''} = {}) {
     </div>
     <div class="mig-sec">
       <b>Or import from a saved file</b>
-      <p class="hint">Have an exported deck copy or full backup (.json) from another browser or device? Import it straight into your account.</p>
+      <p class="hint">Import an exported deck or backup (.json) from another browser or device into your account.</p>
       <div class="row"><button type="button" id="migFromFile">Choose backup or deck file (.json)…</button></div>
     </div>
   </div>`, backLabel);

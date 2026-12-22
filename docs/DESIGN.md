@@ -107,11 +107,11 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Cutting Mat & Decklist"**
+**Concept:** Cutting mat and decklist.
 
-The workspace is a graphite cutting mat on a print-shop bench. The sheet lies on the mat at true scale, with a millimeter grid behind it that starts at the sheet's own corner and rulers along its top and left edges carrying mm numerals. To the left the deck reads as a tournament decklist: count first, ruled rows, a double-ruled total. To the right the settings panel reads as a job ticket: each section's name on the left, its current value in tabular mono on the right, and the controls folded beneath it. The one live color is cerulean blue, the color of a cut line, and it marks only what is selected, focused, the next action, or something the app changed that the user has not yet accepted.
+The workspace is a graphite cutting mat on a print-shop bench. The sheet lies on the mat at true scale, with a millimeter grid behind it that starts at the sheet's own corner and rulers along its top and left edges carrying mm numerals. To the left, the deck reads as a tournament decklist: count first, ruled rows, and a double-ruled total. To the right, **Print settings** groups controls into four tabs (`Sheet`, `Printing`, `Align`, `Color`) above a summary footer. The one live color is cerulean blue, marking selection, focus, the primary action, and automatic changes awaiting confirmation.
 
-Density is that of a working tool, not a dashboard. Everything lies flat on the mat. Sections are separated by hairline rules, not boxed. The white sheet is the brightest object on screen and nothing competes with it. Overlays (dialogs, popovers, menus, the toast) are the only things that leave the surface.
+The layout is compact for repeated editing. Everything lies flat on the mat. Hairline rules separate sections without surrounding boxes. The white sheet is the brightest object on screen and nothing competes with it. Overlays (dialogs, popovers, menus, and the toast) are the only elements that leave the surface.
 
 The system replaces an earlier glassy dark-SaaS look and refuses its devices: glass bars, glows, boxes nested inside boxes, eyebrow labels and side-stripe callouts.
 
@@ -220,7 +220,7 @@ Plain and square-shouldered; they look like keys on a machine panel.
 ### Segmented Controls
 - **View segments** (Front / Back and similar choices of one): a Sunk Well track with a Field Edge border and 4px radius; segments are muted text with no fill, and the active one is filled Cerulean Blue with Blue Dark Ink at weight 600.
 - **Toggles** (Guides): a separate default button with aria-pressed; on, it takes the 12% blue wash and Blue Ink. An on/off switch never sits inside a segmented choice.
-- **Mode switch** (Print at home / Order prints): a Sunk Well track with a Hairline Rule border and 3px inner padding; the active mode takes the 12% blue wash, Blue Ink text and a faint inset blue edge, so it reads as the current place rather than an action.
+- **Mode switch** (Print at home / Order prints): a Sunk Well track with a Hairline Rule border and 3px inner padding; the active mode takes the 12% blue wash, Blue Ink text and a faint inset blue edge, marking the active mode.
 
 ### Inputs / Fields
 - **Style:** Sunk Well fill, Field Edge border, 3px radius, 6px 9px padding.
@@ -235,7 +235,7 @@ The card list reads as a printed tournament decklist.
 - **Total:** a 3px double rule in Chalk Text, the count in Numeral Strong, the unique-name count in muted mono.
 
 ### Settings Panel
-The right rail uses a **tabbed inspector** with a pinned live summary footer (**Print settings** or **Order settings**).
+The right rail holds four tabs above a pinned live summary footer (**Print settings** or **Order settings**).
 - **Named print presets:** print setup uses named presets (`#presetSel` backed by `S.setup.saved`) at the top of Print settings with a preset menu (`New preset…`, `Rename preset…`, `Delete preset`). Changes to the active preset save automatically across decks and Quick print, while a deck keeps only its card backs and double-faced handling.
 - **Cut with** (`Silhouette | By hand`) stays pinned at the top of Print settings: each side keeps its own paper, layout and per-sheet alignment, so switching brings back what that kind of print last used. Stock is a `Standard | Foil` toggle in the Color tab, and each stock keeps its own colors.
 - **Four focused tabs:** `Sheet`, `Printing`, `Align` (with a status dot for Measured / Manual / Estimated), and `Color`. Calibration lives directly inside the `Align` tab with no sub-view swap, placing its primary actions (`Align front and back…`, `Print double-sided test (2 pages)`) in a top action block above the alignment offset fields and overlay comparison.
@@ -247,7 +247,7 @@ The right rail uses a **tabbed inspector** with a pinned live summary footer (**
 ### Download And Checks
 - **Download** is the only primary button in the header. The split's chevron opens a menu with the other files for the job, the deck file, and the print instructions. Cut files from the menu are for the sheet on screen.
 - **Checks** run continuously and report in the compact status strip above `#pages`. The stage status strip reports job-level readiness and sheet/print checks, deduplicated from the left-rail card-art triage strip (which handles per-card artwork issues such as low resolution or missing backs). Clicking `Review issues` opens a floating popover anchored to the strip (and bottom sheet on phones) without shifting the sheet preview. Repetitive low-resolution warnings (3+ cards) group into a collapsible summary with direct fix actions.
-- Artwork near (but not touching) a registration mark is not a warning. A muted tip under the check line says which marks, and to cover the artwork beside them with a sticky note while the cutter scans.
+- Artwork near (but not touching) a registration mark is not a warning. A muted tip under the status strip names those marks and instructs the user to cover adjacent artwork with a sticky note while the cutter scans.
 - The card list is dense on desktop with a double-ruled decklist total at the bottom: the reorder handle shows in the gutter on hover or focus, names keep to one line, Change art shares the set line, and per-card issues render as concise deduplicated pills (`Low res`, `Fix back`).
 - After a download, the toast says to print at Actual size (100%) and links to the instructions.
 
@@ -257,10 +257,10 @@ The preview sheet in Sheet Paper on the scaled grid, with mm rulers on its top a
 With no cards, the sheet is still drawn at fit scale: a dashed Field Edge outline with no paper fill (Sheet Paper is for a real sheet), the card slots as Hairline Rule rectangles, the rulers, and the paper, size and layout in mono below. The heading and one sentence sit centered inside it. With an empty deck the sidebar holds the import panel, so the sheet does not repeat it; phones, where the sidebar is another view, get a single Add cards button.
 
 ### Small Dialogs
-Short questions (a name, a choice between faces) use an in-app dialog, never the browser's `prompt()`. One field or a column of choices, the primary action on the right, and Cancel only in the header. On phones it is a bottom sheet rather than a full-screen page. Opened over another dialog, it stacks and returns to that dialog.
+Short questions (a name, a choice between faces) use an in-app dialog, never the browser's `prompt()`. One field or a column of choices, the primary action on the right, and Cancel only in the header. On phones, it opens as a bottom sheet. Opened over another dialog, it stacks and returns to that dialog.
 
 ### Settings And Presets
-Settings sections are flat on the mat: a Hairline Rule above each, 16px vertical padding, no fill, no radius. Alignment shows each value once, in its field; the source badge (Measured, Entered by hand, Estimated, Not adjusted) sits in the column header rather than in a summary banner that repeats the form.
+Settings sections are flat on the mat: a Hairline Rule above each, 16px vertical padding, no fill, no radius. Alignment shows each value once, in its field; the source badge (Measured, Entered by hand, Estimated, Not adjusted) sits in the column header.
 
 ### Icons
 Drawn inline SVG line icons, 16px, 1.5 stroke, round caps and joins, in currentColor.
@@ -269,8 +269,12 @@ Drawn inline SVG line icons, 16px, 1.5 stroke, round caps and joins, in currentC
 With an empty deck the import panel (quick add, paste a decklist, other sources) is the card list's content. Once the deck has cards, the sidebar is only the list, and **Add cards** opens the same panel in a dialog, with suggestions at the bottom.
 
 ### Motion
-Motion only shows a change of state, in two tokens: `--motion-quick` (150 ms) for disclosures, chevrons and hover color, and `--motion-panel` (240 ms) for rails, dialogs and the sheet, both on `--ease-out`. Settings sections and the check-line issues open by height (200 ms in, 150 ms out); their `hidden` state changes at once and only the picture lags. The rails slide 12 px in from their own edge. Nothing that redraws may flash: a sheet redraw keeps the old sheet until the new artwork has decoded (at most 450 ms), and showing or hiding a rail pins the sheet in place and then glides it to its new fit size. Switching between Print at home and Order prints, and between the phone tabs, is one View Transition: the card list and settings rails slide toward or away from their own edge, the stage morphs to its new size, and its content fades through with the new view rising 8 px. The update waits until the new content is drawn, so an empty state is never captured. The header takes no part in the transition, because naming it would trap its menus under the panels. Transition names are set only while a transition runs, so they never change stacking the rest of the time. The settings panel swaps its text out then in over its own color, and the stage's new view fades in over the old one, which stays opaque, so nothing shows through mid-fade. Entry animations are never tied to CSS state (`[open]`, a display change, a class), because a re-render or a class toggle replays them: disclosures animate from the click that opened them and rails from the toggle that showed them. Segmented controls (the mode switch and Front | Back | Both) show their choice as one pill that slides between options, and their labels keep the same weight on and off so the control never changes width. A new sheet slides in from the side it came from. Cards just added to the list arrive with a brief accent wash. Dialogs and toasts fade out as well as in: a closing dialog leaves an inert copy, built from a template so nothing reloads, that fades while the real dialog has already closed.
-`prefers-reduced-motion` turns all of it off.
+- **Tokens:** `--motion-quick` (150 ms) for disclosures, chevrons, and hover color; `--motion-panel` (240 ms) for rails, dialogs, and the sheet, both on `--ease-out`.
+- **Disclosures and rails:** Settings sections and status-strip issues open by height (200 ms in, 150 ms out). Their `hidden` state updates immediately while the visual height animates. Rails slide 12 px in from their own edge.
+- **Sheet updates:** Redraws keep the old sheet visible until new artwork decodes (at most 450 ms). Showing or hiding a rail pins the sheet in place and glides it to its new fit size. A new sheet slides in from the side it came from.
+- **View Transitions:** Switching between Print at home and Order prints, or between phone tabs, runs one View Transition. Rails slide toward or away from their edges, the stage resizes, and new content rises 8 px over the opaque old frame. Transition names apply only while running so stacking stays predictable.
+- **Segmented controls, rows, and overlays:** Segmented controls slide one pill between options using equal font weight so widths stay fixed. Newly added card rows flash a brief accent wash. Closing dialogs leave an inert fading copy while the real dialog closes immediately.
+- **Reduced motion:** `prefers-reduced-motion` turns all motion off.
 
 ## Terminology
 

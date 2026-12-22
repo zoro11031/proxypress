@@ -23,7 +23,7 @@
     const backPre = await runPreflight();
     check('back_image is a non-blocking warning, not an error', backPre.valid && !backPre.errors.some(i => i.type === 'back_image') && backPre.warnings.some(i => i.type === 'back_image'));
     check('Download PDF stays enabled when shared back is missing', !$('#btnExport').disabled && !$('#btnExportPdfTab').disabled);
-    check('back_image offers both Choose cardback and Turn off shared back', $('[data-review-issue]')?.textContent === 'Choose cardback' && $('[data-fix-issue]')?.textContent === 'Turn off shared back');
+    check('back_image offers both Choose card back and Turn off shared back', $('[data-review-issue]')?.textContent === 'Choose card back' && $('[data-fix-issue]')?.textContent === 'Turn off shared back');
     check('queue issue bar also offers Turn off shared back', !$('#btnTurnOffSharedBack').hidden);
     $('[data-fix-issue]').click();
     await waitFor(() => !S.settings.backs && latestPrintReview?.scopeKey === reviewKey() && !latestPrintReview.issues.some(i => i.type === 'back_image'));

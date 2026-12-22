@@ -8,13 +8,13 @@ web
 
 ## Users
 Magic: The Gathering players making proxies of a deck. There are two equal paths, and neither should feel secondary:
-- **Print at home.** Print sheets on their own laser or inkjet printer, usually on heavy card stock or foil paper, then cut with a trimmer, scissors or a Silhouette cutter.
+- **Print at home.** Print sheets on their own laser or inkjet printer, usually on heavy cardstock or foil paper, then cut with a trimmer, scissors or a Silhouette cutter.
 - **Order prints.** Prepare an order for MakePlayingCards and upload it there.
 
 They arrive with a decklist (pasted, or a Moxfield or Archidekt link) and leave with a print-ready PDF, a print-and-cut ZIP or an order ZIP. They use it on desktop and on phones.
 
 ## Product Purpose
-Turn a decklist into physical proxies in one place: import the deck, choose art, make custom cards, lay out and calibrate the sheet, then print and cut, or order. Success means the cards that come out look right and line up, and the user never had to juggle separate tools to get there.
+Turn a decklist into physical proxies in one place: import the deck, choose art, make custom cards, lay out and calibrate the sheet, then print and cut, or order. Success means accurate front-to-back alignment and matching cut files without leaving the app.
 
 ## Positioning
 The edge is the end-to-end flow. Deck import, art search, card maker, sheet layout, printer calibration, cut files and order files all live in one app and share one deck. Accuracy matters inside that flow, with calibrated front and back offsets, matching cut files and registration marks, but the reason to use it is that nothing has to leave the app between steps.
@@ -23,7 +23,7 @@ The edge is the end-to-end flow. Deck import, art search, card maker, sheet layo
 - **Sources:** Scryfall for card data and printings; a community art search (the autofill tool) for alternative art; EDHREC for suggestions.
 - **Home print path:** Print settings (paper, layout, sides, cutting, alignment, color) → sheet preview front and back, edited side by side → checks above the sheet → Download PDF → printed at Actual size / 100%. Duplex is either manual flip or printer duplex, and back offsets correct second-pass drift.
 - **Cutting:** by hand (trimmer or scissors), or a Silhouette Cameo using Studio files, DXF or the companion Silhouette Control Center.
-- **Order path:** Order settings → choose card stock and a shared cardback → Download order (ZIP) → upload to MakePlayingCards.
+- **Order path:** Order settings → choose cardstock and a shared card back → Download order (ZIP) → upload to MakePlayingCards.
 - **Where it runs:** self-hosted in Docker with an optional password and share links, or as a desktop build (Electron) for Windows and Linux.
 
 ## Capabilities and Constraints

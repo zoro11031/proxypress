@@ -52,7 +52,7 @@
     window.fetch = async () => new Response('upstream error', {status:503});
     await exportMpcZip(true);
     eq('HTTP error prevents download', downloads.length, before);
-    eq('HTTP error explained', $('#toast').textContent.includes('HTTP 503'), true);
+    eq('HTTP error explained', $('#toast').textContent.includes('status 503'), true);
     let remoteFetches = 0;
     window.fetch = async () => { remoteFetches++; return new Response(blob, {headers:{'Content-Type':'image/png'}}); };
     const embedded = await makePrintDeck();
