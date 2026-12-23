@@ -7010,10 +7010,29 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   try {
     const hitLists = await mpcSearchWithFallback(targets.map(t => ({name: t.f.name, cardType: t.cardType})));
     await mpcCards([...new Set(hitLists.flatMap(list => list.slice(0, 40)))]);
+    const isExactMpcMatch = (id, t) => {
+      const n = normName(mpcDetails.get(id)?.name);
+      if (!n) return false;
+      if (t.cardType === 'TOKEN') return n.replace(/(?:^token | token$)/g, '') === normName(t.f.name).replace(/(?:^token | token$)/g, '');
+      const names = [...mpcNameParts(t.f.name).primary, ...mpcNameParts(t.f.name).fallbacks].map(normName).filter(Boolean);
+      return names.includes(n);
+    };
+    const expanded = new Set(), needMore = [];
+    for (let ti = 0; ti < targets.length; ti++) {
+      const list = hitLists[ti] || [], t = targets[ti];
+      if (!eligible(t) || list.length <= 40) continue;
+      if (!list.slice(0, 40).some(id => isExactMpcMatch(id, t))) {
+        expanded.add(ti);
+        needMore.push(...list.slice(40));
+      }
+    }
+    if (needMore.length) await mpcCards([...new Set(needMore)]);
     for (let ti = 0; ti < targets.length; ti++) {
       const t = targets[ti];
       if (!eligible(t)) continue;
-      const choices = (hitLists[ti] || []).slice(0, 40).filter(id => t.cardType !== 'TOKEN' || normName(mpcDetails.get(id)?.name).replace(/(?:^token | token$)/g, '') === normName(t.f.name).replace(/(?:^token | token$)/g, ''));
+      const list = hitLists[ti] || [];
+      const pool = expanded.has(ti) ? list : list.slice(0, 40);
+      const choices = pool.filter(id => t.cardType !== 'TOKEN' || normName(mpcDetails.get(id)?.name).replace(/(?:^token | token$)/g, '') === normName(t.f.name).replace(/(?:^token | token$)/g, ''));
       const c = mpcDetails.get(mpcRank(choices, t.f.name)[0]);
       if (c) {
         const before = onArtApplied && JSON.stringify(t.e);
