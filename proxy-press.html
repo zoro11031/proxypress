@@ -6082,9 +6082,21 @@ async function mpcCards(ids) {
   }
   return ids.map(id => boundedCacheGet(mpcDetails, id)).filter(Boolean);
 }
-function mpcRank(ids) {
+function mpcRank(ids, query = '') {
   const pref = +S.mpc.preferDpi || 0, hi = id => (mpcDetails.get(id)?.dpi || 0) >= pref ? 0 : 1;
-  return pref ? ids.map((id, i) => [id, i]).sort((a, b) => hi(a[0]) - hi(b[0]) || a[1] - b[1]).map(x => x[0]) : ids;
+  const targets = query ? [...new Set([...mpcNameParts(query).primary, ...mpcNameParts(query).fallbacks].map(normName).filter(Boolean))] : [];
+  const targetSet = new Set(targets);
+  const match = id => {
+    if (!targets.length) return 0;
+    const n = normName(mpcDetails.get(id)?.name);
+    if (!n) return 2;
+    if (targetSet.has(n)) return 0;
+    if (targets.some(t => n.startsWith(t + ' '))) return 1;
+    return 2;
+  };
+  return ids.map((id, i) => [id, i])
+    .sort((a, b) => match(a[0]) - match(b[0]) || (pref ? hi(a[0]) - hi(b[0]) : 0) || a[1] - b[1])
+    .map(x => x[0]);
 }
 function mpcArt(card) {
   return {drive:card.identifier, srcBleed:MPC_BLEED, file:`${card.name}.${card.extension || 'png'}`, mpcName:card.name, mpcSource:card.sourceName, mpcDpi:card.dpi};
@@ -6710,7 +6722,7 @@ async function openMpcPicker(target) {
         : (await mpcSearchWithFallback([{name: query, cardType: kind}]))[0] || [];
       if (!active()) return;
       await mpcCards(found); if (!active()) return;
-      ids = mpcRank(found);
+      ids = mpcRank(found, query);
       shown = 0;
       find('#communityArt').replaceChildren();
       if (ids.length) await page();
@@ -7002,7 +7014,7 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
       const t = targets[ti];
       if (!eligible(t)) continue;
       const choices = (hitLists[ti] || []).slice(0, 40).filter(id => t.cardType !== 'TOKEN' || normName(mpcDetails.get(id)?.name).replace(/(?:^token | token$)/g, '') === normName(t.f.name).replace(/(?:^token | token$)/g, ''));
-      const c = mpcDetails.get(mpcRank(choices)[0]);
+      const c = mpcDetails.get(mpcRank(choices, t.f.name)[0]);
       if (c) {
         const before = onArtApplied && JSON.stringify(t.e);
         const old = t.f.custom;
