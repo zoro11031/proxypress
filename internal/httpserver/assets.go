@@ -6,6 +6,7 @@ package httpserver
 
 import (
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -124,6 +125,38 @@ type AssetManager struct {
 	manifestSig  string
 	manifestBody []byte
 	manifestETag string
+
+	gzipMu sync.Mutex
+	gzips  map[string]gzipEntry
+}
+
+type gzipEntry struct {
+	sum  [sha256.Size]byte
+	body []byte
+}
+
+// Gzipped returns body compressed, keeping the result for name until its
+// content changes. Only the page, the manifest and files under assets reach this.
+func (am *AssetManager) Gzipped(name string, body []byte) []byte {
+	sum := sha256.Sum256(body)
+	am.gzipMu.Lock()
+	entry, ok := am.gzips[name]
+	am.gzipMu.Unlock()
+	if ok && entry.sum == sum {
+		return entry.body
+	}
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	_, _ = zw.Write(body)
+	_ = zw.Close()
+
+	am.gzipMu.Lock()
+	defer am.gzipMu.Unlock()
+	if am.gzips == nil || len(am.gzips) >= 64 {
+		am.gzips = map[string]gzipEntry{}
+	}
+	am.gzips[name] = gzipEntry{sum: sum, body: buf.Bytes()}
+	return buf.Bytes()
 }
 
 // NewAssetManager constructs an AssetManager from cfg.
@@ -174,6 +207,8 @@ func (am *AssetManager) PageCSP(pageBytes []byte) string {
 	return strings.Join([]string{
 		"default-src 'self'",
 		"script-src 'self' " + strings.Join(hashes, " "),
+		// PDF export builds its image workers from functions in the page.
+		"worker-src blob:",
 		"style-src 'self' 'unsafe-inline'",
 		"font-src 'self'",
 		"img-src 'self' data: blob: https://cards.scryfall.io https://svgs.scryfall.io https://img.mpcautofill.com https://cdn.mpcautofill.com",

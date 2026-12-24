@@ -525,6 +525,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .suggestion-info{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
 .suggestion-info b{font-weight:500;font-size:14px;color:var(--text)}
 .suggestion-info small{font-size:12px;color:var(--muted)}
+@keyframes toastInPhone{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 #drop{position:fixed;inset:0;border:3px dashed var(--accent);background:rgb(var(--accent-rgb) / .08);display:none;z-index:40;align-items:center;justify-content:center;font-size:18px;pointer-events:none}
 #drop.on{display:flex}
@@ -1998,7 +1999,14 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   #stage > .stage-controls,body[data-mode=print] .stage-controls,body[data-mode=order] .stage-controls{padding:6px 10px;gap:6px}
   .preflight,body[data-mode=print] .stage-controls+.preflight,body[data-mode=order] .stage-controls+.preflight{padding:5px 10px}
   #stage > #cardSelection,body[data-mode=order] #stage > #cardSelection{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));transform:none;max-width:none}
-  #toast{bottom:calc(74px + env(safe-area-inset-bottom))}
+  /* The message gets the full width, so it stays two or three lines and covers less. */
+  #toast{left:10px;right:10px;max-width:none;transform:none;animation-name:toastInPhone;bottom:calc(74px + env(safe-area-inset-bottom));padding:4px 4px 4px 14px}
+  #toastMessage{flex:1;min-width:0}
+  #toast button{margin-inline-start:0;flex:none}
+  #toast .toast-close{width:44px;min-width:44px;min-height:44px}
+  /* Zoom sits over the mat's corner instead of taking a second toolbar row from the sheet. */
+  #previewZoomControls:not([hidden]){position:fixed;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md)}
+  body:has(#cardSelection:not([hidden])) #previewZoomControls{bottom:calc(168px + env(safe-area-inset-bottom))}
   body:has(#cardSelection:not([hidden])) #toast{bottom:calc(168px + env(safe-area-inset-bottom))}
   body[data-workspace-view=setup] #toast{bottom:calc(126px + env(safe-area-inset-bottom))}
   #cardList .card{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto 40px;grid-template-areas:"drag thumb details qty more";align-items:center;gap:4px 6px;padding:7px 0;min-height:56px}
@@ -2024,6 +2032,12 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   .queue-sub-row.has-issues .queue-issue-actions button,.queue-sub-row.has-issues #btnFilterNeedsArt{min-height:42px;padding:0}
 }
 @media(max-width:480px){
+  /* Sheet, side and guides controls share one row down to 360px. */
+  body[data-mode=print] #stage>.stage-controls{gap:4px}
+  body[data-mode=print] #previewSheetNav{gap:3px}
+  body[data-mode=print] #previewSheetNav button{width:38px;min-width:38px;padding:0}
+  body[data-mode=print] #previewSheetNav select{width:72px;min-width:0;padding-left:8px;padding-right:2px}
+  body[data-mode=print] #btnProofGuides{padding:0 8px}
   #cardList .card{grid-template-columns:26px 36px minmax(0,1fr) 40px;grid-template-areas:"drag thumb details more" "drag thumb qty more";gap:2px 6px}
   #cardList .card .qty{justify-self:start;margin-top:2px}
   #cardList .card .qty>button{min-width:44px;min-height:44px}
@@ -6316,6 +6330,19 @@ function scryfallArt(card, query) {
   });
 }
 function queueSettings() { return S.mode === 'order' ? {...S.settings,cardW:63,cardH:88,dfcMode:'duplex',backs:true} : S.settings; }
+// One pass over the slots, shared by every card that is checked against them.
+const slotOwners = new WeakMap();
+function slotsOfEntry(slots, id) {
+  let owners = slotOwners.get(slots);
+  if (!owners) {
+    slotOwners.set(slots, owners = new Map());
+    for (const slot of slots) {
+      const own = owners.get(slot.e?.uid);
+      if (own) own.push(slot); else owners.set(slot.e?.uid, [slot]);
+    }
+  }
+  return owners.get(id) || [];
+}
 function getCardIssues(entry, slots = buildSlots(deck(),queueSettings()), s = queueSettings()) {
   const issues = [];
   if (!entry || !entry.qty || !entry.faces || !entry.faces.length) return issues;
@@ -6325,7 +6352,7 @@ function getCardIssues(entry, slots = buildSlots(deck(),queueSettings()), s = qu
   } else if (isPreview(f0) || f0.lowRes) {
     issues.push({ type: 'low_res', label: 'Low resolution', faceIdx: 0, side: 'front', uid: entry.uid });
   }
-  const owned = slots.filter(slot=>slot.e?.uid === entry.uid);
+  const owned = slotsOfEntry(slots, entry.uid);
   if (entry.faces.length > 1 && owned.some(slot=>slot.fi === 1 || slot.bi === 1)) {
     const f1 = entry.faces[1];
     if (!f1 || (!f1.custom && !f1.drive && !f1.png && !f1.scryArt && !f1.normal)) {
@@ -6399,11 +6426,12 @@ function renderQueueStatus(issues,slots) {
 function refreshArtworkIssues() {
   const wasFiltered = S.filterNeedsArt;
   const slots = buildSlots(deck(),queueSettings());
+  const entries = new Map(deck().entries.map(e => [e.uid, e]));
   for (const row of $$('#cardList .card')) {
-    const entry = deck().entries.find(e=>e.uid === row.dataset.uid), status = $('.queue-card-issues',row); if (!entry || !status) continue;
+    const entry = entries.get(row.dataset.uid), status = $('.queue-card-issues',row); if (!entry || !status) continue;
     const issues = getCardIssues(entry,slots);
     const html = queueIssueButtons(issues);
-    if (status.innerHTML !== html) status.innerHTML = html;
+    if (status.innerHTML !== html) { status.innerHTML = html; patchedCardRows.add(row); }
     status.hidden = !issues.length;
   }
   renderQueueStatus(getPrintJobIssues(),slots);
@@ -6709,7 +6737,13 @@ async function openMpcPicker(target) {
     if (f.custom && !f.scryArt) return S.settings.customSrcBleed || 0;
     return 0;
   };
-  setTrimOverlay(find('#cmpCurrentCrop .card-trim-overlay'), faceBleedMm(curFace));
+  // Which trim applies depends on the artwork's shape, known once it has loaded.
+  const drawCurrentTrim = f => {
+    const im = find('#cmpCurrentImg');
+    setTrimOverlay(find('#cmpCurrentCrop .card-trim-overlay'), faceBleedMm(f), im.naturalWidth, im.naturalHeight);
+  };
+  find('#cmpCurrentImg').addEventListener('load', () => drawCurrentTrim(face()));
+  drawCurrentTrim(curFace);
 
   function selectCandidate(cand) {
     if (applying) return;
@@ -6899,7 +6933,7 @@ async function openMpcPicker(target) {
     const currentFace = face();
     currentImage.removeAttribute('src');
     find('#cmpCurrentMeta').innerHTML = currentArtworkInfo(currentFace);
-    setTrimOverlay(find('#cmpCurrentCrop .card-trim-overlay'), faceBleedMm(currentFace));
+    drawCurrentTrim(currentFace);
     if (currentFace) thumbSrc(currentFace).then(url=>{ if (active() && url) currentImage.src = url; });
     thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
     localHits = !isBack && localIndex.length ? localSearch(query).slice(0, 30) : [];
@@ -8103,8 +8137,9 @@ function syncCardSelection() {
       Object.assign(mark.style, {left:cx - w / 2 - pad + 'px', top:cy - h / 2 - pad + 'px', width:w + pad * 2 + 'px', height:h + pad * 2 + 'px'}); im.parentElement.appendChild(mark);
     }
   });
+  const entries = new Map(deck().entries.map(e => [e.uid, e]));
   $$('#cardList .card').forEach(row => {
-    const e = deck().entries.find(e => e.uid === row.dataset.uid), box = row.querySelector('[data-act="select"]');
+    const e = entries.get(row.dataset.uid), box = row.querySelector('[data-act="select"]');
     if (!e || !box) { row.classList.remove('selected'); return; }
     const count = Array.from({length:e.qty}, (_, q) => selectedCopies.has(copyKey(e, q))).filter(Boolean).length;
     row.classList.toggle('selected', count > 0);
@@ -8246,6 +8281,28 @@ function stepDeckEntry(uid, delta) {
   return idx >= 0 ? moveDeckEntry(uid, idx + delta) : false;
 }
 let faceTarget = null;
+// Rows whose markup has not changed stay in place, so one edit in a large deck
+// does not rebuild and lay out every card. A row whose issue badges were changed
+// in place no longer matches its markup, so it is built again.
+let cardRows = new Map();
+const patchedCardRows = new WeakSet();
+function setCardRows(list, markup) {
+  const next = new Map(), fresh = [];
+  for (const html of markup) {
+    const row = cardRows.get(html);
+    if (row?.parentElement === list && !patchedCardRows.has(row) && !next.has(html)) next.set(html, row);
+    else fresh.push(html);
+  }
+  const template = document.createElement('template');
+  template.innerHTML = fresh.join('');
+  const built = [...template.content.children], kept = new Set(next.values());
+  let at = 0;
+  const rows = markup.map(html => fresh[at] === html ? built[at++] : next.get(html));
+  for (const child of [...list.childNodes]) if (!kept.has(child)) child.remove();
+  rows.forEach((row, i) => { if (list.children[i] !== row) list.insertBefore(row, list.children[i] || null); });
+  for (const row of kept) { const qty = row.querySelector('[data-act="qty"]'); if (qty) qty.value = qty.defaultValue; }
+  cardRows = new Map(markup.map((html, i) => [html, rows[i]]));
+}
 async function renderCards() {
   const d = deck(), list = $('#cardList'), s = queueSettings(), slots = buildSlots(d,s);
   const total = d.entries.reduce((a, e) => a + e.qty, 0);
@@ -8271,7 +8328,7 @@ async function renderCards() {
   renderQueueStatus(allIssues,slots);
   if (!any) { list.replaceChildren(); applyDeckFilter(); syncCardSelection(); return; }
   const canReorder = d.entries.length > 1;
-  list.innerHTML = d.entries.map(e => {
+  setCardRows(list, d.entries.map(e => {
     const issues = getCardIssues(e, slots, s);
     return `
     <div class="card" data-uid="${esc(e.uid)}"${canReorder ? ' draggable="true"' : ''}>
@@ -8294,7 +8351,7 @@ async function renderCards() {
         <button class="icon more" data-act="more" title="Card options" aria-label="Options for ${esc(e.name)}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></button>
       </div>
     </div>`;
-  }).join('') + `<div class="decklist-total" aria-label="Deck total"><b>${total} card${total === 1 ? '' : 's'}</b><span>${d.entries.length} name${d.entries.length === 1 ? '' : 's'}${tokens ? ` · ${tokens} token${tokens === 1 ? '' : 's'}` : ''}</span></div>`;
+  }).concat(`<div class="decklist-total" aria-label="Deck total"><b>${total} card${total === 1 ? '' : 's'}</b><span>${d.entries.length} name${d.entries.length === 1 ? '' : 's'}${tokens ? ` · ${tokens} token${tokens === 1 ? '' : 's'}` : ''}</span></div>`));
   for (const e of d.entries) {
     const f = e.faces[0];
     if (f?.custom && !blobUrls.has(f.custom)) {
@@ -8320,8 +8377,9 @@ function applyDeckFilter() {
   if (clearFilterBtn) clearFilterBtn.hidden = !filterText;
   const hasTextFilter = !!filterText && rows.length > 0;
   const slots = S.filterNeedsArt ? buildSlots(d, s) : [];
+  const entries = new Map(d.entries.map(e => [e.uid, e]));
   rows.forEach(r => {
-    const entry = d.entries.find(e => e.uid === r.dataset.uid);
+    const entry = entries.get(r.dataset.uid);
     const matchesNeedsArt = !S.filterNeedsArt || getCardIssues(entry, slots, s).length > 0;
     const matchesText = !hasTextFilter || !entry || (
       (entry.name || '').toLowerCase().includes(filterText)
@@ -13940,6 +13998,7 @@ addEventListener('resize', () => {
   if (_resizeRaf) return;
   _resizeRaf = requestAnimationFrame(() => {
     _resizeRaf = 0;
+    if (!deck()) return;   // still loading
     shareNarrowDesktop(lastNarrowRail);
     syncCardSelection();
     if (S.zoomMode === 'fit') renderPreview();
@@ -14613,6 +14672,73 @@ function buildPrintJob() {
   const slots = buildSlots(project, settings), L = layout(settings), printer = S.printer, calibration = getCalibrationStatus(settings, project);
   return {key, settings, project, printer, calibration, layout:L, slots, sheets:paginate(slots,L.per).map((slots,index)=>({index,slots})), hasBacks:slots.some(slot=>slot.back)};
 }
+// Color adjustment and JPEG encoding are most of the time an export takes, at up to
+// 12 million pixels a card. Workers run the same color code as the preview, several
+// cards at once, and leave the page responsive. Drawing stays on the page because it
+// needs the decoded artwork. Without workers, each card is encoded on the page.
+const PRINT_WORKER_LIMIT = 4;
+function printWorkerSource() {
+  return `const SHADOW_PEAK = ${SHADOW_PEAK};
+${[shadowCurve, hslToRgb01, hasPrintColors, applyPrintColorsToData].join('\n')}
+onmessage = async ({data:{id, buffer, width, height, settings, sharedCardback, quality}}) => {
+  try {
+    const image = new ImageData(new Uint8ClampedArray(buffer), width, height);
+    applyPrintColorsToData(image.data, settings, {sharedCardback});
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext('2d', {willReadFrequently:true}).putImageData(image, 0, 0);
+    const jpeg = await (await canvas.convertToBlob({type:'image/jpeg', quality})).arrayBuffer();
+    postMessage({id, jpeg}, [jpeg]);
+  } catch (error) { postMessage({id, error:String(error?.message || error)}); }
+};`;
+}
+function printFaceEncoder(s) {
+  const quality = s.jpeg/100, idle = [], waiting = [], pending = new Map(), workers = [];
+  let usable = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined', source = null, nextId = 0;
+  const limit = usable ? Math.max(1, Math.min(PRINT_WORKER_LIMIT, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+  const onPage = async (face, rot, back, sharedBack) => (await renderFace(face, s.dpi, true, rot, s, back, sharedBack)).toDataURL('image/jpeg', quality);
+  const settle = (id, result) => { const done = pending.get(id); pending.delete(id); done?.(result); };
+  const stop = () => {
+    usable = false;
+    for (const worker of workers.splice(0)) worker.terminate();
+    if (source) { URL.revokeObjectURL(source); source = null; }
+    for (const id of [...pending.keys()]) settle(id, null);
+    for (const next of waiting.splice(0)) next(null);
+  };
+  // A free worker, a new one while under the limit, or the next to finish.
+  const takeWorker = () => {
+    if (idle.length) return idle.pop();
+    if (workers.length >= limit) return new Promise(resolve => waiting.push(resolve));
+    try {
+      source ||= URL.createObjectURL(new Blob([printWorkerSource()], {type:'text/javascript'}));
+      const worker = new Worker(source);
+      worker.onmessage = ({data}) => settle(data.id, data.jpeg ? new Uint8Array(data.jpeg) : null);
+      worker.onerror = event => { event.preventDefault(); stop(); };
+      workers.push(worker);
+      return worker;
+    } catch { stop(); return null; }
+  };
+  const freeWorker = worker => { if (!usable) return; const next = waiting.shift(); if (next) next(worker); else idle.push(worker); };
+  return {
+    limit, stop,
+    async encode(face, rot, back, sharedBack = false) {
+      const worker = usable ? await takeWorker() : null;
+      if (!worker) return onPage(face, rot, back, sharedBack);
+      let jpeg = null;
+      try {
+        const neutral = {...s, brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0};
+        const canvas = await renderFace(face, s.dpi, true, rot, neutral, back, sharedBack), {width, height} = canvas;
+        const {buffer} = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+        canvas.width = canvas.height = 0;
+        if (usable) jpeg = await new Promise(resolve => {
+          const id = nextId++;
+          pending.set(id, resolve);
+          worker.postMessage({id, buffer, width, height, settings:s, sharedCardback:sharedBack, quality}, [buffer]);
+        });
+      } finally { freeWorker(worker); }
+      return jpeg || onPage(face, rot, back, sharedBack);
+    }
+  };
+}
 async function exportPDF(skipWizard = true, withCut = false) {
   if (!skipWizard) { switchTab('guide'); return; }
   const job = buildPrintJob(), release = retainImageKeys(printDeckKeys(job.project,job.settings));
@@ -14680,14 +14806,26 @@ async function exportPrintJob(job, withCut = false) {
   }
   let done = false;
   busy(true, 'Preparing cards…');
+  const encoder = printFaceEncoder(s);
   try {
     const doc = newDoc(L), cache = new Map(); let rendered = 0, first = true;
     const regInk = regInkBoxes(regMarks(L,s));
-    const renderedFace = async (face, rot, back, sharedBack = false) => {
+    const renderedFace = (face, rot, back, sharedBack = false) => {
       const key = artworkKey(face) + '|' + rot + '|' + back + '|' + (sharedBack ? 'cb' : '');
-      if (!cache.has(key)) cache.set(key, {alias:'c' + cache.size, data:(await renderFace(face, s.dpi, true, rot, s, back, sharedBack)).toDataURL('image/jpeg', s.jpeg/100)});
+      if (!cache.has(key)) {
+        const alias = 'c' + cache.size, ready = encoder.encode(face, rot, back, sharedBack).then(data=>({alias, data}));
+        ready.catch(() => {});
+        cache.set(key, ready);
+      }
       return cache.get(key);
     };
+    // Keep every worker busy: start the cards ahead of the one being placed.
+    const upcoming = [];
+    for (const page of pages) for (const back of sidePass) for (const slot of page) {
+      const face = back ? slot.back : slot.front;
+      if (face) upcoming.push([face, faceRot(L, back), back, isSharedBackSlot(slot, back)]);
+    }
+    const renderAhead = at => { for (const next of upcoming.slice(at, at + encoder.limit + 1)) renderedFace(...next); };
     const addFace = async (face, x, y, w, h, rot, back, sharedBack = false) => {
       const c = await renderedFace(face, rot, back, sharedBack);
       doc.addImage(c.data, 'JPEG', x, y, w, h, c.alias, 'NONE');
@@ -14699,7 +14837,6 @@ async function exportPrintJob(job, withCut = false) {
         first = false;
         const T = makeT(L, back, s);
         const turned = backTurn(doc, L, true, back, s);
-        for (const slot of page) { const face = back ? slot.back : slot.front; if (face) await renderedFace(face, faceRot(L, back), back, isSharedBackSlot(slot, back)); }
         const glines = back ? [] : guideLines(L, page, s);
         const underLines = glines.filter(l => !l[6]), overLines = glines.filter(l => l[6]);
         if (!back && underLines.length) {
@@ -14714,6 +14851,7 @@ async function exportPrintJob(job, withCut = false) {
           const side = hasBacks ? (back ? ' (back)' : ' (front)') : '';
           busyProgress(rendered / (totalFaces || 1), `Preparing card ${cardNum} of ${totalCards}${side}…`);
           const p = slotPos(L, i, back, s);
+          renderAhead(rendered - 1);
           await addFace(face, T.x(p.x), T.y(p.y), T.w(L.sw), T.h(L.sh), faceRot(L, back), back, isSharedBackSlot(page[i], back));
           await sleep(0);
         }
@@ -14757,7 +14895,7 @@ async function exportPrintJob(job, withCut = false) {
   } catch (e) {
     console.error(e);
     toast('Export failed: ' + e.message, 8000);
-  }
+  } finally { encoder.stop(); }
   busy(false);
   if (done) showPostExportInstructions(pages.length, withCut);
 }
