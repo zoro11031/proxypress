@@ -4770,6 +4770,11 @@ function setCopiesPrinted(e, copies, on) {
   if (marked.size) e.printed = {n:marked.size, art:printedArt(e)};
   else delete e.printed;
 }
+// When an entry is split, each part keeps the marks of the copies it took.
+function splitPrinted(marks, part, copies) {
+  const n = copies.filter(q => q < (marks?.n || 0)).length;
+  if (n) part.printed = {n, art:[...marks.art]}; else delete part.printed;
+}
 // Orders always hold the whole deck; only sheets printed at home leave cards out.
 const skipsPrinted = (d = deck()) => !!d?.skipPrinted && S.mode !== 'order';
 function printedTotals(d = deck()) {
@@ -8181,10 +8186,7 @@ async function applyArtChoice(target, i, update) {
     runs.forEach(r => r.qty = r.copies.length);
     const entries = runs.map((run, n) => {
       const entry = JSON.parse(JSON.stringify(e)); entry.uid = n ? uid() : e.uid; entry.qty = run.qty;
-      if (entry.printed) {
-        entry.printed.n = run.copies.filter(q => q < e.printed.n).length;
-        if (!entry.printed.n) delete entry.printed;
-      }
+      splitPrinted(e.printed, entry, run.copies);
       if (run.chosen) entry.faces[i] = JSON.parse(JSON.stringify(change.face));
       run.copies.forEach((q, index) => { if (run.chosen || previousSelection.has(copyKey(e,q))) remappedSelection.add(copyKey(entry,index)); });
       return entry;
@@ -11106,6 +11108,8 @@ async function applyCardMatch(target, card, keepArt, tokenFace = null) {
     if (copy > 0) parts.push({...JSON.parse(JSON.stringify(e)), qty:copy});
     parts.push({...replacement, uid:copy ? uid() : e.uid, qty:1});
     if (copy < e.qty - 1) parts.push({...JSON.parse(JSON.stringify(e)), uid:uid(), qty:e.qty-copy-1});
+    let first = 0;
+    for (const part of parts) { splitPrinted(e.printed, part, Array.from({length:part.qty}, (_, q) => first + q)); first += part.qty; }
     deck().entries.splice(at, 1, ...parts);
     matched=parts[copy>0?1:0];
   } else Object.assign(e, replacement, {uid:e.uid});

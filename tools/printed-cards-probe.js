@@ -76,6 +76,13 @@
     d.entries.find(e => e.faces[0].custom === green).faces[0].custom = blue;
     eq('old artwork is printed again', names().length, 0);
 
+    // Matching one copy to another card splits the row; no part may claim marks it did not have.
+    d = start([card('a', 'Alpha', 4, red)]);
+    setCopiesPrinted(d.entries[0], [0, 1, 2], true);
+    const image = {png:'https://cards.scryfall.io/png/front/x.png', normal:'https://cards.scryfall.io/normal/front/x.jpg'};
+    await applyCardMatch({deckId:d.id, e:d.entries[0], copy:0}, {id:'printing-other', name:'Other', set:'tst', collector_number:'9', layout:'normal', image_uris:image}, false);
+    eq('a rematched copy is due, and so is the unprinted one', d.entries.map(e => [e.name, e.qty, printedCopies(e)]), [['Other', 1, 0], ['Alpha', 3, 2]]);
+
     // The card menu marks one copy, a row or the selection.
     d = start([card('a', 'Alpha', 3, red), card('b', 'Beta', 1, blue)]);
     openCtx(50, 50, d.entries[0], 0, 0); eq('one copy', $('#ctx [data-c="printed"]').textContent, 'Mark as printed');
