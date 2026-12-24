@@ -88,6 +88,25 @@
     eq('undo restores the picks', JSON.stringify(d.entries), before);
     eq('the other decks are untouched', [arts(older)[0], arts(newer)[0]], [['Sol Ring', green], ['Sol Ring', red]]);
 
+    // The replaced image is cleaned up once Undo is gone, but not after signing in or out,
+    // when the decks that use it are not the ones loaded.
+    const replaceImage = async () => {
+      const old = await art('#777'); let cleanup;
+      d = start(deckOf('Target', 3000, [{...plain('Sol Ring'), faces:[{name:'Sol Ring', custom:old, auto:true}]}]), older, newer);
+      const later = window.setTimeout;
+      window.setTimeout = (fn, ms, ...args) => ms === 10000 ? (cleanup = fn, 0) : later(fn, ms, ...args);
+      try { reuseArtWithUndo(); } finally { window.setTimeout = later; }
+      return {old, cleanup};
+    };
+    let {old, cleanup} = await replaceImage();
+    const account = {...ACC};
+    ACC.user = {id:'someone-else'}; ACC.suppressSync = true;
+    try { cleanup(); await settled(); } finally { Object.assign(ACC, account); }
+    eq('an image of the workspace that was left stays', !!(await store.get('images', old)), true);
+    ({old, cleanup} = await replaceImage());
+    cleanup(); await new Promise(r => setTimeout(r, 200));
+    eq('an unused replaced image is removed', !!(await store.get('images', old)), false);
+
     if (fails.length) return {failed:fails};
     return true;
   } finally {

@@ -7367,7 +7367,7 @@ function syncReuseArtItem() {
 function reuseArtWithUndo() {
   const d = deck(), targets = reusableArtTargets(d);
   if (!targets.length) return;
-  const before = targets.map(({f}) => structuredClone(f)), release = retainImageKeys(before.map(f => f.custom));
+  const before = targets.map(({f}) => structuredClone(f)), release = retainImageKeys(before.map(f => f.custom)), workspace = kvKey('');
   const changed = reuseDeckArt(d, targets), after = targets.map(({f}) => JSON.stringify(f));
   save(); renderAll();
   toast(reusedArtText(changed).trim(), 9000, {label:'Undo', fn:() => {
@@ -7380,7 +7380,8 @@ function reuseArtWithUndo() {
     });
     save(); renderAll();
   }});
-  setTimeout(release, 10000);
+  // After signing in or out, the decks that use these images may not be loaded: leave the images alone.
+  setTimeout(() => { if (kvKey('') === workspace) release(); }, 10000);
 }
 async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   const d = deck(), targets = [];
