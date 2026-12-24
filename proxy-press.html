@@ -4276,6 +4276,23 @@ function scmLayout(s) {
     x0:x*SCM_MM_PER_PIXEL-bx, y0:y*SCM_MM_PER_PIXEL-by, bx, by,
     stepX, stepY, fits:true, rot:0, mirrorX:portrait};
 }
+// The way the page really lies. `orientation` as stored says whether to swap the
+// typed width and height, so on a custom page typed wider than tall 'landscape'
+// is the portrait page and 'portrait' the landscape one. Saved settings and
+// alignment sets are keyed by that value, so it keeps its meaning: read and set
+// the direction through these instead, and nothing saved moves. `regOrientation`,
+// the way the sheet goes on the mat, is stored in the same terms.
+const storedDir = (wide, dir) => wide ? (dir === 'landscape' ? 'portrait' : 'landscape') : dir;
+const typedWide = s => s.pageSize === 'custom' && +s.pageW > +s.pageH;
+const pageDir = s => storedDir(typedWide(s), s.orientation);
+const matDir = s => s.regOrientation === 'auto' ? 'auto' : storedDir(typedWide(s), s.regOrientation);
+const setMatDir = (s, dir) => { s.regOrientation = dir === 'auto' ? 'auto' : storedDir(typedWide(s), dir); };
+const setPageDir = (s, dir) => { s.orientation = storedDir(typedWide(s), dir); };
+// A change of paper or typed size that leaves the page lying as it did.
+function resizePage(s, change) {
+  const page = pageDir(s), mat = matDir(s);
+  change(); setPageDir(s, page); setMatDir(s, mat);
+}
 let _layoutCacheKey = '', _layoutCacheVal = null;
 function layout(s = S.settings) {
   if (s.silhouette && s.scmTemplate && s.scmTemplate !== 'custom') return scmLayout(s);
@@ -4689,12 +4706,14 @@ const STUDIO3_INSET = 10;
 const STUDIO3_ARMS = {'letter-landscape':8.0264, 'letter-portrait':14.3764, 'a4-landscape':9.398, 'a4-portrait':6.6802};
 function registrationFrame(L, s) {
   const orientation = s.silhouette && (s.regOrientation === 'portrait' || s.regOrientation === 'landscape')
-    ? s.regOrientation : s.orientation;
-  const turned = orientation !== s.orientation;
+    ? matDir(s) : pageDir(s);
+  const turned = orientation !== pageDir(s);
   // Card Maker templates measure the marks from the nominal paper (see scmLayout).
   const PW = L.regW ?? L.W, PH = L.regH ?? L.H;
   if (!turned) return {W:PW, H:PH, orientation, turned, toPaper:(x,y)=>[x,y], toMat:(x,y)=>[x,y]};
-  const portrait = orientation === 'portrait';
+  // Either quarter turn is right as long as the marks and the cut file share it.
+  // The stored value picks it, so a saved wide page keeps its square's corner.
+  const portrait = s.regOrientation === 'portrait';
   return {W:PH, H:PW, orientation, turned,
     toPaper:portrait ? (x,y)=>[y,PH-x] : (x,y)=>[PW-y,x],
     toMat:portrait ? (x,y)=>[PH-y,x] : (x,y)=>[y,PW-x]};
@@ -13174,7 +13193,7 @@ $('#stockSeg').onclick = ev => {
 const LAYOUT_OPTION_KEYS = ['cardRotation', 'gap', 'margin', 'cols', 'rows', 'bleedMode', 'customSrcBleed'];
 const layoutOptionKeys = L => L.scm ? ['bleedMode'] : LAYOUT_OPTION_KEYS;
 const paperName = s => (FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
-const dirName = s => s.orientation === 'landscape' ? 'Landscape' : 'Portrait';
+const dirName = s => pageDir(s) === 'landscape' ? 'Landscape' : 'Portrait';
 const templateName = s => s.scmTemplate === 'borderless' ? 'Card Maker borderless' : 'Card Maker';
 function renderSettings() {
   const panel=$('#printSettingsView'),scroll=panel.scrollTop,active=panel.contains(document.activeElement)?document.activeElement:null,focused=active?.dataset.k,focusedId=active?.id;
@@ -13213,8 +13232,9 @@ function renderSettings() {
   // Direction is a choice between two, so it is two buttons rather than a menu.
   // They are radios underneath, so they go through the same change handler as
   // every other setting.
+  const dir = pageDir(s);
   const direction = `<div class="frow full"><span class="flabel" id="directionLabel">Orientation</span><div class="seg seg-fill seg-radio" role="radiogroup" aria-labelledby="directionLabel">${
-    ['portrait', 'landscape'].map(o => `<label class="${s.orientation === o ? 'on' : ''}"><input type="radio" name="sheetDirection" id="setting-orientation-${o}" data-k="orientation" value="${o}" ${s.orientation === o ? 'checked' : ''}>${o === 'portrait' ? 'Portrait' : 'Landscape'}</label>`).join('')}</div></div>`;
+    ['portrait', 'landscape'].map(o => `<label class="${dir === o ? 'on' : ''}"><input type="radio" name="sheetDirection" id="setting-orientation-${o}" data-k="orientation" value="${o}" ${dir === o ? 'checked' : ''}>${o === 'portrait' ? 'Portrait' : 'Landscape'}</label>`).join('')}</div></div>`;
   $('#paperForm').innerHTML = fields(['pageSize']).replace('class="field ', 'class="field full ') + direction + fields(['pageW', 'pageH']);
   const form = $('#settingsForm');
   if (form) form.innerHTML = warn + `<div class="grid2">${fields(['cardPreset', 'cardW', 'cardH'])}</div>`;
@@ -13264,9 +13284,15 @@ function renderSettings() {
 const CAL_SLOT_KEYS = ['duplexMethod', 'duplexFlip', ...CAL_KEYS];
 const calPageKey = s => s.pageSize === 'custom' ? `custom:${Math.round((s.pageW || 0)*10)/10}x${Math.round((s.pageH || 0)*10)/10}` : s.pageSize;
 const calSlotKey = s => `${calPageKey(s)}/${s.orientation}`;
+// The way a set's page lies, from its key (see pageDir).
+function calSlotDir(key) {
+  const [size, orientation] = key.split('/');
+  const [w, h] = size.startsWith('custom:') ? size.slice(7).split('x') : [0, 0];
+  return storedDir(+w > +h, orientation);
+}
 function calSlotName(key) {
   if (!key || key === 'any') return 'Any paper';
-  const [size, orientation] = key.split('/');
+  const size = key.split('/')[0], orientation = calSlotDir(key);
   if (size.startsWith('custom:')) {
     const [w, h] = size.slice(7).split('x');
     return `Custom ${w}×${h} mm ${orientation}`;
@@ -13301,8 +13327,8 @@ function turnCalSet(to, set) {
 function calSlotFor(p, s, opt = {}) {
   const slots = calSlots(p), want = calSlotKey(s);
   const keys = Object.keys(slots).filter(k => k !== 'any');
-  const sameWay = keys.filter(k => k.endsWith('/' + s.orientation));
-  const otherWay = keys.filter(k => !k.endsWith('/' + s.orientation));
+  const sameWay = keys.filter(k => calSlotDir(k) === pageDir(s));
+  const otherWay = keys.filter(k => calSlotDir(k) !== pageDir(s));
   const dupKey = `${s.duplexMethod || 'manual'}/${s.duplexFlip || 'long'}`;
 
   const applySlot = (rawSet, from, key) => {
@@ -13332,7 +13358,7 @@ function calSlotFor(p, s, opt = {}) {
   if (slots.any) return applySlot(slots.any, 'any', 'any');
   const basePage = calPageKey(s);
   const turn = otherWay.find(k => k.startsWith(basePage + '/')) || otherWay.find(k => k.startsWith(s.pageSize + '/')) || otherWay[0];
-  if (turn) { const got = applySlot(slots[turn], 'turned', turn); got.set = turnCalSet(s.orientation, got.set); return got; }
+  if (turn) { const got = applySlot(slots[turn], 'turned', turn); got.set = turnCalSet(pageDir(s), got.set); return got; }
   return {set: null, from: 'none', status: 'Uncalibrated'};
 }
 const FRONT_CAL_KEYS=['offsetX','offsetY','scaleX','scaleY','printRotate'];
@@ -13868,6 +13894,12 @@ $('#printSettingsView').addEventListener('change', async ev => {
     return;
   }
   if (t.type === 'checkbox') s[k] = t.checked;
+  else if (k === 'orientation') setPageDir(s, t.value);
+  // Only the direction buttons turn the page.
+  else if (['pageSize', 'pageW', 'pageH'].includes(k)) resizePage(s, () => {
+    s[k] = k === 'pageSize' ? t.value : parseFloat(t.value) || 0;
+    if (PAGE_SIZES[t.value]) [s.pageW, s.pageH] = PAGE_SIZES[t.value];
+  });
   else if (t.hasAttribute('data-num')) {
     const n = parseFloat(t.value) || 0;
     s[k] = ['backOffsetX', 'backOffsetY'].includes(k) && s.backOffsetUnit === 'in' ? n * 25.4 : n;
@@ -13924,7 +13956,6 @@ $('#printSettingsView').addEventListener('change', async ev => {
     }
   }
   if (k === 'cardPreset' && CARD_SIZES[t.value]) [s.cardW, s.cardH] = CARD_SIZES[t.value];
-  if (k === 'pageSize' && PAGE_SIZES[t.value]) [s.pageW, s.pageH] = PAGE_SIZES[t.value];
   if (['pageSize', 'orientation', 'pageW', 'pageH', 'cardPreset', 'cardW', 'cardH'].includes(k)) {
     if (s.silhouette) {
       // The direction is the user's. A new paper, card or direction lets it
@@ -13935,8 +13966,8 @@ $('#printSettingsView').addEventListener('change', async ev => {
       const stock = preferredScmSettings(s);
       if (stock) Object.assign(s, stock);
       else if (!s.scmCustomChosen) {
-        if (had !== 'custom') toast(`No Silhouette template is ${s.orientation} for this paper and card. Using Proxy Press marks.`);
-        Object.assign(s, {...cameoPaperLayout(s.orientation), scmTemplate:'custom', regOrientation:'auto'});
+        if (had !== 'custom') toast(`No Silhouette template is ${pageDir(s)} for this paper and card. Using Proxy Press marks.`);
+        Object.assign(s, {...cameoSheetLayout(s), scmTemplate:'custom', regOrientation:'auto'});
       }
     }
     else { s.cols = s.rows = 0; if (k === 'orientation' || k === 'pageSize') s.bleed = bestCutBleed(); }
@@ -14014,13 +14045,17 @@ function cameoPaperLayout(orientation) {
   const portrait = orientation === 'portrait';
   return {orientation, cardRotation:'upright', cols:0, rows:0, gap:0, margin:portrait ? 5 : 10, bleed:portrait ? 0.5 : 0.625, regInset:portrait ? 3.5 : 10, regLen:0};
 }
+// The same for the sheet in use, which keeps the direction it has.
+const cameoSheetLayout = s => ({...cameoPaperLayout(pageDir(s)), orientation:s.orientation});
 // Sheet layouts keep the chosen stock; the old foil layouts imply Foil.
 const presetImageSettings = p => FOIL_IDS.includes(p.id) ? foilColors() : stockColors();
 const LAYOUT_SAVE_KEYS = PRESET_KEYS.filter(k => !CAL_KEYS.includes(k) && !PRESET_IMAGE_KEYS.includes(k)
   && !['stock', 'dpi', 'jpeg', 'duplexMethod', 'duplexFlip', 'dfcMode', 'dfcChosen', 'backs'].includes(k));
 function presetSettings(p) {
   if (!p.builtin) return cleanSettings({...S.settings, ...Object.fromEntries(LAYOUT_SAVE_KEYS.filter(k => k in (p.settings || {})).map(k => [k, p.settings[k]]))});
-  const next = {...S.settings, pageSize:p.settings.pageSize || S.settings.pageSize, orientation:p.settings.orientation, cardRotation:'upright'};
+  const next = {...S.settings, cardRotation:'upright'};
+  resizePage(next, () => { next.pageSize = p.settings.pageSize || next.pageSize; });
+  setPageDir(next, p.settings.orientation);
   next.stock = FOIL_IDS.includes(p.id) ? 'foil' : S.settings.stock;
   const colors = presetImageSettings(p);
   for (const k of PRESET_IMAGE_KEYS) next[k] = colors[k] ?? DEFAULTS[k];
@@ -14028,9 +14063,9 @@ function presetSettings(p) {
     const variant = !next.scmCustomChosen && scmVariantFor(next, p.settings.orientation);
     const stock = variant ? scmSettings(next, variant) : preferredScmSettings(next);
     if (stock) Object.assign(next, stock);
-    else if (!next.scmCustomChosen) Object.assign(next, {...cameoPaperLayout(next.orientation), scmTemplate:'custom', regOrientation:'auto'});
+    else if (!next.scmCustomChosen) Object.assign(next, {...cameoSheetLayout(next), scmTemplate:'custom', regOrientation:'auto'});
   } else if (!p.kind || FOIL_IDS.includes(p.id)) {
-    const laser = (p.kind || printerOf(S.printer).kind) === 'Laser', portrait = next.orientation === 'portrait';
+    const laser = (p.kind || printerOf(S.printer).kind) === 'Laser', portrait = pageDir(next) === 'portrait';
     const bleed = portrait ? (next.pageSize === 'letter' ? (laser ? 0.75 : 1) : (laser ? 1.5 : 2)) : 2;
     Object.assign(next, {cols:0, rows:0, gap:0, margin:laser ? 5 : 4, bleed});
   }
@@ -14142,7 +14177,7 @@ function syncPreviewControls() {
   const s=S.settings, paper=$('#quickPaper');
   const choices=FIELDS.find(f=>f.k==='pageSize').opts.map(([value,label])=>[value,label.replace(/ \(.*\)$/, '')]);
   paper.innerHTML=choices.map(([value,label])=>`<option value="${esc(value)}" ${value===s.pageSize?'selected':''}>${esc(label)}</option>`).join('');
-  $$('.paper-direction button').forEach(b=>{const on=b.dataset.orientation===s.orientation;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  $$('.paper-direction button').forEach(b=>{const on=b.dataset.orientation===pageDir(s);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
 }
 function setPreviewFocus(on) {
   document.body.classList.toggle('preview-focus',on);
@@ -14259,7 +14294,7 @@ function emptySheetHtml(L, z, s, content = emptyWorkspaceHtml()) {
   }
   const paper = (FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === s.pageSize) || [, 'Custom'])[1].replace(/ \(.*\)$/, '');
   return `<div class="pg pg-empty" style="width:${L.W*z}px;height:${L.H*z}px">
-    <span class="lbl">${esc(paper)} ${s.orientation} · <span class="n">${fmtMm(L.W)} × ${fmtMm(L.H)} mm</span> · <span class="n">${L.cols} × ${L.rows}</span> cards</span>${matRulers(L, z)}
+    <span class="lbl">${esc(paper)} ${pageDir(s)} · <span class="n">${fmtMm(L.W)} × ${fmtMm(L.H)} mm</span> · <span class="n">${L.cols} × ${L.rows}</span> cards</span>${matRulers(L, z)}
     <svg class="pg-slots" width="${L.W*z}" height="${L.H*z}" aria-hidden="true">${slots}</svg>
     ${content}
   </div>`;
@@ -15376,7 +15411,7 @@ function fixRegMarksClipped() {
     }
     if (!fixed) {
       const stock = preferredScmSettings({...s, scmTemplate: s.scmTemplate === 'custom' && !s.scmCustomChosen ? (scmVariantFor(s, s.orientation) || 'standard') : s.scmTemplate});
-      Object.assign(s, stock || {...cameoPaperLayout(s.orientation), scmTemplate: 'custom', guides: 'none', silhouette: true, regPattern: 3, regOrientation: 'auto', regThickness: 1});
+      Object.assign(s, stock || {...cameoSheetLayout(s), scmTemplate: 'custom', guides: 'none', silhouette: true, regPattern: 3, regOrientation: 'auto', regThickness: 1});
       if (stock) s.duplexFlip = 'long';
       setShowCuts(false);
     }
@@ -15395,13 +15430,12 @@ function switchToFeedablePaper(paperKey) {
   const label = (FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === paperKey) || [, paperKey])[1].replace(/ \(.*\)$/, '');
   applySettingFix(() => {
     const s = S.settings;
-    s.pageSize = paperKey;
-    [s.pageW, s.pageH] = PAGE_SIZES[paperKey];
+    resizePage(s, () => { s.pageSize = paperKey; [s.pageW, s.pageH] = PAGE_SIZES[paperKey]; });
     if (s.silhouette) {
       if (!s.scmCustomChosen) s.scmTemplate = 'custom';
       const stock = preferredScmSettings(s);
       if (stock) Object.assign(s, stock);
-      else if (!s.scmCustomChosen) Object.assign(s, {...cameoPaperLayout(s.orientation), scmTemplate: 'custom', regOrientation: 'auto'});
+      else if (!s.scmCustomChosen) Object.assign(s, {...cameoSheetLayout(s), scmTemplate: 'custom', regOrientation: 'auto'});
     } else {
       s.cols = s.rows = 0;
       s.bleed = bestCutBleed();
@@ -15504,7 +15538,7 @@ function renderGuideTab() {
   const jobSum = $('#guideJobSummary');
   if (jobSum) {
     const paperName = (FIELDS.find(f => f.k === 'pageSize')?.opts.find(o => o[0] === s.pageSize) || [, 'Letter'])[1].replace(/ \(.*\)$/, '');
-    jobSum.innerHTML = `<b>${slots.length} cards · ${sheets} sheet${sheets === 1 ? '' : 's'}</b> · ${esc(paperName)} ${s.orientation} (${L.cols}×${L.rows})<br>` +
+    jobSum.innerHTML = `<b>${slots.length} cards · ${sheets} sheet${sheets === 1 ? '' : 's'}</b> · ${esc(paperName)} ${pageDir(s)} (${L.cols}×${L.rows})<br>` +
       `<span>${sidesLabel(s, !isSingleSided)} · ` +
       `${job.hasBacks && !slots.some(slot=>slot.back) ? 'Blank back page · ' : ''}${isCameo ? 'Silhouette cutter · registration marks' : `${cutLabel(s)} · ${guidesLabel(s)}`}</span>`;
   }
@@ -17056,7 +17090,7 @@ $('#btnCal').onclick = () => {
   // Title block.
   const head = pdfText(doc, 20, 24, L.W - 40);
   head.write('ALIGNMENT SHEET', {bold:true, size:13, lead:5.5});
-  head.write(`${paper} ${L.W.toFixed(1)} x ${L.H.toFixed(1)} mm, ${s.orientation}. Print at Actual size / 100% on the paper you will use.`, {size:8, lead:4});
+  head.write(`${paper} ${L.W.toFixed(1)} x ${L.H.toFixed(1)} mm, ${pageDir(s)}. Print at Actual size / 100% on the paper you will use.`, {size:8, lead:4});
   head.write(`Printed with horizontal scale ${s.scaleX.toFixed(2)}%, vertical scale ${s.scaleY.toFixed(2)}%, printer offset X ${s.offsetX.toFixed(2)} mm, printer offset Y ${s.offsetY.toFixed(2)} mm${s.printRotate ? `, print rotation ${s.printRotate.toFixed(2)}\u00b0 \u2014 this sheet is TURNED, so its squareness gauge reads the corrected result` : ''}.`, {size:7});
 
   // Instructions.
@@ -17113,7 +17147,7 @@ $('#btnCal').onclick = () => {
   const cardKey = cardFits
     ? ` | card ${T.x(g.x + 30).toFixed(2)},${T.y(g.y + 34).toFixed(2)},${T.w(s.cardW).toFixed(2)},${T.h(s.cardH).toFixed(2)}`
     : '';
-  const akey = `ALIGN KEY v2 | page ${L.W.toFixed(1)}x${L.H.toFixed(1)} ${s.orientation}`
+  const akey = `ALIGN KEY v2 | page ${L.W.toFixed(1)}x${L.H.toFixed(1)} ${pageDir(s)}`
     + ` | crosses ${fmtp(crossPts)} | dot ${(q => `${q.x.toFixed(2)},${q.y.toFixed(2)}`)(turnPt(L, {x: T.x(adot.x), y: T.y(adot.y)}, false))}`
     + `${cardKey} | rule ${T.x(ax0).toFixed(2)},${T.y(ay).toFixed(2)},${T.w(D).toFixed(2)}`
     + ` | scale ${s.scaleX.toFixed(2)},${s.scaleY.toFixed(2)} | off ${s.offsetX.toFixed(2)},${s.offsetY.toFixed(2)}`
@@ -17408,7 +17442,7 @@ async function buildCameoBundle(job, sheets, pdfName, pdfBytes) {
   }
   const info = {
     format:'proxypress-cameo', version:1, pdf:pdfName, units:'mm', origin:'top left',
-    pdfPage:{width:L.W,height:L.H,orientation:s.orientation,frontMarkInk:ink},
+    pdfPage:{width:L.W,height:L.H,orientation:pageDir(s),frontMarkInk:ink},
     mat:{width:frame.W,height:frame.H,orientation:frame.orientation,paperOffset:0},
     registration:{pattern:s.regPattern,inset:s.regInset,armLength:arm,thickness:marks.width},
     studioCanvas:{width:frame.W+2*pad,height:frame.H+2*pad,orientation:frame.orientation,inset:s.regInset+pad,paperOffset:pad},
@@ -19731,7 +19765,7 @@ function bestCutBleed() {
   const normalMargin = printerOf(S.printer).kind === 'Laser' ? 5 : 4;
   if (!s.silhouette && (s.margin >= 10 || s.margin < normalMargin)) s.margin = normalMargin;
   let best = 2, maxCards = 0;
-  for (const b of s.orientation === 'portrait' ? [2, 2.5, 3, 1.5, 1, 0.75] : [2, 2.5, 3]) {
+  for (const b of pageDir(s) === 'portrait' ? [2, 2.5, 3, 1.5, 1, 0.75] : [2, 2.5, 3]) {
     s.bleed = b;
     const L = layout();
     if (L.fits && L.per > maxCards) { maxCards = L.per; best = b; }
@@ -19756,7 +19790,7 @@ function fillInputs(map) {
   for (const [id, key] of Object.entries(map)) {
     const el = $('#' + id);
     if (!el || document.activeElement === el) continue;
-    const v = S.settings[key];
+    const v = key === 'regOrientation' ? matDir(S.settings) : S.settings[key];
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
   }
 }
@@ -19770,7 +19804,7 @@ function applyCameoLayout(variant = scmVariantFor(S.settings, S.settings.orienta
   S.settings.scmCustomChosen = variant === 'custom';
   const stock = preferredScmSettings({...S.settings, scmTemplate:variant});
   Object.assign(S.settings, stock || {
-    ...cameoPaperLayout(S.settings.orientation),
+    ...cameoSheetLayout(S.settings),
     scmTemplate:'custom', guides:'none', silhouette:true, regPattern:3, regOrientation:'auto', regThickness:1
   });
   if (!stock && currentTemplate !== 'custom' && CARD_SIZES[S.settings.cardPreset]) {
@@ -19899,7 +19933,7 @@ function renderCutStatus() {
     }
   }
   const el = $('#cutStatus'); if (!el) return;
-  const best = bestCutBleed(), lowBleed = s.bleed < (s.orientation === 'portrait' ? 0.75 : 1.5);
+  const best = bestCutBleed(), lowBleed = s.bleed < (pageDir(s) === 'portrait' ? 0.75 : 1.5);
   const rHint = $('#rotaryBleedHint');
   if (rHint) {
     rHint.textContent = `Extra artwork beyond the cut edge. Try ${best} mm for this layout.`;
@@ -19930,7 +19964,8 @@ for (const [id, key] of Object.entries({...CUT_INPUTS,...SCM_PDF_INPUTS})) {
       }
       input.value = positions.join(', ');
     }
-    S.settings[key] = input.type === 'checkbox' ? input.checked : input.type === 'number' || key === 'regPattern' ? Number(input.value) : input.value;
+    if (key === 'regOrientation') setMatDir(S.settings, input.value);
+    else S.settings[key] = input.type === 'checkbox' ? input.checked : input.type === 'number' || key === 'regPattern' ? Number(input.value) : input.value;
     if (key === 'scmFit') S.settings.scmStretchChosen = input.value === 'stretch';
     if (key === 'guidePlacement') S.settings.guidePlacementSet = true;
     if (key === 'guideColor' || key === 'cornerGuideColor') S.settings.guideColorsSet = true;
