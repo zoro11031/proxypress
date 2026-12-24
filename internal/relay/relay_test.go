@@ -175,6 +175,57 @@ func TestDeckRelayMoxfieldAndArchidekt(t *testing.T) {
 	}
 }
 
+func TestDeckRelayMoxfieldOrderIsStable(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"mainboard": {
+			"k1": {"quantity": 1, "card": {"name": "Zebra"}},
+			"k2": {"quantity": 1, "card": {"name": "opt"}},
+			"k3": {"quantity": 1, "card": {"name": "Forest", "set": "b", "cn": "2"}},
+			"k4": {"quantity": 1, "card": {"name": "Forest", "set": "a", "cn": "1"}},
+			"k5": {"quantity": 1, "card": {"name": "Duress"}},
+			"k6": {"quantity": 1},
+			"k7": null
+		}}`))
+	}))
+	defer srv.Close()
+
+	const want = "1 Duress\n1 Forest (B) 2\n1 Forest (A) 1\n1 opt\n1 Zebra"
+	for range 20 {
+		c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+		rc := New(c, Options{MoxfieldBase: srv.URL})
+		st, raw, _ := rc.Deck(context.Background(), "https://moxfield.com/decks/order")
+		var res struct {
+			Text string `json:"text"`
+		}
+		if st != 200 || json.Unmarshal(raw, &res) != nil || res.Text != want {
+			t.Fatalf("got st=%d text=%q, want %q", st, res.Text, want)
+		}
+	}
+}
+
+func TestCollectionNameCachePrefersCardOverToken(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		_, _ = w.Write([]byte(`{"data": [
+			{"id": "t", "name": "Elf", "layout": "token", "set": "ttst", "collector_number": "1"},
+			{"id": "c", "name": "Elf", "layout": "normal", "set": "tst", "collector_number": "2"}
+		]}`))
+	}))
+	defer srv.Close()
+	c := cache.NewWithLimits(t.TempDir(), 1024*1024, 100, time.Hour)
+	rc := New(c, Options{ScryfallBase: srv.URL})
+	token := map[string]any{"set": "ttst", "collector_number": "1"}
+	name := map[string]any{"name": "Elf"}
+	if st, _, err := rc.ScryfallCollection(context.Background(), []map[string]any{token, name}); st != 200 || err != nil {
+		t.Fatalf("collection failed: st=%d err=%v", st, err)
+	}
+	st, raw, err := rc.ScryfallCollection(context.Background(), []map[string]any{name})
+	if st != 200 || err != nil || calls.Load() != 1 || !strings.Contains(string(raw), `"id": "c"`) && !strings.Contains(string(raw), `"id":"c"`) {
+		t.Fatalf("expected the cached card, not the token: st=%d calls=%d raw=%s err=%v", st, calls.Load(), raw, err)
+	}
+}
+
 func TestSuggestionsRelay(t *testing.T) {
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
