@@ -14659,7 +14659,7 @@ async function exportWhiteBasePDF() {
   if (!window.jspdf) return toast('Could not create the PDF. Reload the page and try again.', 8000);
   const job = buildPrintJob(), s = job.settings, L = job.layout;
   if (s.stock !== 'foil' || s.whiteBase === 'off') return toast('Choose Foil stock and turn on White base first.', 6000, {label:'Open Color settings', fn:() => openPrintSettings('color')});
-  const sheets = scopedExportSheets(job);
+  const scopeVal = $('#exportScope').value, sheets = scopedExportSheets(job);
   if (!sheets.length) return toast('Add cards before downloading a white base PDF.');
   const pages = sheets.map(sheet => sheet.slots);
   const totalFaces = pages.reduce((n, page) => n + page.filter(slot => slot.front).length, 0);
@@ -14705,8 +14705,7 @@ async function exportWhiteBasePDF() {
     }
     busyProgress(1, 'Saving white base PDF…'); await sleep(30);
     const scopeSuffix = scopeVal === 'current' ? `-sheet-${sheets[0].index + 1}` : scopeVal === 'range' ? `-sheets-${sheets.map(x => x.index + 1).join('-')}` : '';
-    const sideSuffix = sidesMode === 'fronts' ? '-fronts' : sidesMode === 'backs' ? '-backs' : sidesMode === 'backs-reversed' ? '-backs-reversed' : '';
-    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${scopeSuffix}${sideSuffix}`;
+    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${scopeSuffix}`;
     doc.save(`${base}-white-base.pdf`);
     done = true;
   } catch (e) {
