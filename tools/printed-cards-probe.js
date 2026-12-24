@@ -70,6 +70,9 @@
     d.entries[0].qty = 7;
     eq('an added copy is due', names(), ['Alpha6']);
     d.entries[0].qty = 6;
+    // Lowering a quantity does not unprint cards that are already on paper.
+    d.entries[0].qty = 2; eq('fewer copies', printedCopies(d.entries[0]), 2); d.entries[0].qty = 6;
+    eq('the printed copies are still printed', printedCopies(d.entries[0]), 6);
     await applyArtChoice({e:d.entries[1], deckId:d.id, copies:[{uid:'b', copies:[1]}]}, 0, face => { face.custom = green; });
     eq('one copy with new artwork is due', buildSlots().map(slot => slot.front.custom), [green]);
     eq('the other copies stay printed', printedTotals(), {total:10, printed:9});
@@ -79,7 +82,7 @@
     // Matching one copy to another card splits the row; no part may claim marks it did not have.
     d = start([card('a', 'Alpha', 4, red)]);
     setCopiesPrinted(d.entries[0], [0, 1, 2], true);
-    const image = {png:'https://cards.scryfall.io/png/front/x.png', normal:'https://cards.scryfall.io/normal/front/x.jpg'};
+    const pixel = document.createElement('canvas').toDataURL(), image = {png:pixel, normal:pixel};
     await applyCardMatch({deckId:d.id, e:d.entries[0], copy:0}, {id:'printing-other', name:'Other', set:'tst', collector_number:'9', layout:'normal', image_uris:image}, false);
     eq('a rematched copy is due, and so is the unprinted one', d.entries.map(e => [e.name, e.qty, printedCopies(e)]), [['Other', 1, 0], ['Alpha', 3, 2]]);
 
