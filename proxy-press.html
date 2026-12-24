@@ -10449,7 +10449,7 @@ async function openCardMaker(target) {
     const name = (styleFile.webkitRelativePath || '').split('/')[0].replace(/\.mse-style$/i, '') || 'Frame set';
     const fs = {id:uid(), name, w:layout.w, h:layout.h, layout, images};
     S.frameSets = [...(S.frameSets || []), fs]; save();
-    $('#ccStyle').insertAdjacentHTML('afterbegin', `<option value="set:${fs.id}">${esc(frameLabel(fs))}</option>`);
+    $('#ccStyle').insertAdjacentHTML('afterbegin', `<option value="set:${esc(fs.id)}">${esc(frameLabel(fs))}</option>`);
     $('#ccStyle').value = 'set:' + fs.id; $('#ccStyle').onchange({target:$('#ccStyle')});
     toast(`Loaded frame set "${name}" with ${Object.keys(images).length} frame images.`);
   };

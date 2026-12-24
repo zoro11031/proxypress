@@ -89,7 +89,7 @@ func (s *Store) getShareDB() (*sql.DB, error) {
 	dbPath := filepath.Join(s.cfg.CacheDir, "shares.sqlite3")
 	isNew := fileMissingOrEmpty(dbPath)
 
-	db, err := openSQLite(dbPath, isNew, 0)
+	db, err := openSQLite(dbPath, isNew, 0o600)
 	if err != nil {
 		return nil, err
 	}
@@ -131,12 +131,15 @@ func fileMissingOrEmpty(path string) bool {
 }
 
 func openSQLite(dbPath string, isNew bool, mode os.FileMode) (*sql.DB, error) {
-	if isNew && mode != 0 {
+	if isNew {
 		f, err := os.OpenFile(dbPath, os.O_RDWR|os.O_CREATE, mode)
 		if err == nil {
 			_ = f.Close()
-			_ = os.Chmod(dbPath, mode)
 		}
+	}
+	// Tighten files left readable by earlier versions as well.
+	for _, suffix := range []string{"", "-wal", "-shm"} {
+		_ = os.Chmod(dbPath+suffix, mode)
 	}
 	db, err := sql.Open("sqlite", dbPath)
 	if err != nil {
@@ -146,9 +149,6 @@ func openSQLite(dbPath string, isNew bool, mode os.FileMode) (*sql.DB, error) {
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 
-	if isNew && mode != 0 {
-		_ = os.Chmod(dbPath, mode)
-	}
 	for _, p := range []string{
 		"PRAGMA foreign_keys=ON",
 		"PRAGMA busy_timeout=5000",

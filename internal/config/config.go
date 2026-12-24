@@ -200,6 +200,21 @@ func ExtractPeerIP(remoteAddr string) string {
 	return s
 }
 
+// FailureKey groups public IPv6 addresses by /64, the smallest block normally
+// given to one network, so a client cannot reset its sign-in limit by changing
+// address. IPv4, private and link-local addresses are returned unchanged.
+func FailureKey(ipStr string) string {
+	addr, err := netip.ParseAddr(ipStr)
+	if err != nil {
+		return ipStr
+	}
+	addr = addr.Unmap()
+	if addr.Is4() || !addr.IsGlobalUnicast() || addr.IsPrivate() {
+		return ipStr
+	}
+	return netip.PrefixFrom(addr.WithZone(""), 64).Masked().String()
+}
+
 // IsLoopback reports whether ipStr is a loopback address.
 func IsLoopback(ipStr string) bool {
 	addr, err := netip.ParseAddr(strings.TrimSpace(ipStr))

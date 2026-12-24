@@ -44,6 +44,10 @@ type Handler struct {
 	assets *AssetManager
 	store  *store.Store
 	relay  *relay.Client
+
+	// stateSlot admits one account state decode at a time: a 16 MB JSON body can
+	// expand to several hundred MB once parsed.
+	stateSlot chan struct{}
 }
 
 // NewHandler constructs a Handler wired to all backend subsystems.
@@ -55,11 +59,18 @@ func NewHandler(cfg config.Config, rl *ratelimit.RateLimiter, authMgr *auth.Mana
 		assets: assets,
 		store:  st,
 		relay:  rel,
+
+		stateSlot: make(chan struct{}, 1),
 	}
 }
 
 func (h *Handler) clientIP(r *http.Request) string {
 	return h.cfg.TrustProxy.ClientIP(r.RemoteAddr, r.Header)
+}
+
+// failureKey identifies a client for sign-in and registration limits.
+func (h *Handler) failureKey(r *http.Request) string {
+	return config.FailureKey(h.clientIP(r))
 }
 
 func (h *Handler) isHTTPS(r *http.Request) bool {
@@ -164,6 +175,7 @@ func (h *Handler) send(w http.ResponseWriter, r *http.Request, status int, body 
 			hdr.Set(kv[0], kv[1])
 		}
 	}
+	setResponseDeadline(w, len(body))
 	w.WriteHeader(status)
 	if r.Method != http.MethodHead && len(body) > 0 {
 		_, _ = w.Write(body)
@@ -361,7 +373,7 @@ func (h *Handler) handleGetOrHead(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !public {
-		if ok, rateLimited := h.auth.SignedIn(r, h.clientIP(r)); !ok {
+		if ok, rateLimited := h.auth.SignedIn(r, h.failureKey(r)); !ok {
 			h.refuse(w, r, rateLimited)
 			return
 		}
@@ -450,7 +462,7 @@ func (h *Handler) handlePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !public {
-		if ok, rateLimited := h.auth.SignedIn(r, h.clientIP(r)); !ok {
+		if ok, rateLimited := h.auth.SignedIn(r, h.failureKey(r)); !ok {
 			h.refuse(w, r, rateLimited)
 			return
 		}
@@ -520,7 +532,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		h.send(w, r, http.StatusForbidden, []byte("Cross-origin login rejected"), "text/plain")
 		return
 	}
-	ip := h.clientIP(r)
+	ip := h.failureKey(r)
 	if h.auth.Failures.TooMany(ip) {
 		body := h.assets.LoginPage(r.Host, h.isHTTPS(r), `<p class="err" role="alert">Too many wrong passwords. Try again in 15 minutes.</p>`)
 		h.send(w, r, http.StatusTooManyRequests, body, "text/html; charset=utf-8", [2]string{"Content-Security-Policy", LoginCSP})
@@ -686,7 +698,7 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 
 	switch route {
 	case "/account/register":
-		ip := h.clientIP(r)
+		ip := h.failureKey(r)
 		if h.auth.Failures.TooMany(ip) || h.store.TooManyRegistrations(ip) {
 			h.sendJSON(w, r, http.StatusTooManyRequests, map[string]string{"message": "Too many attempts. Try again later."})
 			return
@@ -721,7 +733,7 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 		h.sendJSON(w, r, http.StatusCreated, resp, [2]string{"Set-Cookie", cookie})
 
 	case "/account/login":
-		ip := h.clientIP(r)
+		ip := h.failureKey(r)
 		if h.auth.Failures.TooMany(ip) {
 			h.sendJSON(w, r, http.StatusTooManyRequests, map[string]string{"message": "Too many failed sign-in attempts. Try again in 15 minutes."})
 			return
@@ -780,7 +792,7 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 		h.sendJSON(w, r, http.StatusOK, map[string]bool{"authenticated": false}, [2]string{"Set-Cookie", cookie})
 
 	case "/account/password":
-		ip := h.clientIP(r)
+		ip := h.failureKey(r)
 		if h.auth.Failures.TooMany(ip) {
 			h.sendJSON(w, r, http.StatusTooManyRequests, map[string]string{"message": "Too many failed attempts. Try again in 15 minutes."})
 			return
@@ -900,9 +912,27 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 		h.sendJSON(w, r, http.StatusOK, map[string][]string{"present": present, "missing": missing})
 
 	case "/account/state":
+		acct, stale, err := h.store.CurrentAccount(ctx, auth.CookieValue(r, auth.AccountCookie))
+		if err != nil {
+			h.sendJSON(w, r, http.StatusServiceUnavailable, map[string]string{"message": "Could not access account storage. Try again."})
+			return
+		}
+		if acct == nil {
+			discardBody(w, r, config.AccountMaxStateBytes, h.cfg.BodyReadTimeout)
+			h.sendJSON(w, r, http.StatusUnauthorized, map[string]string{
+				"message": "Sign in to save your decks and settings.",
+			}, h.clearAccountCookieIfStale(r, stale)...)
+			return
+		}
 		body, berr := readBody(w, r, h.cfg, config.AccountMaxStateBytes, "Account data exceeds the 16 MB metadata limit.")
 		if berr != nil {
 			h.sendBodyReadErr(w, r, berr)
+			return
+		}
+		select {
+		case h.stateSlot <- struct{}{}:
+			defer func() { <-h.stateSlot }()
+		case <-ctx.Done():
 			return
 		}
 		rawState, baseRev, force, err := store.DecodeStateRequest(body)
@@ -912,17 +942,6 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 		}
 		if _, ok := store.ParseAndValidateAccountState(rawState); !ok {
 			h.sendJSON(w, r, http.StatusBadRequest, map[string]string{"message": "Invalid account data payload."})
-			return
-		}
-		acct, stale, err := h.store.CurrentAccount(ctx, auth.CookieValue(r, auth.AccountCookie))
-		if err != nil {
-			h.sendJSON(w, r, http.StatusServiceUnavailable, map[string]string{"message": "Could not access account storage. Try again."})
-			return
-		}
-		if acct == nil {
-			h.sendJSON(w, r, http.StatusUnauthorized, map[string]string{
-				"message": "Sign in to save your decks and settings.",
-			}, h.clearAccountCookieIfStale(r, stale)...)
 			return
 		}
 		rev, upd, deckCount, conflict, err := h.store.SaveAccountState(ctx, acct.ID, rawState, baseRev, force)
