@@ -15,9 +15,18 @@
     toast('PDF downloaded for 2 sheets. Print at Actual size (100%).', 9000, {label:'Instructions', fn:() => {}}); await sleep(300);
     const t = box('#toast');
     check('a message uses the phone width', t.left <= 12 && t.right >= innerWidth - 12 && t.right <= innerWidth);
+    check('a message leaves the zoom controls usable', t.bottom <= box('#previewZoomControls').top);
     check('a message stays short', t.height <= 90);
     check('its dismiss button is a full touch target', box('#toastClose').width >= 44 && box('#toastClose').height >= 44);
     $('#toastClose').click();
+    // The question after a download and a selected card leave the sheet and zoom usable.
+    const e = deck().entries[0]; setCopiesPrinted(e, [0], true);
+    printedAsk = {deckId:deck().id, items:new Map([[e.uid, {art:JSON.stringify(printedArt(e)), copies:new Set([1, 2])}]])};
+    renderAll(); selectCopy(e, 0); await sleep(600);
+    check('the question replaces the printed switch', box('#printedAsk').height > 0 && !box('#printedSeg').height);
+    check('zoom controls sit above the selected card', box('#previewZoomControls').bottom <= box('#cardSelection').top);
+    check('the sheet stays readable', box('#pages .pg').width >= 120);
+    selectedCopies.clear(); printedAsk = null; delete e.printed; renderAll(); await sleep(800);
     // A resize while decks are still loading must not throw.
     const decks = S.decks, id = S.deckId, temp = S.tempDeck, errors = [], onError = e => errors.push(e.message);
     addEventListener('error', onError);

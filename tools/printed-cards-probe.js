@@ -97,6 +97,18 @@
     openCtx(50, 50, d.entries[0], 0, 0); eq('unmark', $('#ctx [data-c="printed"]').textContent, 'Mark 4 cards as not printed'); closeCtx();
     selectedCopies.clear(); syncCardSelection();
 
+    // Deleting the selection must not reach printed cards that are off the sheets.
+    d = start([card('a', 'Alpha', 3, red), card('b', 'Beta', 2, blue)]);
+    $('#selectAllCards').click(); eq('select all takes every card', selectedCopies.size, 5);
+    setCopiesPrinted(d.entries[0], [0, 1, 2], true); setSkipPrinted(true);
+    eq('printed cards leave the selection with the sheets', [...selectedCopies], ['b:0', 'b:1']);
+    selectedCopies.clear(); syncCardSelection(); $('#selectAllCards').click();
+    eq('select all takes what is on the sheets', [...selectedCopies], ['b:0', 'b:1']);
+    openCtx(50, 50, d.entries[1], 0, 0); $('#ctx [data-c="printed"]').click();
+    eq('marking the selection clears it from the sheets', selectedCopies.size, 0);
+    d = start([card('a', 'Alpha', 3, red), card('b', 'Beta', 1, blue)]);
+    setCopiesPrinted(d.entries[0], [0, 1, 2], true); setCopiesPrinted(d.entries[1], [0], true);
+
     // Copies of the deck start unprinted; saved data keeps the marks and drops junk.
     d.skipPrinted = true;
     eq('a duplicate starts unprinted', [printedTotals(duplicateSavedDeck(d, false)).printed, printedTotals(d).printed], [0, 4]);

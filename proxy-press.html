@@ -1663,7 +1663,10 @@ header .deckbar{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 aut
   #appMenu{grid-row:1;grid-column:3;justify-self:end}
   #appMenu .mob-only:not([hidden]){display:block}
   #appMenu hr.mob-only{display:block}
-  .hzone-deck{grid-row:2;grid-column:1/3;justify-content:flex-start;min-width:0}
+  .hzone-deck{grid-row:2;grid-column:1/3;justify-content:flex-start;min-width:0;position:relative}
+  /* Opens from the edge of the row, so a short deck name cannot push it off screen. */
+  #deckMenu{position:static}
+  #deckMenu .menu-list{left:0;right:auto}
   .deck-picker>summary{max-width:100%}
   #btnSaveTempDeck{display:none!important}
   #exportSplit{grid-row:2;grid-column:3;justify-self:end}
@@ -1951,7 +1954,9 @@ body[data-mode=order] #pages{display:block;padding:12px 8px 36px}
 .printed-bar[hidden],.printed-bar-acts[hidden]{display:none}
 .printed-bar-acts{display:flex;align-items:center;gap:6px;flex:none}
 .printed-bar-acts button{min-height:var(--ctl-sm);padding:2px 10px;font-size:12px}
-@media (max-width:820px){.printed-bar-acts{flex:1 1 auto}.printed-bar-acts button{min-height:var(--ctl-touch);flex:1 1 auto}}
+@media (max-width:820px){.printed-bar-acts{flex:1 1 auto}.printed-bar-acts button{min-height:var(--ctl-touch);flex:1 1 auto}
+  /* One question at a time: the sheet needs the room. */
+  #printedAsk:not([hidden])~#printedSeg{display:none}}
 #stage > #cardSelection,body[data-mode=order] #stage > #cardSelection{position:absolute;left:50%;bottom:12px;top:auto;transform:translateX(-50%);margin:0;max-width:calc(100% - 24px);z-index:18}
 /* Standardize compact stage toolbar controls */
 .stage-controls .rail-toggle,#toggleSidebar,#btnShowPrintSetup,#previewSheetNav button,#previewSheetNav select,#proofViewSeg button,#btnProofGuides,#previewZoomControls .zoom-step,#previewZoomControls #zoomFit,#orderSideSeg button,#orderDensity{min-height:var(--ctl-sm);height:var(--ctl-sm);padding-top:0;padding-bottom:0}
@@ -1977,7 +1982,6 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
 /* Compact inline row buttons for DFC flip and unmatched uploads */
 .card-row-mini{display:inline-flex;align-items:center;gap:2px;min-height:20px;padding:0 4px;border:0;background:none;color:var(--accent2);font-size:12px;text-decoration:underline;text-underline-offset:2px;flex:none}
 .card-row-mini:hover{color:var(--text)}
-.card-row-mini.is-warn{color:var(--warning)}
 /* 1280x720 laptop room & transient narrow-desktop collapse */
 @media(min-width:821px){
   body main,body[data-mode] main{grid-template-columns:clamp(250px,20.5vw,288px) minmax(0,1fr) clamp(286px,23.5vw,346px)}
@@ -2015,9 +2019,12 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   #toast .toast-close{width:44px;min-width:44px;min-height:44px}
   /* Zoom sits over the mat's corner instead of taking a second toolbar row from the sheet. */
   #previewZoomControls:not([hidden]){position:fixed;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md)}
-  body:has(#cardSelection:not([hidden])) #previewZoomControls{bottom:calc(168px + env(safe-area-inset-bottom))}
-  body:has(#cardSelection:not([hidden])) #toast{bottom:calc(168px + env(safe-area-inset-bottom))}
+  body:has(#cardSelection:not([hidden])) #previewZoomControls{bottom:calc(76px + var(--selection-height,92px) + env(safe-area-inset-bottom))}
+  body:has(#cardSelection:not([hidden])) #toast{bottom:calc(76px + var(--selection-height,92px) + env(safe-area-inset-bottom))}
   body[data-workspace-view=setup] #toast{bottom:calc(126px + env(safe-area-inset-bottom))}
+  /* In the print preview a message sits above the zoom controls, unless a dialog covers them. */
+  body.m-preview[data-mode=print]:has(#previewZoomControls:not([hidden])):not(:has(#overlay.on)) #toast{bottom:calc(134px + env(safe-area-inset-bottom))}
+  body.m-preview[data-mode=print]:has(#previewZoomControls:not([hidden])):not(:has(#overlay.on)):has(#cardSelection:not([hidden])) #toast{bottom:calc(228px + env(safe-area-inset-bottom))}
   #cardList .card{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto 40px;grid-template-areas:"drag thumb details qty more";align-items:center;gap:4px 6px;padding:7px 0;min-height:56px}
   #cardList .card .drag-handle{grid-area:drag;width:28px;min-width:28px;min-height:44px;padding:0;opacity:.65}
   #cardList .card .card-thumb,#cardList .card .card-select{grid-area:thumb;width:36px;height:50px}
@@ -2047,6 +2054,8 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   body[data-mode=print] #previewSheetNav button{width:38px;min-width:38px;padding:0}
   body[data-mode=print] #previewSheetNav select{width:72px;min-width:0;padding-left:8px;padding-right:2px}
   body[data-mode=print] #btnProofGuides{padding:0 8px}
+  #cardSelection .sel-bar-acts{gap:4px}
+  #cardSelection .sel-bar-acts>button{padding:0 8px}
   #cardList .card{grid-template-columns:26px 36px minmax(0,1fr) 40px;grid-template-areas:"drag thumb details more" "drag thumb qty more";gap:2px 6px}
   #cardList .card .qty{justify-self:start;margin-top:2px}
   #cardList .card .qty>button{min-width:44px;min-height:44px}
@@ -2107,6 +2116,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
         <summary title="Deck options" aria-label="Deck options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
         <div class="menu-list" role="menu">
           <button id="btnTokens" role="menuitem" hidden>Add needed tokens</button>
+          <button id="btnReuseArt" role="menuitem" hidden>Use art from other decks</button>
           <button id="btnCopyList" role="menuitem">Copy decklist</button>
           <button id="btnExportCustomPngs" role="menuitem" hidden>Export custom cards (PNG)</button>
           <button id="btnReplace" role="menuitem">Replace from decklist…</button>
@@ -3233,7 +3243,7 @@ const store = (() => {
 })();
 
 /* ---------- account & sync state ---------- */
-const ACC = { available:false, user:null, expiredUserId:null, remember:false, expires:null, revision:0, updated:null, syncStatus:'idle', syncError:'', dirty:false, suppressSync:false };
+const ACC = { available:false, user:null, expiredUserId:null, remember:false, expires:null, revision:0, updated:null, syncStatus:'idle', syncError:'', dirty:false, suppressSync:false, switching:null };
 // After a session expires the account's decks stay on screen, so they keep saving
 // to the account's copy in this browser, never over the signed-out decks.
 const accountStoreId = () => ACC.user?.id ?? ACC.expiredUserId;
@@ -3312,14 +3322,32 @@ function syncSaveStatus(state = 'saved') {
   }
 }
 
-async function storedQuickImageKeys() {
-  const names = (await store.keys('kv')).filter(k => /(^|:)quick$/.test(k));
-  const decks = await Promise.all(names.map(k => store.get('kv', k)));
-  return new Set(collectWorkspaceImageKeys(decks.filter(hasQuickCards)));
+// Images used by any workspace kept in this browser: signed out, or an account
+// that is not open now, such as one whose session expired.
+async function storedImageKeys() {
+  const read = async base => {
+    const names = (await store.keys('kv')).filter(k => k === base || k.startsWith('acct:') && k.endsWith(':' + base));
+    return (await Promise.all(names.map(k => store.get('kv', k)))).filter(Boolean);
+  };
+  const [quick, decks, presets, uis] = await Promise.all(['quick', 'decks', 'presets', 'ui'].map(read));
+  return {
+    quick: new Set(collectWorkspaceImageKeys(quick.filter(hasQuickCards))),
+    saved: new Set([...collectWorkspaceImageKeys(decks.flat(), null, presets.flat()), ...uis.flatMap(ui => collectWorkspaceImageKeys([], ui.settings, [], ui.ccFonts, ui.frameSets))])
+  };
 }
 
+// During a sign-in the decks on screen still belong to the workspace being left, until
+// the account's own have loaded. Late changes, such as found artwork, are saved there.
+function saveLeftWorkspace() {
+  const {prefix, decks} = ACC.switching;
+  if (S.decks !== decks) return;
+  const snapshot = structuredClone([[prefix + 'decks', S.decks], [prefix + 'quick', hasQuickCards(S.tempDeck) ? S.tempDeck : null]]);
+  saveQueue = saveQueue.catch(() => {}).then(() => store.commit(snapshot));
+  saveQueue.catch(() => {});
+}
 let saveTimer, saveGeneration = 0, saveQueue = Promise.resolve();
 function save(immediate = false) {
+  if (ACC.switching) { saveLeftWorkspace(); return; }
   rememberProjectSetup();
   const d = deck();
   if (d) d.updated = Date.now();
@@ -3337,6 +3365,7 @@ function save(immediate = false) {
   syncSaveStatus('saving');
   const flush = async (snap) => {
     saveTimer = null;
+    if (!snap && ACC.switching) return;
     const snapshot = snap || captureSnapshot();
     saveQueue = saveQueue.catch(() => {}).then(() => store.commit(snapshot));
     try {
@@ -3382,10 +3411,10 @@ async function load(opts = {}) {
     S.foilColorDefaults = cleanFoilColors(ui.foilColorDefaults);
     S.standardColorDefaults = cleanFoilColors(ui.standardColorDefaults);
     S.deckId = ui.deckId; S.settings = applyStockDefaults(cleanSettings(ui.settings)); S.calibrationProfileId = typeof ui.calibrationProfileId === 'string' ? ui.calibrationProfileId : null;
-    S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) || BUILTIN_PRESETS.some(p => p.id === ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || 'et2800'; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
+    S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) || BUILTIN_PRESETS.some(p => p.id === ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || ''; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
   } else {
     S.foilColorDefaults = null; S.standardColorDefaults = null; S.calibrationProfileId = null; S.calibrationProfiles = []; S.ccFonts = {}; S.ccFontNames = {}; S.frameSets = []; S.ccStyle = null;
-    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings}; S.activePreset = null; S.printer = 'et2800'; S.printerByKind = {}; S.mpc = {...MPC_DEFAULTS}; S.showCuts = false;
+    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings}; S.activePreset = null; S.printer = ''; S.printerByKind = {}; S.mpc = {...MPC_DEFAULTS}; S.showCuts = false;
   }
   if (ui && !ui.orderStockVersion) {
     S.mpc.stock = MPC_DEFAULTS.stock;
@@ -3447,11 +3476,11 @@ async function load(opts = {}) {
       const orphans = JSON.parse(localStorage.getItem(TEMP_ORPHANS_KEY) || '[]');
       if (Array.isArray(orphans) && orphans.length) {
         // Images still in a kept Quick print, signed in or out, stay on the list for a later start.
-        const kept = await storedQuickImageKeys();
+        const {quick:kept, saved} = await storedImageKeys();
         const held = orphans.filter(key => kept.has(key));
         if (held.length) localStorage.setItem(TEMP_ORPHANS_KEY, JSON.stringify(held));
         else localStorage.removeItem(TEMP_ORPHANS_KEY);
-        for (const key of orphans) if (!kept.has(key)) removeImageIfUnused(key).catch(() => {});
+        for (const key of orphans) if (!kept.has(key) && !saved.has(key)) removeImageIfUnused(key).catch(() => {});
       }
     } catch {}
   }
@@ -4875,6 +4904,7 @@ function remapPrintedArt(e, keyMap) {
 function changePrinted(message, change) {
   const d = deck(), before = new Map(d.entries.map(e => [e.uid, e.printed ? structuredClone(e.printed) : null])), skip = d.skipPrinted;
   change(d);
+  deselectHiddenCopies();
   save(); renderAll();
   toast(message, 8000, {label:'Undo', fn:() => {
     const target = findDeck(d.id); if (!target) return;
@@ -4886,6 +4916,7 @@ function changePrinted(message, change) {
 function setSkipPrinted(on) {
   const d = deck();
   if (on) d.skipPrinted = true; else delete d.skipPrinted;
+  deselectHiddenCopies();
   S.activeSheet = 0;
   save(); renderAll();
 }
@@ -5686,6 +5717,7 @@ function applyDeckReplacement(current, staged, options = {}) {
     if (undoBtn) undoBtn.style.display = 'block';
   }
   current.entries = carryPrinted(target.snapshot, staged).entries;
+  const reusedText = reusedArtText(reuseDeckArt(current, previewTargets(current.entries)));
   current.updated = Date.now();
   save();
   renderAll();
@@ -5701,7 +5733,7 @@ function applyDeckReplacement(current, staged, options = {}) {
   }
 
   const totalCopies = staged.resolved.reduce((n, r) => n + r.qty, 0);
-  toast(`Replaced deck with ${totalCopies} card${totalCopies === 1 ? '' : 's'}.`, 8000, options.keepUndo ? {
+  toast(`Replaced deck with ${totalCopies} card${totalCopies === 1 ? '' : 's'}.${reusedText}`, 8000, options.keepUndo ? {
     label: 'Undo',
     fn: () => undoDeckReplacement()
   } : null);
@@ -5766,6 +5798,7 @@ async function importList(text, replace, correction = null) {
       if (existing) existing.qty += entry.qty; else current.entries.push(entry);
     }
   }
+  const reusedText = replace ? '' : reusedArtText(reuseDeckArt(current, previewTargets(staged.resolved.filter(e => current.entries.includes(e)))));
   for (const [entry, change] of importChanges || []) {
     change.appliedQty = entry.qty;
     if (change.previousQty === undefined) change.unchanged = JSON.stringify(entry);
@@ -5791,7 +5824,7 @@ async function importList(text, replace, correction = null) {
   save(); renderAll();
   if (!remaining) focusNavigationTarget($('#btnAddCards'));
   if (!replace) {
-    toast(`Added ${added} ${added === 1 ? 'copy' : 'copies'} to ${current.name}.`, 8000,
+    toast(`Added ${added} ${added === 1 ? 'copy' : 'copies'} to ${current.name}.${reusedText}`, 8000,
       importChanges ? {label:'Undo', fn:() => undoCardImport(current, importChanges)} : null);
     mpcAutofill({auto:true, onArtApplied: importChanges && ((entry, before) => {
       const change = importChanges.get(entry);
@@ -6169,7 +6202,7 @@ async function removeImageIfUnused(key) {
   if (tempUndo && deckUsesKey(tempUndo)) return;
   if (deletedDeckUndo && deckUsesKey(deletedDeckUndo.deck)) return;
   if (accountStoreId() != null && protectedGuestImageKeys.has(key)) return;
-  const used = allDecks().some(deckUsesKey) || S.settings.backImage === key || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
+  const used = allDecks().some(deckUsesKey) || S.settings.backImage === key || S.presets.some(p => p.settings?.backImage === key) || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
   if (!used) {
     await store.del('images', key);
     const oldUrl = blobUrls.get(key);
@@ -7322,14 +7355,97 @@ async function openMpcPicker(target) {
 }
 
 const isPreview = f => !!f.lowRes || (!f.custom && !f.drive);
+
+/* ---------- artwork from other decks ---------- */
+// Artwork someone picked, uploaded or made themselves, as opposed to an automatic pick.
+const isChosenArt = f => !isPreview(f) && !f.auto;
+// Tokens share names (every Soldier is "Soldier"), so a token has to be the same printing.
+const artNameKey = (e, f) => e.kind === 'TOKEN' ? e.scryId ? `token:${e.scryId}:${normName(f.name)}` : null : normName(f.name) || null;
+// The artwork chosen for each card in the other decks. The deck changed last wins.
+function chosenDeckArt(d) {
+  const art = new Map();
+  for (const other of allDecks().filter(x => x !== d).sort((a, b) => (b.updated || 0) - (a.updated || 0)))
+    for (const e of other.entries) for (const f of e.faces) {
+      if (!isChosenArt(f)) continue;
+      const key = artNameKey(e, f);
+      if (key && !art.has(key)) art.set(key, f);
+    }
+  return art;
+}
+// The copy counts as an automatic pick, so only the deck it was chosen in passes it on.
+function copyChosenArt(from, to) {
+  for (const k of ['custom', 'drive', 'file', 'mpcName', 'mpcSource', 'mpcDpi', 'localName', 'srcBleed', 'scryArt', 'template', 'lowRes', 'manual']) {
+    if (from[k] !== undefined && k !== 'manual') to[k] = structuredClone(from[k]); else delete to[k];
+  }
+  if (from.scryArt) for (const k of ['png', 'normal']) if (from[k]) to[k] = from[k];
+  to.auto = true;
+}
+// Gives {e, f} targets the artwork chosen elsewhere and returns the entries that changed.
+function reuseDeckArt(d, targets, onArtApplied = null) {
+  const changed = new Set();
+  if (!targets.length) return changed;
+  const art = chosenDeckArt(d);
+  for (const {e, f} of targets) {
+    const from = art.get(artNameKey(e, f));
+    if (!from || artworkKey(from) === artworkKey(f)) continue;
+    const before = onArtApplied && JSON.stringify(e);
+    copyChosenArt(from, f);
+    onArtApplied?.(e, before);
+    changed.add(e);
+  }
+  return changed;
+}
+const previewTargets = entries => entries.filter(e => !e.mpc && !printedCopies(e)).flatMap(e => e.faces.filter(f => isPreview(f) && !f.manual).map(f => ({e, f})));
+const reusedArtText = entries => { const n = [...entries].reduce((sum, e) => sum + e.qty, 0); return n ? ` Used your art from other decks for ${n} card${n === 1 ? '' : 's'}.` : ''; };
+// Cards in this deck that could take artwork chosen elsewhere. Artwork chosen here and printed cards stay.
+function reusableArtTargets(d = deck()) {
+  const art = chosenDeckArt(d);
+  return d.entries.filter(e => e.qty && !e.mpc && !printedCopies(e)).flatMap(e => e.faces.filter(f => {
+    const from = !f.manual && !isChosenArt(f) && art.get(artNameKey(e, f));
+    return from && artworkKey(from) !== artworkKey(f);
+  }).map(f => ({e, f})));
+}
+function syncReuseArtItem() {
+  const n = [...new Set(reusableArtTargets().map(t => t.e))].reduce((sum, e) => sum + e.qty, 0), item = $('#btnReuseArt');
+  item.hidden = !n;
+  item.textContent = `Use art from other decks (${n})`;
+}
+function reuseArtWithUndo() {
+  const d = deck(), targets = reusableArtTargets(d);
+  if (!targets.length) return;
+  const before = targets.map(({f}) => structuredClone(f)), release = retainImageKeys(before.map(f => f.custom)), workspace = kvKey('');
+  const changed = reuseDeckArt(d, targets), after = targets.map(({f}) => JSON.stringify(f));
+  save(); renderAll();
+  toast(reusedArtText(changed).trim(), 9000, {label:'Undo', fn:() => {
+    if (findDeck(d.id) !== d) return;
+    // Artwork changed since then stays.
+    targets.forEach(({f}, i) => {
+      if (JSON.stringify(f) !== after[i]) return;
+      for (const k of Object.keys(f)) delete f[k];
+      Object.assign(f, before[i]);
+    });
+    save(); renderAll();
+  }});
+  // After signing in or out, the decks that use these images may not be loaded: leave the images alone.
+  setTimeout(() => { if (kvKey('') === workspace) release(); }, 10000);
+}
 async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   const d = deck(), targets = [];
   const active = () => S.deckId === d.id && deck() === d;
   const eligible = t => active() && d.entries.includes(t.e) && t.e.faces.includes(t.f) && isPreview(t.f) && !t.f.manual;
   // Automatic picks leave printed cards alone: new artwork would make them due again.
   for (const e of d.entries) e.faces.forEach(f => { if (!e.mpc && !(auto && printedCopies(e)) && isPreview(f) && !f.manual) targets.push({e, f, cardType: e.kind || 'CARD'}); });
-  const result = {total:targets.length, picked:0, local:0, missed:[]};
+  const result = {total:targets.length, picked:0, local:0, reused:0, missed:[]};
   if (!targets.length) { if (!auto) toast('Every card already has high-res or custom art.'); return result; }
+  const reused = reuseDeckArt(d, targets, onArtApplied);
+  if (reused.size) {
+    result.reusedText = reusedArtText(reused);
+    const left = targets.filter(t => isPreview(t.f));
+    result.reused = targets.length - left.length; result.picked += result.reused;
+    targets.splice(0, targets.length, ...left);
+    save(); renderAll();
+    if (!targets.length) { if (!auto) toast(result.reusedText.trim()); return result; }
+  }
   if (localIndex.length) {
     busy(true, 'Matching images from your folder…');
     try {
@@ -7408,8 +7524,8 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
 function autoSummary(r, missedOnly = false) {
   if (!r?.total) return '';
   const list = n => n.slice(0, 5).join(', ') + (n.length > 5 ? '…' : '');
-  const fromFolder = r.local ? ` Used ${r.local} image${r.local === 1 ? '' : 's'} from your folder.` : '';
-  if (r.offline) return fromFolder + ` ${r.local ? 'The rest show' : 'Showing'} Scryfall placeholders (not print quality). Online art search requires the Proxy Press server.`;
+  const fromFolder = (r.reusedText || '') + (r.local ? ` Used ${r.local} image${r.local === 1 ? '' : 's'} from your folder.` : '');
+  if (r.offline) return fromFolder + ` ${r.local || r.reused ? 'The rest show' : 'Showing'} Scryfall placeholders (not print quality). Online art search requires the Proxy Press server.`;
   if (r.error) return fromFolder + ' Art search failed, so Scryfall placeholders are shown (not print quality). Try "Fill missing art" again shortly.';
   const missed = r.missed.length ? ` No high-res art found for ${list(r.missed)}, so ${r.missed.length === 1 ? 'it uses a' : 'they use'} Scryfall placeholder${r.missed.length === 1 ? '' : 's'}.` : '';
   return missedOnly ? fromFolder + missed : ` High-res art picked for ${r.picked} of ${r.total}.` + fromFolder + missed;
@@ -7532,7 +7648,7 @@ async function exportMpcXml(reviewed = false, snapshot = null) {
   busy(false);
   const xml = mpcXml(order, c => { const i = info(c.f); return {id:c.f.drive, name:i.file || toolSanitize(c.f.mpcName || c.f.name) + '.png', query:i.query}; });
   download(new Blob([xml], {type:'application/xml'}), `${orderName(order.d)}.xml`);
-  toast('Order XML downloaded.');
+  downloaded('Order XML downloaded.');
 }
 
 const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -7603,7 +7719,7 @@ async function exportMpcZip(reviewed = false, snapshot = null) {
     const base = orderName(order.d);
     download(makeZip([{name:`${base}.xml`, data:new TextEncoder().encode(xml)}, ...files]), `${base} (print order).zip`);
     busy(false);
-    toast(`Downloaded ${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} and ${files.length} image${files.length === 1 ? '' : 's'}.`, 8000, {label:'How to upload', fn:() => showOrderSteps('', 'How to place the order')});
+    downloaded(`Downloaded ${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} and ${files.length} image${files.length === 1 ? '' : 's'}.`, 8000, {label:'How to upload', fn:() => showOrderSteps('', 'How to place the order')});
     return true;
   } catch (err) { toast('Export failed: ' + err.message, 8000); }
   finally { await release(); busy(false); }
@@ -8267,11 +8383,22 @@ function updateProofCardSummary(slots = buildSlots(), settings = S.settings) {
     else artBtn.removeAttribute('title');
   }
 }
+// The copies of an entry that are on the sheets: all of them, unless printed ones are left out.
+function sheetCopyKeys(e) {
+  const first = skipsPrinted() ? printedCopies(e) : 0;
+  return Array.from({length:e.qty}, (_, q) => copyKey(e, q)).slice(first);
+}
+// Copies that leave the sheets must not stay selected, or Delete would remove cards nobody can see.
+function deselectHiddenCopies() {
+  if (!skipsPrinted()) return;
+  const shown = new Set(deck().entries.flatMap(sheetCopyKeys));
+  selectedCopies = new Set([...selectedCopies].filter(key => shown.has(key)));
+}
 function selectableCopyKeys() {
   const hasFilter = !!S.filterNeedsArt || !!($('#cardListFilter')?.value || '').trim();
   const visibleUids = hasFilter ? new Set($$('#cardList .card:not([hidden])').map(r => r.dataset.uid)) : null;
   const entries = visibleUids ? deck().entries.filter(e => visibleUids.has(e.uid)) : deck().entries;
-  return entries.flatMap(e => Array.from({length:e.qty}, (_, q) => copyKey(e, q)));
+  return entries.flatMap(sheetCopyKeys);
 }
 function syncCardSelection() {
   if (selectionDeck !== S.deckId) { selectedCopies.clear(); selectionAnchor = null; selectionDeck = S.deckId; }
@@ -8320,6 +8447,7 @@ function syncCardSelection() {
     box.checked = !!e.qty && count === e.qty; box.indeterminate = count > 0 && count < e.qty;
   });
   updateProofCardSummary();
+  if (!bar.hidden) document.body.style.setProperty('--selection-height', `${bar.offsetHeight}px`);
 }
 function selectCopy(e, copy, ev = {}) {
   const face = ev.target?.dataset.face; if (face !== undefined) S.activeFace = face === 'back' ? 'back' : +face;
@@ -8519,7 +8647,7 @@ async function renderCards() {
         <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}${S.mode !== 'order' && e.qty && printedCopies(e) >= e.qty ? '. Printed' : ''}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
         <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : (e.custom || (!e.set && e.faces.some(f => f.custom))) && !(e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template)) ? '<span class="meta-word" title="Your own image">Custom</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
           ${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>${printedCopies(e) < e.qty ? printedTag(e) : ''}
-          ${e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template) ? `<button type="button" class="card-row-mini is-warn" data-act="match-upload" title="Match uploaded art to a card name" aria-label="Match ${esc(e.name)} to a card">Match</button>` : ''}
+          ${e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template) ? `<button type="button" class="card-row-mini" data-act="match-upload" title="Match uploaded art to a card name" aria-label="Match ${esc(e.name)} to a card">Match</button>` : ''}
           <div class="queue-card-issues"${issues.length ? '' : ' hidden'}>${queueIssueButtons(issues)}</div>
           <button type="button" class="card-art" data-act="row-art" aria-label="${e.faces.length > 1 ? `Change front art for ${esc(e.name)}` : e.qty > 1 ? `Change art for all ${e.qty} copies of ${esc(e.name)}` : `Change art for ${esc(e.name)}`}">${e.faces.length > 1 ? 'Front' : 'Change art'}</button>
           ${e.faces.length > 1 ? `<button type="button" class="card-row-mini" data-act="flip-dfc" title="Edit back face" aria-label="Edit back face for ${esc(e.name)}">Back</button>` : ''}
@@ -8886,6 +9014,7 @@ async function quickAddSingleCard(name, qty = 1, fallbackName = null, knownCard 
     const target = existing || entry;
     const changes = new Map([[target, {previousQty:existing?.qty, appliedQty:0}]]);
     if (existing) existing.qty += entry.qty; else current.entries.push(entry);
+    const reusedText = existing ? '' : reusedArtText(reuseDeckArt(current, previewTargets([entry])));
     const ch = changes.get(target);
     ch.appliedQty = target.qty;
     if (ch.previousQty === undefined) ch.unchanged = JSON.stringify(target);
@@ -8893,7 +9022,7 @@ async function quickAddSingleCard(name, qty = 1, fallbackName = null, knownCard 
     if (inp) { inp.value = ''; applyDeckFilter(); inp.focus(); }
     if ($('#quickAddQty')) $('#quickAddQty').value = '1';
     const note = setFallback ? ` (requested ${parsed.set ? parsed.set.toUpperCase() : ''}${parsed.cn ? ' #' + parsed.cn : ''} not found)` : '';
-    toast(`Added ${count} × ${entry.name}${note}.`, 7000, {label:'Undo', fn:() => undoCardImport(current, changes)});
+    toast(`Added ${count} × ${entry.name}${note}.${reusedText}`, 7000, {label:'Undo', fn:() => undoCardImport(current, changes)});
     mpcAutofill({auto:true, onArtApplied:(ent, before) => {
       const c = changes.get(ent);
       if (c?.unchanged === before) c.unchanged = JSON.stringify(ent);
@@ -9250,6 +9379,7 @@ $('#importNote').addEventListener('click', async ev => {
   finally { if(button.isConnected)button.disabled=false; }
 });
 $('#btnTokens').onclick = addTokens;
+$('#btnReuseArt').onclick = reuseArtWithUndo;
 $('#btnExportCustomPngs').onclick = () => { $('#deckMenu').removeAttribute('open'); exportDeckCustomPngs(); };
 $('#btnUpload').onclick = () => $('#fileUpload').click();
 $('#fileUpload').onchange = ev => { const files = [...ev.target.files]; ev.target.value = ''; if (!files.length) return; if ($('#importDrawer')?.closest('#modal')) closeModal(true); uploadImages(files); };
@@ -10384,7 +10514,7 @@ async function exportCustomFacePng(e, i, includeBleed = true) {
     const suffix = e.faces.length > 1 ? (i === 0 ? ' - Front' : ' - Back') : '';
     const label = f.template?.skin || f.name || e.name || 'Custom card';
     download(blob, customCardFilename(label, suffix));
-    toast(`Exported ${label} as PNG.`);
+    downloaded(`Exported ${label} as PNG.`);
   } catch (err) {
     toast('Could not export PNG: ' + err.message, 6000);
   } finally { busy(false); }
@@ -10413,7 +10543,7 @@ async function exportDeckCustomPngs(includeBleed = true) {
     }
     busyProgress(1, 'Packing zip…'); await sleep(20);
     download(makeZip(files), `${orderName(d)} - custom cards.zip`);
-    toast(`Exported ${files.length} custom card PNGs.`);
+    downloaded(`Exported ${files.length} custom card PNGs.`);
   } catch (err) {
     toast('Could not export custom cards: ' + err.message, 6000);
   } finally { busy(false); }
@@ -11047,7 +11177,7 @@ async function openCardMaker(target) {
       const blob = await customCardCanvasToPngBlob(c, includeBleed);
       const label = t.skin || t.name || 'Custom card';
       download(blob, customCardFilename(label));
-      toast(`Downloaded ${label} as PNG.`);
+      downloaded(`Downloaded ${label} as PNG.`);
     } catch (err) { toast('Could not download PNG: ' + err.message, 6000); }
     busy(false);
   };
@@ -12241,7 +12371,7 @@ async function printFoilTestSheet(colorOverrides = null) {
     }
 
     doc.save(`${d.name || 'cards'}-foil-test-sheet.pdf`);
-    toast('Foil test sheet downloaded. Print at 100%, pick the clearest card, and enter its Midtones and Shadows.', 9000);
+    downloaded('Foil test sheet downloaded. Print at 100%, pick the clearest card, and enter its Midtones and Shadows.', 9000);
   } catch (err) {
     toast('Failed to generate foil test sheet: ' + err.message);
   } finally {
@@ -14098,9 +14228,13 @@ function presetButton(p) {
   return `<button type="button" data-preset="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(label)}</b><span>${L.cols}×${L.rows} layout</span></button>`;
 }
 function renderPrinter() {
-  const pr = PRINTERS.find(x => x.id === S.printer) || PRINTERS[0];
-  $('#printerSel').innerHTML = ['Inkjet', 'Laser'].map(kind => `<optgroup label="${kind}">${PRINTERS.filter(x => x.kind === kind).map(x => `<option value="${x.id}" ${x === pr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+  const pr = printerOf(S.printer);
+  $('#printerSel').innerHTML = (pr === NO_PRINTER ? '<option value="" selected disabled>Choose your printer…</option>' : '') + ['Inkjet', 'Laser'].map(kind => `<optgroup label="${kind}">${PRINTERS.filter(x => x.kind === kind).map(x => `<option value="${x.id}" ${x === pr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
   $('#printerSel').title = pr.name;
+  if (pr === NO_PRINTER) {
+    $('#printerGuide').innerHTML = '<p class="hint">Choose your printer to see its paper and print dialog settings. If it is not listed, pick Other inkjet printers or Other laser printers.</p>';
+    return;
+  }
   const paper = FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === S.settings.pageSize)[1];
   const row = ([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(k === 'Paper size' ? paper : v)}</td></tr>`;
   const driverOpen = !!$('#driverDetails')?.open;
@@ -14114,7 +14248,9 @@ function renderPrinter() {
     </details>`;
 
 }
-const printerOf = id => PRINTERS.find(x => x.id === id) || PRINTERS[0];
+// Until a printer is chosen, layouts use the general inkjet margins and no model is named.
+const NO_PRINTER = {id:'', name:'No printer chosen', kind:'Inkjet', paper:'', settings:[], tips:[]};
+const printerOf = id => PRINTERS.find(x => x.id === id) || (id ? PRINTERS[0] : NO_PRINTER);
 $('#printerSel').onchange = e => {
   const before = printerOf(S.printer), pr = printerOf(e.target.value);
   S.printer = pr.id;
@@ -15137,8 +15273,8 @@ async function exportPrintJob(job, withCut = false) {
   busy(false);
   if (!done) return;
   // Fronts alone are half a card; the question waits for the backs.
-  if (!hasBacks || sidesMode !== 'fronts') askPrinted(job, slots);
-  showPostExportInstructions(pages.length, withCut);
+  const ask = !hasBacks || sidesMode !== 'fronts';
+  showPostExportInstructions(pages.length, withCut, () => { if (ask) askPrinted(job, slots); });
 }
 
 // Compute padded bounding boxes around each registration mark corner (3 or 4 corners)
@@ -15183,7 +15319,6 @@ async function exportWhiteBasePDF() {
   if (!totalFaces) return toast('Add cards before downloading a white base PDF.');
   const release = retainImageKeys(printDeckKeys(job.project, s));
   const maskDpi = Math.min(s.dpi || 600, 600);
-  let done = false;
   busy(true, 'Preparing white base…');
   const encoder = printFaceEncoder(s, {dpi:maskDpi, quality:0.95, whiteMask:true});
   try {
@@ -15228,7 +15363,7 @@ async function exportWhiteBasePDF() {
     const scopeSuffix = scopeVal === 'current' ? `-sheet-${sheets[0].index + 1}` : scopeVal === 'range' ? `-sheets-${sheets.map(x => x.index + 1).join('-')}` : '';
     const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${skipsPrinted(job.project) && printedTotals(job.project).printed ? '-not-printed' : ''}${scopeSuffix}`;
     doc.save(`${base}-white-base.pdf`);
-    done = true;
+    downloaded('Downloaded white base PDF. Pass 1: print Mono with white toner in K; let cool, then print the regular color PDF in the same orientation.', 9000);
   } catch (e) {
     console.error(e);
     toast('White base export failed: ' + e.message, 8000);
@@ -15237,7 +15372,6 @@ async function exportWhiteBasePDF() {
     await release();
     busy(false);
   }
-  if (done) toast('Downloaded white base PDF. Pass 1: print Mono with white toner in K; let cool, then print the regular color PDF in the same orientation.', 9000);
 }
 
 // A test page with the cutter's registration marks, drawn by the same code and
@@ -15293,7 +15427,7 @@ function exportRegistrationTest() {
   const {doc} = registrationTestDoc(L, s);
   const base = deck().name.replace(/[^\w\- ]+/g, '').trim() || 'proxies';
   doc.save(`${base}-registration-test-${L.W}x${L.H}mm.pdf`);
-  toast('Registration test page downloaded. Print it at 100% scale, the same way as the cards.', 7000);
+  downloaded('Registration test page downloaded. Print it at 100% scale, the same way as the cards.', 7000);
 }
 
 function openExportWizard(initialStep = 1) {
@@ -15302,8 +15436,8 @@ function openExportWizard(initialStep = 1) {
   else switchTab('guide');
 }
 
-function showPostExportInstructions(sheets, withCut) {
-  toast(`${withCut ? 'Print & cut ZIP' : 'PDF'} downloaded for ${sheets} sheet${sheets === 1 ? '' : 's'}. Print at Actual size (100%).`, 9000, {label:'Instructions', fn:openExportHelp});
+function showPostExportInstructions(sheets, withCut, done) {
+  downloaded(`${withCut ? 'Print & cut ZIP' : 'PDF'} downloaded for ${sheets} sheet${sheets === 1 ? '' : 's'}. Print at Actual size (100%).`, 9000, {label:'Instructions', fn:openExportHelp}, done);
 }
 
 function showBackSteps(sheets) {
@@ -16539,7 +16673,7 @@ function readDuplexScan(img, L, s = S.settings) {
 $('#btnDuplexTest').onclick = () => {
   if (!window.jspdf) return toast('PDF library failed to load.');
   duplexCardTestDoc(layout()).doc.save('double-sided-test.pdf');
-  toast('Double-sided test downloaded. Print page 1 at 100%, turn the sheet as Align front and back shows, and print page 2 on its back.', 8000);
+  downloaded('Double-sided test downloaded. Print page 1 at 100%, turn the sheet as Align front and back shows, and print page 2 on its back.', 8000);
 };
 // The duplex wizard. Three questions in order: is the sheet turned the right way,
 // print the test, type in the two numbers it gives you. The readings are a
@@ -16961,7 +17095,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
     const passNum = hasBackAlignment(s) ? 2 : 1;
     const fname = `double-sided-test-pass${passNum}${useToner ? '-toner' : ''}.pdf`;
     duplexCardTestDoc(layout(), S.settings, {tonerLoad: useToner}).doc.save(fname);
-    toast(`Pass ${passNum} double-sided test${useToner ? ' (toner-matched)' : ''} downloaded. Print page 1 at 100%, flip as shown, and print page 2 on its back.`, 8000);
+    downloaded(`Pass ${passNum} double-sided test${useToner ? ' (toner-matched)' : ''} downloaded. Print page 1 at 100%, flip as shown, and print page 2 on its back.`, 8000);
   };
   $('#duplexWizardApply').onclick = () => {
     const applied = fit;
@@ -17513,6 +17647,14 @@ function download(blob, name) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
+// Say that a download finished. The desktop app asks where to save the file first,
+// so there the message waits, and is dropped if the person cancels. Call this in the
+// same task as the download: the next file the app starts to save takes the message.
+let awaitingSave = null;
+function downloaded(message, ms, action, done) {
+  if (window.proxyPressDesktop) { awaitingSave = {message, ms, action, done}; return; }
+  done?.(); toast(message, ms, action);
+}
 function projectFileReturnLabel() {
   if ($('#tab-data').closest('#modal')) return 'Back to project files';
   if ($('#tab-order').closest('#modal')) return 'Back to order review';
@@ -18058,7 +18200,7 @@ $('#resetSettings').onclick = () => {
   S.settings = {...DEFAULTS, backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
   const keepPresets = {id:S.setup?.id, name:S.setup?.name, saved:S.setup?.saved};
   S.setup = {...freshSetup(cutSide()), ...keepPresets}; S.standardColorDefaults = S.foilColorDefaults = null;
-  S.printer = PRINTERS[0].id; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
+  S.printer = ''; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
   S.zoom = innerWidth <= 820 ? Math.max(1, Math.min(2.4, (innerWidth - 40) / layout().W)) : 2.4; S.showBacks = false; S.orderShowBacks = false; S.showCuts = false; S.advOpen = false;
   $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#orderShowBacks').checked = false;
   save(); renderAll();
@@ -18139,7 +18281,7 @@ function collectWorkspaceImageKeys(decks, settings, presets, ccFonts, frameSets)
 }
 
 async function refreshProtectedGuestImageKeys() {
-  if (!ACC.user) { protectedGuestImageKeys.clear(); return; }
+  if (accountStoreId() == null) { protectedGuestImageKeys.clear(); return; }
   const [gDecks, gPresets, gUi, gQuick] = await Promise.all([
     store.get('kv', 'decks'), store.get('kv', 'presets'), store.get('kv', 'ui'), store.get('kv', 'quick')
   ]);
@@ -18162,10 +18304,14 @@ async function uploadAccountAssets(keys) {
   const release = retainImageKeys(unique);
   const map = Object.create(null);
   try {
-    const items = [];
+    const items = [], known = await store.get('kv', kvKey('images')) || {};
     for (const key of unique) {
       const blob = await store.get('images', key);
-      if (!blob?.size) continue;
+      if (!blob?.size) {
+        // An image that did not download stays in the account instead of being dropped from it.
+        if (Object.hasOwn(known, key)) items.push({key, hash:known[key]});
+        continue;
+      }
       const rev = imageRevisions.get(key) || 0;
       const cached = assetHashCache.get(key);
       let hash = cached && cached.rev === rev ? cached.hash : null;
@@ -18186,6 +18332,7 @@ async function uploadAccountAssets(keys) {
         map[item.key] = item.hash;
         continue;
       }
+      if (!item.blob) continue;
       const mime = item.blob.type || 'application/octet-stream';
       const up = await accountRequest('/account/images', item.blob, mime);
       if (up.status === 401) throw Object.assign(new Error('Sign in again to sync your account.'), {authExpired:true});
@@ -18247,7 +18394,7 @@ function buildAccountStatePayload(imagesMap) {
     calibrationProfileId: S.calibrationProfileId || null,
     foilColorDefaults: cleanFoilColors(S.foilColorDefaults),
     standardColorDefaults: cleanFoilColors(S.standardColorDefaults),
-    printer: S.printer || 'et2800',
+    printer: S.printer || '',
     printerByKind: structuredClone(S.printerByKind || {}),
     mpc: cleanOrderSettings(S.mpc),
     showCuts: !!S.showCuts,
@@ -18336,7 +18483,7 @@ async function storeServerStateLocally(state) {
     proofViewVersion: 1,
     orderShowBacks: false,
     advOpen: S.advOpen,
-    printer: typeof state.printer === 'string' ? state.printer.slice(0, 64) : 'et2800',
+    printer: typeof state.printer === 'string' ? state.printer.slice(0, 64) : '',
     printerByKind,
     mpc: cleanOrderSettings(state.mpc),
     orderStockVersion: 1,
@@ -18349,7 +18496,7 @@ async function storeServerStateLocally(state) {
     frameSets,
     ccStyle: typeof state.ccStyle === 'string' ? state.ccStyle.slice(0, 64) : null,
   };
-  const entries = [[kvKey('decks'), decks], [kvKey('ui'), ui], [kvKey('presets'), presets], [kvKey('sync'), {dirty:false, revision:ACC.revision}]];
+  const entries = [[kvKey('decks'), decks], [kvKey('ui'), ui], [kvKey('presets'), presets], [kvKey('images'), state.images || {}], [kvKey('sync'), {dirty:false, revision:ACC.revision}]];
   if (store.persistent) await store.commit(entries);
   else for (const [k, v] of entries) await store.set('kv', k, v);
 }
@@ -18452,6 +18599,7 @@ function syncAccountNow({force = false, quiet = true} = {}) {
       ACC.syncError = '';
       ACC.dirty = generation !== saveGeneration;
       await store.set('kv', kvKey('sync'), {dirty:ACC.dirty, revision:ACC.revision}).catch(() => {});
+      await store.set('kv', kvKey('images'), {...imagesMap}).catch(() => {});
       renderAccountUi();
       if (!quiet) toast('Decks and print settings synced to your account.');
       return true;
@@ -18905,6 +19053,7 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
       save(true);
       await saveQueue.catch(() => {});
     }
+    const before = {...ACC}, decksBefore = S.decks;
     try {
       const res = await accountRequest(endpoint, payload);
       if (!res.ok) {
@@ -18919,6 +19068,9 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
         rememberUi('account.lastUser', null);
         rememberUi('account.rememberPref', false);
       }
+      // Artwork may have been added in the background while the server answered.
+      if (saveTimer) { save(true); await saveQueue.catch(() => {}); }
+      ACC.switching = {prefix:kvKey(''), decks:S.decks};
       ACC.user = res.data.user;
       ACC.expiredUserId = null;
       ACC.remember = !!res.data.remember;
@@ -18935,6 +19087,9 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
         renderAll();
         scheduleAccountSync();
       } else hadServerData = await pullAccountFromServer({reload:true, openSavedDeck:false});
+      if (!ACC.user) throw new Error('This browser did not keep the sign-in. Allow cookies for this site and try again.');
+      ACC.switching = null;
+      await saveQueue.catch(() => {});
       closeAllModals();
       renderAccountUi();
 
@@ -18949,9 +19104,17 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
         toast(isRegister ? `Account created for ${ACC.user.username}.` : `Signed in as ${ACC.user.username}.`);
       }
     } catch (err) {
+      if (ACC.switching) {
+        // The account did not load, so the decks on screen are still the earlier ones.
+        // Go back to their workspace, or the next save would put them in the account.
+        Object.assign(ACC, before);
+        if (S.decks !== decksBefore) { await load({reloadOnly:true}); applyMode(); renderAll(); }
+        await refreshProtectedGuestImageKeys();
+        renderAccountUi();
+      }
       errEl.textContent = err?.message || 'Could not reach the server.';
       submitBtn.disabled = false;
-    }
+    } finally { ACC.switching = null; }
   }
 
   $('#acctLoginForm').onsubmit = ev => {
@@ -19081,11 +19244,15 @@ async function signOutAccount({all = false} = {}) {
   if (saveTimer) { save(true); ACC.dirty = true; }
   await saveQueue.catch(() => {});
   if ((await store.get('kv', kvKey('sync')))?.dirty) ACC.dirty = true;
-  if (ACC.dirty && !(await syncAccountNow({quiet:true}))) {
-    if (!ACC.user) return;
+  const unsynced = ACC.dirty && !(await syncAccountNow({quiet:true}));
+  if (!ACC.user) return;
+  // Quick print cards are never synced, so this device has the only copy.
+  const quick = (S.tempDeck?.entries || []).reduce((n, e) => n + e.qty, 0);
+  if (unsynced || quick) {
+    const quickMessage = quick ? `Signing out discards the ${quick} card${quick === 1 ? '' : 's'} in Quick print. To keep ${quick === 1 ? 'it' : 'them'}, stay signed in and save ${quick === 1 ? 'it' : 'them'} as a deck.` : '';
     const ok = await askConfirm({
-      title: 'Sign out without syncing?',
-      message: `${ACC.syncError || 'Your latest changes could not be synced.'} Signing out removes the changes on this device that are not in your account.`,
+      title: unsynced ? 'Sign out without syncing?' : 'Discard Quick print cards?',
+      message: [unsynced && `${ACC.syncError || 'Your latest changes could not be synced.'} Signing out removes the changes on this device that are not in your account.`, quickMessage].filter(Boolean).join(' '),
       ok: 'Discard & sign out',
       cancel: 'Stay signed in',
       danger: true
@@ -19096,6 +19263,7 @@ async function signOutAccount({all = false} = {}) {
   const oldKeys = collectWorkspaceImageKeys(allDecks(), S.settings, S.presets, S.ccFonts, S.frameSets);
   try { await accountRequest('/account/logout', {all}); } catch {}
   clearTimeout(accountSyncTimer);
+  ACC.switching = {};   // the account's copy is being removed, so late saves are dropped
   ACC.user = null; ACC.remember = false; ACC.expires = null; ACC.revision = 0; ACC.updated = null;
   ACC.syncStatus = 'idle'; ACC.syncError = ''; ACC.dirty = false;
   protectedGuestImageKeys.clear();
@@ -19105,6 +19273,7 @@ async function signOutAccount({all = false} = {}) {
     store.del('kv', `acct:${oldUserId}:quick`),
     store.del('kv', `acct:${oldUserId}:ui`),
     store.del('kv', `acct:${oldUserId}:presets`),
+    store.del('kv', `acct:${oldUserId}:images`),
     store.del('kv', `acct:${oldUserId}:sync`)
   ]).catch(() => {});
   ACC.suppressSync = true;
@@ -19114,7 +19283,7 @@ async function signOutAccount({all = false} = {}) {
     applyMode();
     $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#showCuts').checked = !!S.showCuts;
     renderAll();
-  } finally { ACC.suppressSync = false; }
+  } finally { ACC.suppressSync = false; ACC.switching = null; }
   for (const k of oldKeys) removeImageIfUnused(k).catch(() => {});
   closeAllModals();
   renderAccountUi();
@@ -19750,6 +19919,8 @@ function connectDesktop() {
     export: () => press($('#btnExport'), 'Add cards before downloading.'),
     help: () => $('#btnHelp').click()
   };
+  const saves = new Map(); // Two saves can overlap, so each keeps its own message.
+  const endSave = id => { const save = saves.get(id); saves.delete(id); return save || {}; };
   shell.connect({
     command: name => {
       if ($('#busy').classList.contains('on')) return;
@@ -19758,7 +19929,13 @@ function connectDesktop() {
     },
     openFiles: files => openFiles(files.map(f => new File([f.data], f.name, {type:f.type}))),
     notice: message => toast(message, 9000),
-    saved: file => toast(`Saved ${file.name}`, 8000, {label:file.opens ? 'Open PDF' : 'Show in folder', fn:() => shell.showSaved(file.id)}),
+    saved: file => {
+      const {message = `Saved ${file.name}`, ms = 8000, action, done} = endSave(file.id);
+      done?.();
+      toast(message, ms, !file.opens && action || {label:file.opens ? 'Open PDF' : 'Show in folder', fn:() => shell.showSaved(file.id)});
+    },
+    saving: id => { saves.set(id, awaitingSave); awaitingSave = null; },
+    notSaved: endSave,
     // Runs before the window closes or reloads. Leaving a field commits what was typed in it.
     flush: async () => {
       document.activeElement?.blur?.();
@@ -20142,7 +20319,7 @@ document.addEventListener('keydown', ev => {
   const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? items.length - 1 : (at + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
   items[next]?.focus();
 });
-wireMenu($('#deckMenu'));
+wireMenu($('#deckMenu'), syncReuseArtItem);
 wireMenu($('#presetMenu'));
 wireMenu($('#appMenu'));
 wireMenu($('#exportMenu'), renderExportMenu);

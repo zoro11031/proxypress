@@ -182,6 +182,25 @@ const checks = {
     await app.page.evaluate("$('#toastAction').click()");
     await until('the PDF to open', () => app.main.evaluate(`opened[0] === ${JSON.stringify(target)}`));
 
+    // The page's own message waits for the save, and a canceled save says nothing.
+    await app.page.evaluate("globalThis.finished = 0; download(new Blob(['x']), 'sheet.pdf'); downloaded('Print at 100%.', 9000, null, () => finished++); true");
+    await app.toast('Print at 100%.');
+    assert.equal(await app.page.evaluate('finished'), 1);
+    await app.page.evaluate("$('#toast').style.display = 'none'; true");
+    await app.main.evaluate(`globalThis.saves = [];`);
+    for (const name of ['first', 'second']) {
+      await app.page.evaluate(`downloaded('The ${name} file.', 9000, null, () => finished++); true`);
+      await app.electron(`const item = new (process.mainModule.require('node:events'))(); item.getFilename = () => 'sheet.pdf'; item.getSavePath = () => ${JSON.stringify(target)}; item.setSaveDialogOptions = options => { item.title = options.title; }; item.setSavePath = () => {}; saves.push(item); win.webContents.session.emit('will-download', {}, item);`);
+      await until('the save to start', () => app.page.evaluate('awaitingSave === null'));
+    }
+    assert.equal(await app.main.evaluate('saves[0].title'), 'Save File');
+    await app.main.evaluate("saves[1].emit('done', {}, 'cancelled')");
+    await sleep(200);
+    assert.deepEqual(await app.page.evaluate("[finished, $('#toast').style.display]"), [1, 'none']);
+    await app.main.evaluate("saves[0].emit('done', {}, 'completed')");
+    await app.toast('The first file.');
+    assert.equal(await app.page.evaluate('finished'), 2);
+
     await app.menu('Save Deck File…');
     await app.toast('Add cards before saving');
     await app.page.send('Page.enable');
