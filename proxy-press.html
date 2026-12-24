@@ -3742,13 +3742,29 @@ function printSourceBleed(face, s, assumedRatio = false) {
   if (face.drive || (assumedRatio && !scm)) return MPC_BLEED;
   return !scm && face.custom ? s.customSrcBleed : 0;
 }
+// How much of the artwork's own bleed falls outside the trim, in mm on the printed
+// card, per axis. A source bleed is measured on artwork at its real size. MTG
+// artwork printed on another card size shrinks or grows, and its bleed with it;
+// taking the same mm would crop into a mini card and leave bleed inside a jumbo
+// one. Artwork made for the chosen card size keeps its bleed as given. Without
+// the pixel size, artwork is taken to be MTG-shaped, as art search results are.
+function artBleed(sourceBleed, s, iw = 0, ih = 0) {
+  const [mw, mh] = CARD_SIZES.mtg, shape = (w, h) => (w + 2*sourceBleed) / (h + 2*sourceBleed);
+  const off = r => iw && ih ? Math.abs(Math.log(iw / ih / r)) : 0;
+  if (iw && ih && off(shape(s.cardW, s.cardH)) < off(shape(mw, mh))) return {x:sourceBleed, y:sourceBleed};
+  return {x:sourceBleed * s.cardW / mw, y:sourceBleed * s.cardH / mh};
+}
+function artDpi(iw, ih, sourceBleed, s) {
+  const B = artBleed(sourceBleed, s, iw, ih);
+  return Math.min(iw / (s.cardW + 2*B.x), ih / (s.cardH + 2*B.y)) * 25.4;
+}
 
 function scmArtworkPlacement(iw, ih, s, sourceBleed, back) {
   const crop = (back ? s.scmCropBack : s.scmCrop) || 0;
   const fit = back && s.scmFitBack !== 'same' ? s.scmFitBack : s.scmFit;
-  const cw = s.cardW, ch = s.cardH, B = cardBleed(s);
-  let sx = iw / (cw + 2*sourceBleed) * (1 - 2*crop/cw);
-  let sy = ih / (ch + 2*sourceBleed) * (1 - 2*crop/ch);
+  const cw = s.cardW, ch = s.cardH, B = cardBleed(s), art = artBleed(sourceBleed, s, iw, ih);
+  let sx = iw / (cw + 2*art.x) * (1 - 2*crop/cw);
+  let sy = ih / (ch + 2*art.y) * (1 - 2*crop/ch);
   if (fit === 'crop') sx = sy = Math.min(sx, sy);
   const ex = Math.min(B.x, Math.max(0, (iw/sx - cw)/2));
   const ey = Math.min(B.y, Math.max(0, (ih/sy - ch)/2));
@@ -3790,18 +3806,23 @@ async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = 
       }
     }
   } else {
-    const sx = iw / (s.cardW + 2*sb), sy = ih / (s.cardH + 2*sb);
-    const e = Math.min(b, sb);
-    const src = [(sb-e)*sx, (sb-e)*sy, (s.cardW+2*e)*sx, (s.cardH+2*e)*sy];
-    const dst = [(b-e)*k, (b-e)*k, (s.cardW+2*e)*k, (s.cardH+2*e)*k];
+    const {x:ax, y:ay} = artBleed(sb, s, iw, ih);
+    const sx = iw / (s.cardW + 2*ax), sy = ih / (s.cardH + 2*ay);
+    const ex = Math.min(b, ax), ey = Math.min(b, ay);
+    const src = [(ax-ex)*sx, (ay-ey)*sy, (s.cardW+2*ex)*sx, (s.cardH+2*ey)*sy];
+    const dst = [(b-ex)*k, (b-ey)*k, (s.cardW+2*ex)*k, (s.cardH+2*ey)*k];
     x.drawImage(img, ...src, ...dst);
-    if (b > e && s.bleedMode === 'extend') {
-      const ext = (b - e) * k, inset = Math.max(1, iw * 0.004), strip = Math.max(1, iw * 0.003);
+    if (s.bleedMode === 'extend' && (b > ex || b > ey)) {
+      const extX = (b - ex) * k, extY = (b - ey) * k, inset = Math.max(1, iw * 0.004), strip = Math.max(1, iw * 0.003);
       const [s0, t0, sw, sh] = src, [d0, u0, dw, dh] = dst;
-      x.drawImage(img, s0 + inset, t0, strip, sh, 0, u0, ext, dh);
-      x.drawImage(img, s0 + sw - inset - strip, t0, strip, sh, d0 + dw, u0, ext, dh);
-      x.drawImage(img, s0, t0 + inset, sw, strip, d0, 0, dw, ext);
-      x.drawImage(img, s0, t0 + sh - inset - strip, sw, strip, d0, u0 + dh, dw, ext);
+      if (extX > 0) {
+        x.drawImage(img, s0 + inset, t0, strip, sh, 0, u0, extX, dh);
+        x.drawImage(img, s0 + sw - inset - strip, t0, strip, sh, d0 + dw, u0, extX, dh);
+      }
+      if (extY > 0) {
+        x.drawImage(img, s0, t0 + inset, sw, strip, d0, 0, dw, extY);
+        x.drawImage(img, s0, t0 + sh - inset - strip, sw, strip, d0, u0 + dh, dw, extY);
+      }
     }
   }
   applyPrintColors(x, W, H, s, {sharedCardback});
@@ -4205,10 +4226,13 @@ function layout(s = S.settings) {
   if (key === _layoutCacheKey && _layoutCacheVal) return {..._layoutCacheVal};
   let [W, H] = s.pageSize === 'custom' ? [+s.pageW, +s.pageH] : PAGE_SIZES[s.pageSize];
   if (s.orientation === 'landscape') [W, H] = [H, W];
+  // Cards that fill the space exactly can divide to 2.9999999999999996, so allow
+  // for the rounding before flooring or a whole row or column is lost.
+  const count = (room, size) => Math.max(1, Math.floor((room - 2*s.margin + s.gap) / (size + s.gap) + 1e-9));
   const fit = (cw, ch) => {
     const sw = cw + 2*s.bleed, sh = ch + 2*s.bleed;
-    const cols = s.cols > 0 ? s.cols : Math.max(1, Math.floor((W - 2*s.margin + s.gap) / (sw + s.gap)));
-    const rows = s.rows > 0 ? s.rows : Math.max(1, Math.floor((H - 2*s.margin + s.gap) / (sh + s.gap)));
+    const cols = s.cols > 0 ? s.cols : count(W, sw);
+    const rows = s.rows > 0 ? s.rows : count(H, sh);
     const gw = cols*sw + (cols-1)*s.gap, gh = rows*sh + (rows-1)*s.gap, edge = 2*Math.min(s.margin, 3);
     return {cw, ch, sw, sh, cols, rows, per:cols*rows, gw, gh, fits: gw <= W - edge + 0.01 && gh <= H - edge + 0.01};
   };
@@ -6291,7 +6315,7 @@ function getCardIssues(entry, slots = buildSlots(deck(),queueSettings()), s = qu
     if (inspected.ok && issues.some(issue=>issue.faceIdx === faceIdx && !issue.cardback)) continue;
     if (!inspected.ok) for (let index=issues.length-1;index>=0;index--) if (issues[index].faceIdx === faceIdx && !issues[index].cardback) issues.splice(index,1);
     const bleed = face.srcBleed ?? (face.drive ? MPC_BLEED : face.custom ? s.customSrcBleed : 0);
-    const dpi = !face.custom && !inspected.fullResolution && face.mpcDpi ? face.mpcDpi : Math.min(inspected.width/(s.cardW+2*bleed),inspected.height/(s.cardH+2*bleed))*25.4;
+    const dpi = !face.custom && !inspected.fullResolution && face.mpcDpi ? face.mpcDpi : artDpi(inspected.width, inspected.height, bleed, s);
     if (!inspected.ok || dpi < 200) issues.push({type:inspected.ok ? 'low_res' : 'unreadable',label:inspected.ok ? 'Low resolution' : 'Image unavailable',uid:entry.uid,faceIdx,side:slot.fi === faceIdx ? 'front' : 'back',retryable:inspected.type === 'remote_art',cacheKey:inspected.key,url:inspected.url});
   }
   return issues;
@@ -6642,13 +6666,13 @@ async function openMpcPicker(target) {
     }
   }
 
-  function setTrimOverlay(el, bleedMm) {
+  function setTrimOverlay(el, bleedMm, w, h) {
     if (!el) return;
     const b = Number(bleedMm) || 0;
     if (b <= 0.05) { el.style.display = 'none'; return; }
-    const s = S.settings;
-    const hPct = (b / (s.cardW + 2 * b)) * 100;
-    const vPct = (b / (s.cardH + 2 * b)) * 100;
+    const s = S.settings, B = artBleed(b, s, w, h);
+    const hPct = (B.x / (s.cardW + 2 * B.x)) * 100;
+    const vPct = (B.y / (s.cardH + 2 * B.y)) * 100;
     el.style.inset = `${vPct.toFixed(2)}% ${hPct.toFixed(2)}%`;
     el.style.display = 'block';
   }
@@ -6696,8 +6720,8 @@ async function openMpcPicker(target) {
         const s = S.settings;
         const isMpcRatio = Math.abs((w / h) - (2.75 / 3.75)) < 0.012;
         const sb = cand.srcBleed ?? (cand.drive || isMpcRatio ? MPC_BLEED : (cand.custom ? s.customSrcBleed : 0));
-        setTrimOverlay(trimEl, sb);
-        const dpi = Math.round(Math.min((w / (s.cardW + 2 * sb)) * 25.4, (h / (s.cardH + 2 * sb)) * 25.4));
+        setTrimOverlay(trimEl, sb, w, h);
+        const dpi = Math.round(artDpi(w, h, sb, s));
         const dpiEl = find('#cmpCandidateDpi');
         if (dpiEl) dpiEl.innerHTML = formatDpi(dpi, true);
       };
@@ -14514,7 +14538,7 @@ async function runPreflight(options = {}) {
     const target = {tab:'cards',uid:slot.e?.uid,copy:slot.copy,faceIdx:back ? slot.bi ?? 1 : slot.fi ?? 0,cardback:back && slot.bi === undefined,card:face.name,face:back ? 'back' : 'front',sheet,cacheKey:result.key,url:result.url};
     if (!result.ok) { errors.push({...target,type:result.type,retryable:result.type==='remote_art',message:`${result.message}: "${face.name}" (${target.face}, Sheet ${sheet}).`}); continue; }
     const bleed = printSourceBleed(face, s);
-    const measuredDpi = Math.min(result.width/(s.cardW+2*bleed),result.height/(s.cardH+2*bleed))*25.4;
+    const measuredDpi = artDpi(result.width, result.height, bleed, s);
     const dpi = !face.custom && !result.fullResolution && face.mpcDpi ? face.mpcDpi : measuredDpi;
     if (dpi < 200 || face.lowRes || isPreview(face)) warnings.push({...target,type:'low_dpi',message:`Low-resolution artwork for "${face.name}" (${target.face}, Sheet ${sheet}, ~${Math.round(dpi)} DPI). Prints soft.`});
   }
@@ -14741,7 +14765,7 @@ async function exportWhiteBasePDF() {
   if (!window.jspdf) return toast('Could not create the PDF. Reload the page and try again.', 8000);
   const job = buildPrintJob(), s = job.settings, L = job.layout;
   if (s.stock !== 'foil' || s.whiteBase === 'off') return toast('Choose Foil stock and turn on White base first.', 6000, {label:'Open Color settings', fn:() => openPrintSettings('color')});
-  const sheets = scopedExportSheets(job);
+  const scopeVal = $('#exportScope').value, sheets = scopedExportSheets(job);
   if (!sheets.length) return toast('Add cards before downloading a white base PDF.');
   const pages = sheets.map(sheet => sheet.slots);
   const totalFaces = pages.reduce((n, page) => n + page.filter(slot => slot.front).length, 0);
@@ -14787,8 +14811,7 @@ async function exportWhiteBasePDF() {
     }
     busyProgress(1, 'Saving white base PDF…'); await sleep(30);
     const scopeSuffix = scopeVal === 'current' ? `-sheet-${sheets[0].index + 1}` : scopeVal === 'range' ? `-sheets-${sheets.map(x => x.index + 1).join('-')}` : '';
-    const sideSuffix = sidesMode === 'fronts' ? '-fronts' : sidesMode === 'backs' ? '-backs' : sidesMode === 'backs-reversed' ? '-backs-reversed' : '';
-    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${scopeSuffix}${sideSuffix}`;
+    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${scopeSuffix}`;
     doc.save(`${base}-white-base.pdf`);
     done = true;
   } catch (e) {
