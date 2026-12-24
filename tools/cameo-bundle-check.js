@@ -44,6 +44,7 @@ const context = vm.createContext({console, TextEncoder, Blob, calibration,
   askPrinted:()=>{}, skipsPrinted:()=>false, resolveAppliedCalibration:()=>{}, setShowCuts:()=>{}, save:()=>{}, renderAll:()=>{}, printerOf:()=>({kind:'Laser'}),
   dirName:s=>s.orientation, toast:message=>notices.push(message), download:(blob,name)=>outputs.push({blob,name})});
 vm.runInContext(code + '\n' + slice('let _layoutCacheKey','function layout(') + '\n'
+  + slice('const cameoSheetLayout =','// Sheet layouts keep') + '\n'
   + slice('const pageShift =','function calibrationScope(') + '\n'
   + slice('const PAGE_SIZES =','const BUILTIN_PRESETS =') + '\n'
   + slice('const SCM_TEMPLATES =','function scmTemplateFor') + '\n'

@@ -4276,6 +4276,7 @@ function scmLayout(s) {
     x0:x*SCM_MM_PER_PIXEL-bx, y0:y*SCM_MM_PER_PIXEL-by, bx, by,
     stepX, stepY, fits:true, rot:0, mirrorX:portrait};
 }
+let _layoutCacheKey = '', _layoutCacheVal = null;
 // The way the page really lies. `orientation` as stored says whether to swap the
 // typed width and height, so on a custom page typed wider than tall 'landscape'
 // is the portrait page and 'portrait' the landscape one. Saved settings and
@@ -4293,7 +4294,6 @@ function resizePage(s, change) {
   const page = pageDir(s), mat = matDir(s);
   change(); setPageDir(s, page); setMatDir(s, mat);
 }
-let _layoutCacheKey = '', _layoutCacheVal = null;
 function layout(s = S.settings) {
   if (s.silhouette && s.scmTemplate && s.scmTemplate !== 'custom') return scmLayout(s);
   const key = `${s.pageSize||''}|${s.pageW}|${s.pageH}|${s.orientation||''}|${s.cardW}|${s.cardH}|${s.bleed}|${s.cols}|${s.rows}|${s.margin}|${s.gap}|${s.cardRotation||''}|${s.duplexFlip||''}`;
