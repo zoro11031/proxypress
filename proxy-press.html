@@ -17150,9 +17150,12 @@ function cutterCardRect(L, s, index, frame, pad = 0) {
   // to the outline, then express it in the rotated and padded cutter canvas.
   const sh = pageShift(s);
   const [x0,y0] = frame.toMat(T.x(left)-sh.x,T.y(top)-sh.y), [x1,y1] = frame.toMat(T.x(left+L.cw)-sh.x,T.y(top+L.ch)-sh.y);
+  // The artwork turns about the page centre after its offset, so measured from
+  // the marks, which carry that offset, the pivot sits the same distance back.
+  const [px,py] = frame.toMat(L.W/2-sh.x,L.H/2-sh.y);
   return {x:Math.min(x0,x1)+pad, y:Math.min(y0,y1)+pad,
     w:Math.abs(x1-x0),h:Math.abs(y1-y0),rx:frame.turned?T.h(radius):T.w(radius),ry:frame.turned?T.w(radius):T.h(radius),
-    angle:s.silhouette ? turnAngle(false,s) : 0,cx:frame.W/2+pad,cy:frame.H/2+pad};
+    angle:s.silhouette ? turnAngle(false,s) : 0,cx:px+pad,cy:py+pad};
 }
 
 function cutterTurn({angle,cx,cy},x,y) {
