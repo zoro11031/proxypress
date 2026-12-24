@@ -1982,7 +1982,6 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
 /* Compact inline row buttons for DFC flip and unmatched uploads */
 .card-row-mini{display:inline-flex;align-items:center;gap:2px;min-height:20px;padding:0 4px;border:0;background:none;color:var(--accent2);font-size:12px;text-decoration:underline;text-underline-offset:2px;flex:none}
 .card-row-mini:hover{color:var(--text)}
-.card-row-mini.is-warn{color:var(--warning)}
 /* 1280x720 laptop room & transient narrow-desktop collapse */
 @media(min-width:821px){
   body main,body[data-mode] main{grid-template-columns:clamp(250px,20.5vw,288px) minmax(0,1fr) clamp(286px,23.5vw,346px)}
@@ -2023,6 +2022,9 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   body:has(#cardSelection:not([hidden])) #previewZoomControls{bottom:calc(76px + var(--selection-height,92px) + env(safe-area-inset-bottom))}
   body:has(#cardSelection:not([hidden])) #toast{bottom:calc(76px + var(--selection-height,92px) + env(safe-area-inset-bottom))}
   body[data-workspace-view=setup] #toast{bottom:calc(126px + env(safe-area-inset-bottom))}
+  /* In the print preview a message sits above the zoom controls, unless a dialog covers them. */
+  body.m-preview[data-mode=print]:has(#previewZoomControls:not([hidden])):not(:has(#overlay.on)) #toast{bottom:calc(134px + env(safe-area-inset-bottom))}
+  body.m-preview[data-mode=print]:has(#previewZoomControls:not([hidden])):not(:has(#overlay.on)):has(#cardSelection:not([hidden])) #toast{bottom:calc(228px + env(safe-area-inset-bottom))}
   #cardList .card{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto 40px;grid-template-areas:"drag thumb details qty more";align-items:center;gap:4px 6px;padding:7px 0;min-height:56px}
   #cardList .card .drag-handle{grid-area:drag;width:28px;min-width:28px;min-height:44px;padding:0;opacity:.65}
   #cardList .card .card-thumb,#cardList .card .card-select{grid-area:thumb;width:36px;height:50px}
@@ -3409,10 +3411,10 @@ async function load(opts = {}) {
     S.foilColorDefaults = cleanFoilColors(ui.foilColorDefaults);
     S.standardColorDefaults = cleanFoilColors(ui.standardColorDefaults);
     S.deckId = ui.deckId; S.settings = applyStockDefaults(cleanSettings(ui.settings)); S.calibrationProfileId = typeof ui.calibrationProfileId === 'string' ? ui.calibrationProfileId : null;
-    S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) || BUILTIN_PRESETS.some(p => p.id === ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || 'et2800'; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
+    S.activePreset = ['b-cameo','b-cameo-letter','b-cameo-a4'].includes(ui.activePreset) || BUILTIN_PRESETS.some(p => p.id === ui.activePreset) ? null : ui.activePreset; S.calibrationProfiles = Array.isArray(ui.calibrationProfiles) ? ui.calibrationProfiles : []; S.zoom = ui.zoom || S.zoom; S.zoomMode = ui.zoomMode === 'manual' ? 'manual' : 'fit'; S.showBacks = ui.proofViewVersion ? !!ui.showBacks : false; S.orderShowBacks = !!ui.orderShowBacks; S.orderDensity=[120,180,240].includes(ui.orderDensity)?ui.orderDensity:180; S.advOpen = !!ui.advOpen; S.printer = ui.printer || ''; S.printerByKind = ui.printerByKind || {}; S.mpc = {...MPC_DEFAULTS, ...ui.mpc}; S.showCuts = !!(ui.showCuts ?? ui.settings?.showCuts); S.mode = ui.mode === 'order' ? 'order' : 'print'; S.welcomed = !!ui.welcomed; S.manaAdv = !!ui.manaAdv; S.ccFonts = ui.ccFonts || {}; S.ccFontNames = ui.ccFontNames || {}; S.frameSets = Array.isArray(ui.frameSets) ? ui.frameSets : []; S.ccStyle = typeof ui.ccStyle === 'string' ? ui.ccStyle : null;
   } else {
     S.foilColorDefaults = null; S.standardColorDefaults = null; S.calibrationProfileId = null; S.calibrationProfiles = []; S.ccFonts = {}; S.ccFontNames = {}; S.frameSets = []; S.ccStyle = null;
-    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings}; S.activePreset = null; S.printer = 'et2800'; S.printerByKind = {}; S.mpc = {...MPC_DEFAULTS}; S.showCuts = false;
+    S.settings = {...DEFAULTS, ...BUILTIN_PRESETS[0].settings}; S.activePreset = null; S.printer = ''; S.printerByKind = {}; S.mpc = {...MPC_DEFAULTS}; S.showCuts = false;
   }
   if (ui && !ui.orderStockVersion) {
     S.mpc.stock = MPC_DEFAULTS.stock;
@@ -8626,7 +8628,7 @@ async function renderCards() {
         <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}${S.mode !== 'order' && e.qty && printedCopies(e) >= e.qty ? '. Printed' : ''}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
         <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : (e.custom || (!e.set && e.faces.some(f => f.custom))) && !(e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template)) ? '<span class="meta-word" title="Your own image">Custom</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
           ${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>${printedCopies(e) < e.qty ? printedTag(e) : ''}
-          ${e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template) ? `<button type="button" class="card-row-mini is-warn" data-act="match-upload" title="Match uploaded art to a card name" aria-label="Match ${esc(e.name)} to a card">Match</button>` : ''}
+          ${e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template) ? `<button type="button" class="card-row-mini" data-act="match-upload" title="Match uploaded art to a card name" aria-label="Match ${esc(e.name)} to a card">Match</button>` : ''}
           <div class="queue-card-issues"${issues.length ? '' : ' hidden'}>${queueIssueButtons(issues)}</div>
           <button type="button" class="card-art" data-act="row-art" aria-label="${e.faces.length > 1 ? `Change front art for ${esc(e.name)}` : e.qty > 1 ? `Change art for all ${e.qty} copies of ${esc(e.name)}` : `Change art for ${esc(e.name)}`}">${e.faces.length > 1 ? 'Front' : 'Change art'}</button>
           ${e.faces.length > 1 ? `<button type="button" class="card-row-mini" data-act="flip-dfc" title="Edit back face" aria-label="Edit back face for ${esc(e.name)}">Back</button>` : ''}
@@ -14191,9 +14193,13 @@ function presetButton(p) {
   return `<button type="button" data-preset="${esc(p.id)}" class="${isAct ? 'on' : ''}" aria-pressed="${isAct}"><b>${esc(label)}</b><span>${L.cols}×${L.rows} layout</span></button>`;
 }
 function renderPrinter() {
-  const pr = PRINTERS.find(x => x.id === S.printer) || PRINTERS[0];
-  $('#printerSel').innerHTML = ['Inkjet', 'Laser'].map(kind => `<optgroup label="${kind}">${PRINTERS.filter(x => x.kind === kind).map(x => `<option value="${x.id}" ${x === pr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
+  const pr = printerOf(S.printer);
+  $('#printerSel').innerHTML = (pr === NO_PRINTER ? '<option value="" selected disabled>Choose your printer…</option>' : '') + ['Inkjet', 'Laser'].map(kind => `<optgroup label="${kind}">${PRINTERS.filter(x => x.kind === kind).map(x => `<option value="${x.id}" ${x === pr ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('');
   $('#printerSel').title = pr.name;
+  if (pr === NO_PRINTER) {
+    $('#printerGuide').innerHTML = '<p class="hint">Choose your printer to see its paper and print dialog settings. If it is not listed, pick Other inkjet printers or Other laser printers.</p>';
+    return;
+  }
   const paper = FIELDS.find(f => f.k === 'pageSize').opts.find(o => o[0] === S.settings.pageSize)[1];
   const row = ([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(k === 'Paper size' ? paper : v)}</td></tr>`;
   const driverOpen = !!$('#driverDetails')?.open;
@@ -14207,7 +14213,9 @@ function renderPrinter() {
     </details>`;
 
 }
-const printerOf = id => PRINTERS.find(x => x.id === id) || PRINTERS[0];
+// Until a printer is chosen, layouts use the general inkjet margins and no model is named.
+const NO_PRINTER = {id:'', name:'No printer chosen', kind:'Inkjet', paper:'', settings:[], tips:[]};
+const printerOf = id => PRINTERS.find(x => x.id === id) || (id ? PRINTERS[0] : NO_PRINTER);
 $('#printerSel').onchange = e => {
   const before = printerOf(S.printer), pr = printerOf(e.target.value);
   S.printer = pr.id;
@@ -18158,7 +18166,7 @@ $('#resetSettings').onclick = () => {
   S.settings = {...DEFAULTS, backImage:S.settings.backImage, backImageBleed:S.settings.backImageBleed};
   const keepPresets = {id:S.setup?.id, name:S.setup?.name, saved:S.setup?.saved};
   S.setup = {...freshSetup(cutSide()), ...keepPresets}; S.standardColorDefaults = S.foilColorDefaults = null;
-  S.printer = PRINTERS[0].id; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
+  S.printer = ''; S.printerByKind = {}; S.activePreset = null; S.mpc = {...MPC_DEFAULTS};
   S.zoom = innerWidth <= 820 ? Math.max(1, Math.min(2.4, (innerWidth - 40) / layout().W)) : 2.4; S.showBacks = false; S.orderShowBacks = false; S.showCuts = false; S.advOpen = false;
   $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#orderShowBacks').checked = false;
   save(); renderAll();
@@ -18352,7 +18360,7 @@ function buildAccountStatePayload(imagesMap) {
     calibrationProfileId: S.calibrationProfileId || null,
     foilColorDefaults: cleanFoilColors(S.foilColorDefaults),
     standardColorDefaults: cleanFoilColors(S.standardColorDefaults),
-    printer: S.printer || 'et2800',
+    printer: S.printer || '',
     printerByKind: structuredClone(S.printerByKind || {}),
     mpc: cleanOrderSettings(S.mpc),
     showCuts: !!S.showCuts,
@@ -18441,7 +18449,7 @@ async function storeServerStateLocally(state) {
     proofViewVersion: 1,
     orderShowBacks: false,
     advOpen: S.advOpen,
-    printer: typeof state.printer === 'string' ? state.printer.slice(0, 64) : 'et2800',
+    printer: typeof state.printer === 'string' ? state.printer.slice(0, 64) : '',
     printerByKind,
     mpc: cleanOrderSettings(state.mpc),
     orderStockVersion: 1,
