@@ -18398,7 +18398,7 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
     submitBtn.disabled = true;
     // Save any active guest changes before switching namespaces so migration sees them.
     if (!ACC.user) {
-      pendingQuickPrintMigration = S.tempDeck?.entries?.length ? structuredClone(S.tempDeck) : null;
+      pendingQuickPrintMigration = accountStoreId() == null && S.tempDeck?.entries?.length ? structuredClone(S.tempDeck) : null;
       save(true);
       await saveQueue.catch(() => {});
     }
