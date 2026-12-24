@@ -2008,9 +2008,9 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   body:has(#cardSelection:not([hidden])) #previewZoomControls{bottom:calc(168px + env(safe-area-inset-bottom))}
   body:has(#cardSelection:not([hidden])) #toast{bottom:calc(168px + env(safe-area-inset-bottom))}
   body[data-workspace-view=setup] #toast{bottom:calc(126px + env(safe-area-inset-bottom))}
-  /* In the print preview a message sits above the zoom controls. */
-  body.m-preview[data-mode=print]:has(#previewZoomControls:not([hidden])) #toast{bottom:calc(134px + env(safe-area-inset-bottom))}
-  body.m-preview[data-mode=print]:has(#previewZoomControls:not([hidden])):has(#cardSelection:not([hidden])) #toast{bottom:calc(228px + env(safe-area-inset-bottom))}
+  /* In the print preview a message sits above the zoom controls, unless a dialog covers them. */
+  body.m-preview[data-mode=print]:has(#previewZoomControls:not([hidden])):not(:has(#overlay.on)) #toast{bottom:calc(134px + env(safe-area-inset-bottom))}
+  body.m-preview[data-mode=print]:has(#previewZoomControls:not([hidden])):not(:has(#overlay.on)):has(#cardSelection:not([hidden])) #toast{bottom:calc(228px + env(safe-area-inset-bottom))}
   #cardList .card{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto 40px;grid-template-areas:"drag thumb details qty more";align-items:center;gap:4px 6px;padding:7px 0;min-height:56px}
   #cardList .card .drag-handle{grid-area:drag;width:28px;min-width:28px;min-height:44px;padding:0;opacity:.65}
   #cardList .card .card-thumb,#cardList .card .card-select{grid-area:thumb;width:36px;height:50px}
