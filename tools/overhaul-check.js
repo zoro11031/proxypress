@@ -35,6 +35,8 @@ const core=[
   ['order-intake','order-intake-probe.js'],
   ['project-settings','project-settings-probe.js'],
   ['backup-merge','backup-merge-probe.js'],
+  ['deck-data','deck-data-probe.js'],
+  ['account-sync','account-sync-probe.js'],
   ['calibration','calibration-provenance-probe.js'],
   ['registration','occupied-registration-probe.js'],
   ['copy-selection','selection-probe.js'],
