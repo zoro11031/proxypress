@@ -27,6 +27,7 @@ const core=[
   // A real mouse click on a settings section where the card list and settings take turns.
   ['pointer-1024','navigation-probe.js',1024,768,['--pointer-selector','#btnCutModeCameo','--pointer-assert','document.querySelector("#btnCutModeCameo").getAttribute("aria-checked")==="true" && !!document.querySelector("#stage").getClientRects().length']],
   ['narrow-dialog','narrow-dialog-probe.js',320,740],
+  ['phone-layout','phone-layout-probe.js',390,844],
   ['settings','settings-probe.js'],
   ['save-status','save-status-probe.js'],
   ['snapshot','job-snapshot-probe.js'],

@@ -525,6 +525,7 @@ body:not(.preview-focus) #stage .toolbar .quick-paper-cluster{display:none}
 .suggestion-info{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
 .suggestion-info b{font-weight:500;font-size:14px;color:var(--text)}
 .suggestion-info small{font-size:12px;color:var(--muted)}
+@keyframes toastInPhone{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 #drop{position:fixed;inset:0;border:3px dashed var(--accent);background:rgb(var(--accent-rgb) / .08);display:none;z-index:40;align-items:center;justify-content:center;font-size:18px;pointer-events:none}
 #drop.on{display:flex}
@@ -1998,7 +1999,14 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   #stage > .stage-controls,body[data-mode=print] .stage-controls,body[data-mode=order] .stage-controls{padding:6px 10px;gap:6px}
   .preflight,body[data-mode=print] .stage-controls+.preflight,body[data-mode=order] .stage-controls+.preflight{padding:5px 10px}
   #stage > #cardSelection,body[data-mode=order] #stage > #cardSelection{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));transform:none;max-width:none}
-  #toast{bottom:calc(74px + env(safe-area-inset-bottom))}
+  /* The message gets the full width, so it stays two or three lines and covers less. */
+  #toast{left:10px;right:10px;max-width:none;transform:none;animation-name:toastInPhone;bottom:calc(74px + env(safe-area-inset-bottom));padding:4px 4px 4px 14px}
+  #toastMessage{flex:1;min-width:0}
+  #toast button{margin-inline-start:0;flex:none}
+  #toast .toast-close{width:44px;min-width:44px;min-height:44px}
+  /* Zoom sits over the mat's corner instead of taking a second toolbar row from the sheet. */
+  #previewZoomControls:not([hidden]){position:fixed;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md)}
+  body:has(#cardSelection:not([hidden])) #previewZoomControls{bottom:calc(168px + env(safe-area-inset-bottom))}
   body:has(#cardSelection:not([hidden])) #toast{bottom:calc(168px + env(safe-area-inset-bottom))}
   body[data-workspace-view=setup] #toast{bottom:calc(126px + env(safe-area-inset-bottom))}
   #cardList .card{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto 40px;grid-template-areas:"drag thumb details qty more";align-items:center;gap:4px 6px;padding:7px 0;min-height:56px}
@@ -2024,6 +2032,12 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   .queue-sub-row.has-issues .queue-issue-actions button,.queue-sub-row.has-issues #btnFilterNeedsArt{min-height:42px;padding:0}
 }
 @media(max-width:480px){
+  /* Sheet, side and guides controls share one row down to 360px. */
+  body[data-mode=print] #stage>.stage-controls{gap:4px}
+  body[data-mode=print] #previewSheetNav{gap:3px}
+  body[data-mode=print] #previewSheetNav button{width:38px;min-width:38px;padding:0}
+  body[data-mode=print] #previewSheetNav select{width:72px;min-width:0;padding-left:8px;padding-right:2px}
+  body[data-mode=print] #btnProofGuides{padding:0 8px}
   #cardList .card{grid-template-columns:26px 36px minmax(0,1fr) 40px;grid-template-areas:"drag thumb details more" "drag thumb qty more";gap:2px 6px}
   #cardList .card .qty{justify-self:start;margin-top:2px}
   #cardList .card .qty>button{min-width:44px;min-height:44px}
@@ -13930,6 +13944,7 @@ addEventListener('resize', () => {
   if (_resizeRaf) return;
   _resizeRaf = requestAnimationFrame(() => {
     _resizeRaf = 0;
+    if (!deck()) return;   // still loading
     shareNarrowDesktop(lastNarrowRail);
     syncCardSelection();
     if (S.zoomMode === 'fit') renderPreview();
