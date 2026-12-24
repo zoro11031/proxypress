@@ -17402,6 +17402,7 @@ async function importPrintDeck(data, useLayout = true, {linkedArt = false} = {})
     for (const f of [...d.entries.flatMap(e => e.faces), ...(d.cardback ? [d.cardback] : [])]) {
       remap(f, ['custom']); remap(f.template, ['artKey', 'frameKey', 'popKey']);
     }
+    for (const e of d.entries) remapPrintedArt(e, keys);
     remap(settings, ['backImage']);
     if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.backImageBleed ?? settings.customSrcBleed};
     const calibration = Object.fromEntries(CALIBRATION_KEYS.map(k => [k, S.settings[k]]));

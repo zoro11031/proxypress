@@ -110,6 +110,10 @@
     keys.push(...restored.decks[0].entries.flatMap(e => e.faces.map(f => f.custom)));
     eq('a restored backup keeps the marks', printedTotals(restored.decks[0]).printed, 4);
 
+    const opened = await importPrintDeck({app:'proxy-press', type:'print-deck', version:1, deck:JSON.parse(JSON.stringify(d)), settings:S.settings, images}, false, {linkedArt:true});
+    keys.push(...opened.entries.flatMap(e => e.faces.map(f => f.custom)));
+    eq('a deck opened from a backup file keeps the marks', printedTotals(opened).printed, 4);
+
     // A new decklist keeps printed cards and their artwork.
     d = start([card('a', 'Alpha', 2, red), card('b', 'Beta', 1, blue), card('c', 'Gamma', 1, green)]);
     $('#btnMarkAllPrinted').click();
