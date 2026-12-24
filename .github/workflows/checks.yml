@@ -40,6 +40,7 @@ jobs:
           PROXYPRESS_SERVER_BIN="$PWD/electron/bin/proxypress-server" node tools/desktop-server-check.js
           node tools/release-check.js
           xvfb-run -a node tools/electron-offline-check.js
+          xvfb-run -a node tools/desktop-app-check.js
       - name: Workspace regression checks
         run: node tools/overhaul-check.js
       - name: Keep check logs

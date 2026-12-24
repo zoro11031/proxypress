@@ -6,7 +6,7 @@ Make Magic: The Gathering proxies from a decklist. Pick artwork, print sheets at
 
 ## Install
 
-**Desktop:** download the Windows (`.exe`, `.msi`) or Linux (AppImage, `.deb`, `.rpm`, `.pacman`) package from the [latest release](https://github.com/zoro11031/proxypress/releases/latest). Mark the AppImage executable before running it.
+**Desktop:** download the Windows (`.exe`, `.msi`) or Linux (AppImage, `.deb`, `.rpm`, `.pacman`) package from the [latest release](https://github.com/zoro11031/proxypress/releases/latest). Mark the AppImage executable before running it. Press **Alt** for the menu bar, which has **Help → Check for Updates…**. The app never checks on its own. You can also open a deck file or decklist with it: `proxypress my-deck.json`.
 
 **Docker:** clone the repository and run `docker compose up -d`, then open `http://localhost:8642`. To use it from other devices, set `PROXY_PRESS_BIND` in `.env` to the server's LAN address. [`.env.example`](.env.example) lists the password and sharing options. To update:
 
