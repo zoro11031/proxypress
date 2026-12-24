@@ -25,6 +25,11 @@
     check('font serialization is supported',(await (await imageJsonBlob('font',new Blob(['font'],{type:'font/ttf'}),true)).text()).includes('data:font/ttf;base64,'));
     let rejected=false;try{await prepareBackupRestore({...data,images:{}});}catch{rejected=true;}
     check('missing attachments reject before adding decks',rejected&&S.decks.length===count+1);
+    const realDownload=download;let packed=null;
+    S.tempDeck={id:TEMP_DECK_ID,name:'Quick print',temp:true,entries:[{uid:uid(),qty:2,name:'Quick card',faces:[{name:'Quick card',custom:key}]}],printSettings:cleanSettings(DEFAULTS),orderSettings:cleanOrderSettings(S.mpc)};
+    try{download=blob=>{packed=blob;};await $('#backupOut').onclick();}finally{download=realDownload;}
+    const saved=packed&&JSON.parse(await packed.text()),quick=saved?.decks.find(d=>d.name==='Quick print');
+    check('a backup includes Quick print cards as a deck',quick?.entries[0]?.qty===2&&quick.id!==TEMP_DECK_ID&&!quick.temp&&!!saved.images[key]);
     return fails.length?{failed:fails}:true;
   } finally {window.confirm=confirmOriginal;Object.assign(S,original);save();renderAll();}
 })();

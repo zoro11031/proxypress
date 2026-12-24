@@ -44,6 +44,10 @@ type Handler struct {
 	assets *AssetManager
 	store  *store.Store
 	relay  *relay.Client
+
+	// stateSlot admits one account state decode at a time: a 16 MB JSON body can
+	// expand to several hundred MB once parsed.
+	stateSlot chan struct{}
 }
 
 // NewHandler constructs a Handler wired to all backend subsystems.
@@ -55,11 +59,18 @@ func NewHandler(cfg config.Config, rl *ratelimit.RateLimiter, authMgr *auth.Mana
 		assets: assets,
 		store:  st,
 		relay:  rel,
+
+		stateSlot: make(chan struct{}, 1),
 	}
 }
 
 func (h *Handler) clientIP(r *http.Request) string {
 	return h.cfg.TrustProxy.ClientIP(r.RemoteAddr, r.Header)
+}
+
+// failureKey identifies a client for sign-in and registration limits.
+func (h *Handler) failureKey(r *http.Request) string {
+	return config.FailureKey(h.clientIP(r))
 }
 
 func (h *Handler) isHTTPS(r *http.Request) bool {
@@ -164,10 +175,53 @@ func (h *Handler) send(w http.ResponseWriter, r *http.Request, status int, body 
 			hdr.Set(kv[0], kv[1])
 		}
 	}
+	setResponseDeadline(w, len(body))
 	w.WriteHeader(status)
 	if r.Method != http.MethodHead && len(body) > 0 {
 		_, _ = w.Write(body)
 	}
+}
+
+func acceptsGzip(r *http.Request) bool {
+	for _, part := range strings.Split(strings.Join(r.Header.Values("Accept-Encoding"), ","), ",") {
+		coding, params, _ := strings.Cut(part, ";")
+		if !strings.EqualFold(strings.TrimSpace(coding), "gzip") {
+			continue
+		}
+		name, q, ok := strings.Cut(strings.TrimSpace(params), "=")
+		if !ok || !strings.EqualFold(strings.TrimSpace(name), "q") {
+			return true
+		}
+		weight, err := strconv.ParseFloat(strings.TrimSpace(q), 64)
+		return err == nil && weight > 0
+	}
+	return false
+}
+
+func compressible(ctype string) bool {
+	base, _, _ := strings.Cut(ctype, ";")
+	switch base {
+	case "text/html", "text/plain", "application/javascript", "application/json", "image/svg+xml", "font/ttf", "font/otf":
+		return true
+	}
+	return false
+}
+
+// sendAppFile sends the page or an asset, gzipped when the browser accepts it.
+// The gzipped copy has a weak ETag because its bytes differ from the plain one.
+// Never use it for responses that hold account data.
+func (h *Handler) sendAppFile(w http.ResponseWriter, r *http.Request, name, etag string, body []byte, ctype string, extra ...[2]string) {
+	if compressible(ctype) {
+		extra = append(extra, [2]string{"Vary", "Accept-Encoding"})
+		if acceptsGzip(r) {
+			if !auth.ETagMatches(r.Header.Get("If-None-Match"), etag) {
+				body = h.assets.Gzipped(name, body)
+				extra = append(extra, [2]string{"Content-Encoding", "gzip"})
+			}
+			etag = "W/" + etag
+		}
+	}
+	h.send(w, r, http.StatusOK, body, ctype, append(extra, [2]string{"ETag", etag})...)
 }
 
 func (h *Handler) sendJSON(w http.ResponseWriter, r *http.Request, status int, data any, extra ...[2]string) {
@@ -361,7 +415,7 @@ func (h *Handler) handleGetOrHead(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !public {
-		if ok, rateLimited := h.auth.SignedIn(r, h.clientIP(r)); !ok {
+		if ok, rateLimited := h.auth.SignedIn(r, h.failureKey(r)); !ok {
 			h.refuse(w, r, rateLimited)
 			return
 		}
@@ -408,10 +462,9 @@ func (h *Handler) handleGetOrHead(w http.ResponseWriter, r *http.Request) {
 			h.send(w, r, http.StatusInternalServerError, []byte("Error loading proxy-press.html"), "text/plain")
 			return
 		}
-		h.send(w, r, http.StatusOK, body, "text/html; charset=utf-8",
+		h.sendAppFile(w, r, "/", etag, body, "text/html; charset=utf-8",
 			[2]string{"Content-Security-Policy", csp},
 			[2]string{"Cache-Control", "no-cache"},
-			[2]string{"ETag", etag},
 		)
 	default:
 		h.send(w, r, http.StatusNotFound, []byte("Not found"), "text/plain")
@@ -450,7 +503,7 @@ func (h *Handler) handlePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !public {
-		if ok, rateLimited := h.auth.SignedIn(r, h.clientIP(r)); !ok {
+		if ok, rateLimited := h.auth.SignedIn(r, h.failureKey(r)); !ok {
 			h.refuse(w, r, rateLimited)
 			return
 		}
@@ -475,8 +528,7 @@ func (h *Handler) handlePost(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) serveAsset(w http.ResponseWriter, r *http.Request, route string) {
 	if route == "/assets/manifest.json" {
 		body, etag := h.assets.AssetManifestData()
-		h.send(w, r, http.StatusOK, body, "application/json",
-			[2]string{"ETag", etag},
+		h.sendAppFile(w, r, route, etag, body, "application/json",
 			[2]string{"Cache-Control", "private, max-age=3600"},
 		)
 		return
@@ -493,12 +545,9 @@ func (h *Handler) serveAsset(w http.ResponseWriter, r *http.Request, route strin
 			return
 		}
 		etag := fmt.Sprintf(`"%x-%x"`, st.ModTime().Unix(), st.Size())
-		headers := [][2]string{
-			{"ETag", etag},
-			{"Cache-Control", "private, max-age=86400"},
-		}
+		headers := [][2]string{{"Cache-Control", "private, max-age=86400"}}
 		if auth.ETagMatches(r.Header.Get("If-None-Match"), etag) {
-			h.send304(w, headers...)
+			h.send304(w, append(headers, [2]string{"ETag", etag}, [2]string{"Vary", "Accept-Encoding"})...)
 			return
 		}
 		if !strings.HasPrefix(ctype, "application/javascript") {
@@ -509,7 +558,7 @@ func (h *Handler) serveAsset(w http.ResponseWriter, r *http.Request, route strin
 			h.send(w, r, http.StatusNotFound, []byte("Not found"), "text/plain")
 			return
 		}
-		h.send(w, r, http.StatusOK, data, ctype, headers...)
+		h.sendAppFile(w, r, full, etag, data, ctype, headers...)
 		return
 	}
 	h.send(w, r, http.StatusNotFound, []byte("Not found"), "text/plain")
@@ -520,7 +569,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		h.send(w, r, http.StatusForbidden, []byte("Cross-origin login rejected"), "text/plain")
 		return
 	}
-	ip := h.clientIP(r)
+	ip := h.failureKey(r)
 	if h.auth.Failures.TooMany(ip) {
 		body := h.assets.LoginPage(r.Host, h.isHTTPS(r), `<p class="err" role="alert">Too many wrong passwords. Try again in 15 minutes.</p>`)
 		h.send(w, r, http.StatusTooManyRequests, body, "text/html; charset=utf-8", [2]string{"Content-Security-Policy", LoginCSP})
@@ -686,7 +735,7 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 
 	switch route {
 	case "/account/register":
-		ip := h.clientIP(r)
+		ip := h.failureKey(r)
 		if h.auth.Failures.TooMany(ip) || h.store.TooManyRegistrations(ip) {
 			h.sendJSON(w, r, http.StatusTooManyRequests, map[string]string{"message": "Too many attempts. Try again later."})
 			return
@@ -721,7 +770,7 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 		h.sendJSON(w, r, http.StatusCreated, resp, [2]string{"Set-Cookie", cookie})
 
 	case "/account/login":
-		ip := h.clientIP(r)
+		ip := h.failureKey(r)
 		if h.auth.Failures.TooMany(ip) {
 			h.sendJSON(w, r, http.StatusTooManyRequests, map[string]string{"message": "Too many failed sign-in attempts. Try again in 15 minutes."})
 			return
@@ -780,7 +829,7 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 		h.sendJSON(w, r, http.StatusOK, map[string]bool{"authenticated": false}, [2]string{"Set-Cookie", cookie})
 
 	case "/account/password":
-		ip := h.clientIP(r)
+		ip := h.failureKey(r)
 		if h.auth.Failures.TooMany(ip) {
 			h.sendJSON(w, r, http.StatusTooManyRequests, map[string]string{"message": "Too many failed attempts. Try again in 15 minutes."})
 			return
@@ -900,9 +949,27 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 		h.sendJSON(w, r, http.StatusOK, map[string][]string{"present": present, "missing": missing})
 
 	case "/account/state":
+		acct, stale, err := h.store.CurrentAccount(ctx, auth.CookieValue(r, auth.AccountCookie))
+		if err != nil {
+			h.sendJSON(w, r, http.StatusServiceUnavailable, map[string]string{"message": "Could not access account storage. Try again."})
+			return
+		}
+		if acct == nil {
+			discardBody(w, r, config.AccountMaxStateBytes, h.cfg.BodyReadTimeout)
+			h.sendJSON(w, r, http.StatusUnauthorized, map[string]string{
+				"message": "Sign in to save your decks and settings.",
+			}, h.clearAccountCookieIfStale(r, stale)...)
+			return
+		}
 		body, berr := readBody(w, r, h.cfg, config.AccountMaxStateBytes, "Account data exceeds the 16 MB metadata limit.")
 		if berr != nil {
 			h.sendBodyReadErr(w, r, berr)
+			return
+		}
+		select {
+		case h.stateSlot <- struct{}{}:
+			defer func() { <-h.stateSlot }()
+		case <-ctx.Done():
 			return
 		}
 		rawState, baseRev, force, err := store.DecodeStateRequest(body)
@@ -912,17 +979,6 @@ func (h *Handler) handleAccount(w http.ResponseWriter, r *http.Request, route st
 		}
 		if _, ok := store.ParseAndValidateAccountState(rawState); !ok {
 			h.sendJSON(w, r, http.StatusBadRequest, map[string]string{"message": "Invalid account data payload."})
-			return
-		}
-		acct, stale, err := h.store.CurrentAccount(ctx, auth.CookieValue(r, auth.AccountCookie))
-		if err != nil {
-			h.sendJSON(w, r, http.StatusServiceUnavailable, map[string]string{"message": "Could not access account storage. Try again."})
-			return
-		}
-		if acct == nil {
-			h.sendJSON(w, r, http.StatusUnauthorized, map[string]string{
-				"message": "Sign in to save your decks and settings.",
-			}, h.clearAccountCookieIfStale(r, stale)...)
 			return
 		}
 		rev, upd, deckCount, conflict, err := h.store.SaveAccountState(ctx, acct.ID, rawState, baseRev, force)

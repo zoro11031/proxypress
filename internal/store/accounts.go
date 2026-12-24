@@ -412,6 +412,15 @@ func (s *Store) LoginAccount(ctx context.Context, username, password string, rem
 	if err := pruneAccountDataTx(ctx, tx, now, nil, nil); err != nil {
 		return nil, "", err
 	}
+	// The password may have changed while the old hash was being verified.
+	var currentHash string
+	err = tx.QueryRowContext(ctx, "SELECT password_hash FROM users WHERE id=?", userID).Scan(&currentHash)
+	if err == sql.ErrNoRows || (err == nil && currentHash != storedHash) {
+		return nil, "", httpErr(http.StatusUnauthorized, "Wrong username or password.")
+	}
+	if err != nil {
+		return nil, "", err
+	}
 	rawToken, expires, err := createAccountSessionTx(ctx, tx, userID, remember, prevToken, now)
 	if err != nil {
 		return nil, "", err
@@ -513,8 +522,14 @@ func (s *Store) ChangePassword(ctx context.Context, acct *Account, currentPW, ne
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	if _, err := tx.ExecContext(ctx, "UPDATE users SET password_hash=? WHERE id=?", newHash, acct.ID); err != nil {
+	res, err := tx.ExecContext(ctx, "UPDATE users SET password_hash=? WHERE id=? AND password_hash=?", newHash, acct.ID, storedHash)
+	if err != nil {
 		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return httpErr(http.StatusUnauthorized, "Current password is incorrect.")
 	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM account_sessions WHERE user_id=? AND token_hash<>?", acct.ID, acct.TokenHash); err != nil {
 		return err
