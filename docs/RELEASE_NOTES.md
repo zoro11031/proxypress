@@ -1,4 +1,16 @@
-# Proxy Press v0.16.0
+# Proxy Press v0.16.1
+
+## Presets and save status
+
+- Added an explicit **Save** button beside the preset selector.
+- Added a live save-state label to the pinned print-settings footer.
+- Preset save actions now persist the current print settings immediately.
+
+## Artwork and printing
+
+- Improved community-art matching by ranking exact names first and fetching all remaining hits when autofill misses an exact match.
+- Polished print settings, card rows, mobile issue feedback, template labels, undo coverage, and UI copy.
+- Added duplex PDF splitting, sheet ranges, CSV import, and animation fixes.
 
 ## Go HTTP backend
 

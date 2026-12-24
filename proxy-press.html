@@ -1558,8 +1558,14 @@ body:not(.has-cards) #toggleSidebar{display:none}
 .field>.flabel{display:block;margin-bottom:4px}
 .frow{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;align-items:center;gap:8px}
 .frow>.seg,.frow>select{grid-column:2/-1}
-.frow>select+.menu{grid-column:auto}
-.frow>select:has(+.menu){grid-column:2}
+.frow>select+.menu,.frow>select+.preset-acts{grid-column:auto}
+.frow>select:has(+.menu),.frow>select:has(+.preset-acts){grid-column:2}
+.preset-acts{display:inline-flex;align-items:center;gap:4px;flex:none}
+#btnSavePreset{min-height:var(--ctl);padding:0 10px;font-size:12px;font-weight:600}
+.inspector-foot .foot-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.inspector-foot .foot-save{font:12px/1.35 var(--display);color:var(--ok);white-space:nowrap;flex:none}
+.inspector-foot .foot-save.is-saving{color:var(--accent2)}
+.inspector-foot .foot-save.is-failed{color:var(--danger)}
 #setupTop .frow+.frow{margin-top:8px}
 #setupTop .preset-info{grid-column:2/-1;margin:-4px 0 0}
 .seg-fill{display:flex;width:100%}
@@ -2623,14 +2629,17 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
       <div class="frow">
         <label class="flabel" for="presetSel">Preset</label>
         <select id="presetSel"></select>
-        <details class="menu" id="presetMenu">
-          <summary title="Preset options" aria-label="Preset options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
-          <div class="menu-list" role="menu">
-            <button id="presetNew" role="menuitem">New preset…</button>
-            <button id="presetRename" role="menuitem">Rename preset…</button>
-            <button id="presetDelete" role="menuitem">Delete preset</button>
-          </div>
-        </details>
+        <div class="preset-acts">
+          <button type="button" id="btnSavePreset" title="Save print settings to the current preset">Save</button>
+          <details class="menu" id="presetMenu">
+            <summary title="Preset options" aria-label="Preset options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
+            <div class="menu-list" role="menu">
+              <button id="presetNew" role="menuitem">New preset…</button>
+              <button id="presetRename" role="menuitem">Rename preset…</button>
+              <button id="presetDelete" role="menuitem">Delete preset</button>
+            </div>
+          </details>
+        </div>
       </div>
       <div class="frow">
         <span class="flabel" id="cutWithLabel">Cut with</span>
@@ -2884,7 +2893,10 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
     <!-- Pinned live job summary footer (always visible across all tabs) -->
     <div class="inspector-foot" id="inspectorFoot" aria-live="polite">
       <div class="foot-row"><b id="footPrimary">Letter · 8 per sheet</b><span id="footAlign" class="foot-align">Not adjusted</span></div>
-      <div class="foot-chips" id="footSecondary">Single-sided · Standard · 300 DPI</div>
+      <div class="foot-bottom">
+        <div class="foot-chips" id="footSecondary">Single-sided · Standard · 300 DPI</div>
+        <span class="foot-save" id="footSaveState">Saved</span>
+      </div>
     </div>
   </section>
 
@@ -3211,7 +3223,12 @@ function noteTempImageKey(key) {
   } catch {}
 }
 function syncSaveStatus(state = 'saved') {
-  const el = $('#saveStatus'), picker = $('#deckPicker'), pickerBtn = $('#deckPickerBtn');
+  const el = $('#saveStatus'), picker = $('#deckPicker'), pickerBtn = $('#deckPickerBtn'), footSave = $('#footSaveState');
+  if (footSave) {
+    footSave.textContent = state === 'saving' ? 'Saving…' : state === 'failed' ? 'Save failed' : 'Saved';
+    footSave.classList.toggle('is-saving', state === 'saving');
+    footSave.classList.toggle('is-failed', state === 'failed');
+  }
   if (!el) return;
   if (isTempDeck()) {
     const hasCards = !!deck()?.entries.length;
@@ -13375,6 +13392,10 @@ function renderPresetSel() {
   sel.innerHTML = all.map(x => `<option value="${esc(x.id)}" ${x.id === S.setup.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
 }
 $('#presetSel').onchange = e => switchSetup(e.target.value);
+$('#btnSavePreset')?.addEventListener('click', () => {
+  save(true);
+  toast(`Saved to preset "${setupName()}".`);
+});
 $('#presetNew').onclick = () => { $('#presetMenu').removeAttribute('open'); newSetup(); };
 $('#presetRename').onclick = () => { $('#presetMenu').removeAttribute('open'); renameSetup(); };
 $('#presetDelete').onclick = () => { $('#presetMenu').removeAttribute('open'); deleteSetup(); };
