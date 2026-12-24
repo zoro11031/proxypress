@@ -710,3 +710,16 @@ func TestAppFilesAreGzipped(t *testing.T) {
 		t.Fatal("images are already compressed and should be sent as they are")
 	}
 }
+
+func TestGzippedFollowsContent(t *testing.T) {
+	am := NewAssetManager(config.Default())
+	for _, want := range []string{"one", "two", "two"} {
+		zr, err := gzip.NewReader(bytes.NewReader(am.Gzipped("file", []byte(want))))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := io.ReadAll(zr); err != nil || string(got) != want {
+			t.Fatalf("got %q, want %q (%v)", got, want, err)
+		}
+	}
+}

@@ -203,7 +203,7 @@ func (h *Handler) sendAppFile(w http.ResponseWriter, r *http.Request, name, etag
 		extra = append(extra, [2]string{"Vary", "Accept-Encoding"})
 		if acceptsGzip(r) {
 			if !auth.ETagMatches(r.Header.Get("If-None-Match"), etag) {
-				body = h.assets.Gzipped(name, etag, body)
+				body = h.assets.Gzipped(name, body)
 				extra = append(extra, [2]string{"Content-Encoding", "gzip"})
 			}
 			etag = "W/" + etag

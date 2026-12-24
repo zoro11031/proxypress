@@ -131,17 +131,18 @@ type AssetManager struct {
 }
 
 type gzipEntry struct {
-	etag string
+	sum  [sha256.Size]byte
 	body []byte
 }
 
-// Gzipped returns body compressed, keeping the result for name until its ETag
-// changes. Only the page, the manifest and files under assets reach this.
-func (am *AssetManager) Gzipped(name, etag string, body []byte) []byte {
+// Gzipped returns body compressed, keeping the result for name until its
+// content changes. Only the page, the manifest and files under assets reach this.
+func (am *AssetManager) Gzipped(name string, body []byte) []byte {
+	sum := sha256.Sum256(body)
 	am.gzipMu.Lock()
 	entry, ok := am.gzips[name]
 	am.gzipMu.Unlock()
-	if ok && entry.etag == etag {
+	if ok && entry.sum == sum {
 		return entry.body
 	}
 	var buf bytes.Buffer
@@ -154,7 +155,7 @@ func (am *AssetManager) Gzipped(name, etag string, body []byte) []byte {
 	if am.gzips == nil || len(am.gzips) >= 64 {
 		am.gzips = map[string]gzipEntry{}
 	}
-	am.gzips[name] = gzipEntry{etag: etag, body: buf.Bytes()}
+	am.gzips[name] = gzipEntry{sum: sum, body: buf.Bytes()}
 	return buf.Bytes()
 }
 
