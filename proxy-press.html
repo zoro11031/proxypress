@@ -1663,7 +1663,10 @@ header .deckbar{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 aut
   #appMenu{grid-row:1;grid-column:3;justify-self:end}
   #appMenu .mob-only:not([hidden]){display:block}
   #appMenu hr.mob-only{display:block}
-  .hzone-deck{grid-row:2;grid-column:1/3;justify-content:flex-start;min-width:0}
+  .hzone-deck{grid-row:2;grid-column:1/3;justify-content:flex-start;min-width:0;position:relative}
+  /* Opens from the edge of the row, so a short deck name cannot push it off screen. */
+  #deckMenu{position:static}
+  #deckMenu .menu-list{left:0;right:auto}
   .deck-picker>summary{max-width:100%}
   #btnSaveTempDeck{display:none!important}
   #exportSplit{grid-row:2;grid-column:3;justify-self:end}
@@ -2107,6 +2110,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
         <summary title="Deck options" aria-label="Deck options"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="13" cy="8" r="1.3"/></svg></summary>
         <div class="menu-list" role="menu">
           <button id="btnTokens" role="menuitem" hidden>Add needed tokens</button>
+          <button id="btnReuseArt" role="menuitem" hidden>Use art from other decks</button>
           <button id="btnCopyList" role="menuitem">Copy decklist</button>
           <button id="btnExportCustomPngs" role="menuitem" hidden>Export custom cards (PNG)</button>
           <button id="btnReplace" role="menuitem">Replace from decklist…</button>
@@ -5667,6 +5671,7 @@ function applyDeckReplacement(current, staged, options = {}) {
     if (undoBtn) undoBtn.style.display = 'block';
   }
   current.entries = carryPrinted(target.snapshot, staged).entries;
+  const reusedText = reusedArtText(reuseDeckArt(current, previewTargets(current.entries)));
   current.updated = Date.now();
   save();
   renderAll();
@@ -5682,7 +5687,7 @@ function applyDeckReplacement(current, staged, options = {}) {
   }
 
   const totalCopies = staged.resolved.reduce((n, r) => n + r.qty, 0);
-  toast(`Replaced deck with ${totalCopies} card${totalCopies === 1 ? '' : 's'}.`, 8000, options.keepUndo ? {
+  toast(`Replaced deck with ${totalCopies} card${totalCopies === 1 ? '' : 's'}.${reusedText}`, 8000, options.keepUndo ? {
     label: 'Undo',
     fn: () => undoDeckReplacement()
   } : null);
@@ -5747,6 +5752,7 @@ async function importList(text, replace, correction = null) {
       if (existing) existing.qty += entry.qty; else current.entries.push(entry);
     }
   }
+  const reusedText = replace ? '' : reusedArtText(reuseDeckArt(current, previewTargets(staged.resolved.filter(e => current.entries.includes(e)))));
   for (const [entry, change] of importChanges || []) {
     change.appliedQty = entry.qty;
     if (change.previousQty === undefined) change.unchanged = JSON.stringify(entry);
@@ -5772,7 +5778,7 @@ async function importList(text, replace, correction = null) {
   save(); renderAll();
   if (!remaining) focusNavigationTarget($('#btnAddCards'));
   if (!replace) {
-    toast(`Added ${added} ${added === 1 ? 'copy' : 'copies'} to ${current.name}.`, 8000,
+    toast(`Added ${added} ${added === 1 ? 'copy' : 'copies'} to ${current.name}.${reusedText}`, 8000,
       importChanges ? {label:'Undo', fn:() => undoCardImport(current, importChanges)} : null);
     mpcAutofill({auto:true, onArtApplied: importChanges && ((entry, before) => {
       const change = importChanges.get(entry);
@@ -7303,14 +7309,97 @@ async function openMpcPicker(target) {
 }
 
 const isPreview = f => !!f.lowRes || (!f.custom && !f.drive);
+
+/* ---------- artwork from other decks ---------- */
+// Artwork someone picked, uploaded or made themselves, as opposed to an automatic pick.
+const isChosenArt = f => !isPreview(f) && !f.auto;
+// Tokens share names (every Soldier is "Soldier"), so a token has to be the same printing.
+const artNameKey = (e, f) => e.kind === 'TOKEN' ? e.scryId ? `token:${e.scryId}:${normName(f.name)}` : null : normName(f.name) || null;
+// The artwork chosen for each card in the other decks. The deck changed last wins.
+function chosenDeckArt(d) {
+  const art = new Map();
+  for (const other of allDecks().filter(x => x !== d).sort((a, b) => (b.updated || 0) - (a.updated || 0)))
+    for (const e of other.entries) for (const f of e.faces) {
+      if (!isChosenArt(f)) continue;
+      const key = artNameKey(e, f);
+      if (key && !art.has(key)) art.set(key, f);
+    }
+  return art;
+}
+// The copy counts as an automatic pick, so only the deck it was chosen in passes it on.
+function copyChosenArt(from, to) {
+  for (const k of ['custom', 'drive', 'file', 'mpcName', 'mpcSource', 'mpcDpi', 'localName', 'srcBleed', 'scryArt', 'template', 'lowRes', 'manual']) {
+    if (from[k] !== undefined && k !== 'manual') to[k] = structuredClone(from[k]); else delete to[k];
+  }
+  if (from.scryArt) for (const k of ['png', 'normal']) if (from[k]) to[k] = from[k];
+  to.auto = true;
+}
+// Gives {e, f} targets the artwork chosen elsewhere and returns the entries that changed.
+function reuseDeckArt(d, targets, onArtApplied = null) {
+  const changed = new Set();
+  if (!targets.length) return changed;
+  const art = chosenDeckArt(d);
+  for (const {e, f} of targets) {
+    const from = art.get(artNameKey(e, f));
+    if (!from || artworkKey(from) === artworkKey(f)) continue;
+    const before = onArtApplied && JSON.stringify(e);
+    copyChosenArt(from, f);
+    onArtApplied?.(e, before);
+    changed.add(e);
+  }
+  return changed;
+}
+const previewTargets = entries => entries.filter(e => !e.mpc && !printedCopies(e)).flatMap(e => e.faces.filter(f => isPreview(f) && !f.manual).map(f => ({e, f})));
+const reusedArtText = entries => { const n = [...entries].reduce((sum, e) => sum + e.qty, 0); return n ? ` Used your art from other decks for ${n} card${n === 1 ? '' : 's'}.` : ''; };
+// Cards in this deck that could take artwork chosen elsewhere. Artwork chosen here and printed cards stay.
+function reusableArtTargets(d = deck()) {
+  const art = chosenDeckArt(d);
+  return d.entries.filter(e => e.qty && !e.mpc && !printedCopies(e)).flatMap(e => e.faces.filter(f => {
+    const from = !f.manual && !isChosenArt(f) && art.get(artNameKey(e, f));
+    return from && artworkKey(from) !== artworkKey(f);
+  }).map(f => ({e, f})));
+}
+function syncReuseArtItem() {
+  const n = [...new Set(reusableArtTargets().map(t => t.e))].reduce((sum, e) => sum + e.qty, 0), item = $('#btnReuseArt');
+  item.hidden = !n;
+  item.textContent = `Use art from other decks (${n})`;
+}
+function reuseArtWithUndo() {
+  const d = deck(), targets = reusableArtTargets(d);
+  if (!targets.length) return;
+  const before = targets.map(({f}) => structuredClone(f)), release = retainImageKeys(before.map(f => f.custom)), workspace = kvKey('');
+  const changed = reuseDeckArt(d, targets), after = targets.map(({f}) => JSON.stringify(f));
+  save(); renderAll();
+  toast(reusedArtText(changed).trim(), 9000, {label:'Undo', fn:() => {
+    if (findDeck(d.id) !== d) return;
+    // Artwork changed since then stays.
+    targets.forEach(({f}, i) => {
+      if (JSON.stringify(f) !== after[i]) return;
+      for (const k of Object.keys(f)) delete f[k];
+      Object.assign(f, before[i]);
+    });
+    save(); renderAll();
+  }});
+  // After signing in or out, the decks that use these images may not be loaded: leave the images alone.
+  setTimeout(() => { if (kvKey('') === workspace) release(); }, 10000);
+}
 async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   const d = deck(), targets = [];
   const active = () => S.deckId === d.id && deck() === d;
   const eligible = t => active() && d.entries.includes(t.e) && t.e.faces.includes(t.f) && isPreview(t.f) && !t.f.manual;
   // Automatic picks leave printed cards alone: new artwork would make them due again.
   for (const e of d.entries) e.faces.forEach(f => { if (!e.mpc && !(auto && printedCopies(e)) && isPreview(f) && !f.manual) targets.push({e, f, cardType: e.kind || 'CARD'}); });
-  const result = {total:targets.length, picked:0, local:0, missed:[]};
+  const result = {total:targets.length, picked:0, local:0, reused:0, missed:[]};
   if (!targets.length) { if (!auto) toast('Every card already has high-res or custom art.'); return result; }
+  const reused = reuseDeckArt(d, targets, onArtApplied);
+  if (reused.size) {
+    result.reusedText = reusedArtText(reused);
+    const left = targets.filter(t => isPreview(t.f));
+    result.reused = targets.length - left.length; result.picked += result.reused;
+    targets.splice(0, targets.length, ...left);
+    save(); renderAll();
+    if (!targets.length) { if (!auto) toast(result.reusedText.trim()); return result; }
+  }
   if (localIndex.length) {
     busy(true, 'Matching images from your folder…');
     try {
@@ -7389,8 +7478,8 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
 function autoSummary(r, missedOnly = false) {
   if (!r?.total) return '';
   const list = n => n.slice(0, 5).join(', ') + (n.length > 5 ? '…' : '');
-  const fromFolder = r.local ? ` Used ${r.local} image${r.local === 1 ? '' : 's'} from your folder.` : '';
-  if (r.offline) return fromFolder + ` ${r.local ? 'The rest show' : 'Showing'} Scryfall placeholders (not print quality). Online art search requires the Proxy Press server.`;
+  const fromFolder = (r.reusedText || '') + (r.local ? ` Used ${r.local} image${r.local === 1 ? '' : 's'} from your folder.` : '');
+  if (r.offline) return fromFolder + ` ${r.local || r.reused ? 'The rest show' : 'Showing'} Scryfall placeholders (not print quality). Online art search requires the Proxy Press server.`;
   if (r.error) return fromFolder + ' Art search failed, so Scryfall placeholders are shown (not print quality). Try "Fill missing art" again shortly.';
   const missed = r.missed.length ? ` No high-res art found for ${list(r.missed)}, so ${r.missed.length === 1 ? 'it uses a' : 'they use'} Scryfall placeholder${r.missed.length === 1 ? '' : 's'}.` : '';
   return missedOnly ? fromFolder + missed : ` High-res art picked for ${r.picked} of ${r.total}.` + fromFolder + missed;
@@ -8867,6 +8956,7 @@ async function quickAddSingleCard(name, qty = 1, fallbackName = null, knownCard 
     const target = existing || entry;
     const changes = new Map([[target, {previousQty:existing?.qty, appliedQty:0}]]);
     if (existing) existing.qty += entry.qty; else current.entries.push(entry);
+    const reusedText = existing ? '' : reusedArtText(reuseDeckArt(current, previewTargets([entry])));
     const ch = changes.get(target);
     ch.appliedQty = target.qty;
     if (ch.previousQty === undefined) ch.unchanged = JSON.stringify(target);
@@ -8874,7 +8964,7 @@ async function quickAddSingleCard(name, qty = 1, fallbackName = null, knownCard 
     if (inp) { inp.value = ''; applyDeckFilter(); inp.focus(); }
     if ($('#quickAddQty')) $('#quickAddQty').value = '1';
     const note = setFallback ? ` (requested ${parsed.set ? parsed.set.toUpperCase() : ''}${parsed.cn ? ' #' + parsed.cn : ''} not found)` : '';
-    toast(`Added ${count} × ${entry.name}${note}.`, 7000, {label:'Undo', fn:() => undoCardImport(current, changes)});
+    toast(`Added ${count} × ${entry.name}${note}.${reusedText}`, 7000, {label:'Undo', fn:() => undoCardImport(current, changes)});
     mpcAutofill({auto:true, onArtApplied:(ent, before) => {
       const c = changes.get(ent);
       if (c?.unchanged === before) c.unchanged = JSON.stringify(ent);
@@ -9231,6 +9321,7 @@ $('#importNote').addEventListener('click', async ev => {
   finally { if(button.isConnected)button.disabled=false; }
 });
 $('#btnTokens').onclick = addTokens;
+$('#btnReuseArt').onclick = reuseArtWithUndo;
 $('#btnExportCustomPngs').onclick = () => { $('#deckMenu').removeAttribute('open'); exportDeckCustomPngs(); };
 $('#btnUpload').onclick = () => $('#fileUpload').click();
 $('#fileUpload').onchange = ev => { const files = [...ev.target.files]; ev.target.value = ''; if (!files.length) return; if ($('#importDrawer')?.closest('#modal')) closeModal(true); uploadImages(files); };
@@ -20121,7 +20212,7 @@ document.addEventListener('keydown', ev => {
   const next = ev.key === 'Home' ? 0 : ev.key === 'End' ? items.length - 1 : (at + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
   items[next]?.focus();
 });
-wireMenu($('#deckMenu'));
+wireMenu($('#deckMenu'), syncReuseArtItem);
 wireMenu($('#presetMenu'));
 wireMenu($('#appMenu'));
 wireMenu($('#exportMenu'), renderExportMenu);

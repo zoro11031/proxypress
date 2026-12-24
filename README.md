@@ -19,6 +19,8 @@ docker compose up -d --build
 
 Choose **Add cards** to paste a decklist, import a Moxfield or Archidekt link, or upload images. To swap artwork, choose **Change art** from a card's menu and pick a printing or community art. **Create a card** puts your own art in a card frame.
 
+Art you pick is remembered: when you add the same card to another deck, it arrives with that art, and the message says how many cards did. For a deck you already have, open the deck menu and choose **Use art from other decks**. It leaves cards you chose art for, and printed cards, as they are.
+
 ![Choosing artwork for a card](screenshots/art-picker.png)
 
 ## Print at home
