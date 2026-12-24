@@ -1951,7 +1951,9 @@ body[data-mode=order] #pages{display:block;padding:12px 8px 36px}
 .printed-bar[hidden],.printed-bar-acts[hidden]{display:none}
 .printed-bar-acts{display:flex;align-items:center;gap:6px;flex:none}
 .printed-bar-acts button{min-height:var(--ctl-sm);padding:2px 10px;font-size:12px}
-@media (max-width:820px){.printed-bar-acts{flex:1 1 auto}.printed-bar-acts button{min-height:var(--ctl-touch);flex:1 1 auto}}
+@media (max-width:820px){.printed-bar-acts{flex:1 1 auto}.printed-bar-acts button{min-height:var(--ctl-touch);flex:1 1 auto}
+  /* One question at a time: the sheet needs the room. */
+  #printedAsk:not([hidden])~#printedSeg{display:none}}
 #stage > #cardSelection,body[data-mode=order] #stage > #cardSelection{position:absolute;left:50%;bottom:12px;top:auto;transform:translateX(-50%);margin:0;max-width:calc(100% - 24px);z-index:18}
 /* Standardize compact stage toolbar controls */
 .stage-controls .rail-toggle,#toggleSidebar,#btnShowPrintSetup,#previewSheetNav button,#previewSheetNav select,#proofViewSeg button,#btnProofGuides,#previewZoomControls .zoom-step,#previewZoomControls #zoomFit,#orderSideSeg button,#orderDensity{min-height:var(--ctl-sm);height:var(--ctl-sm);padding-top:0;padding-bottom:0}
@@ -2015,8 +2017,8 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   #toast .toast-close{width:44px;min-width:44px;min-height:44px}
   /* Zoom sits over the mat's corner instead of taking a second toolbar row from the sheet. */
   #previewZoomControls:not([hidden]){position:fixed;right:10px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:20;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md)}
-  body:has(#cardSelection:not([hidden])) #previewZoomControls{bottom:calc(168px + env(safe-area-inset-bottom))}
-  body:has(#cardSelection:not([hidden])) #toast{bottom:calc(168px + env(safe-area-inset-bottom))}
+  body:has(#cardSelection:not([hidden])) #previewZoomControls{bottom:calc(76px + var(--selection-height,92px) + env(safe-area-inset-bottom))}
+  body:has(#cardSelection:not([hidden])) #toast{bottom:calc(76px + var(--selection-height,92px) + env(safe-area-inset-bottom))}
   body[data-workspace-view=setup] #toast{bottom:calc(126px + env(safe-area-inset-bottom))}
   #cardList .card{display:grid;grid-template-columns:28px 36px minmax(0,1fr) auto 40px;grid-template-areas:"drag thumb details qty more";align-items:center;gap:4px 6px;padding:7px 0;min-height:56px}
   #cardList .card .drag-handle{grid-area:drag;width:28px;min-width:28px;min-height:44px;padding:0;opacity:.65}
@@ -2047,6 +2049,8 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
   body[data-mode=print] #previewSheetNav button{width:38px;min-width:38px;padding:0}
   body[data-mode=print] #previewSheetNav select{width:72px;min-width:0;padding-left:8px;padding-right:2px}
   body[data-mode=print] #btnProofGuides{padding:0 8px}
+  #cardSelection .sel-bar-acts{gap:4px}
+  #cardSelection .sel-bar-acts>button{padding:0 8px}
   #cardList .card{grid-template-columns:26px 36px minmax(0,1fr) 40px;grid-template-areas:"drag thumb details more" "drag thumb qty more";gap:2px 6px}
   #cardList .card .qty{justify-self:start;margin-top:2px}
   #cardList .card .qty>button{min-width:44px;min-height:44px}
@@ -4867,6 +4871,7 @@ function remapPrintedArt(e, keyMap) {
 function changePrinted(message, change) {
   const d = deck(), before = new Map(d.entries.map(e => [e.uid, e.printed ? structuredClone(e.printed) : null])), skip = d.skipPrinted;
   change(d);
+  deselectHiddenCopies();
   save(); renderAll();
   toast(message, 8000, {label:'Undo', fn:() => {
     const target = findDeck(d.id); if (!target) return;
@@ -4878,6 +4883,7 @@ function changePrinted(message, change) {
 function setSkipPrinted(on) {
   const d = deck();
   if (on) d.skipPrinted = true; else delete d.skipPrinted;
+  deselectHiddenCopies();
   S.activeSheet = 0;
   save(); renderAll();
 }
@@ -8259,11 +8265,22 @@ function updateProofCardSummary(slots = buildSlots(), settings = S.settings) {
     else artBtn.removeAttribute('title');
   }
 }
+// The copies of an entry that are on the sheets: all of them, unless printed ones are left out.
+function sheetCopyKeys(e) {
+  const first = skipsPrinted() ? printedCopies(e) : 0;
+  return Array.from({length:e.qty}, (_, q) => copyKey(e, q)).slice(first);
+}
+// Copies that leave the sheets must not stay selected, or Delete would remove cards nobody can see.
+function deselectHiddenCopies() {
+  if (!skipsPrinted()) return;
+  const shown = new Set(deck().entries.flatMap(sheetCopyKeys));
+  selectedCopies = new Set([...selectedCopies].filter(key => shown.has(key)));
+}
 function selectableCopyKeys() {
   const hasFilter = !!S.filterNeedsArt || !!($('#cardListFilter')?.value || '').trim();
   const visibleUids = hasFilter ? new Set($$('#cardList .card:not([hidden])').map(r => r.dataset.uid)) : null;
   const entries = visibleUids ? deck().entries.filter(e => visibleUids.has(e.uid)) : deck().entries;
-  return entries.flatMap(e => Array.from({length:e.qty}, (_, q) => copyKey(e, q)));
+  return entries.flatMap(sheetCopyKeys);
 }
 function syncCardSelection() {
   if (selectionDeck !== S.deckId) { selectedCopies.clear(); selectionAnchor = null; selectionDeck = S.deckId; }
@@ -8312,6 +8329,7 @@ function syncCardSelection() {
     box.checked = !!e.qty && count === e.qty; box.indeterminate = count > 0 && count < e.qty;
   });
   updateProofCardSummary();
+  if (!bar.hidden) document.body.style.setProperty('--selection-height', `${bar.offsetHeight}px`);
 }
 function selectCopy(e, copy, ev = {}) {
   const face = ev.target?.dataset.face; if (face !== undefined) S.activeFace = face === 'back' ? 'back' : +face;
