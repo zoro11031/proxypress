@@ -95,6 +95,16 @@ func (s *Server) wrapHandler(next http.Handler) http.Handler {
 			}
 		}
 
+		rc := http.NewResponseController(w)
+		// Clear the previous response's deadline on a kept-alive connection.
+		_ = rc.SetWriteDeadline(time.Time{})
+		if r.ContentLength != 0 {
+			// net/http drains unread bodies after the handler returns. Without a
+			// deadline, a stalled sender would hold its connection slot forever.
+			// Handlers that read the body set their own deadline.
+			_ = rc.SetReadDeadline(time.Now().Add(s.cfg.BodyReadTimeout))
+		}
+
 		rawURI := r.RequestURI
 		if rawURI == "" && r.URL != nil {
 			rawURI = r.URL.RequestURI()
@@ -122,6 +132,18 @@ func (s *Server) wrapHandler(next http.Handler) http.Handler {
 	})
 }
 
+const (
+	responseWriteGrace  = 30 * time.Second
+	minResponseBytesSec = 32 * 1024
+)
+
+// setResponseDeadline bounds how long a client may take to receive size bytes,
+// so slow readers cannot hold connection slots indefinitely.
+func setResponseDeadline(w http.ResponseWriter, size int) {
+	allowed := responseWriteGrace + time.Duration(size)*time.Second/minResponseBytesSec
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(allowed))
+}
+
 type bodyReadKind int
 
 const (
@@ -131,14 +153,19 @@ const (
 	bodyReadTooLarge
 )
 
-func readLimitDeadline(w http.ResponseWriter, r *http.Request, limit int64, timeout time.Duration) ([]byte, bodyReadKind) {
+// startBodyDeadline limits how long the request body may take to arrive. Call the
+// returned function only once the whole body has been read: after a failed read,
+// net/http still drains the rest, and the deadline has to cover that too.
+func startBodyDeadline(w http.ResponseWriter, timeout time.Duration) func() {
 	rc := http.NewResponseController(w)
-	deadlineSet := rc.SetReadDeadline(time.Now().Add(timeout)) == nil
-	defer func() {
-		if deadlineSet {
-			_ = rc.SetReadDeadline(time.Time{})
-		}
-	}()
+	if rc.SetReadDeadline(time.Now().Add(timeout)) != nil {
+		return func() {}
+	}
+	return func() { _ = rc.SetReadDeadline(time.Time{}) }
+}
+
+func readLimitDeadline(w http.ResponseWriter, r *http.Request, limit int64, timeout time.Duration) ([]byte, bodyReadKind) {
+	clearDeadline := startBodyDeadline(w, timeout)
 
 	buf, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
 	if err != nil {
@@ -154,6 +181,7 @@ func readLimitDeadline(w http.ResponseWriter, r *http.Request, limit int64, time
 	if int64(len(buf)) > limit {
 		return nil, bodyReadTooLarge
 	}
+	clearDeadline()
 	return buf, bodyReadOK
 }
 
@@ -161,13 +189,7 @@ func readExactDeadline(w http.ResponseWriter, r *http.Request, length int64, tim
 	if length == 0 {
 		return []byte{}, bodyReadOK
 	}
-	rc := http.NewResponseController(w)
-	deadlineSet := rc.SetReadDeadline(time.Now().Add(timeout)) == nil
-	defer func() {
-		if deadlineSet {
-			_ = rc.SetReadDeadline(time.Time{})
-		}
-	}()
+	clearDeadline := startBodyDeadline(w, timeout)
 
 	buf := make([]byte, length)
 	n, err := io.ReadFull(r.Body, buf)
@@ -184,7 +206,20 @@ func readExactDeadline(w http.ResponseWriter, r *http.Request, length int64, tim
 	if int64(n) != length {
 		return nil, bodyReadIncomplete
 	}
+	clearDeadline()
 	return buf, bodyReadOK
+}
+
+// discardBody reads and drops a body that will be refused, so the client gets
+// the response instead of a connection reset.
+func discardBody(w http.ResponseWriter, r *http.Request, limit int64, timeout time.Duration) {
+	clearDeadline := startBodyDeadline(w, timeout)
+	n, err := io.Copy(io.Discard, io.LimitReader(r.Body, limit+1))
+	if err != nil || n > limit {
+		w.Header().Set("Connection", "close")
+		return
+	}
+	clearDeadline()
 }
 
 func readBody(w http.ResponseWriter, r *http.Request, cfg config.Config, limit int64, tooLargeMsg string) ([]byte, *BodyReadError) {

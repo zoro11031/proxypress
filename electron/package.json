@@ -22,7 +22,7 @@
     "dist:linux": "npm run build:backend:linux && electron-builder --linux AppImage deb rpm pacman"
   },
   "devDependencies": {
-    "electron": "^45.6.1",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0"
   },
   "overrides": {
