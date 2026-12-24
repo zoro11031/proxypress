@@ -3197,8 +3197,11 @@ const store = (() => {
 })();
 
 /* ---------- account & sync state ---------- */
-const ACC = { available:false, user:null, remember:false, expires:null, revision:0, updated:null, syncStatus:'idle', syncError:'', dirty:false, suppressSync:false };
-const kvKey = base => ACC.user ? `acct:${ACC.user.id}:${base}` : base;
+const ACC = { available:false, user:null, expiredUserId:null, remember:false, expires:null, revision:0, updated:null, syncStatus:'idle', syncError:'', dirty:false, suppressSync:false };
+// After a session expires the account's decks stay on screen, so they keep saving
+// to the account's copy in this browser, never over the signed-out decks.
+const accountStoreId = () => ACC.user?.id ?? ACC.expiredUserId;
+const kvKey = base => accountStoreId() != null ? `acct:${accountStoreId()}:${base}` : base;
 let protectedGuestImageKeys = new Set();
 const assetHashCache = new Map();
 
@@ -3281,7 +3284,8 @@ function save(immediate = false) {
   const captureSnapshot = () => structuredClone([
     [kvKey('decks'), S.decks],
     [kvKey('ui'), {deckId:persistedDeckId, settings:S.settings, setup:S.setup, activePreset:S.activePreset, lastCalibrationState:d?.calibrationState ? structuredClone(d.calibrationState) : null, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:!!S.settings.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}],
-    [kvKey('presets'), S.presets]
+    [kvKey('presets'), S.presets],
+    ...(accountStoreId() != null && !ACC.suppressSync ? [[kvKey('sync'), {dirty:true, revision:ACC.revision}]] : [])
   ]);
   clearTimeout(saveTimer);
   saveTimer = null;
@@ -5861,7 +5865,7 @@ async function removeImageIfUnused(key) {
   if (deckUndo && (deckUndo.target?.cardback?.custom === key || deckUndo.target?.snapshot?.some(entryUsesKey))) return;
   if (tempUndo && deckUsesKey(tempUndo)) return;
   if (deletedDeckUndo && deckUsesKey(deletedDeckUndo.deck)) return;
-  if (ACC.user && protectedGuestImageKeys.has(key)) return;
+  if (accountStoreId() != null && protectedGuestImageKeys.has(key)) return;
   const used = allDecks().some(deckUsesKey) || S.settings.backImage === key || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
   if (!used) {
     await store.del('images', key);
@@ -6089,12 +6093,16 @@ async function mpcCards(ids) {
   const need = ids.filter(id => {
     const v = mpcDetails.get(id);
     if (!v || (v._ts && now - v._ts >= MPC_CACHE_TTL_MS)) { mpcDetails.delete(id); return true; }
+    boundedCacheGet(mpcDetails, id);
     return false;
   });
+  // One large deck can need more details than the cache keeps. Hold all of them
+  // until the caller has ranked them, or the first cards look like they have no art.
+  const limit = Math.max(2500, new Set(ids).size);
   for (let i = 0; i < need.length; i += 1000) {
     const j = await mpcApi('2/cards/', {cardIdentifiers:need.slice(i, i + 1000)});
     const ts = Date.now();
-    for (const [k, v] of Object.entries(j.results || {})) boundedCacheSet(mpcDetails, k, {...v, _ts: ts}, 2500);
+    for (const [k, v] of Object.entries(j.results || {})) boundedCacheSet(mpcDetails, k, {...v, _ts: ts}, limit);
     saveMpcCache();
   }
   return ids.map(id => boundedCacheGet(mpcDetails, id)).filter(Boolean);
@@ -7026,7 +7034,8 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   busy(true, `Finding art for ${targets.length} card face${targets.length === 1 ? '' : 's'}…`);
   try {
     const hitLists = await mpcSearchWithFallback(targets.map(t => ({name: t.f.name, cardType: t.cardType})));
-    await mpcCards([...new Set(hitLists.flatMap(list => list.slice(0, 40)))]);
+    const firstHits = hitLists.flatMap(list => list.slice(0, 40));
+    await mpcCards([...new Set(firstHits)]);
     const isExactMpcMatch = (id, t) => {
       const n = normName(mpcDetails.get(id)?.name);
       if (!n) return false;
@@ -7043,7 +7052,7 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
         needMore.push(...list.slice(40));
       }
     }
-    if (needMore.length) await mpcCards([...new Set(needMore)]);
+    if (needMore.length) await mpcCards([...new Set([...firstHits, ...needMore])]);
     for (let ti = 0; ti < targets.length; ti++) {
       const t = targets[ti];
       if (!eligible(t)) continue;
@@ -7621,6 +7630,13 @@ function deleteSavedDeckWithUndo(target) {
     clearTimeout(deletedDeckUndoTimer);
     cleanupDeckImages(prev).catch(() => {});
   }
+  // Switch away while the deck is still listed: leaving a deck saves the current
+  // settings to it, and an already removed one would pass them to another deck.
+  if (wasActive) {
+    const next = S.decks[idx + 1] || S.decks[idx - 1];
+    if (next) activateDeck(next.id);
+    else openTempWorkspace();
+  }
   const removed = S.decks.splice(idx, 1)[0];
   deletedDeckUndo = {deck: removed, index: idx, wasActive};
   deletedDeckUndoTimer = setTimeout(() => {
@@ -7628,13 +7644,6 @@ function deleteSavedDeckWithUndo(target) {
     if (stale) cleanupDeckImages(stale.deck).catch(() => {});
   }, 10000);
   if (S.lastSavedDeckId === removed.id) S.lastSavedDeckId = S.decks[0]?.id || null;
-  if (wasActive) {
-    if (S.decks.length) {
-      activateDeck(S.decks[Math.min(idx, S.decks.length - 1)].id);
-    } else {
-      openTempWorkspace();
-    }
-  }
   save();
   renderAll();
   toast(`Deleted "${removed.name}".`, 9000, {
@@ -17076,7 +17085,7 @@ async function buildPrintDeck(writeImage, d, settings) {
   for (const k of CALIBRATION_KEYS) delete settings[k];
   return {app:'proxy-press', type:'print-deck', version:1, exported:new Date().toISOString(), deck:d, settings, images};
 }
-async function importPrintDeck(data, useLayout = true) {
+async function importPrintDeck(data, useLayout = true, {linkedArt = false} = {}) {
   if (data?.app !== 'proxy-press' || data.type !== 'print-deck' || data.version !== 1 || !data.deck || !data.images || !data.settings)
     throw new Error('Not a supported Proxy Press print deck.');
   const d = cleanDeck(data.deck), settings = cleanSettings(data.settings), keys = new Map(), written = [];
@@ -17106,13 +17115,14 @@ async function importPrintDeck(data, useLayout = true) {
       finally { URL.revokeObjectURL(u); imgCache.delete(u); }
       const local = await storeImage(blob); keys.set(key, local); written.push(local);
     }
-    if (d.entries.some(e => e.faces.some(f => !f.custom || !keys.has(f.custom)))) throw new Error('This print deck does not include every card image.');
+    // Backups keep online art as links; deck files carry every image.
+    if (d.entries.some(e => e.faces.some(f => f.custom ? !keys.has(f.custom) : !linkedArt))) throw new Error('This print deck does not include every card image.');
     const remap = (obj, fields) => { if (obj) for (const k of fields) if (obj[k]) obj[k] = keys.get(obj[k]); };
     for (const f of [...d.entries.flatMap(e => e.faces), ...(d.cardback ? [d.cardback] : [])]) {
       remap(f, ['custom']); remap(f.template, ['artKey', 'frameKey', 'popKey']);
     }
     remap(settings, ['backImage']);
-    if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.customSrcBleed};
+    if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.backImageBleed ?? settings.customSrcBleed};
     const calibration = Object.fromEntries(CALIBRATION_KEYS.map(k => [k, S.settings[k]]));
     d.id = uid(); d.entries.forEach(e => e.uid = uid()); d.updated = Date.now();
     delete d.printSettings; delete d.orderSettings; delete d.importDraft; delete d.calibrationState;
@@ -17233,7 +17243,7 @@ async function importServerDeck(token, data, useLayout) {
     const remap = (obj, fields) => { if (obj) for (const k of fields) if (obj[k]) obj[k] = remapped.get(obj[k]); };
     for (const f of [...d.entries.flatMap(e => e.faces), ...(d.cardback ? [d.cardback] : [])]) { remap(f, ['custom']); remap(f.template, ['artKey','frameKey','popKey']); }
     remap(settings, ['backImage']);
-    if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.customSrcBleed};
+    if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.backImageBleed ?? settings.customSrcBleed};
     d.id = uid(); d.entries.forEach(e => e.uid = uid()); d.updated = Date.now();
     delete d.printSettings; delete d.orderSettings; delete d.importDraft; delete d.calibrationState;
     S.decks.push(d); activateDeck(d.id);
@@ -17358,7 +17368,7 @@ async function openPrintDeckFile(file, {fromBackup = false} = {}) {
       openModal(`<div class="hd"><b>Import from backup</b><button data-close>Close</button></div><div class="bd"><label for="backupDeckChoice">Deck</label><select id="backupDeckChoice">${data.decks.map((d, i) => `<option value="${i}">${esc(d?.name || 'Untitled deck')}</option>`).join('')}</select><p class="hint">Adds the deck and its artwork.</p><button class="primary" id="backupDeckImport">Import deck &amp; art</button></div>`);
       $('#backupDeckImport').onclick = async () => {
         const raw = data.decks[+$('#backupDeckChoice').value]; closeModal(); busy(true, 'Adding deck and artwork…');
-        try { await importPrintDeck({app:'proxy-press', version:1, type:'print-deck', deck:raw, settings:data.settings, images:data.images}, false); }
+        try { await importPrintDeck({app:'proxy-press', version:1, type:'print-deck', deck:raw, settings:raw?.printSettings || data.settings, images:data.images}, false, {linkedArt:true}); }
         catch (err) { toast('Could not import deck: ' + err.message, 9000); }
         finally { busy(false); }
       };
@@ -17815,9 +17825,20 @@ async function storeServerStateLocally(state) {
     frameSets,
     ccStyle: typeof state.ccStyle === 'string' ? state.ccStyle.slice(0, 64) : null,
   };
-  const entries = [[kvKey('decks'), decks], [kvKey('ui'), ui], [kvKey('presets'), presets]];
+  const entries = [[kvKey('decks'), decks], [kvKey('ui'), ui], [kvKey('presets'), presets], [kvKey('sync'), {dirty:false, revision:ACC.revision}]];
   if (store.persistent) await store.commit(entries);
   else for (const [k, v] of entries) await store.set('kv', k, v);
+}
+
+// Edits saved in this browser that never reached the account, for example when the
+// page closed first. Keep them instead of loading the account's copy over them. The
+// revision they were based on lets the server report a conflict if it has moved on.
+async function resumeUnsyncedAccount() {
+  const [sync, decks] = await Promise.all([store.get('kv', kvKey('sync')), store.get('kv', kvKey('decks'))]);
+  if (!sync?.dirty || !Array.isArray(decks)) return false;
+  ACC.revision = sync.revision || 0;
+  ACC.dirty = true;
+  return true;
 }
 
 async function pullAccountFromServer({reload = true, openSavedDeck = false} = {}) {
@@ -17867,9 +17888,9 @@ async function pullAccountFromServer({reload = true, openSavedDeck = false} = {}
 }
 
 function handleAccountSessionExpired() {
-  ACC.user = null; ACC.remember = false; ACC.expires = null; ACC.revision = 0; ACC.updated = null;
+  ACC.expiredUserId = accountStoreId();
+  ACC.user = null; ACC.remember = false; ACC.expires = null; ACC.updated = null;
   ACC.syncStatus = 'idle'; ACC.syncError = ''; ACC.dirty = false;
-  protectedGuestImageKeys.clear();
   renderAccountUi();
   toast('Your account session expired. Sign in again to keep syncing.', 7000, {label:'Sign in', fn:() => openAuthModal('login')});
 }
@@ -17890,7 +17911,7 @@ function syncAccountNow({force = false, quiet = true} = {}) {
     try {
       const keys = collectWorkspaceImageKeys(S.decks, S.settings, S.presets, S.ccFonts, S.frameSets);
       const imagesMap = await uploadAccountAssets(keys);
-      const state = buildAccountStatePayload(imagesMap);
+      const state = buildAccountStatePayload(imagesMap), generation = saveGeneration;
       const res = await accountRequest('/account/state', {state, baseRevision: ACC.revision, force});
       if (res.status === 401) { handleAccountSessionExpired(); return false; }
       if (res.status === 409) {
@@ -17905,7 +17926,8 @@ function syncAccountNow({force = false, quiet = true} = {}) {
       ACC.updated = res.data.updated;
       ACC.syncStatus = 'synced';
       ACC.syncError = '';
-      ACC.dirty = false;
+      ACC.dirty = generation !== saveGeneration;
+      await store.set('kv', kvKey('sync'), {dirty:ACC.dirty, revision:ACC.revision}).catch(() => {});
       renderAccountUi();
       if (!quiet) toast('Decks and print settings synced to your account.');
       return true;
@@ -18297,7 +18319,7 @@ function openMigrationModal(mig, {auto = false, backLabel = ''} = {}) {
 function openAuthModal(initialTab = 'login', backLabel = '') {
   const lastUser = recallUi('account.lastUser') || '';
   const rememberPref = recallUi('account.rememberPref') === true;
-  const localDecksCount = !ACC.user ? S.decks.length + (S.tempDeck?.entries?.length ? 1 : 0) : 0;
+  const localDecksCount = accountStoreId() == null ? S.decks.length + (S.tempDeck?.entries?.length ? 1 : 0) : 0;
 
   openModal(`<div class="hd"><b>Account</b><button data-close>Close</button></div><div class="bd">
     <div class="acct-tabs" role="tablist" aria-label="Account mode">
@@ -18369,12 +18391,21 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
         rememberUi('account.rememberPref', false);
       }
       ACC.user = res.data.user;
+      ACC.expiredUserId = null;
       ACC.remember = !!res.data.remember;
       ACC.expires = res.data.expires || null;
       ACC.revision = res.data.revision || 0;
       ACC.updated = res.data.updated || null;
       await refreshProtectedGuestImageKeys();
-      const hadServerData = await pullAccountFromServer({reload:true, openSavedDeck:false});
+      let hadServerData = true;
+      if (await resumeUnsyncedAccount()) {
+        await load({reloadOnly:true, openSavedDeck:false});
+        restoreDeckImport();
+        applyMode();
+        $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#showCuts').checked = !!S.showCuts;
+        renderAll();
+        scheduleAccountSync();
+      } else hadServerData = await pullAccountFromServer({reload:true, openSavedDeck:false});
       closeAllModals();
       renderAccountUi();
 
@@ -18517,7 +18548,21 @@ async function openAccountModal(backLabel = '') {
 
 async function signOutAccount({all = false} = {}) {
   if (!ACC.user) return;
-  if (ACC.dirty) await syncAccountNow({quiet:true});
+  // A save may still be waiting or being written, and only marks the account once it lands.
+  if (saveTimer) { save(true); ACC.dirty = true; }
+  await saveQueue.catch(() => {});
+  if ((await store.get('kv', kvKey('sync')))?.dirty) ACC.dirty = true;
+  if (ACC.dirty && !(await syncAccountNow({quiet:true}))) {
+    if (!ACC.user) return;
+    const ok = await askConfirm({
+      title: 'Sign out without syncing?',
+      message: `${ACC.syncError || 'Your latest changes could not be synced.'} Signing out removes the changes on this device that are not in your account.`,
+      ok: 'Discard & sign out',
+      cancel: 'Stay signed in',
+      danger: true
+    });
+    if (!ok || !ACC.user) return;
+  }
   const oldUserId = ACC.user.id;
   const oldKeys = collectWorkspaceImageKeys(S.decks, S.settings, S.presets, S.ccFonts, S.frameSets);
   try { await accountRequest('/account/logout', {all}); } catch {}
@@ -18529,7 +18574,8 @@ async function signOutAccount({all = false} = {}) {
   await Promise.all([
     store.del('kv', `acct:${oldUserId}:decks`),
     store.del('kv', `acct:${oldUserId}:ui`),
-    store.del('kv', `acct:${oldUserId}:presets`)
+    store.del('kv', `acct:${oldUserId}:presets`),
+    store.del('kv', `acct:${oldUserId}:sync`)
   ]).catch(() => {});
   ACC.suppressSync = true;
   try {
@@ -18566,9 +18612,15 @@ async function initAccount() {
       ACC.revision = res.data.revision || 0;
       ACC.updated = res.data.updated || null;
       await refreshProtectedGuestImageKeys();
-      if (res.data.hasData) {
+      if (await resumeUnsyncedAccount()) {
+        ACC.syncStatus = 'idle';
+      } else if (res.data.hasData) {
         try { await pullAccountFromServer({reload:false}); }
-        catch { ACC.syncStatus = 'error'; ACC.syncError = 'Offline. Using local copy.'; }
+        catch {
+          // Edits to the local copy build on its own revision, not the server's newer one.
+          ACC.revision = (await store.get('kv', kvKey('sync')))?.revision || 0;
+          ACC.syncStatus = 'error'; ACC.syncError = 'Offline. Using local copy.';
+        }
       } else {
         ACC.syncStatus = 'synced';
       }
@@ -19550,6 +19602,7 @@ function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); render
   $('#showCuts').checked = !!S.showCuts;
   renderAll();
   renderAccountUi();
+  if (ACC.dirty) scheduleAccountSync();
   if (SHARE_TOKEN) await openServerDeck(SHARE_TOKEN);
   (window.requestIdleCallback || (cb => setTimeout(cb, 1000)))(precacheStaples);
 })();
