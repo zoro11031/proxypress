@@ -401,7 +401,9 @@ function runDesktop() {
         );
       }
     }
-    if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
+    // A menu opened from the keyboard belongs at the field, not wherever the pointer is.
+    const at = params.menuSourceType === 'keyboard' ? { x: params.x, y: params.y } : {};
+    if (items.length) Menu.buildFromTemplate(items).popup({ window: win, ...at });
   }
 
   function trackWindow(win) {
@@ -516,6 +518,7 @@ function runDesktop() {
     const ext = path.extname(suggested).slice(1);
     const folder = state.saveFolder && fs.existsSync(state.saveFolder) ? state.saveFolder : app.getPath('downloads');
     item.setSaveDialogOptions({
+      title: 'Save File', // Otherwise the title is the page's internal address for the file.
       defaultPath: path.join(folder, suggested),
       filters: ext ? [{ name: `${ext.toUpperCase()} file`, extensions: [ext] }, { name: 'All files', extensions: ['*'] }] : undefined
     });
@@ -525,7 +528,10 @@ function runDesktop() {
         saveState({ saveFolder: path.dirname(savedPath) });
         const name = path.basename(savedPath);
         send('desktop:saved', { id: ++savedId, name, opens: /\.pdf$/i.test(name) });
-      } else if (result === 'interrupted') {
+        return;
+      }
+      send('desktop:not-saved');
+      if (result === 'interrupted') {
         send('desktop:notice', `Could not save ${suggested}. Check that the folder is writable and has free space.`);
       }
     });

@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('proxyPressDesktop', {
     ipcRenderer.on('desktop:open-files', (_event, files) => handlers.openFiles(files));
     ipcRenderer.on('desktop:notice', (_event, message) => handlers.notice(message));
     ipcRenderer.on('desktop:saved', (_event, file) => handlers.saved(file));
+    ipcRenderer.on('desktop:not-saved', () => handlers.notSaved());
     ipcRenderer.on('desktop:flush', async (_event, id) => {
       let ok = false;
       try { ok = await handlers.flush(); } catch {}

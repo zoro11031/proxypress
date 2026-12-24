@@ -7513,7 +7513,7 @@ async function exportMpcXml(reviewed = false, snapshot = null) {
   busy(false);
   const xml = mpcXml(order, c => { const i = info(c.f); return {id:c.f.drive, name:i.file || toolSanitize(c.f.mpcName || c.f.name) + '.png', query:i.query}; });
   download(new Blob([xml], {type:'application/xml'}), `${orderName(order.d)}.xml`);
-  toast('Order XML downloaded.');
+  downloaded('Order XML downloaded.');
 }
 
 const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -7584,7 +7584,7 @@ async function exportMpcZip(reviewed = false, snapshot = null) {
     const base = orderName(order.d);
     download(makeZip([{name:`${base}.xml`, data:new TextEncoder().encode(xml)}, ...files]), `${base} (print order).zip`);
     busy(false);
-    toast(`Downloaded ${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} and ${files.length} image${files.length === 1 ? '' : 's'}.`, 8000, {label:'How to upload', fn:() => showOrderSteps('', 'How to place the order')});
+    downloaded(`Downloaded ${order.slot} ${order.slot === 1 ? 'copy' : 'copies'} and ${files.length} image${files.length === 1 ? '' : 's'}.`, 8000, {label:'How to upload', fn:() => showOrderSteps('', 'How to place the order')});
     return true;
   } catch (err) { toast('Export failed: ' + err.message, 8000); }
   finally { await release(); busy(false); }
@@ -10365,7 +10365,7 @@ async function exportCustomFacePng(e, i, includeBleed = true) {
     const suffix = e.faces.length > 1 ? (i === 0 ? ' - Front' : ' - Back') : '';
     const label = f.template?.skin || f.name || e.name || 'Custom card';
     download(blob, customCardFilename(label, suffix));
-    toast(`Exported ${label} as PNG.`);
+    downloaded(`Exported ${label} as PNG.`);
   } catch (err) {
     toast('Could not export PNG: ' + err.message, 6000);
   } finally { busy(false); }
@@ -10394,7 +10394,7 @@ async function exportDeckCustomPngs(includeBleed = true) {
     }
     busyProgress(1, 'Packing zip…'); await sleep(20);
     download(makeZip(files), `${orderName(d)} - custom cards.zip`);
-    toast(`Exported ${files.length} custom card PNGs.`);
+    downloaded(`Exported ${files.length} custom card PNGs.`);
   } catch (err) {
     toast('Could not export custom cards: ' + err.message, 6000);
   } finally { busy(false); }
@@ -11028,7 +11028,7 @@ async function openCardMaker(target) {
       const blob = await customCardCanvasToPngBlob(c, includeBleed);
       const label = t.skin || t.name || 'Custom card';
       download(blob, customCardFilename(label));
-      toast(`Downloaded ${label} as PNG.`);
+      downloaded(`Downloaded ${label} as PNG.`);
     } catch (err) { toast('Could not download PNG: ' + err.message, 6000); }
     busy(false);
   };
@@ -12222,7 +12222,7 @@ async function printFoilTestSheet(colorOverrides = null) {
     }
 
     doc.save(`${d.name || 'cards'}-foil-test-sheet.pdf`);
-    toast('Foil test sheet downloaded. Print at 100%, pick the clearest card, and enter its Midtones and Shadows.', 9000);
+    downloaded('Foil test sheet downloaded. Print at 100%, pick the clearest card, and enter its Midtones and Shadows.', 9000);
   } catch (err) {
     toast('Failed to generate foil test sheet: ' + err.message);
   } finally {
@@ -15100,8 +15100,8 @@ async function exportPrintJob(job, withCut = false) {
   busy(false);
   if (!done) return;
   // Fronts alone are half a card; the question waits for the backs.
-  if (!hasBacks || sidesMode !== 'fronts') askPrinted(job, slots);
-  showPostExportInstructions(pages.length, withCut);
+  const ask = !hasBacks || sidesMode !== 'fronts';
+  showPostExportInstructions(pages.length, withCut, () => { if (ask) askPrinted(job, slots); });
 }
 
 // Compute padded bounding boxes around each registration mark corner (3 or 4 corners)
@@ -15195,7 +15195,7 @@ async function exportWhiteBasePDF() {
     await release();
     busy(false);
   }
-  if (done) toast('Downloaded white base PDF. Pass 1: print Mono with white toner in K; let cool, then print the regular color PDF in the same orientation.', 9000);
+  if (done) downloaded('Downloaded white base PDF. Pass 1: print Mono with white toner in K; let cool, then print the regular color PDF in the same orientation.', 9000);
 }
 
 // A test page with the cutter's registration marks, drawn by the same code and
@@ -15251,7 +15251,7 @@ function exportRegistrationTest() {
   const {doc} = registrationTestDoc(L, s);
   const base = deck().name.replace(/[^\w\- ]+/g, '').trim() || 'proxies';
   doc.save(`${base}-registration-test-${L.W}x${L.H}mm.pdf`);
-  toast('Registration test page downloaded. Print it at 100% scale, the same way as the cards.', 7000);
+  downloaded('Registration test page downloaded. Print it at 100% scale, the same way as the cards.', 7000);
 }
 
 function openExportWizard(initialStep = 1) {
@@ -15260,8 +15260,8 @@ function openExportWizard(initialStep = 1) {
   else switchTab('guide');
 }
 
-function showPostExportInstructions(sheets, withCut) {
-  toast(`${withCut ? 'Print & cut ZIP' : 'PDF'} downloaded for ${sheets} sheet${sheets === 1 ? '' : 's'}. Print at Actual size (100%).`, 9000, {label:'Instructions', fn:openExportHelp});
+function showPostExportInstructions(sheets, withCut, done) {
+  downloaded(`${withCut ? 'Print & cut ZIP' : 'PDF'} downloaded for ${sheets} sheet${sheets === 1 ? '' : 's'}. Print at Actual size (100%).`, 9000, {label:'Instructions', fn:openExportHelp}, done);
 }
 
 function showBackSteps(sheets) {
@@ -16498,7 +16498,7 @@ function readDuplexScan(img, L, s = S.settings) {
 $('#btnDuplexTest').onclick = () => {
   if (!window.jspdf) return toast('PDF library failed to load.');
   duplexCardTestDoc(layout()).doc.save('double-sided-test.pdf');
-  toast('Double-sided test downloaded. Print page 1 at 100%, turn the sheet as Align front and back shows, and print page 2 on its back.', 8000);
+  downloaded('Double-sided test downloaded. Print page 1 at 100%, turn the sheet as Align front and back shows, and print page 2 on its back.', 8000);
 };
 // The duplex wizard. Three questions in order: is the sheet turned the right way,
 // print the test, type in the two numbers it gives you. The readings are a
@@ -16920,7 +16920,7 @@ function openDuplexWizard(state = {}, backLabel = '') {
     const passNum = hasBackAlignment(s) ? 2 : 1;
     const fname = `double-sided-test-pass${passNum}${useToner ? '-toner' : ''}.pdf`;
     duplexCardTestDoc(layout(), S.settings, {tonerLoad: useToner}).doc.save(fname);
-    toast(`Pass ${passNum} double-sided test${useToner ? ' (toner-matched)' : ''} downloaded. Print page 1 at 100%, flip as shown, and print page 2 on its back.`, 8000);
+    downloaded(`Pass ${passNum} double-sided test${useToner ? ' (toner-matched)' : ''} downloaded. Print page 1 at 100%, flip as shown, and print page 2 on its back.`, 8000);
   };
   $('#duplexWizardApply').onclick = () => {
     const applied = fit;
@@ -17468,6 +17468,13 @@ function download(blob, name) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = true;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+// Say that a download finished. The desktop app asks where to save the file first,
+// so there the message waits, and is dropped if the person cancels.
+let awaitingSave = null;
+function downloaded(message, ms, action, done) {
+  if (window.proxyPressDesktop) { awaitingSave = {message, ms, action, done}; return; }
+  done?.(); toast(message, ms, action);
 }
 function projectFileReturnLabel() {
   if ($('#tab-data').closest('#modal')) return 'Back to project files';
@@ -19714,7 +19721,12 @@ function connectDesktop() {
     },
     openFiles: files => openFiles(files.map(f => new File([f.data], f.name, {type:f.type}))),
     notice: message => toast(message, 9000),
-    saved: file => toast(`Saved ${file.name}`, 8000, {label:file.opens ? 'Open PDF' : 'Show in folder', fn:() => shell.showSaved(file.id)}),
+    saved: file => {
+      const {message = `Saved ${file.name}`, ms = 8000, action, done} = awaitingSave || {};
+      awaitingSave = null; done?.();
+      toast(message, ms, !file.opens && action || {label:file.opens ? 'Open PDF' : 'Show in folder', fn:() => shell.showSaved(file.id)});
+    },
+    notSaved: () => { awaitingSave = null; },
     // Runs before the window closes or reloads. Leaving a field commits what was typed in it.
     flush: async () => {
       document.activeElement?.blur?.();
