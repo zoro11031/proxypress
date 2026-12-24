@@ -32,6 +32,7 @@ const core=[
   ['snapshot','job-snapshot-probe.js'],
   ['readiness','art-readiness-probe.js'],
   ['imports','staged-import-probe.js'],
+  ['decklist-formats','decklist-formats-probe.js'],
   ['order-intake','order-intake-probe.js'],
   ['project-settings','project-settings-probe.js'],
   ['backup-merge','backup-merge-probe.js'],

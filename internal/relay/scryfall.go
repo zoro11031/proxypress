@@ -211,11 +211,24 @@ func (c *Client) ScryfallCollection(ctx context.Context, identifiers []map[strin
 		}
 
 		for _, ident := range todo {
+			// A token can share its name with a real card, so a name alone is only
+			// cached for a token when no other card in the reply matches.
+			_, byName := ident["name"]
+			var match json.RawMessage
 			for _, fc := range freshCards {
-				if IdentMatch(ident, fc.data) {
-					c.cache.PutRaw(IdentKey(ident), fc.raw)
+				if !IdentMatch(ident, fc.data) {
+					continue
+				}
+				isToken := strings.Contains(strVal(fc.data["layout"]), "token") || strVal(fc.data["layout"]) == "emblem"
+				if match == nil || !isToken {
+					match = fc.raw
+				}
+				if !byName || !isToken {
 					break
 				}
+			}
+			if match != nil {
+				c.cache.PutRaw(IdentKey(ident), match)
 			}
 		}
 	}
