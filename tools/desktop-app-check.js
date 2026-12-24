@@ -105,6 +105,17 @@ const checks = {
     await app.quit('close');
   },
 
+  async 'closing waits for images that are still being added'() {
+    const profile = path.join(root, 'upload');
+    let app = await open(profile);
+    await app.page.evaluate(addDeck('upload', 'Upload'));
+    await app.page.evaluate(`(async () => { const c = document.createElement('canvas'); c.width = 63; c.height = 88; const blob = await new Promise(r => c.toBlob(r)); const set = store.set; store.set = async (...args) => { await sleep(500); return set.apply(store, args); }; uploadImages([1, 2, 3].map(n => new File([blob], n + '.png', { type: 'image/png' }))); })()`);
+    await app.quit('close');
+    app = await open(profile);
+    assert.equal(await app.page.evaluate("S.decks[0].entries.length"), 3);
+    await app.quit('close');
+  },
+
   async 'closing asks first when the last change could not be saved'() {
     const app = await open(path.join(root, 'failed'));
     await app.page.evaluate(addDeck('risk', 'At risk'));

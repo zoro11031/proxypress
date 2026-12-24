@@ -5822,7 +5822,12 @@ function promptUploadedMatches(entries, at = 0) {
   const e=entries[at];if(!e || !deck().entries.includes(e))return;
   openCardMatch(e,undefined,0,{upload:true,position:entries.length>1?`${at+1} of ${entries.length}`:'',next:()=>promptUploadedMatches(entries,at+1),remaining:entries.length-at-1});
 }
+let uploadsRunning = 0;
 async function uploadImages(files) {
+  uploadsRunning++;
+  try { await addUploadedImages(files); } finally { uploadsRunning--; }
+}
+async function addUploadedImages(files) {
   const d = deck(), added = []; let n = 0;
   for (const f of files) {
     if (!f.type.startsWith('image/')) continue;
@@ -19185,6 +19190,8 @@ function connectDesktop() {
     // Runs before the window closes or reloads. Leaving a field commits what was typed in it.
     flush: async () => {
       document.activeElement?.blur?.();
+      // Imports save once at the end. If one outlasts the shell's wait, the shell asks.
+      while (uploadsRunning || $('#busy').classList.contains('on')) await sleep(50);
       if (saveTimer) save(true);
       try { await saveQueue; return true; } catch { return false; }
     }

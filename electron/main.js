@@ -358,7 +358,7 @@ function runDesktop() {
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning',
       message: 'Your latest changes may not be saved.',
-      detail: 'Proxy Press could not confirm that they were written to disk.',
+      detail: 'Proxy Press is still working, or could not write them to disk.',
       buttons: ['Go back', action],
       defaultId: 0,
       cancelId: 0
