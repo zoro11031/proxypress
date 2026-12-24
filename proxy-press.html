@@ -14475,6 +14475,73 @@ function buildPrintJob() {
   const slots = buildSlots(project, settings), L = layout(settings), printer = S.printer, calibration = getCalibrationStatus(settings, project);
   return {key, settings, project, printer, calibration, layout:L, slots, sheets:paginate(slots,L.per).map((slots,index)=>({index,slots})), hasBacks:slots.some(slot=>slot.back)};
 }
+// Color adjustment and JPEG encoding are most of the time an export takes, at up to
+// 12 million pixels a card. Workers run the same color code as the preview, several
+// cards at once, and leave the page responsive. Drawing stays on the page because it
+// needs the decoded artwork. Without workers, each card is encoded on the page.
+const PRINT_WORKER_LIMIT = 4;
+function printWorkerSource() {
+  return `const SHADOW_PEAK = ${SHADOW_PEAK};
+${[shadowCurve, hslToRgb01, hasPrintColors, applyPrintColorsToData].join('\n')}
+onmessage = async ({data:{id, buffer, width, height, settings, sharedCardback, quality}}) => {
+  try {
+    const image = new ImageData(new Uint8ClampedArray(buffer), width, height);
+    applyPrintColorsToData(image.data, settings, {sharedCardback});
+    const canvas = new OffscreenCanvas(width, height);
+    canvas.getContext('2d', {willReadFrequently:true}).putImageData(image, 0, 0);
+    const jpeg = await (await canvas.convertToBlob({type:'image/jpeg', quality})).arrayBuffer();
+    postMessage({id, jpeg}, [jpeg]);
+  } catch (error) { postMessage({id, error:String(error?.message || error)}); }
+};`;
+}
+function printFaceEncoder(s) {
+  const quality = s.jpeg/100, idle = [], waiting = [], pending = new Map(), workers = [];
+  let usable = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined', source = null, nextId = 0;
+  const limit = usable ? Math.max(1, Math.min(PRINT_WORKER_LIMIT, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+  const onPage = async (face, rot, back, sharedBack) => (await renderFace(face, s.dpi, true, rot, s, back, sharedBack)).toDataURL('image/jpeg', quality);
+  const settle = (id, result) => { const done = pending.get(id); pending.delete(id); done?.(result); };
+  const stop = () => {
+    usable = false;
+    for (const worker of workers.splice(0)) worker.terminate();
+    if (source) { URL.revokeObjectURL(source); source = null; }
+    for (const id of [...pending.keys()]) settle(id, null);
+    for (const next of waiting.splice(0)) next(null);
+  };
+  // A free worker, a new one while under the limit, or the next to finish.
+  const takeWorker = () => {
+    if (idle.length) return idle.pop();
+    if (workers.length >= limit) return new Promise(resolve => waiting.push(resolve));
+    try {
+      source ||= URL.createObjectURL(new Blob([printWorkerSource()], {type:'text/javascript'}));
+      const worker = new Worker(source);
+      worker.onmessage = ({data}) => settle(data.id, data.jpeg ? new Uint8Array(data.jpeg) : null);
+      worker.onerror = event => { event.preventDefault(); stop(); };
+      workers.push(worker);
+      return worker;
+    } catch { stop(); return null; }
+  };
+  const freeWorker = worker => { if (!usable) return; const next = waiting.shift(); if (next) next(worker); else idle.push(worker); };
+  return {
+    limit, stop,
+    async encode(face, rot, back, sharedBack = false) {
+      const worker = usable ? await takeWorker() : null;
+      if (!worker) return onPage(face, rot, back, sharedBack);
+      let jpeg = null;
+      try {
+        const neutral = {...s, brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0};
+        const canvas = await renderFace(face, s.dpi, true, rot, neutral, back, sharedBack), {width, height} = canvas;
+        const {buffer} = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+        canvas.width = canvas.height = 0;
+        if (usable) jpeg = await new Promise(resolve => {
+          const id = nextId++;
+          pending.set(id, resolve);
+          worker.postMessage({id, buffer, width, height, settings:s, sharedCardback:sharedBack, quality}, [buffer]);
+        });
+      } finally { freeWorker(worker); }
+      return jpeg || onPage(face, rot, back, sharedBack);
+    }
+  };
+}
 async function exportPDF(skipWizard = true, withCut = false) {
   if (!skipWizard) { switchTab('guide'); return; }
   const job = buildPrintJob(), release = retainImageKeys(printDeckKeys(job.project,job.settings));
@@ -14542,14 +14609,26 @@ async function exportPrintJob(job, withCut = false) {
   }
   let done = false;
   busy(true, 'Preparing cards…');
+  const encoder = printFaceEncoder(s);
   try {
     const doc = newDoc(L), cache = new Map(); let rendered = 0, first = true;
     const regInk = regInkBoxes(regMarks(L,s));
-    const renderedFace = async (face, rot, back, sharedBack = false) => {
+    const renderedFace = (face, rot, back, sharedBack = false) => {
       const key = artworkKey(face) + '|' + rot + '|' + back + '|' + (sharedBack ? 'cb' : '');
-      if (!cache.has(key)) cache.set(key, {alias:'c' + cache.size, data:(await renderFace(face, s.dpi, true, rot, s, back, sharedBack)).toDataURL('image/jpeg', s.jpeg/100)});
+      if (!cache.has(key)) {
+        const alias = 'c' + cache.size, ready = encoder.encode(face, rot, back, sharedBack).then(data=>({alias, data}));
+        ready.catch(() => {});
+        cache.set(key, ready);
+      }
       return cache.get(key);
     };
+    // Keep every worker busy: start the cards ahead of the one being placed.
+    const upcoming = [];
+    for (const page of pages) for (const back of sidePass) for (const slot of page) {
+      const face = back ? slot.back : slot.front;
+      if (face) upcoming.push([face, faceRot(L, back), back, isSharedBackSlot(slot, back)]);
+    }
+    const renderAhead = at => { for (const next of upcoming.slice(at, at + encoder.limit + 1)) renderedFace(...next); };
     const addFace = async (face, x, y, w, h, rot, back, sharedBack = false) => {
       const c = await renderedFace(face, rot, back, sharedBack);
       doc.addImage(c.data, 'JPEG', x, y, w, h, c.alias, 'NONE');
@@ -14561,7 +14640,6 @@ async function exportPrintJob(job, withCut = false) {
         first = false;
         const T = makeT(L, back, s);
         const turned = backTurn(doc, L, true, back, s);
-        for (const slot of page) { const face = back ? slot.back : slot.front; if (face) await renderedFace(face, faceRot(L, back), back, isSharedBackSlot(slot, back)); }
         const glines = back ? [] : guideLines(L, page, s);
         const underLines = glines.filter(l => !l[6]), overLines = glines.filter(l => l[6]);
         if (!back && underLines.length) {
@@ -14576,6 +14654,7 @@ async function exportPrintJob(job, withCut = false) {
           const side = hasBacks ? (back ? ' (back)' : ' (front)') : '';
           busyProgress(rendered / (totalFaces || 1), `Preparing card ${cardNum} of ${totalCards}${side}…`);
           const p = slotPos(L, i, back, s);
+          renderAhead(rendered - 1);
           await addFace(face, T.x(p.x), T.y(p.y), T.w(L.sw), T.h(L.sh), faceRot(L, back), back, isSharedBackSlot(page[i], back));
           await sleep(0);
         }
@@ -14619,7 +14698,7 @@ async function exportPrintJob(job, withCut = false) {
   } catch (e) {
     console.error(e);
     toast('Export failed: ' + e.message, 8000);
-  }
+  } finally { encoder.stop(); }
   busy(false);
   if (done) showPostExportInstructions(pages.length, withCut);
 }

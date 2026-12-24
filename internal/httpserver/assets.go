@@ -174,6 +174,8 @@ func (am *AssetManager) PageCSP(pageBytes []byte) string {
 	return strings.Join([]string{
 		"default-src 'self'",
 		"script-src 'self' " + strings.Join(hashes, " "),
+		// PDF export builds its image workers from functions in the page.
+		"worker-src blob:",
 		"style-src 'self' 'unsafe-inline'",
 		"font-src 'self'",
 		"img-src 'self' data: blob: https://cards.scryfall.io https://svgs.scryfall.io https://img.mpcautofill.com https://cdn.mpcautofill.com",
