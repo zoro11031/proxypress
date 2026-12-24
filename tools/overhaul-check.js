@@ -39,6 +39,7 @@ const core=[
   ['backup-merge','backup-merge-probe.js'],
   ['deck-data','deck-data-probe.js'],
   ['account-sync','account-sync-probe.js'],
+  ['workspace-switch','workspace-switch-probe.js'],
   ['calibration','calibration-provenance-probe.js'],
   ['registration','occupied-registration-probe.js'],
   ['copy-selection','selection-probe.js'],
