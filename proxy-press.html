@@ -4201,10 +4201,13 @@ function layout(s = S.settings) {
   if (key === _layoutCacheKey && _layoutCacheVal) return {..._layoutCacheVal};
   let [W, H] = s.pageSize === 'custom' ? [+s.pageW, +s.pageH] : PAGE_SIZES[s.pageSize];
   if (s.orientation === 'landscape') [W, H] = [H, W];
+  // Cards that fill the space exactly can divide to 2.9999999999999996, so allow
+  // for the rounding before flooring or a whole row or column is lost.
+  const count = (room, size) => Math.max(1, Math.floor((room - 2*s.margin + s.gap) / (size + s.gap) + 1e-9));
   const fit = (cw, ch) => {
     const sw = cw + 2*s.bleed, sh = ch + 2*s.bleed;
-    const cols = s.cols > 0 ? s.cols : Math.max(1, Math.floor((W - 2*s.margin + s.gap) / (sw + s.gap)));
-    const rows = s.rows > 0 ? s.rows : Math.max(1, Math.floor((H - 2*s.margin + s.gap) / (sh + s.gap)));
+    const cols = s.cols > 0 ? s.cols : count(W, sw);
+    const rows = s.rows > 0 ? s.rows : count(H, sh);
     const gw = cols*sw + (cols-1)*s.gap, gh = rows*sh + (rows-1)*s.gap, edge = 2*Math.min(s.margin, 3);
     return {cw, ch, sw, sh, cols, rows, per:cols*rows, gw, gh, fits: gw <= W - edge + 0.01 && gh <= H - edge + 0.01};
   };
