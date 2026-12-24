@@ -27,6 +27,12 @@ Choose **Add cards** to paste a decklist, import a Moxfield or Archidekt link, o
 2. When the line above the sheet says it is ready, choose **Download PDF**. Its menu has one-sheet PDFs, the deck file and the print instructions.
 3. Print at **Actual size / 100%**.
 
+### Print only new cards
+
+After a download, choose **Mark as printed** once the sheets come out well. When you change the deck later, switch to **Not printed** above the sheet: only cards you added, extra copies and cards with new artwork are laid out, and the PDF and cut files match. **Replace from decklist** keeps the marks and artwork of cards that stay in the deck. A card's menu marks single cards, and the deck menu marks or clears the whole deck. Orders always include every card.
+
+### Align the backs
+
 If the backs are off-center, use **Align → Align front and back…**. Its double-sided test prints your real layout on both sides with five pin points on every card. Push a pin through each point from the front and read where the hole lands on the 1 mm grid behind it, or scan page 2 against black paper and let Proxy Press read every hole. The holes are read, not light through the card, so it works on thick black-core stock; print it on the stock you will use, because the back drifts differently on card than on paper. One point corrects the back's offset; points on cards far apart also correct its angle and size. A scan reads a back up to about 8 mm off in one pass. The front is never changed. On Card Maker templates the wizard also shows the result as `offset_pdf.py --x_offset/--y_offset/--angle` values and takes Card Maker's own saved offset (`offset_data.json`).
 
 ### Silhouette cutters
