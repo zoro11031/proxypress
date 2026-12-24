@@ -10772,7 +10772,12 @@ function openHelp() {
       <dt><kbd>${mod}</kbd>+<kbd>B</kbd></dt><dd>Show or hide the card list</dd>
       <dt><kbd>${mod}</kbd>+<kbd>\\</kbd></dt><dd>Show or hide the settings panel</dd>
       <dt><kbd>${mod}</kbd>+<kbd>Enter</kbd></dt><dd>Add the pasted decklist</dd>
-    </dl>
+${window.proxyPressDesktop ? `      <dt><kbd>${mod}</kbd>+<kbd>O</kbd></dt><dd>Open a deck file or list</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>S</kbd></dt><dd>Save a deck file</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>P</kbd></dt><dd>Download for printing</dd>
+      <dt><kbd>${mod}</kbd>+<kbd>+</kbd>/<kbd>−</kbd></dt><dd>Larger or smaller interface</dd>
+      <dt><kbd>Alt</kbd></dt><dd>Show the menu bar</dd>
+` : ''}    </dl>
     <label class="check" style="margin-top:10px"><input type="checkbox" id="toggleSingleKeyShortcuts"${singleKeyShortcutsEnabled() ? ' checked' : ''}> Enable single-key shortcuts (F, B, O, G, [, ], A, /, ?)</label></section>`;
   openModal(`<div class="hd"><b>Help</b><button data-close>Close</button></div>
     <div class="bd help">${order ? ordering + print : print + ordering}${keys}</div>`);
@@ -19143,7 +19148,9 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', async e => {
   e.preventDefault(); dragDepth = 0; $('#drop').classList.remove('on');
   if (e.dataTransfer?.types?.includes(CARD_DRAG_MIME)) return;
-  const files = [...(e.dataTransfer?.files || [])];
+  await openFiles([...(e.dataTransfer?.files || [])]);
+});
+async function openFiles(files) {
   const shared = files.find(f => /\.json$/i.test(f.name));
   if (shared) return openPrintDeckFile(shared);
   const xmls = files.filter(f => /\.xml$/i.test(f.name));
@@ -19152,7 +19159,37 @@ addEventListener('drop', async e => {
   if (txt) { $('#listIn').value = await txt.text(); importList($('#listIn').value, false); }
   const imgs = files.filter(f => f.type.startsWith('image/'));
   if (imgs.length) uploadImages(imgs);
-});
+}
+
+/* ---------- desktop app ---------- */
+// Present only in the installed app, where electron/preload.js provides the bridge.
+function connectDesktop() {
+  const shell = window.proxyPressDesktop;
+  if (!shell) return;
+  const press = (button, blocked) => button.disabled ? toast(blocked) : button.click();
+  const commands = {
+    open: () => $('#filePrintDeck').click(),
+    'save-file': () => press($('#btnShare'), 'Add cards before saving a deck file.'),
+    export: () => press($('#btnExport'), 'Add cards before downloading.'),
+    help: () => $('#btnHelp').click()
+  };
+  shell.connect({
+    command: name => {
+      if ($('#busy').classList.contains('on')) return;
+      if ($('#overlay').classList.contains('on')) return toast('Close this dialog first.');
+      commands[name]?.();
+    },
+    openFiles: files => openFiles(files.map(f => new File([f.data], f.name, {type:f.type}))),
+    notice: message => toast(message, 9000),
+    saved: file => toast(`Saved ${file.name}`, 8000, {label:file.opens ? 'Open PDF' : 'Show in folder', fn:() => shell.showSaved(file.id)}),
+    // Runs before the window closes or reloads. Leaving a field commits what was typed in it.
+    flush: async () => {
+      document.activeElement?.blur?.();
+      if (saveTimer) save(true);
+      try { await saveQueue; return true; } catch { return false; }
+    }
+  });
+}
 
 function bestCutBleed() {
   const s = S.settings, cur = s.bleed, curM = s.margin;
@@ -19551,6 +19588,7 @@ function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); render
   renderAll();
   renderAccountUi();
   if (SHARE_TOKEN) await openServerDeck(SHARE_TOKEN);
+  connectDesktop();
   (window.requestIdleCallback || (cb => setTimeout(cb, 1000)))(precacheStaples);
 })();
 </script>
