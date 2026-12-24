@@ -39,9 +39,9 @@
     check('Header stays pinned above scrolling tab body', $('.settings-panel-hdr').getBoundingClientRect().bottom <= $('.settings-pages-wrap').getBoundingClientRect().top + 1);
     check('Tabbed inspector shows active tab and hides inactive tabs', visible($('#settingsPage-layout')) && !visible($('#settingsPage-printer')) && !visible($('#settingsPage-alignment')) && !visible($('#settingsPage-color')));
     check('Pinned summary footer stays visible across tabs', visible($('#inspectorFoot')) && $('#footPrimary').textContent.length > 0);
-    check('Preset save has an explicit button and foot save state', !!$('#btnSavePreset') && visible($('#footSaveState')) && $('#footSaveState').textContent === 'Saved');
+    check('Preset save has an explicit button and foot save state', !!$('#btnSavePreset') && visible($('#footSaveState')) && $('#footSaveState').textContent === 'Settings saved');
     $('#btnSavePreset').click();
-    check('Saving preset exposes the live save state', $('#footSaveState').textContent === 'Saving…' || $('#footSaveState').textContent === 'Saved');
+    check('Saving preset exposes the live save state', $('#footSaveState').textContent === 'Saving…' || $('#footSaveState').textContent === 'Settings saved');
     $('#tabNav-color').click();
     check('Clicking Color tab reveals Color controls and hides Sheet', visible($('#settingsPage-color')) && !visible($('#settingsPage-layout')));
     $('#tabNav-layout').click();

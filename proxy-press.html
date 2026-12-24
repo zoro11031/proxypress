@@ -2095,7 +2095,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
         </div>
       </details>
     </div>
-    <button type="button" id="btnSaveTempDeck" title="Save this temporary session as a deck" hidden>Save deck</button>
+    <button type="button" id="btnSaveTempDeck" title="Save these cards as a deck" hidden>Save deck</button>
     <span id="saveStatus" class="is-saved" role="status" hidden>Saved</span><button id="retrySave" hidden>Retry save</button>
   </div>
   <div class="hzone hzone-act">
@@ -2895,7 +2895,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
       <div class="foot-row"><b id="footPrimary">Letter · 8 per sheet</b><span id="footAlign" class="foot-align">Not adjusted</span></div>
       <div class="foot-bottom">
         <div class="foot-chips" id="footSecondary">Single-sided · Standard · 300 DPI</div>
-        <span class="foot-save" id="footSaveState">Saved</span>
+        <span class="foot-save" id="footSaveState">Settings saved</span>
       </div>
     </div>
   </section>
@@ -3210,6 +3210,7 @@ const TEMP_DECK_ID = '__temp__';
 const TEMP_ORPHANS_KEY = 'pp_temp_orphans';
 const S = { decks:[], deckId:null, tempDeck:null, lastSavedDeckId:null, settings:{...DEFAULTS}, presets:[], activePreset:null, calibrationProfileId:null, calibrationProfiles:[], zoom:2.4, zoomMode:'fit', showBacks:false, orderShowBacks:false, foilColorDefaults:null, standardColorDefaults:null };
 const isTempDeck = (d = deck()) => !!(d && (d.temp || d.id === TEMP_DECK_ID) && !S.decks.some(x => x.id === d.id));
+const hasQuickCards = d => !!(d && Array.isArray(d.entries) && (d.entries.length || d.cardback));
 const allDecks = () => S.tempDeck ? [...S.decks, S.tempDeck] : S.decks;
 const deck = () => {
   if (S.deckId === TEMP_DECK_ID) {
@@ -3228,7 +3229,7 @@ function noteTempImageKey(key) {
 function syncSaveStatus(state = 'saved') {
   const el = $('#saveStatus'), picker = $('#deckPicker'), pickerBtn = $('#deckPickerBtn'), footSave = $('#footSaveState');
   if (footSave) {
-    footSave.textContent = state === 'saving' ? 'Saving…' : state === 'failed' ? 'Save failed' : 'Saved';
+    footSave.textContent = state === 'saving' ? 'Saving…' : state === 'failed' ? 'Save failed' : 'Settings saved';
     footSave.classList.toggle('is-saving', state === 'saving');
     footSave.classList.toggle('is-failed', state === 'failed');
   }
@@ -3236,16 +3237,16 @@ function syncSaveStatus(state = 'saved') {
   if (isTempDeck()) {
     const hasCards = !!deck()?.entries.length;
     el.textContent = '';
-    el.title = 'Quick print: temporary session; print settings stay saved';
+    el.title = 'Quick print: cards stay in this browser until you discard them';
     el.classList.toggle('is-temp', hasCards);
     el.classList.remove('is-saved', 'is-failed');
     el.hidden = true;
     picker?.classList.toggle('is-temp', hasCards);
     picker?.classList.remove('is-failed');
     if (pickerBtn) {
-      const label = hasCards ? 'Quick print (unsaved). Switch or manage decks' : 'Switch or manage decks';
+      const label = hasCards ? 'Quick print (not saved as a deck). Switch or manage decks' : 'Switch or manage decks';
       pickerBtn.setAttribute('aria-label', label);
-      pickerBtn.title = hasCards ? 'Quick print (unsaved session)' : 'Switch or manage decks';
+      pickerBtn.title = hasCards ? 'Quick print (not saved as a deck)' : 'Switch or manage decks';
     }
     $('#retrySave').hidden = true;
     const saveBtn = $('#btnSaveTempDeck');
@@ -3275,6 +3276,12 @@ function syncSaveStatus(state = 'saved') {
   }
 }
 
+async function storedQuickImageKeys() {
+  const names = (await store.keys('kv')).filter(k => /(^|:)quick$/.test(k));
+  const decks = await Promise.all(names.map(k => store.get('kv', k)));
+  return new Set(collectWorkspaceImageKeys(decks.filter(hasQuickCards)));
+}
+
 let saveTimer, saveGeneration = 0, saveQueue = Promise.resolve();
 function save(immediate = false) {
   rememberProjectSetup();
@@ -3283,6 +3290,7 @@ function save(immediate = false) {
   const persistedDeckId = isTempDeck() ? (S.decks.some(x => x.id === S.lastSavedDeckId) ? S.lastSavedDeckId : S.decks[0]?.id || null) : S.deckId;
   const captureSnapshot = () => structuredClone([
     [kvKey('decks'), S.decks],
+    [kvKey('quick'), hasQuickCards(S.tempDeck) ? S.tempDeck : null],
     [kvKey('ui'), {deckId:persistedDeckId, settings:S.settings, setup:S.setup, activePreset:S.activePreset, lastCalibrationState:d?.calibrationState ? structuredClone(d.calibrationState) : null, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:!!S.settings.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}],
     [kvKey('presets'), S.presets],
     ...(accountStoreId() != null && !ACC.suppressSync ? [[kvKey('sync'), {dirty:true, revision:ACC.revision}]] : [])
@@ -3308,8 +3316,8 @@ function save(immediate = false) {
 
 $('#retrySave').onclick=()=>save();
 async function load(opts = {}) {
-  const [decks, presets, ui, cachedAssets, mpcC, cc] = await Promise.all([
-    store.get('kv', kvKey('decks')), store.get('kv', kvKey('presets')), store.get('kv', kvKey('ui')),
+  const [decks, presets, ui, quick, cachedAssets, mpcC, cc] = await Promise.all([
+    store.get('kv', kvKey('decks')), store.get('kv', kvKey('presets')), store.get('kv', kvKey('ui')), store.get('kv', kvKey('quick')),
     opts.reloadOnly ? null : store.get('kv', 'server_assets'),
     opts.reloadOnly ? null : store.get('kv', 'mpc_cache'),
     opts.reloadOnly ? null : store.get('kv', 'card_cache')
@@ -3368,6 +3376,14 @@ async function load(opts = {}) {
     printSettings: startSettings,
     orderSettings: startMpc
   };
+  // Quick print cards stay until they are discarded or saved as a deck.
+  if (hasQuickCards(quick)) {
+    S.tempDeck = {
+      ...quick, id: TEMP_DECK_ID, name: 'Quick print', temp: true,
+      printSettings: applyStockDefaults(cleanSettings(quick.printSettings || startSettings)),
+      orderSettings: cleanOrderSettings(quick.orderSettings || startMpc)
+    };
+  }
   if (opts.openSavedDeck && S.lastSavedDeckId && refDeck) {
     S.deckId = S.lastSavedDeckId;
     S.settings = applyStockDefaults(cleanSettings(refDeck.printSettings || ui?.settings || S.settings));
@@ -3375,8 +3391,9 @@ async function load(opts = {}) {
     S.activePreset = refDeck.activePreset ?? S.activePreset ?? null;
   } else {
     S.deckId = TEMP_DECK_ID;
-    S.settings = applyStockDefaults(cleanSettings(startSettings));
-    Object.assign(S.mpc, startMpc);
+    S.settings = applyStockDefaults(cleanSettings(S.tempDeck.printSettings));
+    Object.assign(S.mpc, S.tempDeck.orderSettings);
+    S.activePreset = S.tempDeck.activePreset ?? null;
   }
   const storedSetup = cleanSetup(ui?.setup);
   S.setup = storedSetup || migrateSetup();
@@ -3393,8 +3410,12 @@ async function load(opts = {}) {
     try {
       const orphans = JSON.parse(localStorage.getItem(TEMP_ORPHANS_KEY) || '[]');
       if (Array.isArray(orphans) && orphans.length) {
-        localStorage.removeItem(TEMP_ORPHANS_KEY);
-        for (const key of orphans) removeImageIfUnused(key).catch(() => {});
+        // Images still in a kept Quick print, signed in or out, stay on the list for a later start.
+        const kept = await storedQuickImageKeys();
+        const held = orphans.filter(key => kept.has(key));
+        if (held.length) localStorage.setItem(TEMP_ORPHANS_KEY, JSON.stringify(held));
+        else localStorage.removeItem(TEMP_ORPHANS_KEY);
+        for (const key of orphans) if (!kept.has(key)) removeImageIfUnused(key).catch(() => {});
       }
     } catch {}
   }
@@ -7665,6 +7686,7 @@ function discardQuickPrint(switchOut = true) {
         S.tempDeck = tempUndo;
         tempUndo = null;
         activateDeck(TEMP_DECK_ID);
+        save();
         renderAll();
         drawPreview();
       }
@@ -7784,7 +7806,7 @@ function renderDeckPicker() {
 
   const quickSlot = $('#dpQuickSlot');
   if (quickSlot) {
-    const quickMeta = tempCount ? `${tempCount} card${tempCount === 1 ? '' : 's'} · unsaved` : 'Not saved · clears on reload';
+    const quickMeta = tempCount ? `${tempCount} card${tempCount === 1 ? '' : 's'} · kept until you discard` : 'Cards stay until you discard them';
     quickSlot.innerHTML = `<div class="dp-row is-quick ${temp ? 'on' : ''}">
       <button type="button" class="dp-row-main" data-dp-pick="${TEMP_DECK_ID}" aria-current="${temp ? 'true' : 'false'}">
         <span class="dp-row-title">Quick print</span>
@@ -13953,7 +13975,7 @@ function emptyWorkspaceHtml(order = false) {
   </div>` : '';
   return `<div class="empty">
     <h2>${order ? 'No cards to order yet' : temp ? 'Quick print' : 'No cards to preview yet'}</h2>
-    <p class="hint">${order ? 'Search a card, paste a decklist, or drop card images anywhere on this window.' : temp ? 'Cards on this sheet are not saved. Add cards to start, or open a saved deck.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
+    <p class="hint">${order ? 'Search a card, paste a decklist, or drop card images anywhere on this window.' : temp ? 'Add cards to start, or open a saved deck. Cards stay here until you discard them.' : 'Search a card, paste a decklist, or drop card images anywhere on this window.'}</p>
     <button class="primary empty-add" data-start="paste">Add cards</button>
     <div class="empty-shortcuts">
       <button type="button" data-start="file">Import file…</button>
@@ -17485,6 +17507,12 @@ async function openPrintDeckFile(file, {fromBackup = false} = {}) {
 $('#backupOut').onclick = async () => {
   busy(true, 'Packing backup…');
   const snapshot = structuredClone({decks:S.decks,presets:S.presets,settings:S.settings,setup:S.setup,printer:S.printer,mpc:S.mpc,ccFonts:S.ccFonts,ccFontNames:S.ccFontNames,frameSets:S.frameSets,calibrationProfiles:S.calibrationProfiles,foilColorDefaults:S.foilColorDefaults,standardColorDefaults:S.standardColorDefaults});
+  // Quick print cards come back as an ordinary deck.
+  if (S.tempDeck?.entries.length) {
+    rememberProjectSetup();
+    const {temp, ...quick} = structuredClone(S.tempDeck);
+    snapshot.decks.push({...quick, id:uid()});
+  }
   const active = snapshot.decks.find(d=>d.id===S.deckId); if (active) { active.printSettings = {...snapshot.settings}; active.orderSettings = {stock:S.mpc.stock,foil:S.mpc.foil}; }
   const required = [...snapshot.decks.flatMap(d=>printDeckKeys(d,d.printSettings || snapshot.settings)),...snapshot.presets.map(p=>p.settings?.backImage),...Object.values(snapshot.ccFonts || {}),...(snapshot.frameSets || []).flatMap(f=>Object.values(f.images || {}))];
   const release = retainImageKeys(required);
@@ -17710,11 +17738,11 @@ function collectWorkspaceImageKeys(decks, settings, presets, ccFonts, frameSets)
 
 async function refreshProtectedGuestImageKeys() {
   if (!ACC.user) { protectedGuestImageKeys.clear(); return; }
-  const [gDecks, gPresets, gUi] = await Promise.all([
-    store.get('kv', 'decks'), store.get('kv', 'presets'), store.get('kv', 'ui')
+  const [gDecks, gPresets, gUi, gQuick] = await Promise.all([
+    store.get('kv', 'decks'), store.get('kv', 'presets'), store.get('kv', 'ui'), store.get('kv', 'quick')
   ]);
   protectedGuestImageKeys = new Set(collectWorkspaceImageKeys(
-    gDecks, gUi?.settings, gPresets, gUi?.ccFonts, gUi?.frameSets
+    [...(Array.isArray(gDecks) ? gDecks : []), ...(hasQuickCards(gQuick) ? [gQuick] : [])], gUi?.settings, gPresets, gUi?.ccFonts, gUi?.frameSets
   ));
 }
 
@@ -18146,6 +18174,7 @@ function summarizeLocalSettings(mig) {
 }
 
 async function readLocalMigrationSource(extraTempDeck = null) {
+  extraTempDeck ||= await store.get('kv', 'quick');
   const [gDecks, gPresets, gUi] = await Promise.all([
     store.get('kv', 'decks'), store.get('kv', 'presets'), store.get('kv', 'ui')
   ]);
@@ -18163,7 +18192,7 @@ async function readLocalMigrationSource(extraTempDeck = null) {
     decks.unshift({
       raw: structuredClone({...extraTempDeck, id: uid(), temp: false, name: 'Quick print deck'}),
       id: '__quick_print__',
-      name: 'Quick print (unsaved)',
+      name: 'Quick print',
       cards: extraTempDeck.entries.reduce((n, e) => n + (Math.max(0, Math.floor(+e?.qty) || 0)), 0),
       alreadyInAccount: false,
       isQuickPrint: true,
@@ -18325,9 +18354,12 @@ async function runLocalMigration(mig, {selectedIds, includeSettings, clearLocal}
     if (ACC.user) rememberUi('account.migDismissed.' + ACC.user.id, true);
     pendingQuickPrintMigration = null;
 
-    if (clearLocal) {
+    // Imported Quick print cards are now an account deck, so they are not offered again.
+    const quickImported = picked.some(item => item.isQuickPrint);
+    if (clearLocal || quickImported) {
       const oldGuestKeys = [...protectedGuestImageKeys];
-      await Promise.all([store.del('kv', 'decks'), store.del('kv', 'ui'), store.del('kv', 'presets')]);
+      await store.del('kv', 'quick');
+      if (clearLocal) await Promise.all([store.del('kv', 'decks'), store.del('kv', 'ui'), store.del('kv', 'presets')]);
       await refreshProtectedGuestImageKeys();
       for (const k of oldGuestKeys) removeImageIfUnused(k).catch(() => {});
     }
@@ -18466,7 +18498,7 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
     submitBtn.disabled = true;
     // Save any active guest changes before switching namespaces so migration sees them.
     if (!ACC.user) {
-      pendingQuickPrintMigration = S.tempDeck?.entries?.length ? structuredClone(S.tempDeck) : null;
+      pendingQuickPrintMigration = accountStoreId() == null && S.tempDeck?.entries?.length ? structuredClone(S.tempDeck) : null;
       save(true);
       await saveQueue.catch(() => {});
     }
@@ -18658,7 +18690,7 @@ async function signOutAccount({all = false} = {}) {
     if (!ok || !ACC.user) return;
   }
   const oldUserId = ACC.user.id;
-  const oldKeys = collectWorkspaceImageKeys(S.decks, S.settings, S.presets, S.ccFonts, S.frameSets);
+  const oldKeys = collectWorkspaceImageKeys(allDecks(), S.settings, S.presets, S.ccFonts, S.frameSets);
   try { await accountRequest('/account/logout', {all}); } catch {}
   clearTimeout(accountSyncTimer);
   ACC.user = null; ACC.remember = false; ACC.expires = null; ACC.revision = 0; ACC.updated = null;
@@ -18667,6 +18699,7 @@ async function signOutAccount({all = false} = {}) {
   // Remove cached private account state from this browser on explicit sign-out.
   await Promise.all([
     store.del('kv', `acct:${oldUserId}:decks`),
+    store.del('kv', `acct:${oldUserId}:quick`),
     store.del('kv', `acct:${oldUserId}:ui`),
     store.del('kv', `acct:${oldUserId}:presets`),
     store.del('kv', `acct:${oldUserId}:sync`)

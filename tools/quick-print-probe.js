@@ -45,7 +45,7 @@
     check('empty Quick print shows recent saved deck shortcut on canvas', !!$('[data-open-deck]') && $('#pages').textContent.includes('Configured Deck'));
 
     // 4. Add temporary cards & tweak print settings in Quick print, then simulate reload (await load()):
-    //    print settings stay saved, temporary cards are cleared, and S.decks stays untouched!
+    //    the cards and print settings both stay, and S.decks stays untouched!
     deck().entries.push({uid:uid(), name:'Quick Proxy', qty:3, faces:[{name:'Quick Proxy', custom:key}]});
     S.settings.midtones = 128;
     save(true); await saveQueue; renderAll();
@@ -54,9 +54,24 @@
     check('durable decks never include Quick print', !storedDecks.some(d => d.id === TEMP_DECK_ID));
 
     await load(); renderAll();
-    check('reload opens in Quick print with cards cleared', isTempDeck() && deck().entries.length === 0);
+    check('reload opens in Quick print with its cards kept', isTempDeck() && deck().entries.length === 1 && deck().entries[0].name === 'Quick Proxy' && deck().entries[0].qty === 3);
+    check('the kept card still has its uploaded art', !!(await store.get('images', key)));
     check('reload preserves print settings changed in Quick print', S.settings.midtones === 128 && S.settings.stock === 'foil' && S.settings.silhouette === true && S.printer === 'mf753');
     check('saved deck remains intact after reload', S.decks.some(d => d.id === cfgDeck.id && d.name === 'Configured Deck'));
+
+    // 4b. Only Discard clears the cards, its Undo survives a reload, and the other account space's cards keep their art.
+    const quickKey = await storeImage(await (await store.get('images', key)).slice()), otherKey = await storeImage(await (await store.get('images', key)).slice());
+    deck().entries.push({uid:uid(), name:'Second Proxy', qty:1, faces:[{name:'Second Proxy', custom:quickKey}]});
+    await store.set('kv', 'acct:77:quick', {id:TEMP_DECK_ID, entries:[{uid:uid(), name:'Other', qty:1, faces:[{name:'Other', custom:otherKey}]}]});
+    save(true); await saveQueue; await load(); await sleep(200);
+    check('images in a kept Quick print survive startup cleanup', !!(await store.get('images', quickKey)) && !!(await store.get('images', otherKey)));
+    await store.del('kv', 'acct:77:quick');
+    discardQuickPrint(false); save(true); await saveQueue;
+    check('Discard clears the stored cards', !(await store.get('kv', 'quick')));
+    $('#toastAction').click(); save(true); await saveQueue; await load();
+    check('Undo after Discard is stored too', deck().entries.length === 2);
+    discardQuickPrint(false); save(true); await saveQueue; await load(); renderAll();
+    check('discarded cards stay gone after a reload', isTempDeck() && deck().entries.length === 0);
 
     // 5. Manage saved decks directly inside the Deck Picker without switching into them (Rename, Copy, Delete + Undo).
     $('#deckPicker').open = true;
