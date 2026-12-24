@@ -23,6 +23,8 @@ jobs:
           go test -race -count=1 ./...
           go build -o "$RUNNER_TEMP/proxypress-server" ./cmd/proxypress-server
           echo "PROXYPRESS_SERVER_CMD=$RUNNER_TEMP/proxypress-server" >> "$GITHUB_ENV"
+      - name: Silhouette print-and-cut bundle
+        run: node tools/cameo-bundle-check.js
       - name: Use the runner's Chrome for browser checks
         shell: bash
         run: |
