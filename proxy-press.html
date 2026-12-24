@@ -17484,6 +17484,12 @@ async function openPrintDeckFile(file, {fromBackup = false} = {}) {
 $('#backupOut').onclick = async () => {
   busy(true, 'Packing backup…');
   const snapshot = structuredClone({decks:S.decks,presets:S.presets,settings:S.settings,setup:S.setup,printer:S.printer,mpc:S.mpc,ccFonts:S.ccFonts,ccFontNames:S.ccFontNames,frameSets:S.frameSets,calibrationProfiles:S.calibrationProfiles,foilColorDefaults:S.foilColorDefaults,standardColorDefaults:S.standardColorDefaults});
+  // Quick print cards come back as an ordinary deck.
+  if (S.tempDeck?.entries.length) {
+    rememberProjectSetup();
+    const {temp, ...quick} = structuredClone(S.tempDeck);
+    snapshot.decks.push({...quick, id:uid()});
+  }
   const active = snapshot.decks.find(d=>d.id===S.deckId); if (active) { active.printSettings = {...snapshot.settings}; active.orderSettings = {stock:S.mpc.stock,foil:S.mpc.foil}; }
   const required = [...snapshot.decks.flatMap(d=>printDeckKeys(d,d.printSettings || snapshot.settings)),...snapshot.presets.map(p=>p.settings?.backImage),...Object.values(snapshot.ccFonts || {}),...(snapshot.frameSets || []).flatMap(f=>Object.values(f.images || {}))];
   const release = retainImageKeys(required);
