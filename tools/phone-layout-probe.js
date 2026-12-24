@@ -15,6 +15,7 @@
     toast('PDF downloaded for 2 sheets. Print at Actual size (100%).', 9000, {label:'Instructions', fn:() => {}}); await sleep(300);
     const t = box('#toast');
     check('a message uses the phone width', t.left <= 12 && t.right >= innerWidth - 12 && t.right <= innerWidth);
+    check('a message leaves the zoom controls usable', t.bottom <= box('#previewZoomControls').top);
     check('a message stays short', t.height <= 90);
     check('its dismiss button is a full touch target', box('#toastClose').width >= 44 && box('#toastClose').height >= 44);
     $('#toastClose').click();
