@@ -67,7 +67,13 @@
     check('signing back in keeps those edits', await login(username) && S.decks[0]?.name === 'After expiry');
     check('and syncs them', await wait(async () => ACC.syncStatus === 'synced' && await serverNames() === 'After expiry'));
     closeAllModals();
+    // Signing out while the last edit is still being written to this browser.
+    let uploaded = '';
+    accountRequest = (path, body, type) => { if (path === '/account/state' && body) uploaded = body.state.decks[0].name; return realRequest(path, body, type); };
+    S.decks[0].name = 'Still saving'; save(true);
     await signOutAccount();
+    accountRequest = realRequest;
+    check('sign-out waits for a save in progress and syncs it', uploaded === 'Still saving');
     check('a clean sign-out returns to the signed-out decks', !ACC.user && asked === 1 && S.decks.map(d => d.name).join() === 'Guest');
     check('and removes the account copy', await store.get('kv', saved) === undefined && await store.get('kv', `acct:${id}:sync`) === undefined);
     return fails.length ? {failed:fails} : true;

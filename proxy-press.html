@@ -18548,7 +18548,10 @@ async function openAccountModal(backLabel = '') {
 
 async function signOutAccount({all = false} = {}) {
   if (!ACC.user) return;
-  if (saveTimer) { save(true); await saveQueue.catch(() => {}); ACC.dirty = true; }
+  // A save may still be waiting or being written, and only marks the account once it lands.
+  if (saveTimer) { save(true); ACC.dirty = true; }
+  await saveQueue.catch(() => {});
+  if ((await store.get('kv', kvKey('sync')))?.dirty) ACC.dirty = true;
   if (ACC.dirty && !(await syncAccountNow({quiet:true}))) {
     if (!ACC.user) return;
     const ok = await askConfirm({
