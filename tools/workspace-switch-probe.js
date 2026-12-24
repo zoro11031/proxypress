@@ -66,12 +66,14 @@
 
     // Artwork found in the background saves the signed-out deck during a sign-in.
     accountRequest = async (path, body, type) => {
-      if (path === '/account/state' && !body) { save(); await sleep(400); save(true); await saveQueue; }
+      if (path === '/account/state' && !body) { S.decks[0].name = 'Guest art found'; save(); await sleep(400); save(true); await saveQueue; }
       return realRequest(path, body, type);
     };
     submitLogin(username); await wait(() => S.decks[0]?.name === 'Account' && !$('#acctLoginForm'));
     accountRequest = realRequest; closeAllModals(); await settle(); await syncAccountNow();
     check('a save during sign-in does not reach the account', S.decks.map(d => d.name).join() === 'Account' && await serverNames() === 'Account');
+
+    check('and is kept with the signed-out decks', await names('decks') === 'Guest art found');
 
     // An image that fails to download is still the account's.
     const art = await image('#3a3');
@@ -94,5 +96,5 @@
     check('and does not ask when there are none', !asked && !ACC.user && S.decks[0]?.name.startsWith('Guest'));
     return fails.length ? {failed:fails} : true;
   } catch (err) { return {failed:[...fails, String(err?.stack || err)]}; }
-  finally { accountRequest = realRequest; window.fetch = realFetch; window.confirm = realConfirm; ACC.switching = false; }
+  finally { accountRequest = realRequest; window.fetch = realFetch; window.confirm = realConfirm; ACC.switching = null; }
 })();
