@@ -1942,6 +1942,15 @@ body[data-mode=order] #pages{display:block;padding:12px 8px 36px}
 .shared-deck-banner[hidden]{display:none}
 .shared-deck-banner-acts{display:flex;align-items:center;gap:6px;flex:none}
 .shared-deck-banner-acts button{min-height:var(--ctl-sm);padding:2px 10px;font-size:12px}
+.printed-tag{display:inline-flex;align-items:center;gap:2px;flex:none;font-size:12px;color:var(--ok)}
+.card-thumb{position:relative}
+.card-thumb .printed-tag{position:absolute;right:-3px;bottom:-3px;padding:1px;background:var(--desk);border:1px solid var(--ok);border-radius:var(--r-sm)}
+.card-thumb .printed-tag .ico{width:10px;height:10px;stroke-width:2.5}
+.printed-bar{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:6px 14px;background:var(--desk);border-bottom:1px solid var(--hair);font-size:12px;color:var(--muted)}
+.printed-bar[hidden],.printed-bar-acts[hidden]{display:none}
+.printed-bar-acts{display:flex;align-items:center;gap:6px;flex:none}
+.printed-bar-acts button{min-height:var(--ctl-sm);padding:2px 10px;font-size:12px}
+@media (max-width:820px){.printed-bar-acts{flex:1 1 auto}.printed-bar-acts button{min-height:var(--ctl-touch);flex:1 1 auto}}
 #stage > #cardSelection,body[data-mode=order] #stage > #cardSelection{position:absolute;left:50%;bottom:12px;top:auto;transform:translateX(-50%);margin:0;max-width:calc(100% - 24px);z-index:18}
 /* Standardize compact stage toolbar controls */
 .stage-controls .rail-toggle,#toggleSidebar,#btnShowPrintSetup,#previewSheetNav button,#previewSheetNav select,#proofViewSeg button,#btnProofGuides,#previewZoomControls .zoom-step,#previewZoomControls #zoomFit,#orderSideSeg button,#orderDensity{min-height:var(--ctl-sm);height:var(--ctl-sm);padding-top:0;padding-bottom:0}
@@ -2088,6 +2097,8 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
           <button id="btnExportCustomPngs" role="menuitem" hidden>Export custom cards (PNG)</button>
           <button id="btnReplace" role="menuitem">Replace from decklist…</button>
           <button id="btnUndoReplace" role="menuitem" style="display:none">Undo deck replacement</button>
+          <button id="btnMarkAllPrinted" role="menuitem" class="print-only" hidden>Mark all as printed</button>
+          <button id="btnClearPrinted" role="menuitem" class="print-only" hidden>Clear printed marks</button>
           <hr role="separator">
           <button id="btnClear" role="menuitem" class="danger">Remove all cards</button>
           <button id="deckCloseTemp" role="menuitem" hidden>Exit quick print</button>
@@ -2593,6 +2604,17 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
         </div>
         <div id="exportReview" class="print-only"></div>
         <div id="orderSummary" class="order-only"></div>
+      </div>
+    </div>
+    <div id="printedBar" class="printed-bar print-only" role="region" aria-label="Printed cards" hidden>
+      <span id="printedBarText" role="status"></span>
+      <div class="printed-bar-acts" id="printedAsk" hidden>
+        <button type="button" id="printedAskYes">Mark as printed</button>
+        <button type="button" id="printedAskNo">Dismiss</button>
+      </div>
+      <div class="printed-bar-acts seg" id="printedSeg" role="group" aria-label="Cards on the sheets">
+        <button type="button" data-skip-printed="0">All cards</button>
+        <button type="button" data-skip-printed="1">Not printed</button>
       </div>
     </div>
     <div id="sharedDeckBanner" class="shared-deck-banner" role="region" aria-label="Shared deck" hidden>
@@ -4730,13 +4752,133 @@ function regContacts(L, s, occupied, clearance = 0) {
   return [...new Set(cornersOnMat)].filter(name=>contacts.has(name));
 }
 
+/* ---------- printed cards ---------- */
+// An entry remembers how many of its copies are already on card stock, and which
+// artwork they were printed with. New artwork makes the mark stop counting, so the
+// card is due again; going back to the old artwork brings the mark back.
+const printedArt = e => e.faces.map(f => artworkKey(f) || '');
+function printedCopies(e) {
+  const mark = e?.printed;
+  if (!mark?.n || !Array.isArray(mark.art)) return 0;
+  const art = printedArt(e);
+  return art.length === mark.art.length && art.every((key, i) => key === mark.art[i]) ? Math.min(mark.n, e.qty) : 0;
+}
+// Copies of one entry are identical, so the first n stand for the printed ones.
+function setCopiesPrinted(e, copies, on) {
+  const marked = new Set(Array.from({length:printedCopies(e)}, (_, q) => q));
+  for (const q of copies) if (q < e.qty) { if (on) marked.add(q); else marked.delete(q); }
+  if (marked.size) e.printed = {n:marked.size, art:printedArt(e)};
+  else delete e.printed;
+}
+// Orders always hold the whole deck; only sheets printed at home leave cards out.
+const skipsPrinted = (d = deck()) => !!d?.skipPrinted && S.mode !== 'order';
+function printedTotals(d = deck()) {
+  const entries = (d?.entries || []).filter(e => e.faces.length);
+  return {total:entries.reduce((n, e) => n + e.qty, 0), printed:entries.reduce((n, e) => n + printedCopies(e), 0)};
+}
+function forgetPrinted(d) {
+  delete d.skipPrinted;
+  for (const e of d.entries) delete e.printed;
+}
+// Copied artwork gets a new key; the mark has to follow it.
+function remapPrintedArt(e, keyMap) {
+  if (e.printed) e.printed.art = e.printed.art.map(key => keyMap.get(key) || key);
+}
+// Changes marks on the current deck, with Undo.
+function changePrinted(message, change) {
+  const d = deck(), before = new Map(d.entries.map(e => [e.uid, e.printed ? structuredClone(e.printed) : null])), skip = d.skipPrinted;
+  change(d);
+  save(); renderAll();
+  toast(message, 8000, {label:'Undo', fn:() => {
+    const target = findDeck(d.id); if (!target) return;
+    for (const e of target.entries) if (before.has(e.uid)) { const mark = before.get(e.uid); if (mark) e.printed = mark; else delete e.printed; }
+    if (skip) target.skipPrinted = true; else delete target.skipPrinted;
+    save(); renderAll();
+  }});
+}
+function setSkipPrinted(on) {
+  const d = deck();
+  if (on) d.skipPrinted = true; else delete d.skipPrinted;
+  S.activeSheet = 0;
+  save(); renderAll();
+}
+// A decklist that replaces the deck keeps what is already printed: the same card
+// stays marked with its artwork, unless the list asks for another printing.
+function carryPrinted(oldEntries, staged) {
+  const incoming = staged.resolved, wanted = new Set(incoming.map(e => e.scryId).filter(Boolean)), used = new Set();
+  const askedPrinting = new Set((staged.rows || []).filter(row => row.set && row.outcome === 'Resolved').map(row => row.entry?.scryId));
+  const printed = oldEntries.filter(e => printedCopies(e));
+  let kept = 0;
+  const entries = incoming.flatMap(e => {
+    const same = printed.filter(old => !used.has(old) && (old.kind || 'CARD') === (e.kind || 'CARD') && normName(old.name) === normName(e.name)
+      && (old.scryId && old.scryId === e.scryId || !askedPrinting.has(e.scryId) && !wanted.has(old.scryId)));
+    if (!same.length) return [e];
+    const out = []; let left = e.qty;
+    for (const old of same) {
+      if (!left) break;
+      used.add(old);
+      const copy = structuredClone(old), marked = printedCopies(old);
+      copy.qty = Math.min(old.qty, left); left -= copy.qty;
+      copy.printed.n = Math.min(marked, copy.qty); kept += copy.printed.n;
+      out.push(copy);
+    }
+    out[0].qty += left;
+    return out;
+  });
+  return {entries, kept};
+}
+// After a download: which copies are on those sheets, so they can be marked once
+// they have printed well. Nothing is marked until the user says so.
+let printedAsk = null;
+function askPrinted(job, slots) {
+  const count = list => { const n = new Map(); for (const slot of list) { const key = copyKey(slot.e, slot.copy); n.set(key, (n.get(key) || 0) + 1); } return n; };
+  // Faces printed as separate cards can fall on different sheets; a copy counts when all of it is there.
+  const all = count(job.slots), here = count(slots), items = new Map();
+  for (const {e, copy} of slots) {
+    const key = copyKey(e, copy);
+    if (here.get(key) !== all.get(key) || copy < printedCopies(e)) continue;
+    if (!items.has(e.uid)) items.set(e.uid, {art:JSON.stringify(printedArt(e)), copies:new Set()});
+    items.get(e.uid).copies.add(copy);
+  }
+  printedAsk = items.size ? {deckId:job.project.id, items} : null;
+  syncPrintedBar();
+}
+// The part of the last download that still matches the deck and is not marked yet.
+function printedAskPending(d = deck()) {
+  if (!printedAsk || printedAsk.deckId !== d?.id) return [];
+  return d.entries.flatMap(e => {
+    const item = printedAsk.items.get(e.uid);
+    if (!item || item.art !== JSON.stringify(printedArt(e))) return [];
+    const done = printedCopies(e), copies = [...item.copies].filter(q => q < e.qty && q >= done);
+    return copies.length ? [{e, copies}] : [];
+  });
+}
+function syncPrintedBar() {
+  const bar = $('#printedBar'), d = deck(); if (!bar || !d) return;
+  const {total, printed} = printedTotals(d), asking = printedAskPending(d).reduce((n, item) => n + item.copies.length, 0);
+  bar.hidden = !total || !(asking || printed || d.skipPrinted);
+  const text = asking ? `Did the <span class="num">${asking}</span> downloaded card${asking === 1 ? '' : 's'} print well?`
+    : `<span class="num">${printed}</span> of <span class="num">${total}</span> card${total === 1 ? '' : 's'} printed`;
+  if ($('#printedBarText').innerHTML !== text) $('#printedBarText').innerHTML = text;
+  $('#printedAsk').hidden = !asking;
+  const seg = $('#printedSeg'); seg.hidden = !(printed || d.skipPrinted);
+  for (const button of $$('button', seg)) {
+    const on = (button.dataset.skipPrinted === '1') === !!d.skipPrinted;
+    button.classList.toggle('on', on); button.setAttribute('aria-pressed', String(on));
+    if (button.dataset.skipPrinted === '1') button.textContent = `Not printed (${total - printed})`;
+  }
+  $('#btnMarkAllPrinted').hidden = !total || printed === total;
+  $('#btnClearPrinted').hidden = !printed;
+}
+
 /* ---------- slots ---------- */
 function buildSlots(d = deck(), s = S.settings) {
   const out = [];
+  const skip = skipsPrinted(d);
   const backFace = !s.backs ? null : s.backImage ? {name:'Card back', custom:s.backImage, ...(s.backImageBleed != null ? {srcBleed:s.backImageBleed} : {})} : d.cardback || null;
   for (const e of d.entries) {
     if (!e.faces.length) continue;
-    for (let q = 0; q < e.qty; q++) {
+    for (let q = skip ? printedCopies(e) : 0; q < e.qty; q++) {
       if (e.faces.length > 1) {
         const mode=e.kind==='TOKEN'?'duplex':s.dfcMode;
         if (mode === 'separate') e.faces.forEach((f, i) => out.push({e, copy:q, fi:i, front:f, back:backFace}));
@@ -5135,8 +5277,9 @@ function reviewReplacement(target, staged, replace = true) {
     const totalCopies = calcTotal();
     const summaryText = () => {
       const n = calcTotal();
+      const kept = replace ? carryPrinted(target.snapshot, staged).kept : 0;
       return replace
-        ? `This will replace all <b>${target.copiesCount} current card${target.copiesCount === 1 ? '' : 's'}</b> in <b>${esc(target.name)}</b> with <b>${n} resolved card${n === 1 ? '' : 's'}</b>.`
+        ? `This will replace all <b>${target.copiesCount} current card${target.copiesCount === 1 ? '' : 's'}</b> in <b>${esc(target.name)}</b> with <b>${n} resolved card${n === 1 ? '' : 's'}</b>.${kept ? ` <b>${kept} printed card${kept === 1 ? '' : 's'}</b> will stay marked and keep ${kept === 1 ? 'its' : 'their'} artwork.` : ''}`
         : `Add <b>${n} resolved ${n === 1 ? 'copy' : 'copies'}</b> to <b>${esc(target.name)}</b>. The deck will contain ${target.copiesCount + n} copies.`;
     };
     let body = `<div class="hd"><b>${replace ? 'Replace deck' : 'Add cards'}: ${esc(target.name)}</b><button id="modalCloseX" data-close>Close</button></div><div class="bd">`;
@@ -5391,7 +5534,7 @@ function applyDeckReplacement(current, staged, options = {}) {
     const undoBtn = $('#btnUndoReplace');
     if (undoBtn) undoBtn.style.display = 'block';
   }
-  current.entries = staged.resolved;
+  current.entries = carryPrinted(target.snapshot, staged).entries;
   current.updated = Date.now();
   save();
   renderAll();
@@ -6196,6 +6339,8 @@ function getCardIssues(entry, slots = buildSlots(deck(),queueSettings()), s = qu
     issues.push({ type: 'low_res', label: 'Low resolution', faceIdx: 0, side: 'front', uid: entry.uid });
   }
   const owned = slots.filter(slot=>slot.e?.uid === entry.uid);
+  // A card left off the sheets because it is printed has nothing to fix.
+  if (!owned.length && skipsPrinted() && printedCopies(entry) >= entry.qty) return [];
   if (entry.faces.length > 1 && owned.some(slot=>slot.fi === 1 || slot.bi === 1)) {
     const f1 = entry.faces[1];
     if (!f1 || (!f1.custom && !f1.drive && !f1.png && !f1.scryArt && !f1.normal)) {
@@ -6993,7 +7138,8 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   const d = deck(), targets = [];
   const active = () => S.deckId === d.id && deck() === d;
   const eligible = t => active() && d.entries.includes(t.e) && t.e.faces.includes(t.f) && isPreview(t.f) && !t.f.manual;
-  for (const e of d.entries) e.faces.forEach(f => { if (!e.mpc && isPreview(f) && !f.manual) targets.push({e, f, cardType: e.kind || 'CARD'}); });
+  // Automatic picks leave printed cards alone: new artwork would make them due again.
+  for (const e of d.entries) e.faces.forEach(f => { if (!e.mpc && !(auto && printedCopies(e)) && isPreview(f) && !f.manual) targets.push({e, f, cardType: e.kind || 'CARD'}); });
   const result = {total:targets.length, picked:0, local:0, missed:[]};
   if (!targets.length) { if (!auto) toast('Every card already has high-res or custom art.'); return result; }
   if (localIndex.length) {
@@ -7601,6 +7747,7 @@ function duplicateSavedDeck(source, switchTo = true) {
   c.updated = Date.now();
   delete c.temp;
   c.entries.forEach(e => e.uid = uid());
+  forgetPrinted(c);
   S.decks.push(c);
   if (switchTo) activateDeck(c.id);
   save();
@@ -8034,10 +8181,15 @@ async function applyArtChoice(target, i, update) {
     runs.forEach(r => r.qty = r.copies.length);
     const entries = runs.map((run, n) => {
       const entry = JSON.parse(JSON.stringify(e)); entry.uid = n ? uid() : e.uid; entry.qty = run.qty;
+      if (entry.printed) {
+        entry.printed.n = run.copies.filter(q => q < e.printed.n).length;
+        if (!entry.printed.n) delete entry.printed;
+      }
       if (run.chosen) entry.faces[i] = JSON.parse(JSON.stringify(change.face));
       run.copies.forEach((q, index) => { if (run.chosen || previousSelection.has(copyKey(e,q))) remappedSelection.add(copyKey(entry,index)); });
       return entry;
     });
+    if (!entries[0].printed) delete e.printed;
     Object.assign(e, entries[0]); entries[0] = e; return entries;
   });
   selectedCopies.clear();
@@ -8114,6 +8266,12 @@ function stepDeckEntry(uid, delta) {
   return idx >= 0 ? moveDeckEntry(uid, idx + delta) : false;
 }
 let faceTarget = null;
+function printedTag(e) {
+  const n = S.mode === 'order' ? 0 : printedCopies(e);
+  if (!n) return '';
+  const label = n < e.qty ? `${n} of ${e.qty} printed` : 'Printed';
+  return `<span class="printed-tag" role="img" title="${label}" aria-label="${label}"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>${n < e.qty ? `<span class="num">${n}/${e.qty}</span>` : ''}</span>`;
+}
 async function renderCards() {
   const d = deck(), list = $('#cardList'), s = queueSettings(), slots = buildSlots(d,s);
   const total = d.entries.reduce((a, e) => a + e.qty, 0);
@@ -8146,11 +8304,11 @@ async function renderCards() {
       <button type="button" class="icon drag-handle" data-act="drag" aria-label="Reorder ${esc(e.name)}. Drag or press Up and Down arrows." title="Drag to reorder (or press ↑ / ↓)"${canReorder ? '' : ' disabled'}><svg class="ico" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true"><circle cx="4" cy="3.5" r="1.2"/><circle cx="8" cy="3.5" r="1.2"/><circle cx="4" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="4" cy="12.5" r="1.2"/><circle cx="8" cy="12.5" r="1.2"/></svg></button>
       <div class="qty"><button class="icon" data-act="dec" aria-label="Fewer">−</button><input type="number" min="0" value="${e.qty}" data-act="qty" aria-label="Quantity for ${esc(e.name)}"><button class="icon" data-act="inc" aria-label="More">+</button></div>
       <label class="card-select" hidden><input type="checkbox" data-act="select" aria-label="Select ${esc(e.name)}"${e.qty ? '' : ' disabled'}></label>
-      <button type="button" class="card-thumb" data-act="art" tabindex="-1" aria-label="Change art for ${esc(e.name)}"><img alt="" src="${esc(thumbSrcSync(e.faces[0]))}"></button>
+      <button type="button" class="card-thumb" data-act="art" tabindex="-1" aria-label="Change art for ${esc(e.name)}"><img alt="" src="${esc(thumbSrcSync(e.faces[0]))}">${printedCopies(e) >= e.qty ? printedTag(e) : ''}</button>
       <div class="card-details">
-        <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
+        <button type="button" class="nm" data-act="jump" title="${esc(e.name)}" aria-label="Show ${esc(e.name)} in ${S.mode === 'order' ? 'gallery' : 'preview'}${S.mode !== 'order' && e.qty && printedCopies(e) >= e.qty ? '. Printed' : ''}">${esc(e.faces.length > 1 && !e.custom ? e.faces[0].name : e.name)}</button>
         <div class="row"><div class="meta">${e.faces.some(f => f.template) ? '<span class="tag">custom card</span> ' : ''}${e.mpc ? '<span class="meta-word">Imported order</span>' + (e.faces.some(f => !f.custom && !f.drive) ? '<span class="tag">needs image</span>' : '') : (e.custom || (!e.set && e.faces.some(f => f.custom))) && !(e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template)) ? '<span class="meta-word" title="Your own image">Custom</span>' : e.set ? `${esc(e.set.toUpperCase())}${e.cn ? ` #${esc(e.cn)}` : ''}` : ''}
-          ${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>
+          ${e.cornerColor ? `<span class="tag" style="display:inline-flex;align-items:center;gap:3px"><span style="width:7px;height:7px;border-radius:50%;background:${esc(e.cornerColor)};display:inline-block"></span>corner</span>` : ''}</div>${printedCopies(e) < e.qty ? printedTag(e) : ''}
           ${e.custom && !e.scryId && !e.mpc && !e.faces.some(f => f.template) ? `<button type="button" class="card-row-mini is-warn" data-act="match-upload" title="Match uploaded art to a card name" aria-label="Match ${esc(e.name)} to a card">Match</button>` : ''}
           <div class="queue-card-issues"${issues.length ? '' : ' hidden'}>${queueIssueButtons(issues)}</div>
           <button type="button" class="card-art" data-act="row-art" aria-label="${e.faces.length > 1 ? `Change front art for ${esc(e.name)}` : e.qty > 1 ? `Change art for all ${e.qty} copies of ${esc(e.name)}` : `Change art for ${esc(e.name)}`}">${e.faces.length > 1 ? 'Front' : 'Change art'}</button>
@@ -8722,11 +8880,14 @@ $('#cardList').addEventListener('keydown', ev => {
 async function revealQueueCard(entry) {
   if (!entry?.qty) return;
   const order = S.mode === 'order', project = S.deckId;
+  // With printed cards left out, the first copy on the sheets may not be the first copy.
+  const copy = skipsPrinted() ? printedCopies(entry) : 0;
+  if (copy >= entry.qty) return toast(`${entry.name} is printed, so it is not on these sheets.`, 6000, {label:'Show all cards', fn:() => { setSkipPrinted(false); revealQueueCard(entry); }});
   const sheet = order ? 0 : buildPrintJob().sheets.findIndex(page =>
-    page.slots.some(slot => slot.e.uid === entry.uid && slot.copy === 0 && slot.fi === 0));
+    page.slots.some(slot => slot.e.uid === entry.uid && slot.copy === copy && slot.fi === 0));
   if (sheet < 0) return;
   setWorkspaceView('proof', {redraw:false});
-  selectCardCopy(entry.uid, 0, 0);
+  selectCardCopy(entry.uid, copy, 0);
   if (order) {
     S.orderShowBacks = false;
     await drawPreview();
@@ -8735,7 +8896,7 @@ async function revealQueueCard(entry) {
   }
   if (S.deckId !== project) return;
   const uid = CSS.escape(entry.uid);
-  const card = $(`#pages [data-uid="${uid}"][data-copy="0"][data-face="0"]`)
+  const card = $(`#pages [data-uid="${uid}"][data-copy="${copy}"][data-face="0"]`)
     || $(`#pages [data-order-issue="${uid}"][data-order-copy="0"]`);
   card?.scrollIntoView({block:'center', inline:'nearest'});
   focusNavigationTarget(card);
@@ -8908,6 +9069,23 @@ const clearDeck = async () => {
   });
 };
 $('#btnClear').onclick = clearDeck;
+$('#btnMarkAllPrinted').onclick = () => {
+  const n = printedTotals().total;
+  changePrinted(`Marked ${n} card${n === 1 ? '' : 's'} as printed.`, d => { for (const e of d.entries) setCopiesPrinted(e, Array.from({length:e.qty}, (_, q) => q), true); });
+};
+$('#btnClearPrinted').onclick = () => changePrinted('Cleared the printed marks.', forgetPrinted);
+$('#printedAskYes').onclick = () => {
+  const items = printedAskPending(), n = items.reduce((sum, item) => sum + item.copies.length, 0);
+  printedAsk = null;
+  if (n) changePrinted(`Marked ${n} card${n === 1 ? '' : 's'} as printed.`, () => { for (const {e, copies} of items) setCopiesPrinted(e, copies, true); });
+  focusNavigationTarget($('#printedSeg button.on'));
+};
+$('#printedAskNo').onclick = () => { printedAsk = null; syncPrintedBar(); focusNavigationTarget($('#printedSeg button.on'), $('#btnExport')); };
+$('#printedSeg').onclick = ev => {
+  const button = ev.target.closest('[data-skip-printed]'); if (!button) return;
+  const on = button.dataset.skipPrinted === '1';
+  if (on !== !!deck().skipPrinted) setSkipPrinted(on);
+};
 $('#btnCopyList').onclick = async () => {
   const txt = deck().entries.filter(e => !e.custom).map(e => `${e.qty} ${e.name} (${(e.set || '').toUpperCase()}) ${e.cn}`).join('\n');
   try { await navigator.clipboard.writeText(txt); toast('Decklist copied.'); }
@@ -11073,6 +11251,12 @@ function openCtx(x, y, e, i, copy) {
   const same = deck().entries.filter(x => normName(x.name) === normName(e.name)), allCount = same.reduce((n, x) => n + x.qty, 0);
   const entryIdx = cardback ? -1 : deck().entries.findIndex(x => x.uid === e.uid);
   const canMoveUp = entryIdx > 0, canMoveDown = entryIdx >= 0 && entryIdx < deck().entries.length - 1;
+  // Printed marks act on the selection the card belongs to, on the one copy clicked, or on the whole row.
+  const markCopies = new Map(cardback || S.mode === 'order' ? [] : bulkDeleteCount
+    ? deck().entries.map(x => [x, Array.from({length:x.qty}, (_, q) => q).filter(q => selectedCopies.has(copyKey(x, q)))]).filter(([, copies]) => copies.length)
+    : e.qty ? [[e, copy === undefined ? Array.from({length:e.qty}, (_, q) => q) : [copy]]] : []);
+  const markCount = [...markCopies.values()].reduce((n, copies) => n + copies.length, 0);
+  const markOn = [...markCopies].some(([x, copies]) => copies.some(q => q >= printedCopies(x)));
   const showCornerColor = S.mode === 'print' && !S.settings.silhouette && activeGuides(S.settings).corners;
   m.innerHTML = cardback
     ? `<div class="ttl">Card back</div><button data-c="back" role="menuitem">Change card back…</button>`
@@ -11084,6 +11268,7 @@ function openCtx(x, y, e, i, copy) {
        <button data-c="maker" role="menuitem">${e.faces[i]?.template ? 'Edit custom card…' : 'Customize card…'}</button>
        ${e.faces[i]?.template ? '<button data-c="exportpng" role="menuitem">Export PNG</button>' : ''}
        <button data-c="upload" role="menuitem">${e.scryId && instanceArtAvailable()?'Upload &amp; share image…':'Upload image…'}</button>
+       ${markCount ? `<button data-c="printed" role="menuitem">Mark ${markCount > 1 ? `${markCount} cards ` : ''}as ${markOn ? '' : 'not '}printed</button>` : ''}
        ${canMoveUp ? '<button data-c="moveup" role="menuitem">Move up</button>' : ''}
        ${canMoveDown ? '<button data-c="movedown" role="menuitem">Move down</button>' : ''}
        <hr role="separator">
@@ -11107,6 +11292,7 @@ function openCtx(x, y, e, i, copy) {
     else if (c === 'upload') { faceTarget = target; $('#fileFace').click(); }
     else if (c === 'maker') openCardMaker({e, i});
     else if (c === 'exportpng') exportCustomFacePng(e, i);
+    else if (c === 'printed') changePrinted(`Marked ${markCount} card${markCount === 1 ? '' : 's'} as ${markOn ? '' : 'not '}printed.`, () => { for (const [x, copies] of markCopies) setCopiesPrinted(x, copies, markOn); });
     else if (c === 'moveup') stepDeckEntry(e.uid, -1);
     else if (c === 'movedown') stepDeckEntry(e.uid, 1);
     else if (c === 'del-selected') { removeSelectedCopiesWithUndo(); }
@@ -11449,6 +11635,8 @@ function cleanDeck(raw) {
     color:CC_COLORS.some(c => c[0] === t.color) ? t.color : undefined, artKey:key(t.artKey), zoom:num(t.zoom), ox:num(t.ox), oy:num(t.oy),
     fullArt:!!t.fullArt, artMode:['normal', 'extended', 'borderless', 'full', 'textless'].includes(t.artMode) ? t.artMode : undefined, style:['retro', 'custom'].includes(t.style) || /^set:[\w-]{1,64}$/.test(t.style) ? t.style : 'modern', frameKey:key(t.frameKey), colors:Array.isArray(t.colors) ? t.colors.filter(c => /^[WUBRGC]$/.test(c)) : []
   }) : undefined;
+  const printed = mark => mark && Number.isInteger(mark.n) && mark.n > 0 && Array.isArray(mark.art)
+    ? {n:Math.min(999, mark.n), art:mark.art.slice(0, 8).map(value => str(value) ?? '')} : undefined;
   const face = f => f && typeof f === 'object' ? pick({
     name:str(f.name) ?? '', png:url(f.png), normal:url(f.normal), custom:key(f.custom), drive:id(f.drive), file:str(f.file),
     mpcName:str(f.mpcName), mpcSource:str(f.mpcSource), mpcDpi:num(f.mpcDpi), localName:str(f.localName), srcBleed:num(f.srcBleed),
@@ -11457,6 +11645,7 @@ function cleanDeck(raw) {
   return {
     id:String(raw?.id || uid()).slice(0, 64), name:String(raw?.name || 'Imported deck').slice(0, 200), updated:+raw?.updated || Date.now(),
     cardback:face(raw?.cardback),
+    ...(raw?.skipPrinted === true ? {skipPrinted:true} : {}),
     ...(typeof raw?.importDraft?.text === 'string' ? {importDraft:{version:2,rows:Array.isArray(raw.importDraft.rows) ? raw.importDraft.rows.slice(0,20000).map(row=>({id:key(row.id) || uid(),lineId:str(row.lineId),sourceLine:str(row.sourceLine,2000),section:str(row.section),included:row.included!==false})) : [],id:typeof raw.importDraft.id==='string' ? raw.importDraft.id.slice(0,64) : uid(),text:raw.importDraft.text.slice(0,1048576),replace:!!raw.importDraft.replace,...(raw.importDraft.format === 'order-xml' ? {format:'order-xml',fileName:String(raw.importDraft.fileName || 'Imported order').slice(0,300)} : {})}} : {}),
     calibrationState:cleanCalibrationState(raw?.calibrationState),
     ...(raw?.printSettings && typeof raw.printSettings === 'object' ? {printSettings:cleanSettings(raw.printSettings)} : {}),
@@ -11464,6 +11653,7 @@ function cleanDeck(raw) {
     entries:(Array.isArray(raw?.entries) ? raw.entries : []).filter(e => e && typeof e === 'object').map(e => pick({
       uid:String(e.uid || uid()).slice(0, 64), name:String(e.name ?? '').slice(0, 300), qty:Math.min(999, Math.max(0, Math.floor(+e.qty) || 0)),
       set:str(e.set), cn:str(e.cn), scryId:id(e.scryId), scryFace:[0,1].includes(e.scryFace)?e.scryFace:undefined, kind:e.kind === 'TOKEN' ? 'TOKEN' : 'CARD', custom:e.custom ? true : undefined, mpc:e.mpc ? true : undefined,
+      printed:printed(e.printed),
       cornerColor:/^#[0-9a-f]{6}$/i.test(e.cornerColor || '') ? e.cornerColor.toLowerCase() : undefined,
       borderColor:typeof e.borderColor === 'string' ? e.borderColor.slice(0, 32) : undefined,
       faces:(Array.isArray(e.faces) ? e.faces : []).map(face).filter(Boolean), tokens:Array.isArray(e.tokens) ? e.tokens.map(id).filter(Boolean) : [],
@@ -13858,7 +14048,7 @@ function emptyWorkspaceHtml(order = false) {
   </div>`;
 }
 // With no cards, the sheet still lies on the mat: its outline, rulers and empty card slots at fit scale.
-function emptySheetHtml(L, z, s) {
+function emptySheetHtml(L, z, s, content = emptyWorkspaceHtml()) {
   const T = makeT(L, false, s);
   let slots = '';
   for (let i = 0; i < L.per; i++) {
@@ -13870,7 +14060,7 @@ function emptySheetHtml(L, z, s) {
   return `<div class="pg pg-empty" style="width:${L.W*z}px;height:${L.H*z}px">
     <span class="lbl">${esc(paper)} ${s.orientation} · <span class="n">${fmtMm(L.W)} × ${fmtMm(L.H)} mm</span> · <span class="n">${L.cols} × ${L.rows}</span> cards</span>${matRulers(L, z)}
     <svg class="pg-slots" width="${L.W*z}" height="${L.H*z}" aria-hidden="true">${slots}</svg>
-    ${emptyWorkspaceHtml()}
+    ${content}
   </div>`;
 }
 async function drawPreview() {
@@ -13913,7 +14103,13 @@ async function drawPreview() {
   setMatScale(S.mode === 'order' ? 2.4 : z);
   if (S.mode === 'order') return drawGallery(gen,wrap,z);
   if (!slots.length) {
-    wrap.innerHTML = emptySheetHtml(L, z, s);
+    const allPrinted = skipsPrinted() && printedTotals().total > 0;
+    wrap.innerHTML = emptySheetHtml(L, z, s, allPrinted ? `<div class="empty">
+      <h2>Every card is printed</h2>
+      <p class="hint">Cards you add or give new artwork will appear here.</p>
+      <button type="button" id="printedShowAll" style="margin-top:12px">Show all cards</button>
+    </div>` : undefined);
+    if (allPrinted) $('#printedShowAll').onclick = () => setSkipPrinted(false);
     alignMat(wrap.firstElementChild);
     return;
   }
@@ -14153,6 +14349,7 @@ $('#orderDensity')?.addEventListener('change', ev => {
 });
 
 function renderStats() {
+  syncPrintedBar();
   const statsEl = $('#stats');
   if (S.mode === 'order') {
     const o = buildMpcOrder(true), miss = o.skipped.length + o.noBack.length;
@@ -14321,7 +14518,7 @@ async function runPreflight(options = {}) {
   const errors = [], warnings = [], reminders = [];
 
   if (!slots.length) {
-    errors.push({ type: 'empty', tab: 'cards', message: 'Add cards to print.' });
+    errors.push({ type: 'empty', tab: 'cards', message: skipsPrinted(d) && printedTotals(d).total ? 'Every card is marked as printed. Show all cards to print them again.' : 'Add cards to print.' });
   }
 
   if (s.backs && slots.some(slot=>slot.bi === undefined && !slot.back)) {
@@ -14469,7 +14666,7 @@ async function runPreflight(options = {}) {
   };
 }
 
-function printJobKey() { return JSON.stringify([S.deckId, {name:deck().name, entries:deck().entries, cardback:deck().cardback, calibrationState:deck().calibrationState}, S.settings, S.printer, S.calibrationProfileId, calProfiles().find(p=>p.id===S.calibrationProfileId)], (key, value) => key === 'updated' || key.startsWith('_') ? undefined : value); }
+function printJobKey() { return JSON.stringify([S.deckId, {name:deck().name, entries:deck().entries, cardback:deck().cardback, skipPrinted:deck().skipPrinted, calibrationState:deck().calibrationState}, S.settings, S.printer, S.calibrationProfileId, calProfiles().find(p=>p.id===S.calibrationProfileId)], (key, value) => key === 'updated' || key.startsWith('_') ? undefined : value); }
 function buildPrintJob() {
   const key = printJobKey(), settings = structuredClone(S.settings), project = structuredClone(deck());
   const slots = buildSlots(project, settings), L = layout(settings), printer = S.printer, calibration = getCalibrationStatus(settings, project);
@@ -14609,7 +14806,7 @@ async function exportPrintJob(job, withCut = false) {
     busyProgress(1, withCut ? 'Packing matched files…' : 'Saving PDF…'); await sleep(30);
     const scopeSuffix = scopeVal === 'current' ? `-sheet-${sheets[0].index + 1}` : scopeVal === 'range' ? `-sheets-${sheets.map(x => x.index + 1).join('-')}` : '';
     const sideSuffix = sidesMode === 'fronts' ? '-fronts' : sidesMode === 'backs' ? '-backs' : sidesMode === 'backs-reversed' ? '-backs-reversed' : '';
-    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${scopeSuffix}${sideSuffix}`;
+    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${skipsPrinted(job.project) && printedTotals(job.project).printed ? '-not-printed' : ''}${scopeSuffix}${sideSuffix}`;
     const files = withCut ? await buildCameoBundle(job, sheets, `${base}.pdf`, new Uint8Array(doc.output('arraybuffer'))) : null;
     if (reviewKey() !== scopeKey) throw new Error('The project or sheet selection changed during export. Review it and download again.');
     if (files) download(makeZip(files), `${base}-print-and-cut.zip`);
@@ -14621,7 +14818,10 @@ async function exportPrintJob(job, withCut = false) {
     toast('Export failed: ' + e.message, 8000);
   }
   busy(false);
-  if (done) showPostExportInstructions(pages.length, withCut);
+  if (!done) return;
+  // Fronts alone are half a card; the question waits for the backs.
+  if (!hasBacks || sidesMode !== 'fronts') askPrinted(job, slots);
+  showPostExportInstructions(pages.length, withCut);
 }
 
 // Compute padded bounding boxes around each registration mark corner (3 or 4 corners)
@@ -14706,7 +14906,7 @@ async function exportWhiteBasePDF() {
     busyProgress(1, 'Saving white base PDF…'); await sleep(30);
     const scopeSuffix = scopeVal === 'current' ? `-sheet-${sheets[0].index + 1}` : scopeVal === 'range' ? `-sheets-${sheets.map(x => x.index + 1).join('-')}` : '';
     const sideSuffix = sidesMode === 'fronts' ? '-fronts' : sidesMode === 'backs' ? '-backs' : sidesMode === 'backs-reversed' ? '-backs-reversed' : '';
-    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${scopeSuffix}${sideSuffix}`;
+    const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${skipsPrinted(job.project) && printedTotals(job.project).printed ? '-not-printed' : ''}${scopeSuffix}${sideSuffix}`;
     doc.save(`${base}-white-base.pdf`);
     done = true;
   } catch (e) {
@@ -15039,7 +15239,7 @@ function renderGuideTab() {
     refreshArtworkIssues();
     const sheetStatus = scope.value === 'current' ? `Sheet ${exportSheetIndex() + 1} of ${job.sheets.length}` : scope.value === 'range' ? `${scopedSheets.length} of ${job.sheets.length} sheet${job.sheets.length === 1 ? '' : 's'}` : `${pre.stats.sheets} sheet${pre.stats.sheets === 1 ? '' : 's'}`;
     const mobile = innerWidth <= 820;
-    if (!job.sheets.length) setBarStatus(['Add cards to start printing.']);
+    if (!job.sheets.length) setBarStatus([skipsPrinted() && printedTotals().total ? 'Nothing left to print.' : 'Add cards to start printing.']);
     else if (pre.errors.length) setBarStatus(['Fix print issues', sheetStatus, !mobile && job.hasBacks ? '2 passes' : '', !mobile ? 'Print at 100%' : '']);
     else if (pre.warnings.length) setBarStatus([sheetStatus, !mobile && job.hasBacks ? '2 passes' : '', !mobile ? 'Print at 100%' : '']);
     else setBarStatus([mobile ? 'Ready' : 'Ready to print', sheetStatus, !mobile && job.hasBacks ? '2 passes' : '', !mobile ? 'Print at 100%' : '']);
@@ -15049,7 +15249,9 @@ function renderGuideTab() {
     $('#preflightTip').textContent = near.length ? `Cover artwork beside the ${near.join(' and ')} while scanning.` : '';
     if (!slots.length) $('#preflight').dataset.open = '';
     else if (pre.errors.length) $('#preflight').dataset.open = '1';
-    syncPreflight(pre.errors.length + pre.warnings.length, pre.errors.length > 0);
+    // A fully printed deck has nothing to fix; the sheet itself says so.
+    const nothingLeft = !job.sheets.length && printedTotals(job.project).total > 0;
+    syncPreflight(nothingLeft ? 0 : pre.errors.length + pre.warnings.length, !nothingLeft && pre.errors.length > 0);
     if (pre.errors.length) {
       review.innerHTML = `<div class="warn" style="border-color:var(--danger)"><b>Fix before downloading</b><ul class="review-issues">${pre.errors.map(reviewIssueActions).join('')}</ul></div>`;
       $('#btnExportPdfTab').disabled = true;
@@ -15208,12 +15410,12 @@ document.addEventListener('click', ev => {
 });
 function renderExportButton() {
   const order = S.mode === 'order', cameo = !order && !!S.settings.silhouette, empty = !deck()?.entries.length;
-  const button = $('#btnExport');
+  const button = $('#btnExport'), totals = printedTotals(), nothingLeft = skipsPrinted() && totals.total > 0 && totals.printed === totals.total;
   // The file type hides on the narrowest phones so the deck name keeps some room.
   // One flex item, so the button's gap does not open up inside the label.
   button.innerHTML = order ? '<span>Download order<span class="lbl-extra"> ZIP</span></span>' : '<span>Download<span class="lbl-extra"> PDF</span></span>';
-  button.title = empty ? 'Add cards first' : order ? 'Download order ZIP' : 'PDF of every sheet';
-  button.disabled = empty;
+  button.title = empty ? 'Add cards first' : order ? 'Download order ZIP' : nothingLeft ? 'Every card is marked as printed' : 'PDF of every sheet';
+  button.disabled = empty || nothingLeft;
   // Share: a link when a server can hold it, otherwise honest local file download.
   const share = $('#btnShare'), link = serverAvailable();
   share.disabled = empty;
@@ -15249,6 +15451,7 @@ function openExportHelp() {
 function renderExportMenu() {
   const order = S.mode === 'order', cameo = !order && !!S.settings.silhouette;
   const sheets = order ? 0 : buildPrintJob().sheets.length, sheetNo = (S.activeSheet ?? 0) + 1;
+  const hasSheets = sheets > 0;
   const item = (act, label, {disabled = false, title = '', hidden = false} = {}) => hidden ? '' : `<button type="button" role="menuitem" data-export-act="${act}"${disabled ? ' disabled' : ''}${title ? ` title="${esc(title)}"` : ''}>${label}</button>`;
   const sep = '<hr role="separator">';
   const server = serverAvailable(), hasCards = !!deck().entries.length;
@@ -15260,11 +15463,11 @@ function renderExportMenu() {
       + sep + share + sep + item('help', 'How to place the order');
   } else {
     const whiteBase = S.settings.stock === 'foil' && S.settings.whiteBase && S.settings.whiteBase !== 'off';
-    html = (whiteBase ? item('whitebase', 'White base PDF (pass 1)', {disabled:!hasCards, title:'Grayscale mask for pass-1 white toner printing'}) + sep : '')
-      + (cameo ? item('zip', 'Print &amp; cut ZIP (PDF and cut files)', {disabled:!hasCards}) + sep
-        + item('studio', `Studio cut file (sheet ${sheetNo})`, {disabled:!hasCards})
-        + item('dxf', `DXF cut file (sheet ${sheetNo})`, {disabled:!hasCards})
-        + item('svg', `SVG cut file (sheet ${sheetNo})`, {disabled:!hasCards})
+    html = (whiteBase ? item('whitebase', 'White base PDF (pass 1)', {disabled:!hasSheets, title:'Grayscale mask for pass-1 white toner printing'}) + sep : '')
+      + (cameo ? item('zip', 'Print &amp; cut ZIP (PDF and cut files)', {disabled:!hasSheets}) + sep
+        + item('studio', `Studio cut file (sheet ${sheetNo})`, {disabled:!hasSheets})
+        + item('dxf', `DXF cut file (sheet ${sheetNo})`, {disabled:!hasSheets})
+        + item('svg', `SVG cut file (sheet ${sheetNo})`, {disabled:!hasSheets})
         + item('regtest', 'Registration test page', {title:'Marks and card outlines, no artwork'}) + sep : '')
       + (sheets > 1 ? item('sheet', `Download sheet ${(S.activeSheet ?? 0) + 1} only`) + sep : '')
       + share + sep + item('help', cameo ? 'Print &amp; cut instructions' : 'Print instructions');
@@ -17047,6 +17250,7 @@ async function makePrintDeck(writeImage = null) {
 async function buildPrintDeck(writeImage, d, settings) {
   const images = Object.create(null), sources = new Map();
   delete d.printSettings; delete d.orderSettings; delete d.importDraft; delete d.calibrationState;
+  forgetPrinted(d); // Whoever opens the copy has printed nothing yet.
   if (!d.entries.some(e => e.qty > 0)) throw new Error('Add cards to the deck before sharing it.');
   const faces = [...d.entries.flatMap(e => e.faces), ...(d.cardback ? [d.cardback] : [])];
   const source = f => f.drive ? `https://cdn.mpcautofill.com/images/google_drive/full/${f.drive}.jpg?dpi=1200&jpgQuality=100` : f.png || f.normal;
@@ -17417,6 +17621,7 @@ async function prepareBackupRestore(data) {
       const d = cleanDeck(raw);
       d.printSettings ||= cleanSettings(data.settings); remap(d.printSettings);
       for (const face of [...d.entries.flatMap(e=>e.faces), ...(d.cardback ? [d.cardback] : [])]) { remap(face); remap(face.template); }
+      for (const e of d.entries) remapPrintedArt(e, imageKeys);
       return d;
     });
     const presets = (Array.isArray(data.presets) ? data.presets : []).filter(p=>p && typeof p==='object').map(p=>({id:String(p.id || uid()),name:String(p.name || 'Imported preset'),settings:cleanSettings(p.settings)}));
@@ -18134,6 +18339,7 @@ async function runLocalMigration(mig, {selectedIds, includeSettings, clearLocal}
         remapAssetFields(face, keyMap, ['custom']);
         remapAssetFields(face.template, keyMap, ['artKey', 'frameKey', 'popKey']);
       }
+      for (const e of d.entries) remapPrintedArt(e, keyMap);
       S.decks.push(d);
       addedDecks.push(d);
     }
