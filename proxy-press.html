@@ -3896,19 +3896,14 @@ async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = 
 // Designed for Mono printing with a white toner cartridge in the K slot:
 // dark gray/black (0) deposits maximum white toner; pure white (255) leaves bare foil.
 // Uses unadjusted source art and identical renderFace geometry so Pass 1 and Pass 2 register 1:1.
-async function renderWhiteMaskFace(face, dpi, rot = 0, settings = S.settings) {
-  const neutral = {...settings, brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0};
-  const src = await renderFace(face, dpi, true, rot, neutral, false, false);
-  const w = src.width, h = src.height;
-  const out = document.createElement('canvas'); out.width = w; out.height = h;
-  const ctx = out.getContext('2d', {willReadFrequently: true});
-  ctx.drawImage(src, 0, 0);
-  const mode = settings.whiteBase === 'uniform' ? 'uniform' : 'smart';
-  const strength = Math.max(0.1, Math.min(1, (settings.whiteBaseStrength ?? DEFAULTS.whiteBaseStrength) / 100));
+function whiteMaskTone(settings) {
+  return {mode: settings.whiteBase === 'uniform' ? 'uniform' : 'smart',
+    strength: Math.max(0.1, Math.min(1, (settings.whiteBaseStrength ?? DEFAULTS.whiteBaseStrength) / 100))};
+}
+function applyWhiteMaskToData(d, {mode, strength}) {
   const lo = mode === 'uniform' ? 0.05 : 0.06;
   const hi = mode === 'uniform' ? 0.14 : 0.18;
   const span = hi - lo;
-  const img = ctx.getImageData(0, 0, w, h), d = img.data;
   for (let i = 0; i < d.length; i += 4) {
     const r = d[i] / 255, g = d[i+1] / 255, b = d[i+2] / 255;
     const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -3928,8 +3923,13 @@ async function renderWhiteMaskFace(face, dpi, rot = 0, settings = S.settings) {
     d[i] = d[i+1] = d[i+2] = gray;
     d[i+3] = 255;
   }
+}
+async function renderWhiteMaskFace(face, dpi, rot = 0, settings = S.settings) {
+  const canvas = await renderFace(face, dpi, true, rot, {...settings, ...NEUTRAL_PRINT_COLORS});
+  const ctx = canvas.getContext('2d'), img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  applyWhiteMaskToData(img.data, whiteMaskTone(settings));
   ctx.putImageData(img, 0, 0);
-  return out;
+  return canvas;
 }
 
 const previewCache = new Map();
@@ -14877,14 +14877,16 @@ function buildPrintJob() {
 // 12 million pixels a card. Workers run the same color code as the preview, several
 // cards at once, and leave the page responsive. Drawing stays on the page because it
 // needs the decoded artwork. Without workers, each card is encoded on the page.
+// With whiteMask, cards come out as white base masks instead of color.
 const PRINT_WORKER_LIMIT = 4;
 function printWorkerSource() {
   return `const SHADOW_PEAK = ${SHADOW_PEAK};
-${[shadowCurve, hslToRgb01, hasPrintColors, applyPrintColorsToData].join('\n')}
-onmessage = async ({data:{id, buffer, width, height, settings, sharedCardback, quality}}) => {
+${[shadowCurve, hslToRgb01, hasPrintColors, applyPrintColorsToData, applyWhiteMaskToData].join('\n')}
+onmessage = async ({data:{id, buffer, width, height, settings, sharedCardback, whiteMask, quality}}) => {
   try {
     const image = new ImageData(new Uint8ClampedArray(buffer), width, height);
-    applyPrintColorsToData(image.data, settings, {sharedCardback});
+    if (whiteMask) applyWhiteMaskToData(image.data, whiteMask);
+    else applyPrintColorsToData(image.data, settings, {sharedCardback});
     const canvas = new OffscreenCanvas(width, height);
     canvas.getContext('2d', {willReadFrequently:true}).putImageData(image, 0, 0);
     const jpeg = await (await canvas.convertToBlob({type:'image/jpeg', quality})).arrayBuffer();
@@ -14892,11 +14894,11 @@ onmessage = async ({data:{id, buffer, width, height, settings, sharedCardback, q
   } catch (error) { postMessage({id, error:String(error?.message || error)}); }
 };`;
 }
-function printFaceEncoder(s) {
-  const quality = s.jpeg/100, idle = [], waiting = [], pending = new Map(), workers = [];
+function printFaceEncoder(s, {dpi = s.dpi, quality = s.jpeg/100, whiteMask = false} = {}) {
+  const maskTone = whiteMask ? whiteMaskTone(s) : null, idle = [], waiting = [], pending = new Map(), workers = [];
   let usable = typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined', source = null, nextId = 0;
   const limit = usable ? Math.max(1, Math.min(PRINT_WORKER_LIMIT, (navigator.hardwareConcurrency || 2) - 1)) : 1;
-  const onPage = async (face, rot, back, sharedBack) => (await renderFace(face, s.dpi, true, rot, s, back, sharedBack)).toDataURL('image/jpeg', quality);
+  const onPage = async (face, rot, back, sharedBack) => (await (whiteMask ? renderWhiteMaskFace(face, dpi, rot, s) : renderFace(face, dpi, true, rot, s, back, sharedBack))).toDataURL('image/jpeg', quality);
   const settle = (id, result) => { const done = pending.get(id); pending.delete(id); done?.(result); };
   const stop = () => {
     usable = false;
@@ -14926,14 +14928,14 @@ function printFaceEncoder(s) {
       if (!worker) return onPage(face, rot, back, sharedBack);
       let jpeg = null;
       try {
-        const neutral = {...s, brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0};
-        const canvas = await renderFace(face, s.dpi, true, rot, neutral, back, sharedBack), {width, height} = canvas;
+        const neutral = {...s, ...NEUTRAL_PRINT_COLORS};
+        const canvas = await renderFace(face, dpi, true, rot, neutral, back, sharedBack), {width, height} = canvas;
         const {buffer} = canvas.getContext('2d').getImageData(0, 0, width, height).data;
         canvas.width = canvas.height = 0;
         if (usable) jpeg = await new Promise(resolve => {
           const id = nextId++;
           pending.set(id, resolve);
-          worker.postMessage({id, buffer, width, height, settings:s, sharedCardback:sharedBack, quality}, [buffer]);
+          worker.postMessage({id, buffer, width, height, settings:s, sharedCardback:sharedBack, whiteMask:maskTone, quality}, [buffer]);
         });
       } finally { freeWorker(worker); }
       return jpeg || onPage(face, rot, back, sharedBack);
@@ -15148,18 +15150,23 @@ async function exportWhiteBasePDF() {
   const maskDpi = Math.min(s.dpi || 600, 600);
   let done = false;
   busy(true, 'Preparing white base…');
+  const encoder = printFaceEncoder(s, {dpi:maskDpi, quality:0.95, whiteMask:true});
   try {
     const doc = newDoc(L), cache = new Map();
     const regPads = s.silhouette && s.whiteBaseRegPads ? whiteBaseRegPadBoxes(L, s) : [];
     let rendered = 0, first = true;
-    const renderedMask = async (face, rot) => {
-      const key = artworkKey(face) + '|' + rot + '|' + s.whiteBase + '|' + s.whiteBaseStrength;
+    const rot = faceRot(L, false);
+    const renderedMask = face => {
+      const key = artworkKey(face);
       if (!cache.has(key)) {
-        const cv = await renderWhiteMaskFace(face, maskDpi, rot, s);
-        cache.set(key, {alias: 'w' + cache.size, data: cv.toDataURL('image/jpeg', 0.95)});
+        const alias = 'w' + cache.size, ready = encoder.encode(face, rot, false).then(data => ({alias, data}));
+        ready.catch(() => {});
+        cache.set(key, ready);
       }
       return cache.get(key);
     };
+    // Keep every worker busy: start the cards ahead of the one being placed.
+    const upcoming = pages.flatMap(page => page.map(slot => slot.front).filter(Boolean));
     for (const page of pages) {
       if (!first) doc.addPage([L.W, L.H], L.W > L.H ? 'l' : 'p');
       first = false;
@@ -15169,15 +15176,14 @@ async function exportWhiteBasePDF() {
       }
       const T = makeT(L, false, s);
       const turned = backTurn(doc, L, true, false, s);
-      const rot = faceRot(L, false);
-      for (const slot of page) if (slot.front) await renderedMask(slot.front, rot);
       for (let i = 0; i < page.length; i++) {
         const face = page[i].front;
         if (!face) continue;
         rendered++;
         busyProgress(rendered / totalFaces, `Preparing white base ${rendered} of ${totalFaces}…`);
         const p = slotPos(L, i, false, s);
-        const c = await renderedMask(face, rot);
+        for (const next of upcoming.slice(rendered - 1, rendered + encoder.limit)) renderedMask(next);
+        const c = await renderedMask(face);
         doc.addImage(c.data, 'JPEG', T.x(p.x), T.y(p.y), T.w(L.sw), T.h(L.sh), c.alias, 'NONE');
         await sleep(0);
       }
@@ -15192,6 +15198,7 @@ async function exportWhiteBasePDF() {
     console.error(e);
     toast('White base export failed: ' + e.message, 8000);
   } finally {
+    encoder.stop();
     await release();
     busy(false);
   }
