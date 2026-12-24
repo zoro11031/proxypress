@@ -47,7 +47,8 @@ const core=[
   ['actionable-warnings','actionable-warnings-probe.js'],
   ['quick-print','quick-print-probe.js'],
   ['color-calibration','color-calibration-probe.js'],
-  ['cube','cube-performance-probe.js']
+  ['cube','cube-performance-probe.js'],
+  ['large-deck','large-deck-probe.js']
 ];
 const full=[
   ['workspace-flow','workspace-flow-probe.js'],
