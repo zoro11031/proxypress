@@ -8,14 +8,20 @@ const {inflateSync} = require('node:zlib');
 const DARK_CARD = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC';
 const root = path.join(__dirname,'..');
 const html = fs.readFileSync(path.join(root,'proxy-press.html'),'utf8');
-const slice = (from,to) => html.slice(html.indexOf(from),html.indexOf(to));
+const slice = (from,to) => {
+  const start = html.indexOf(from), end = html.indexOf(to);
+  assert.ok(start >= 0 && end > start,`proxy-press.html no longer has "${from}" followed by "${to}"`);
+  return html.slice(start,end);
+};
 const functions = ['isSharedBackSlot','printSourceBleed','scmArtworkPlacement','scmTemplateFor','scmSettings','preferredScmSettings','scmSkipPositions','scmLayout','layout','slotPos','turnAngle','turnPt','backTurn','faceRot','makeT',
   'registrationFrame','regArm','regArmCap','regMarks','regInkBoxes','regMarksClipped','regConflict','regContacts',
   'newDoc','pdfLines','runPreflight','exportSheetIndex','printFaceEncoder','exportPrintJob','cameoPaperLayout','studioCanvasPad','activeGuides','guideLines','cardCornerColor',
   'cutterCardRect','cutterTurn','cutSheetCards','cutSvg','cutDxf','studioCutBounds','studioBoundsText','buildCameoBundle',
-  'applyCameoLayout','applyRotaryLayout','bestCutBleed'];
+  'applyCameoLayout','applyRotaryLayout','bestCutBleed','scmLabelBaseline','scmSheetLabel','scmVariantFor','artBleed','artDpi','scopedExportSheets'];
 const code = functions.map(name=>{
-  const start = new RegExp(`^(?:async )?function ${name}\\(`,'m').exec(html).index;
+  const found = new RegExp(`^(?:async )?function ${name}\\(`,'m').exec(html);
+  assert.ok(found,`proxy-press.html no longer has a function named ${name}`);
+  const start = found.index;
   return html.slice(start,html.indexOf('\n}',start)+2);
 }).join('\n');
 const calibration = {front:{status:'Manual'},hasBacks:false};
@@ -35,10 +41,13 @@ const context = vm.createContext({console, TextEncoder, Blob, calibration,
   printJobKey:()=> 'job', reviewKey:()=>`${scope.value}/${state.exportSheet ?? state.activeSheet}`,
   imgCache:new Map(), latestPrintReview:null, renderGuideTab:()=>{}, switchTab:()=>{}, showPreflight:()=>{},
   busy:()=>{}, busyProgress:()=>{}, sleep:async()=>{}, showPostExportInstructions:()=>{},
-  resolveAppliedCalibration:()=>{}, setShowCuts:()=>{}, save:()=>{}, renderAll:()=>{}, printerOf:()=>({kind:'Laser'}),
-  toast:message=>notices.push(message), download:(blob,name)=>outputs.push({blob,name})});
-vm.runInContext(code + '\n' + slice('const PAGE_SIZES =','const BUILTIN_PRESETS =') + '\n'
+  askPrinted:()=>{}, skipsPrinted:()=>false, resolveAppliedCalibration:()=>{}, setShowCuts:()=>{}, save:()=>{}, renderAll:()=>{}, printerOf:()=>({kind:'Laser'}),
+  dirName:s=>s.orientation, toast:message=>notices.push(message), download:(blob,name)=>outputs.push({blob,name})});
+vm.runInContext(code + '\n' + slice('let _layoutCacheKey','function layout(') + '\n'
+  + slice('const pageShift =','function calibrationScope(') + '\n'
+  + slice('const PAGE_SIZES =','const BUILTIN_PRESETS =') + '\n'
   + slice('const SCM_TEMPLATES =','function scmTemplateFor') + '\n'
+  + slice('const SCM_LABEL_MIDDLE_PX','function scmLabelBaseline') + '\n'
   + slice('const GUIDE_EDGE','function activeGuides') + '\n'
   + slice('const REG_MIN_LEN','function registrationFrame') + '\n'
   + slice('const CRC_TABLE','async function exportMpcZip') + '\n'
@@ -76,15 +85,17 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
     ['letter','landscape',8,{regOrientation:'portrait',...correction},false,false],
     ['letter','landscape',8,{offsetY:-11},false,false],
     ['letter','landscape',8,{offsetX:-1,offsetY:1.1},false,false],
-    ['letter','landscape',8,{offsetX:-1,offsetY:1.1,regLen:8},false,false],
+    ['letter','landscape',8,{cols:4,rows:2,bleed:1.5},false,false],
+    ['letter','landscape',8,{cols:4,rows:2,bleed:1.5,regLen:8},false,false],
+    ['letter','landscape',8,{cols:4,rows:2,bleed:2.5},false,false],
     ['letter','landscape',8,{regInset:3.5},false,false],
     ['letter','landscape',8,{regInset:0},false,false]
   ];
-  let fourCardJob;
+  let fourCardJob, plainCut;
   for (const [paper,orientation,count,overrides,duplex,current] of cases) {
     Object.assign(context,{paper,orientation,count,overrides,duplex});
     scope.value = current ? 'current' : 'all'; state.activeSheet = 0; state.exportSheet = current ? 1 : null;
-    const name = `${paper}-${orientation}-${count}${current ? '-current' : ''}${overrides.regOrientation ? '-turned' : ''}${overrides.printRotate ? '-corrected' : ''}${overrides.offsetY === -11 ? '-11mm-up' : ''}${overrides.regInset === 3.5 ? '-3.5mm-inset' : ''}${overrides.offsetY === 1.1 ? '-tight-bleed' : ''}`;
+    const name = `${paper}-${orientation}-${count}${current ? '-current' : ''}${overrides.regOrientation ? '-turned' : ''}${overrides.printRotate ? '-corrected' : ''}${overrides.offsetY === -11 ? '-11mm-up' : ''}${overrides.regInset === 3.5 ? '-3.5mm-inset' : ''}${overrides.offsetY === 1.1 ? '-offset' : ''}${overrides.bleed ? '-tight-bleed' : ''}`;
     const job = vm.runInContext(`(() => {
       const settings = {...DEFAULTS,...cameoPaperLayout(orientation),pageSize:paper,silhouette:true,guides:'none',...overrides};
       const L = layout(settings), slots = Array.from({length:count},(_,i)=>({front:{name:'Front '+i,custom:'art'},back:duplex?{name:'Back',custom:'back'}:null}));
@@ -101,12 +112,17 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
     }
     if (overrides.regLen === 8) {
       assert.equal(outputs.length,prev,'manual arms touching black bleed must be blocked');
-      assert.match(notices.at(-1),/Sheet 1: bottom-left L/);
+      assert.match(notices.at(-1),/registration marks on Sheet 1: top-right L, bottom-left L/);
+      continue;
+    }
+    if (overrides.bleed === 2.5) {
+      assert.equal(outputs.length,prev,'artwork over the marks must be blocked');
+      assert.match(notices.at(-1),/registration marks on Sheet 1: top-left square, top-right L, bottom-left L/);
       continue;
     }
     if (overrides.offsetY === -11) {
       assert.equal(outputs.length,prev);
-      assert.match(notices.at(-1),/registration marks on Sheet 1: (top-left square|top-right L|bottom-left L)/);
+      assert.match(notices.at(-1),/registration marks extend off/);
       continue;
     }
     assert.equal(outputs.length,prev+1,`${name}: ${notices.at(-1)}`);
@@ -125,11 +141,11 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
     if (overrides.regInset === 3.5) assert.match(readme,/Silhouette Studio: place the paper 6.5 mm in/);
     const selected = current ? job.sheets.slice(1) : job.sheets;
     const pages = pdfPages(pdf), key = `${paper}-${orientation}`;
-    if (overrides.printRotate || overrides.offsetY === 1.1) assert.ok(info.registration.armLength < 8.0264);
+    if (overrides.bleed) assert.ok(info.registration.armLength < 8.0264);
     assert.equal(info.sheets.length,selected.length,name);
     assert.equal(Number(pdf.toString('latin1').match(/\/Type \/Pages\b[\s\S]*?\/Count (\d+)/)[1]),selected.length*(duplex?2:1));
     for (const [i,sheet] of selected.entries()) {
-      const row = info.sheets[i], full = sheet.slots.length === job.layout.per && !overrides.printRotate && overrides.offsetY !== 1.1 && key !== 'letter-portrait';
+      const row = info.sheets[i], full = sheet.slots.length === job.layout.per && !overrides.printRotate && !overrides.bleed && key !== 'letter-portrait';
       const {nearMarks,studioBounds,...mapping} = row;
       assert.ok(studioBounds.width>0 && studioBounds.height>0);
       assert.match(readme,/DXF placement: .* top-left X/);
@@ -149,6 +165,8 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
       assert.equal((files.get(row.svg).toString().match(/<rect /g)||[]).length,row.cards);
       assert.equal((files.get(row.dxf).toString().match(/\nPOLYLINE\n/g)||[]).length,row.cards);
       const cut = files.get(row.cutFile);
+      if (name === 'letter-landscape-8') plainCut = cut;
+      if (overrides.offsetY === 1.1) assert.deepEqual(cut,plainCut,'the marks carry the printer offset, so the cut file stays the same');
       const pt = 72/25.4, marks = [], stack = [];
       for (const line of pages[row.frontPage-1].split('\n')) {
         if (line === 'q') stack.push(line);
@@ -164,6 +182,11 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
         const [a,,c] = info.pdfPage.frontMarkInk[i];
         near(x,a.x); near(y,a.y); near(x+w,c.x); near(y+h,c.y);
       });
+      if (overrides.offsetY === 1.1) {
+        // The square's ink starts half a line width outside the inset.
+        near(marks[0][0],info.registration.inset-info.registration.thickness/2-1);
+        near(marks[0][1],info.registration.inset-info.registration.thickness/2+1.1);
+      }
       if (row.backPage) assert.doesNotMatch(pages[row.backPage-1],/ re\n/);
       if (full) {
         const spec = manifest[count === 4 ? `${key}-4` : key];
@@ -195,7 +218,8 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
         const [a,b,c,d,e,f] = rotation, L = job.layout, s = job.settings;
         const trimX = image[4]+image[0]-(s.bleed+s.cornerRadius)*pt*s.scaleX/100;
         const trimY = image[5]+s.bleed*pt*s.scaleY/100;
-        const x = (a*trimX+c*trimY+e)/pt, y = L.H-(b*trimX+d*trimY+f)/pt;
+        // The marks carry the printer offset, and the cutter works from the marks.
+        const x = (a*trimX+c*trimY+e)/pt-s.offsetX, y = L.H-(b*trimX+d*trimY+f)/pt-s.offsetY;
         const svg = vm.runInContext('cutSvg',context)(sheet.index,job);
         const [,sx,sy,sw,sh,rx,ry,angle,cx,cy] = svg.match(/x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" rx="([^"]+)" ry="([^"]+)" transform="rotate\(([^ ]+) ([^ ]+) ([^)]+)\)"/).map(Number);
         const ux = (overrides.regOrientation ? sx : sx+sw-rx)-cx;
@@ -236,17 +260,21 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
   unavailable.clear();
   console.log('PASS a missing native asset leaves a usable matched ZIP');
   console.log('PASS clipped registration marks block the matched download');
-  console.log('PASS front artwork moved over fixed registration marks blocks export');
+  console.log('PASS artwork over the registration marks blocks export');
 
-  state.settings = {...vm.runInContext('DEFAULTS',context)};
+  // Card Maker lays its standard template out landscape and its borderless one
+  // portrait, so the sheet direction picks between them.
   const switchMode = name => vm.runInContext(`${name}(); layout()`,context);
-  assert.equal(switchMode('applyCameoLayout').scm,'letter-standard-v6.studio3');
-  assert.equal(state.settings.guides,'none');
-  assert.equal(switchMode('applyRotaryLayout').scm,undefined);
-  assert.equal(state.settings.silhouette,false);
-  assert.equal(state.settings.guides,'both');
-  assert.equal(switchMode('applyCameoLayout').scm,'letter-standard-v6.studio3');
-  assert.equal(state.settings.guides,'none');
+  for (const [orientation,file] of [['landscape','letter-standard-v6.studio3'],['portrait','borderless/letter-standard-borderless-v2.studio3']]) {
+    state.settings = {...vm.runInContext('DEFAULTS',context),orientation};
+    for (let turn = 0; turn < 2; turn++) {
+      assert.equal(switchMode('applyCameoLayout').scm,file);
+      assert.equal(state.settings.guides,'none');
+      assert.equal(switchMode('applyRotaryLayout').scm,undefined);
+      assert.equal(state.settings.silhouette,false);
+      assert.equal(state.settings.guides,'both');
+    }
+  }
   console.log('PASS mode changes automatically switch between rotary and stock SCM PDFs');
 
   const templates = vm.runInContext('Object.keys(SCM_TEMPLATES)',context);
@@ -263,15 +291,17 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
   }
   console.log(`PASS all ${templates.length} stock grids clear preflight with a full sheet`);
 
-  // Independent anchors from SCM's shipped templates and its 300 ppi output.
+  // Independent anchors from SCM's shipped templates and its 300 ppi output. SCM turns
+  // its borderless page a quarter turn for the PDF; these are the positions before that.
   const stock = [
     ['letter','standard','letter-standard-v6.studio3',3300,2550,140,228,744,1039,8,10,8.04,0,180],
     ['a4','standard','a4-standard-v5.studio3',3507,2480,244,194,744,1039,8,10,9.4,0,180],
-    ['letter','borderless','borderless/letter-standard-borderless-v2.studio3',3300,2550,76,1662,1039,744,9,3.5,7.45,-90,-90],
-    ['a4','borderless','borderless/a4-standard-borderless-v2.studio3',3507,2480,180,1627,1039,744,9,3.5,10.5,-90,-90],
+    ['letter','borderless','borderless/letter-standard-borderless-v2.studio3',2550,3300,144,76,744,1039,9,3.5,7.45,0,0],
+    ['a4','borderless','borderless/a4-standard-borderless-v2.studio3',2480,3507,109,180,744,1039,9,3.5,10.5,0,0],
     ['arch_b','standard','arch_b-standard-v4.studio3',5400,3600,430,226,744,1039,18,10,20,0,180],
   ];
-  const size = 25.4/300, pt = 72/25.4;
+  // SCM prints each edge out by half its 15 px card gap, rounded up to a whole pixel.
+  const size = 25.4/300, pt = 72/25.4, stockBleed = 8*size;
   const jsPDF = context.window.jspdf.jsPDF, pdfDownloads = [];
   context.window.jspdf = {jsPDF: function (...args) {
     const doc = new jsPDF(...args);
@@ -293,7 +323,7 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
     for (const other of [{...stale,silhouette:false}, {...stale,scmTemplate:'custom'}]) {
       assert.ok(guideLines(layoutFor(other),1,other).length > 0,'custom and hand-cut guides still render');
     }
-    near(s.bleed,0.625);
+    near(s.bleed,stockBleed);
     near(L.W,W*size);
     near(L.H,H*size);
     near(s.regLen,arm);
@@ -334,22 +364,27 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
     if (paper === 'letter' && variant === 'standard') {
       const adjusted = {...s,offsetX:2,backOffsetX:1.25};
       await vm.runInContext('exportPrintJob',context)({...job,settings:adjusted},false);
-      const [fixedFront,adjustedBack] = pdfPages(pdfDownloads.pop());
-      assert.equal(fixedFront,front,'front artwork and marks stay fixed');
-      near((image(adjustedBack)[4] - image(back)[4])/pt,1.25);
+      const [movedFront,adjustedBack] = pdfPages(pdfDownloads.pop()), moved = 2-s.offsetX;
       const registration = page => page.match(/^.* re$/gm);
+      near((image(movedFront)[4] - image(front)[4])/pt,moved);
+      registration(movedFront).forEach((mark,i)=>
+        near((parseFloat(mark) - parseFloat(registration(front)[i]))/pt,moved));
+      near((image(adjustedBack)[4] - image(back)[4])/pt,moved+1.25);
       assert.equal(registration(adjustedBack), null, 'back page has no registration marks');
     }
     const [w,,,h,left,bottom] = image(front);
-    const [,,,backH,,backBottom] = image(back);
-    near(w/pt,cw*size+1.25);
-    near(h/pt,ch*size+1.25);
-    near(left/pt+0.625,x*size);
-    near(L.H-(bottom+h)/pt+0.625,y*size);
+    const [backW,,,backH,backLeft,backBottom] = image(back);
+    near(w/pt,cw*size+2*stockBleed);
+    near(h/pt,ch*size+2*stockBleed);
+    // A template keeps its size and rotation; the printer offset moves the whole page.
+    near(left/pt+stockBleed,x*size+correction.offsetX);
+    near(L.H-(bottom+h)/pt+stockBleed,y*size+correction.offsetY);
     assert.equal((front.match(/ re\n/g)||[]).length,5);
     assert.equal((back.match(/ re\n/g)||[]).length,0,'back page omits registration marks');
-    for (const page of [front,back]) assert.doesNotMatch(page,/^BT$/m,`${file}: blank labels should print no text`);
-    assert.ok(Math.abs(backBottom-bottom)>backH/2,'the first back belongs to the mirrored row');
+    assert.deepEqual(front.match(/^.* Tj$/gm),[`(sheet: 1, template: ${path.basename(file,'.studio3')}) Tj`]);
+    assert.doesNotMatch(back,/^BT$/m,`${file}: backs print no text`);
+    if (variant === 'borderless') assert.ok(Math.abs(backLeft-left)>backW/2,'the first back belongs to the mirrored column');
+    else assert.ok(Math.abs(backBottom-bottom)>backH/2,'the first back belongs to the mirrored row');
     if (process.argv[2]) {
       fs.writeFileSync(path.join(process.argv[2],`scm-${paper}-${variant}.zip`),data);
       fs.writeFileSync(path.join(process.argv[2],`scm-${paper}-${variant}.pdf`),pdf);
@@ -377,11 +412,11 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
   const printed = pdfPages(files.get(info.pdf));
   assert.equal(printed.length,4);
   for (let i = 0; i < printed.length; i++) {
-    if (i % 2 === 0) assert.deepEqual(printed[i].match(/^.* Tj$/gm),['(Registration trial) Tj']);
+    if (i % 2 === 0) assert.deepEqual(printed[i].match(/^.* Tj$/gm),[`(label: Registration trial, sheet: ${i/2+1}, template: letter-standard-v6) Tj`]);
     else assert.doesNotMatch(printed[i],/^BT$/m);
   }
   const firstSvg = files.get('sheet-1.svg').toString().match(/<rect x="([\d.]+)"/);
-  near(+firstSvg[1],slotPos(original,1,false,skipSettings).x+0.625);
+  near(+firstSvg[1],slotPos(original,1,false,skipSettings).x+stockBleed);
   const allSkipped = {...skipSettings,scmSkip:'1,2,3,4,5,6,7,8'};
   const report = await vm.runInContext('runPreflight',context)({settings:allSkipped,
     layout:layout(allSkipped),slots,deck:{},calibration,printer:'test',hasBacks:true});
@@ -402,7 +437,7 @@ const near = (a,b,tolerance=0.001)=>assert.ok(Math.abs(a-b)<tolerance,`${a} diff
   assert.deepEqual(fit(1000,1000,skipSettings,0,true),crop);
   const stretch = fit(1000,1000,{...skipSettings,scmFit:'stretch'},0,false);
   near(stretch.ex,0); near(stretch.ey,0);
-  near(crop.ex,0.625); near(crop.ey,0);
+  near(crop.ex,stockBleed); near(crop.ey,0);
   near(crop.src[2]/crop.src[3],crop.dst[2]/crop.dst[3]);
   assert.deepEqual(fit(1000,1000,{...skipSettings,scmFitBack:'stretch'},0,true),stretch);
   const frontCrop = fit(1000,1000,{...skipSettings,scmFit:'stretch',scmCrop:2},0,false);
