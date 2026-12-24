@@ -7,8 +7,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,6 +38,11 @@ type deckRow struct {
 type deckResult struct {
 	status int
 	body   []byte
+}
+
+func moxfieldName(item map[string]any) string {
+	card, _ := item["card"].(map[string]any)
+	return strings.ToLower(strVal(card["name"]))
 }
 
 // Deck imports a public Moxfield or Archidekt deck into Proxy Press's v2 text+rows format.
@@ -126,15 +133,20 @@ func (c *Client) Deck(ctx context.Context, rawURL string) (int, []byte, error) {
 				if !ok {
 					continue
 				}
-				for _, rawItem := range boardData {
-					item, ok := rawItem.(map[string]any)
-					if !ok {
-						continue
+				// Boards are keyed by id, and Go visits map keys in random order. Sort by
+				// name so the same deck always imports in the same order.
+				items := make([]map[string]any, 0, len(boardData))
+				for _, key := range slices.Sorted(maps.Keys(boardData)) {
+					item, _ := boardData[key].(map[string]any)
+					if card, _ := item["card"].(map[string]any); card != nil {
+						items = append(items, item)
 					}
-					card, _ := item["card"].(map[string]any)
-					if card == nil {
-						continue
-					}
+				}
+				slices.SortStableFunc(items, func(a, b map[string]any) int {
+					return strings.Compare(moxfieldName(a), moxfieldName(b))
+				})
+				for _, item := range items {
+					card := item["card"].(map[string]any)
 					qty := item["quantity"]
 					if qty == nil {
 						qty = 1

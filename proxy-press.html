@@ -3197,8 +3197,11 @@ const store = (() => {
 })();
 
 /* ---------- account & sync state ---------- */
-const ACC = { available:false, user:null, remember:false, expires:null, revision:0, updated:null, syncStatus:'idle', syncError:'', dirty:false, suppressSync:false };
-const kvKey = base => ACC.user ? `acct:${ACC.user.id}:${base}` : base;
+const ACC = { available:false, user:null, expiredUserId:null, remember:false, expires:null, revision:0, updated:null, syncStatus:'idle', syncError:'', dirty:false, suppressSync:false };
+// After a session expires the account's decks stay on screen, so they keep saving
+// to the account's copy in this browser, never over the signed-out decks.
+const accountStoreId = () => ACC.user?.id ?? ACC.expiredUserId;
+const kvKey = base => accountStoreId() != null ? `acct:${accountStoreId()}:${base}` : base;
 let protectedGuestImageKeys = new Set();
 const assetHashCache = new Map();
 
@@ -3281,7 +3284,8 @@ function save(immediate = false) {
   const captureSnapshot = () => structuredClone([
     [kvKey('decks'), S.decks],
     [kvKey('ui'), {deckId:persistedDeckId, settings:S.settings, setup:S.setup, activePreset:S.activePreset, lastCalibrationState:d?.calibrationState ? structuredClone(d.calibrationState) : null, calibrationProfiles:S.calibrationProfiles, calibrationProfileId:S.calibrationProfileId, foilColorDefaults:S.foilColorDefaults, standardColorDefaults:S.standardColorDefaults, zoom:S.zoom, zoomMode:S.zoomMode, orderDensity:S.orderDensity, showBacks:S.showBacks, proofViewVersion:1, orderShowBacks:S.orderShowBacks, advOpen:S.advOpen, printer:S.printer, printerByKind:S.printerByKind, mpc:S.mpc, orderStockVersion:1, showCuts:!!S.settings.showCuts, mode:S.mode, welcomed:S.welcomed, manaAdv:S.manaAdv, ccFonts:S.ccFonts, ccFontNames:S.ccFontNames, frameSets:S.frameSets, ccStyle:S.ccStyle}],
-    [kvKey('presets'), S.presets]
+    [kvKey('presets'), S.presets],
+    ...(accountStoreId() != null && !ACC.suppressSync ? [[kvKey('sync'), {dirty:true, revision:ACC.revision}]] : [])
   ]);
   clearTimeout(saveTimer);
   saveTimer = null;
@@ -4809,43 +4813,91 @@ function parseCsvRow(line, delim = ',') {
   out.push(cur.trim());
   return out;
 }
+// A quoted CSV field can hold a line break. Join those lines, but give up after a few so a
+// stray quote costs one row, not the rest of the file.
+function csvLines(text) {
+  const lines = text.split(/\r?\n/), out = [], open = s => (s.match(/"/g) || []).length % 2 === 1;
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+    if (open(line)) {
+      let joined = line;
+      for (let j = i + 1; j < Math.min(lines.length, i + 6); j++) {
+        joined += ' ' + lines[j];
+        if (!open(joined)) { line = joined; i = j; break; }
+      }
+    }
+    if (line.trim()) out.push(line);
+  }
+  return out;
+}
+// Returns null when the text is not a card spreadsheet, '' when it is one with no cards to add.
 function parseCsvDecklist(text) {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+  const lines = csvLines(text.replace(/^\uFEFF/, ''));
+  if (/^"?sep=.{0,2}"?$/i.test((lines[0] || '').trim())) lines.shift();
   if (lines.length < 2) return null;
-  const first = lines[0];
-  const delim = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? '\t' : ',';
+  const first = lines[0], count = ch => first.split(ch).length - 1;
+  const delim = [',', '\t', ';'].reduce((best, ch) => count(ch) > count(best) ? ch : best);
   const headers = parseCsvRow(first, delim).map(h => h.toLowerCase().replace(/[^a-z0-9#]+/g, ' ').trim());
-  const findCol = (...names) => headers.findIndex(h => names.includes(h));
-  const nameIdx = findCol('name', 'card name', 'card');
+  const findCol = (...names) => { for (const n of names) { const i = headers.indexOf(n); if (i >= 0) return i; } return -1; };
+  // TCGplayer's "Name" can carry the treatment, such as "Sol Ring (Extended Art)".
+  const nameIdx = findCol('simple name', 'name', 'card name', 'card');
   if (nameIdx < 0) return null;
   const qtyIdx = findCol('count', 'quantity', 'qty', 'tradelist count');
-  const setIdx = findCol('edition', 'set code', 'set', 'edition code', 'expansion');
+  // Prefer a column of set codes. "Edition" and "Set" hold codes on some sites and full names on others.
+  const codeIdx = findCol('set code', 'edition code', 'set id'), setIdx = codeIdx >= 0 ? codeIdx : findCol('edition', 'set', 'expansion');
   const cnIdx = findCol('collector number', 'collector #', 'collector', 'cn', 'number', 'card number');
   const boardIdx = findCol('section', 'board', 'folder', 'category');
   const out = [];
   for (let i = 1; i < lines.length; i++) {
-    const cols = parseCsvRow(lines[i], delim);
+    const cols = headers.length === 1 && !lines[i].trim().startsWith('"') ? [lines[i]] : parseCsvRow(lines[i], delim);
     const name = (cols[nameIdx] || '').trim();
     if (!name) continue;
     const board = boardIdx >= 0 ? (cols[boardIdx] || '').trim().toLowerCase() : '';
     if (board === 'maybeboard' || board === 'considering') continue;
-    const rawQty = qtyIdx >= 0 ? Number((cols[qtyIdx] || '1').replace(/[^\d.]/g, '')) : 1;
-    const qty = Number.isFinite(rawQty) && rawQty > 0 ? Math.min(999, Math.floor(rawQty)) : 1;
-    const set = setIdx >= 0 ? (cols[setIdx] || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
-    const cn = cnIdx >= 0 ? (cols[cnIdx] || '').trim() : '';
+    const rawQty = parseFloat(((qtyIdx >= 0 && cols[qtyIdx]) || '1').replace(/[^\d.]/g, ''));
+    if (rawQty === 0) continue;
+    const qty = Number.isFinite(rawQty) ? Math.max(1, Math.min(999, Math.floor(rawQty))) : 1;
+    const rawSet = setIdx >= 0 ? (cols[setIdx] || '').trim() : '', set = /^[A-Za-z0-9]{2,6}$/.test(rawSet) ? rawSet.toUpperCase() : '';
+    // Spreadsheets write "001" and "263/409" for the numbers Scryfall lists as 1 and 263.
+    const cn = cnIdx >= 0 ? (cols[cnIdx] || '').trim().replace(/^#/, '').replace(/^(\d+)\/\d+$/, '$1').replace(/^0+(?=\d)/, '') : '';
     const setPart = set ? ` (${set})${cn ? ` ${cn}` : ''}` : '';
     out.push(`${qty} ${name}${setPart}`);
   }
-  return out.length ? out.join('\n') : null;
+  return out.join('\n');
 }
+// Magic Online saves decks as XML: <Cards CatID="…" Quantity="4" Sideboard="false" Name="…" />
+function parseMtgoDeck(text) {
+  if (!/^\s*(<\?xml[^>]*>\s*)?<Deck[\s>]/i.test(text.replace(/^\uFEFF/, ''))) return null;
+  const doc = new DOMParser().parseFromString(text.replace(/^\uFEFF/, '').trim(), 'text/xml'), main = [], side = [];
+  if (doc.querySelector('parsererror')) throw new Error('This Magic Online deck file is damaged.');
+  for (const card of doc.getElementsByTagName('Cards')) {
+    const name = (card.getAttribute('Name') || '').trim(), qty = parseInt(card.getAttribute('Quantity') || '1', 10);
+    if (!name || !(qty > 0)) continue;
+    (/^true$/i.test(card.getAttribute('Sideboard') || '') ? side : main).push(`${qty} ${name}`);
+  }
+  return [...main, ...(side.length ? ['Sideboard', ...side] : [])].join('\n');
+}
+// Turns a spreadsheet or Magic Online file into decklist lines; other text is returned as it is.
+function deckTextFrom(text) {
+  return parseMtgoDeck(text) ?? parseCsvDecklist(text) ?? text;
+}
+const DECK_HEADER = /^(deck|main ?(?:board|deck)|side ?board|maybe ?board|considering|commanders?|companions?|signature spells?|outside the game|about|creatures?|lands?|artifacts?|enchantments?|instants?|sorcer(?:y|ies)|planeswalkers?|battles?|spells|tokens?|attractions|stickers|contraptions|ramp)(?::?\s*\(?\d+\)?)?\s*:?$/i;
 function parseList(text) {
   const out = [], lines = text.split(/\r?\n/);
-  let section = '';
+  // Where the cards have counts, an uncounted "Card draw (12)" is a heading.
+  const counted = lines.some(l => /^\s*(?:SB:\s*)?\d+\s*[xX×]?\s+\S/.test(l));
+  let section = '', about = false;
   for (const [lineIndex, sourceLine] of lines.entries()) {
     let line = sourceLine.trim();
-    if (!line || /^(\/\/|#)/.test(line)) continue;
-    if (/^(deck|sideboard|commander|companion|maybeboard|mainboard|about|creatures|lands|artifacts|enchantments|instants|sorceries|planeswalkers|ramp)(?:\s*\(\d+\))?:?$/i.test(line) || /^[^\d].*:$/.test(line)) { section = line.replace(/:$/, ''); continue; }
-    line = line.replace(/^SB:\s*/i, '');
+    if (!line) { about = false; continue; }
+    if (/^(\/\/|#)/.test(line)) continue;
+    if (DECK_HEADER.test(line) || /^[^\d].*:$/.test(line) || (counted && /^[^\d(\[].*\s\(\d{1,3}\)$/.test(line))) {
+      // Arena opens an export with "About" and "Name <deck name>".
+      about = /^about:?$/i.test(line);
+      section = about ? '' : line.replace(/:$/, '').replace(/:?\s*\(\d+\)$/, ''); continue;
+    }
+    if (about && /^name\s/i.test(line)) continue;
+    line = line.replace(/^[-*•–]\s+(?=\d)/, '').replace(/^SB:\s*/i, '').replace(/[‘’]/g, "'");
     // Archidekt: "1x Name (set) 123 *F* [Ramp,Maybeboard{noDeck}] ^Have,#37d67a^"; Moxfield: "... *F* #tag #!tag".
     line = line.replace(/\s+\^[^^]*\^\s*$/, '');
     const cats = line.match(/\s+\[([^\]]*)\]\s*$/);
@@ -4853,28 +4905,43 @@ function parseList(text) {
       if (/\{noDeck\}/i.test(cats[1]) && !/(^|,)\s*Sideboard\{/i.test(cats[1])) continue;
       line = line.slice(0, cats.index);
     }
-    line = line.replace(/(\s+#!?\S+)+\s*$/, '').replace(/\s+\*[A-Za-z]+\*/g, '');
-    const m = line.match(/^(?:(\d+)\s*[xX]?\s+)?(.+?)(?:\s+[\(\[]([A-Za-z0-9]{2,6})[\)\]](?:\s+([A-Za-z0-9\-★☆]+))?)?\s*$/);
+    line = line.replace(/([\)\]])\s+#(\d+[a-z★†]?)(?=\s|$)/i, '$1 $2').replace(/\s+#\s.*$/, '').replace(/(\s+#!?\S+)+\s*$/, '')
+      .replace(/\s+\*[A-Za-z-]+\*/g, '').replace(/\s+\((?:F|FE|foil|etched)\)\s*$/i, '').replace(/([\)\]]\s+\S*\d\S*)\s+(?:F|foil|etched)$/i, '$1');
+    // Deckstats and .dec files put the set first: "4 [M10#146] Name". MTGGoldfish: "4 Name <146> [M10]".
+    line = line.replace(/^(\d+\s*[xX×]?\s+)?\[([A-Za-z0-9]{2,6})(?:[#:]([^\]\s]+))?\]\s+(.+)$/, (_, n = '', set, cn, name) => `${n}${name} (${set})${cn ? ' ' + cn : ''}`)
+      .replace(/\s+<([^>]*)>\s*(?:\[([A-Za-z0-9]{2,6})\])?$/, (_, tag, set) => set ? ` (${set})${/^\d+\S?$/.test(tag) ? ' ' + tag : ''}` : '')
+      .replace(/([\(\[][A-Za-z0-9]{2,6})[#:]([^\)\]\s]+)([\)\]])$/, '$1$3 $2')
+      .replace(/^(\D.*?)\s+[xX×](\d{1,3})$/, '$2 $1');
+    const m = line.match(/^(?:(\d+)\s*[xX×]?\s+)?(.+?)(?:\s+[\(\[]([A-Za-z0-9]{2,6})[\)\]](?:\s+([\p{L}\p{N}\-★☆†‡]+))?)?\s*$/u);
     if (!m) continue;
     const rawQty = m[1] === undefined ? 1 : +m[1];
     if (!Number.isFinite(rawQty) || rawQty <= 0) continue;
     const qty = Math.min(999, Math.floor(rawQty));
-    out.push({sourceLine, lineId:'line-' + lineIndex, section, qty, name:m[2].replace(/\s*\/\/?\s*/g, m[2].includes('/') ? ' // ' : ''), set:m[3]?.toLowerCase(), cn:m[4]});
+    out.push({sourceLine, lineId:'line-' + lineIndex, section, qty, name:m[2].replace(/\s*\/{1,3}\s*/g, ' // '), set:m[3]?.toLowerCase(), cn:m[4]});
   }
   return out;
 }
+// One spelling for "Lim-Dûl's Vault" and "Lim-Dul's Vault", "Æther Vial" and "Aether Vial".
+function cardNameKey(name) {
+  const plain = String(name || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/æ/g, 'ae').replace(/œ/g, 'oe');
+  return plain.replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || plain;
+}
+// Reskinned cards such as "Godzilla, King of the Monsters" print a flavor name over the rules name.
+const cardNames = card => [card, ...(card.card_faces || [])].flatMap(f => [f.name, f.flavor_name]).filter(Boolean);
+const cardHasName = (card, name) => { const key = cardNameKey(name); return cardNames(card).some(n => cardNameKey(n) === key); };
+const isTokenCard = card => /token|emblem/.test(card.layout || '');
+const wantsToken = req => /^tokens?\b/i.test(req.section || '');
 function matches(card, id) {
   if (id.id) return card.id === id.id;
-  if (id.collector_number) return card.set === id.set && card.collector_number === id.collector_number;
-  const n = id.name.toLowerCase(), names = [card.name, ...(card.card_faces || []).map(f => f.name)].map(x => x.toLowerCase());
-  return names.includes(n) && (!id.set || card.set === id.set);
+  if (id.collector_number) return card.set === id.set && String(card.collector_number).toLowerCase() === String(id.collector_number).toLowerCase();
+  return cardHasName(card, id.name) && (!id.set || card.set === id.set);
 }
 const CARD_CACHE_TTL_MS = 14 * 86400 * 1000, MPC_CACHE_TTL_MS = 7 * 86400 * 1000;
 const cardCache = new Map(), cardByName = new Map(), cardBySetCn = new Map();
 function slimScryFace(f) {
   if (!f || typeof f !== 'object') return f;
   const out = {};
-  for (const k of ['name', 'mana_cost', 'type_line', 'oracle_text', 'flavor_text', 'power', 'toughness', 'loyalty', 'defense', 'artist', 'colors']) {
+  for (const k of ['name', 'flavor_name', 'mana_cost', 'type_line', 'oracle_text', 'flavor_text', 'power', 'toughness', 'loyalty', 'defense', 'artist', 'colors']) {
     if (f[k] !== undefined) out[k] = f[k];
   }
   if (f.image_uris) {
@@ -4886,7 +4953,7 @@ function slimScryFace(f) {
 function slimScryCard(c) {
   if (!c || !c.id) return c;
   const out = {id: c.id, _ts: c._ts || Date.now()};
-  for (const k of ['name', 'set', 'set_name', 'collector_number', 'layout', 'type_line', 'colors', 'color_identity', 'border_color',
+  for (const k of ['name', 'flavor_name', 'set', 'set_name', 'collector_number', 'layout', 'type_line', 'colors', 'color_identity', 'border_color',
     'mana_cost', 'oracle_text', 'flavor_text', 'power', 'toughness', 'loyalty', 'defense', 'artist', 'rarity',
     'released_at', 'promo', 'digital', 'full_art', 'set_type', 'promo_types', 'frame_effects']) {
     if (c[k] !== undefined) out[k] = c[k];
@@ -4908,13 +4975,13 @@ function cacheCard(raw) {
       const sk = `${evicted.set.toLowerCase()}|${String(evicted.collector_number).toLowerCase()}`;
       if (cardBySetCn.get(sk) === evicted) cardBySetCn.delete(sk);
     }
-    for (const nm of [evicted.name, ...(evicted.card_faces || []).map(f => f.name)]) {
-      if (nm && cardByName.get(nm.toLowerCase()) === evicted) cardByName.delete(nm.toLowerCase());
-    }
+    for (const key of cardNames(evicted).map(cardNameKey)) if (cardByName.get(key) === evicted) cardByName.delete(key);
   });
   if (card.set && card.collector_number) cardBySetCn.set(`${card.set.toLowerCase()}|${String(card.collector_number).toLowerCase()}`, card);
-  for (const nm of [card.name, ...(card.card_faces || []).map(f => f.name)]) {
-    if (nm) cardByName.set(nm.toLowerCase(), card);
+  // A token can share its name with a real card and must not take that card's place.
+  for (const key of cardNames(card).map(cardNameKey)) {
+    const held = cardByName.get(key);
+    if (!held || !isTokenCard(card) || isTokenCard(held)) cardByName.set(key, card);
   }
 }
 function lookupCachedCard(id) {
@@ -4927,7 +4994,7 @@ function lookupCachedCard(id) {
     return null;
   }
   if (id.name) {
-    const c = cardByName.get(id.name.toLowerCase());
+    const c = cardByName.get(cardNameKey(id.name));
     if (valid(c)) { boundedCacheGet(cardCache, c.id); return c; }
     if (id.set) {
       for (const card of cardCache.values()) if (valid(card)) { boundedCacheGet(cardCache, card.id); return card; }
@@ -4943,8 +5010,8 @@ function saveCardCache() {
 async function fetchCollection(ids, progress) {
   const found = [], missing = [], need = [];
   for (const c of ids) {
-    const hit = lookupCachedCard(c.id);
-    if (hit) found.push({req:c, card:hit}); else need.push(c);
+    const hit = lookupCachedCard(c.id), byName = c.id.name && !c.id.set;
+    if (hit && !(byName && isTokenCard(hit) !== wantsToken(c))) found.push({req:c, card:hit}); else need.push(c);
   }
   for (let i = 0; i < need.length; i += 75) {
     const chunk = need.slice(i, i + 75);
@@ -4954,8 +5021,9 @@ async function fetchCollection(ids, progress) {
     for (const card of pool) if (card?.id) cacheCard(card);
     saveCardCache();
     for (const c of chunk) {
-      const k = pool.findIndex(card => matches(card, c.id));
-      if (k >= 0) found.push({req:c, card:pool[k]}); else missing.push(c);
+      const hits = pool.filter(card => matches(card, c.id));
+      const card = c.id.name && hits.find(hit => isTokenCard(hit) === wantsToken(c)) || hits[0];
+      if (card) found.push({req:c, card}); else missing.push(c);
     }
   }
   return {found, missing};
@@ -4969,7 +5037,7 @@ const STAPLE_NAMES = [
   'Heroic Intervention', 'Birds of Paradise', 'Blasphemous Act', 'Farseek'
 ];
 function precacheStaples() {
-  const missing = STAPLE_NAMES.filter(name => !cardByName.has(name.toLowerCase()));
+  const missing = STAPLE_NAMES.filter(name => !cardByName.has(cardNameKey(name)));
   if (!missing.length) return;
   fetchCollection(missing.map(name => ({id:{name}}))).catch(() => {});
 }
@@ -5025,7 +5093,7 @@ async function resolveDeckImport(text) {
     const front = n => n.split(' // ')[0].trim();
     const ids = items.map((it, idx) => ({...it, idx, id: it.set && it.cn ? {set:it.set, collector_number:it.cn} : it.set ? {name:front(it.name), set:it.set} : {name:front(it.name)}}));
     let {found, missing} = await fetchCollection(ids, (i, n) => busyProgress(i / n));
-    const nameOk = (req, card) => [card.name, ...(card.card_faces || []).map(f => f.name)].some(n => normName(n) === normName(front(req.name)));
+    const nameOk = (req, card) => cardHasName(card, front(req.name));
     const wrong = found.filter(x => !nameOk(x.req, x.card));
     if (wrong.length) { found = found.filter(x => !wrong.includes(x)); missing = missing.concat(wrong.map(x => ({...x.req, cn:undefined}))); }
     const retry = missing.filter(m => m.set);
@@ -5437,6 +5505,14 @@ function makeImportDraft(text,replace=false,id=uid()) {
 }
 async function importList(text, replace, correction = null) {
   if (!String(text || '').trim()) { openDeckImport(); toast('Paste a decklist to start.'); return; }
+  try {
+    const converted = deckTextFrom(String(text));
+    if (converted !== text) {
+      if (!converted) { openDeckImport(); toast('No cards to add in that file.'); return; }
+      if ($('#listIn')?.value === text.replace(/\r\n?/g, '\n')) $('#listIn').value = converted;
+      text = converted;
+    }
+  } catch (err) { openDeckImport(); toast(err.message, 9000); return; }
   const target = captureDeckRevision(deck()), command = uid(), intended = deck();
   intended.importDraft = makeImportDraft(String(correction?.sourceText ?? text ?? ''),!!replace,command);
   $('#importNote').innerHTML = ''; save(); renderCards();
@@ -5861,7 +5937,7 @@ async function removeImageIfUnused(key) {
   if (deckUndo && (deckUndo.target?.cardback?.custom === key || deckUndo.target?.snapshot?.some(entryUsesKey))) return;
   if (tempUndo && deckUsesKey(tempUndo)) return;
   if (deletedDeckUndo && deckUsesKey(deletedDeckUndo.deck)) return;
-  if (ACC.user && protectedGuestImageKeys.has(key)) return;
+  if (accountStoreId() != null && protectedGuestImageKeys.has(key)) return;
   const used = allDecks().some(deckUsesKey) || S.settings.backImage === key || Object.values(S.ccFonts || {}).includes(key) || (S.frameSets || []).some(f => Object.values(f.images || {}).includes(key));
   if (!used) {
     await store.del('images', key);
@@ -6089,12 +6165,16 @@ async function mpcCards(ids) {
   const need = ids.filter(id => {
     const v = mpcDetails.get(id);
     if (!v || (v._ts && now - v._ts >= MPC_CACHE_TTL_MS)) { mpcDetails.delete(id); return true; }
+    boundedCacheGet(mpcDetails, id);
     return false;
   });
+  // One large deck can need more details than the cache keeps. Hold all of them
+  // until the caller has ranked them, or the first cards look like they have no art.
+  const limit = Math.max(2500, new Set(ids).size);
   for (let i = 0; i < need.length; i += 1000) {
     const j = await mpcApi('2/cards/', {cardIdentifiers:need.slice(i, i + 1000)});
     const ts = Date.now();
-    for (const [k, v] of Object.entries(j.results || {})) boundedCacheSet(mpcDetails, k, {...v, _ts: ts}, 2500);
+    for (const [k, v] of Object.entries(j.results || {})) boundedCacheSet(mpcDetails, k, {...v, _ts: ts}, limit);
     saveMpcCache();
   }
   return ids.map(id => boundedCacheGet(mpcDetails, id)).filter(Boolean);
@@ -7040,7 +7120,8 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
   busy(true, `Finding art for ${targets.length} card face${targets.length === 1 ? '' : 's'}…`);
   try {
     const hitLists = await mpcSearchWithFallback(targets.map(t => ({name: t.f.name, cardType: t.cardType})));
-    await mpcCards([...new Set(hitLists.flatMap(list => list.slice(0, 40)))]);
+    const firstHits = hitLists.flatMap(list => list.slice(0, 40));
+    await mpcCards([...new Set(firstHits)]);
     const isExactMpcMatch = (id, t) => {
       const n = normName(mpcDetails.get(id)?.name);
       if (!n) return false;
@@ -7057,7 +7138,7 @@ async function mpcAutofill({auto = false, onArtApplied = null} = {}) {
         needMore.push(...list.slice(40));
       }
     }
-    if (needMore.length) await mpcCards([...new Set(needMore)]);
+    if (needMore.length) await mpcCards([...new Set([...firstHits, ...needMore])]);
     for (let ti = 0; ti < targets.length; ti++) {
       const t = targets[ti];
       if (!eligible(t)) continue;
@@ -7635,6 +7716,13 @@ function deleteSavedDeckWithUndo(target) {
     clearTimeout(deletedDeckUndoTimer);
     cleanupDeckImages(prev).catch(() => {});
   }
+  // Switch away while the deck is still listed: leaving a deck saves the current
+  // settings to it, and an already removed one would pass them to another deck.
+  if (wasActive) {
+    const next = S.decks[idx + 1] || S.decks[idx - 1];
+    if (next) activateDeck(next.id);
+    else openTempWorkspace();
+  }
   const removed = S.decks.splice(idx, 1)[0];
   deletedDeckUndo = {deck: removed, index: idx, wasActive};
   deletedDeckUndoTimer = setTimeout(() => {
@@ -7642,13 +7730,6 @@ function deleteSavedDeckWithUndo(target) {
     if (stale) cleanupDeckImages(stale.deck).catch(() => {});
   }, 10000);
   if (S.lastSavedDeckId === removed.id) S.lastSavedDeckId = S.decks[0]?.id || null;
-  if (wasActive) {
-    if (S.decks.length) {
-      activateDeck(S.decks[Math.min(idx, S.decks.length - 1)].id);
-    } else {
-      openTempWorkspace();
-    }
-  }
   save();
   renderAll();
   toast(`Deleted "${removed.name}".`, 9000, {
@@ -8304,7 +8385,8 @@ function updateListInSummary() {
   else if (/^(https?:\/\/)?(www\.)?archidekt\.com\/decks\/\S+$/i.test(text)) pill.textContent = 'Archidekt link';
   else if (/^(<\?xml[^>]*>\s*)?<order[\s>]/i.test(text)) pill.textContent = 'Order XML';
   else {
-    const rows = parseList(text), copies = rows.reduce((n, r) => n + (r.qty || 1), 0);
+    let list = text; try { list = deckTextFrom(text); } catch {}
+    const rows = parseList(list), copies = rows.reduce((n, r) => n + (r.qty || 1), 0);
     pill.textContent = rows.length ? `${copies} ${copies === 1 ? 'card' : 'cards'}` : '';
   }
   pill.hidden = !pill.textContent;
@@ -17193,7 +17275,7 @@ async function buildPrintDeck(writeImage, d, settings) {
   for (const k of CALIBRATION_KEYS) delete settings[k];
   return {app:'proxy-press', type:'print-deck', version:1, exported:new Date().toISOString(), deck:d, settings, images};
 }
-async function importPrintDeck(data, useLayout = true) {
+async function importPrintDeck(data, useLayout = true, {linkedArt = false} = {}) {
   if (data?.app !== 'proxy-press' || data.type !== 'print-deck' || data.version !== 1 || !data.deck || !data.images || !data.settings)
     throw new Error('Not a supported Proxy Press print deck.');
   const d = cleanDeck(data.deck), settings = cleanSettings(data.settings), keys = new Map(), written = [];
@@ -17223,13 +17305,14 @@ async function importPrintDeck(data, useLayout = true) {
       finally { URL.revokeObjectURL(u); imgCache.delete(u); }
       const local = await storeImage(blob); keys.set(key, local); written.push(local);
     }
-    if (d.entries.some(e => e.faces.some(f => !f.custom || !keys.has(f.custom)))) throw new Error('This print deck does not include every card image.');
+    // Backups keep online art as links; deck files carry every image.
+    if (d.entries.some(e => e.faces.some(f => f.custom ? !keys.has(f.custom) : !linkedArt))) throw new Error('This print deck does not include every card image.');
     const remap = (obj, fields) => { if (obj) for (const k of fields) if (obj[k]) obj[k] = keys.get(obj[k]); };
     for (const f of [...d.entries.flatMap(e => e.faces), ...(d.cardback ? [d.cardback] : [])]) {
       remap(f, ['custom']); remap(f.template, ['artKey', 'frameKey', 'popKey']);
     }
     remap(settings, ['backImage']);
-    if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.customSrcBleed};
+    if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.backImageBleed ?? settings.customSrcBleed};
     const calibration = Object.fromEntries(CALIBRATION_KEYS.map(k => [k, S.settings[k]]));
     d.id = uid(); d.entries.forEach(e => e.uid = uid()); d.updated = Date.now();
     delete d.printSettings; delete d.orderSettings; delete d.importDraft; delete d.calibrationState;
@@ -17350,7 +17433,7 @@ async function importServerDeck(token, data, useLayout) {
     const remap = (obj, fields) => { if (obj) for (const k of fields) if (obj[k]) obj[k] = remapped.get(obj[k]); };
     for (const f of [...d.entries.flatMap(e => e.faces), ...(d.cardback ? [d.cardback] : [])]) { remap(f, ['custom']); remap(f.template, ['artKey','frameKey','popKey']); }
     remap(settings, ['backImage']);
-    if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.customSrcBleed};
+    if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.backImageBleed ?? settings.customSrcBleed};
     d.id = uid(); d.entries.forEach(e => e.uid = uid()); d.updated = Date.now();
     delete d.printSettings; delete d.orderSettings; delete d.importDraft; delete d.calibrationState;
     S.decks.push(d); activateDeck(d.id);
@@ -17456,9 +17539,7 @@ async function importDeckFile(file) {
   try {
     const text = await file.text();
     if (/\.xml$/i.test(file.name)) return await importMpcXml(text, file.name, {review:true});
-    const csvText = (/\.csv$/i.test(file.name) || /^[^\n]*,[^\n]*\b(name|card name|card)\b/i.test(text.trimStart().split(/\r?\n/, 1)[0] || '')) ? parseCsvDecklist(text) : null;
-    const listText = csvText || text;
-    $('#listIn').value = listText; await importList(listText, false);
+    $('#listIn').value = text; await importList(text, false);
   } catch (err) { toast('Could not import file: ' + err.message, 9000); }
 }
 async function openPrintDeckFile(file, {fromBackup = false} = {}) {
@@ -17475,7 +17556,7 @@ async function openPrintDeckFile(file, {fromBackup = false} = {}) {
       openModal(`<div class="hd"><b>Import from backup</b><button data-close>Close</button></div><div class="bd"><label for="backupDeckChoice">Deck</label><select id="backupDeckChoice">${data.decks.map((d, i) => `<option value="${i}">${esc(d?.name || 'Untitled deck')}</option>`).join('')}</select><p class="hint">Adds the deck and its artwork.</p><button class="primary" id="backupDeckImport">Import deck &amp; art</button></div>`);
       $('#backupDeckImport').onclick = async () => {
         const raw = data.decks[+$('#backupDeckChoice').value]; closeModal(); busy(true, 'Adding deck and artwork…');
-        try { await importPrintDeck({app:'proxy-press', version:1, type:'print-deck', deck:raw, settings:data.settings, images:data.images}, false); }
+        try { await importPrintDeck({app:'proxy-press', version:1, type:'print-deck', deck:raw, settings:raw?.printSettings || data.settings, images:data.images}, false, {linkedArt:true}); }
         catch (err) { toast('Could not import deck: ' + err.message, 9000); }
         finally { busy(false); }
       };
@@ -17932,9 +18013,20 @@ async function storeServerStateLocally(state) {
     frameSets,
     ccStyle: typeof state.ccStyle === 'string' ? state.ccStyle.slice(0, 64) : null,
   };
-  const entries = [[kvKey('decks'), decks], [kvKey('ui'), ui], [kvKey('presets'), presets]];
+  const entries = [[kvKey('decks'), decks], [kvKey('ui'), ui], [kvKey('presets'), presets], [kvKey('sync'), {dirty:false, revision:ACC.revision}]];
   if (store.persistent) await store.commit(entries);
   else for (const [k, v] of entries) await store.set('kv', k, v);
+}
+
+// Edits saved in this browser that never reached the account, for example when the
+// page closed first. Keep them instead of loading the account's copy over them. The
+// revision they were based on lets the server report a conflict if it has moved on.
+async function resumeUnsyncedAccount() {
+  const [sync, decks] = await Promise.all([store.get('kv', kvKey('sync')), store.get('kv', kvKey('decks'))]);
+  if (!sync?.dirty || !Array.isArray(decks)) return false;
+  ACC.revision = sync.revision || 0;
+  ACC.dirty = true;
+  return true;
 }
 
 async function pullAccountFromServer({reload = true, openSavedDeck = false} = {}) {
@@ -17984,9 +18076,9 @@ async function pullAccountFromServer({reload = true, openSavedDeck = false} = {}
 }
 
 function handleAccountSessionExpired() {
-  ACC.user = null; ACC.remember = false; ACC.expires = null; ACC.revision = 0; ACC.updated = null;
+  ACC.expiredUserId = accountStoreId();
+  ACC.user = null; ACC.remember = false; ACC.expires = null; ACC.updated = null;
   ACC.syncStatus = 'idle'; ACC.syncError = ''; ACC.dirty = false;
-  protectedGuestImageKeys.clear();
   renderAccountUi();
   toast('Your account session expired. Sign in again to keep syncing.', 7000, {label:'Sign in', fn:() => openAuthModal('login')});
 }
@@ -18007,7 +18099,7 @@ function syncAccountNow({force = false, quiet = true} = {}) {
     try {
       const keys = collectWorkspaceImageKeys(S.decks, S.settings, S.presets, S.ccFonts, S.frameSets);
       const imagesMap = await uploadAccountAssets(keys);
-      const state = buildAccountStatePayload(imagesMap);
+      const state = buildAccountStatePayload(imagesMap), generation = saveGeneration;
       const res = await accountRequest('/account/state', {state, baseRevision: ACC.revision, force});
       if (res.status === 401) { handleAccountSessionExpired(); return false; }
       if (res.status === 409) {
@@ -18022,7 +18114,8 @@ function syncAccountNow({force = false, quiet = true} = {}) {
       ACC.updated = res.data.updated;
       ACC.syncStatus = 'synced';
       ACC.syncError = '';
-      ACC.dirty = false;
+      ACC.dirty = generation !== saveGeneration;
+      await store.set('kv', kvKey('sync'), {dirty:ACC.dirty, revision:ACC.revision}).catch(() => {});
       renderAccountUi();
       if (!quiet) toast('Decks and print settings synced to your account.');
       return true;
@@ -18414,7 +18507,7 @@ function openMigrationModal(mig, {auto = false, backLabel = ''} = {}) {
 function openAuthModal(initialTab = 'login', backLabel = '') {
   const lastUser = recallUi('account.lastUser') || '';
   const rememberPref = recallUi('account.rememberPref') === true;
-  const localDecksCount = !ACC.user ? S.decks.length + (S.tempDeck?.entries?.length ? 1 : 0) : 0;
+  const localDecksCount = accountStoreId() == null ? S.decks.length + (S.tempDeck?.entries?.length ? 1 : 0) : 0;
 
   openModal(`<div class="hd"><b>Account</b><button data-close>Close</button></div><div class="bd">
     <div class="acct-tabs" role="tablist" aria-label="Account mode">
@@ -18486,12 +18579,21 @@ function openAuthModal(initialTab = 'login', backLabel = '') {
         rememberUi('account.rememberPref', false);
       }
       ACC.user = res.data.user;
+      ACC.expiredUserId = null;
       ACC.remember = !!res.data.remember;
       ACC.expires = res.data.expires || null;
       ACC.revision = res.data.revision || 0;
       ACC.updated = res.data.updated || null;
       await refreshProtectedGuestImageKeys();
-      const hadServerData = await pullAccountFromServer({reload:true, openSavedDeck:false});
+      let hadServerData = true;
+      if (await resumeUnsyncedAccount()) {
+        await load({reloadOnly:true, openSavedDeck:false});
+        restoreDeckImport();
+        applyMode();
+        $('#zoom').value = S.zoom; $('#showBacks').checked = S.showBacks; $('#showCuts').checked = !!S.showCuts;
+        renderAll();
+        scheduleAccountSync();
+      } else hadServerData = await pullAccountFromServer({reload:true, openSavedDeck:false});
       closeAllModals();
       renderAccountUi();
 
@@ -18634,7 +18736,21 @@ async function openAccountModal(backLabel = '') {
 
 async function signOutAccount({all = false} = {}) {
   if (!ACC.user) return;
-  if (ACC.dirty) await syncAccountNow({quiet:true});
+  // A save may still be waiting or being written, and only marks the account once it lands.
+  if (saveTimer) { save(true); ACC.dirty = true; }
+  await saveQueue.catch(() => {});
+  if ((await store.get('kv', kvKey('sync')))?.dirty) ACC.dirty = true;
+  if (ACC.dirty && !(await syncAccountNow({quiet:true}))) {
+    if (!ACC.user) return;
+    const ok = await askConfirm({
+      title: 'Sign out without syncing?',
+      message: `${ACC.syncError || 'Your latest changes could not be synced.'} Signing out removes the changes on this device that are not in your account.`,
+      ok: 'Discard & sign out',
+      cancel: 'Stay signed in',
+      danger: true
+    });
+    if (!ok || !ACC.user) return;
+  }
   const oldUserId = ACC.user.id;
   const oldKeys = collectWorkspaceImageKeys(S.decks, S.settings, S.presets, S.ccFonts, S.frameSets);
   try { await accountRequest('/account/logout', {all}); } catch {}
@@ -18646,7 +18762,8 @@ async function signOutAccount({all = false} = {}) {
   await Promise.all([
     store.del('kv', `acct:${oldUserId}:decks`),
     store.del('kv', `acct:${oldUserId}:ui`),
-    store.del('kv', `acct:${oldUserId}:presets`)
+    store.del('kv', `acct:${oldUserId}:presets`),
+    store.del('kv', `acct:${oldUserId}:sync`)
   ]).catch(() => {});
   ACC.suppressSync = true;
   try {
@@ -18683,9 +18800,15 @@ async function initAccount() {
       ACC.revision = res.data.revision || 0;
       ACC.updated = res.data.updated || null;
       await refreshProtectedGuestImageKeys();
-      if (res.data.hasData) {
+      if (await resumeUnsyncedAccount()) {
+        ACC.syncStatus = 'idle';
+      } else if (res.data.hasData) {
         try { await pullAccountFromServer({reload:false}); }
-        catch { ACC.syncStatus = 'error'; ACC.syncError = 'Offline. Using local copy.'; }
+        catch {
+          // Edits to the local copy build on its own revision, not the server's newer one.
+          ACC.revision = (await store.get('kv', kvKey('sync')))?.revision || 0;
+          ACC.syncStatus = 'error'; ACC.syncError = 'Offline. Using local copy.';
+        }
       } else {
         ACC.syncStatus = 'synced';
       }
@@ -19266,7 +19389,7 @@ addEventListener('drop', async e => {
   const xmls = files.filter(f => /\.xml$/i.test(f.name));
   for (const x of xmls) await importMpcXml(await x.text(), x.name, {review:true});
   const txt = files.find(f => /\.(txt|dec|dek|csv)$/i.test(f.name) || f.type === 'text/plain');
-  if (txt) { $('#listIn').value = await txt.text(); importList($('#listIn').value, false); }
+  if (txt) { const text = await txt.text(); $('#listIn').value = text; importList(text, false); }
   const imgs = files.filter(f => f.type.startsWith('image/'));
   if (imgs.length) uploadImages(imgs);
 });
@@ -19667,6 +19790,7 @@ function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); render
   $('#showCuts').checked = !!S.showCuts;
   renderAll();
   renderAccountUi();
+  if (ACC.dirty) scheduleAccountSync();
   if (SHARE_TOKEN) await openServerDeck(SHARE_TOKEN);
   (window.requestIdleCallback || (cb => setTimeout(cb, 1000)))(precacheStaples);
 })();
