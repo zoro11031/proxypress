@@ -5,6 +5,7 @@ package httpserver
 import (
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -669,5 +670,43 @@ func TestLoginAndMPCPostRequireContentLength(t *testing.T) {
 				t.Fatalf("expected 411 with Connection: close, got %d close=%v", resp.StatusCode, resp.Close)
 			}
 		})
+	}
+}
+
+func TestAppFilesAreGzipped(t *testing.T) {
+	_, ts := setupTestEnv(t, nil)
+	client := &http.Client{Transport: &http.Transport{DisableCompression: true}}
+
+	for _, path := range []string{"/", "/assets/manifest.json", "/assets/vendor/jspdf.umd.min.js", "/assets/fonts/Test.ttf"} {
+		plain, plainBody := doReq(t, client, "GET", ts.URL+path, nil, nil)
+		if plain.StatusCode != 200 || plain.Header.Get("Content-Encoding") != "" || plain.Header.Get("Vary") != "Accept-Encoding" {
+			t.Fatalf("%s: unexpected plain response %d %v", path, plain.StatusCode, plain.Header)
+		}
+		for range 2 {
+			zipped, raw := doReq(t, client, "GET", ts.URL+path, nil, map[string]string{"Accept-Encoding": "br, gzip"})
+			if zipped.Header.Get("Content-Encoding") != "gzip" || zipped.Header.Get("ETag") != "W/"+plain.Header.Get("ETag") {
+				t.Fatalf("%s: expected a gzipped copy with a weak ETag, got %v", path, zipped.Header)
+			}
+			zr, err := gzip.NewReader(bytes.NewReader(raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if body, err := io.ReadAll(zr); err != nil || !bytes.Equal(body, plainBody) {
+				t.Fatalf("%s: gzipped copy differs from the plain one: %v", path, err)
+			}
+			again, raw := doReq(t, client, "GET", ts.URL+path, nil, map[string]string{"Accept-Encoding": "gzip", "If-None-Match": zipped.Header.Get("ETag")})
+			if again.StatusCode != 304 || len(raw) != 0 || again.Header.Get("Content-Encoding") != "" {
+				t.Fatalf("%s: expected an empty 304, got %d %v", path, again.StatusCode, again.Header)
+			}
+		}
+		refused, _ := doReq(t, client, "GET", ts.URL+path, nil, map[string]string{"Accept-Encoding": "gzip;q=0"})
+		if refused.Header.Get("Content-Encoding") != "" {
+			t.Fatalf("%s: gzip sent although the browser refused it", path)
+		}
+	}
+
+	resp, _ := doReq(t, client, "GET", ts.URL+"/og.png", nil, map[string]string{"Accept-Encoding": "gzip"})
+	if resp.Header.Get("Content-Encoding") != "" {
+		t.Fatal("images are already compressed and should be sent as they are")
 	}
 }

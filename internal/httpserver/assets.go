@@ -6,6 +6,7 @@ package httpserver
 
 import (
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -124,6 +125,37 @@ type AssetManager struct {
 	manifestSig  string
 	manifestBody []byte
 	manifestETag string
+
+	gzipMu sync.Mutex
+	gzips  map[string]gzipEntry
+}
+
+type gzipEntry struct {
+	etag string
+	body []byte
+}
+
+// Gzipped returns body compressed, keeping the result for name until its ETag
+// changes. Only the page, the manifest and files under assets reach this.
+func (am *AssetManager) Gzipped(name, etag string, body []byte) []byte {
+	am.gzipMu.Lock()
+	entry, ok := am.gzips[name]
+	am.gzipMu.Unlock()
+	if ok && entry.etag == etag {
+		return entry.body
+	}
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	_, _ = zw.Write(body)
+	_ = zw.Close()
+
+	am.gzipMu.Lock()
+	defer am.gzipMu.Unlock()
+	if am.gzips == nil || len(am.gzips) >= 64 {
+		am.gzips = map[string]gzipEntry{}
+	}
+	am.gzips[name] = gzipEntry{etag: etag, body: buf.Bytes()}
+	return buf.Bytes()
 }
 
 // NewAssetManager constructs an AssetManager from cfg.
