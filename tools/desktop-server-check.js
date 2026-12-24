@@ -10,6 +10,9 @@ const path = require('node:path');
 const { startServer, configureNavigation, resolveServerBinary } = require(
   path.resolve(process.argv[2] || 'electron/main.js')
 );
+const { windowBounds, clampZoom, readState, writeState, filesFromArgs, readOpenFile, isNewerVersion } = require(
+  path.resolve('electron/desktop.js')
+);
 
 function httpRequest(baseUrl, method, reqPath, opts = {}) {
   return new Promise((resolve, reject) => {
@@ -124,6 +127,45 @@ function buildOrFindBinary(tempDir) {
       handlers['will-redirect']({ preventDefault() { redirectPrevented = true; } }, 'file:///etc/passwd');
       assert.equal(redirectPrevented, true);
       assert.equal(opened.length, 1);
+    });
+
+    await check('Window bounds are restored only when they are still on a screen', () => {
+      const screens = [{ x: 0, y: 0, width: 1920, height: 1040 }];
+      const saved = { x: 200, y: 100, width: 1000, height: 800 };
+      assert.deepEqual(windowBounds(saved, screens), saved);
+      assert.deepEqual(windowBounds({ ...saved, x: 2500 }, screens), { width: 1000, height: 800 });
+      assert.deepEqual(windowBounds({ ...saved, y: -400 }, screens), { width: 1000, height: 800 });
+      assert.deepEqual(windowBounds({ width: 10, height: 10 }, screens), { width: 640, height: 640 });
+      for (const bad of [undefined, null, {}, { width: 'wide', height: 5 }]) assert.deepEqual(windowBounds(bad, screens), { width: 1400, height: 900 });
+      assert.equal(clampZoom(99), 4);
+      assert.equal(clampZoom('big'), 0);
+    });
+
+    await check('Window state survives a round trip and a damaged file', () => {
+      const file = path.join(tempDir, 'window-state.json');
+      assert.deepEqual(readState(file), {});
+      writeState(file, { zoomLevel: 1 });
+      assert.deepEqual(readState(file), { zoomLevel: 1 });
+      fs.writeFileSync(file, '{"zoom');
+      assert.deepEqual(readState(file), {});
+    });
+
+    await check('Command lines yield only existing deck, list and image files', async () => {
+      const deckFile = path.join(tempDir, 'my deck.json');
+      fs.writeFileSync(deckFile, '{}');
+      fs.writeFileSync(path.join(tempDir, 'notes.exe'), '');
+      const args = ['--no-sandbox', '.', 'my deck.json', 'notes.exe', 'missing.txt', require('node:url').pathToFileURL(deckFile).href, 'file://%zz'];
+      assert.deepEqual(filesFromArgs(args, tempDir), [deckFile, deckFile]);
+      const opened = await readOpenFile(deckFile);
+      assert.deepEqual([opened.name, opened.type, String(opened.data)], ['my deck.json', 'application/json', '{}']);
+    });
+
+    await check('Update check compares versions by number', () => {
+      assert.equal(isNewerVersion('0.17.0', '0.16.1'), true);
+      assert.equal(isNewerVersion('v0.16.10', '0.16.9'), true);
+      assert.equal(isNewerVersion('0.16.1', '0.16.1'), false);
+      assert.equal(isNewerVersion('0.9.0', '0.16.1'), false);
+      assert.equal(isNewerVersion('', '0.16.1'), false);
     });
 
     await check('resolveServerBinary checks env, packaged resource, local bin, and repo root in order', () => {

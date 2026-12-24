@@ -4,6 +4,7 @@
   "version": "0.16.1",
   "description": "A browser-based MTG proxy maker",
   "main": "main.js",
+  "desktopName": "proxypress.desktop",
   "author": {
     "name": "Justin",
     "email": "zoro11031@users.noreply.github.com"
@@ -36,6 +37,8 @@
     },
     "files": [
       "main.js",
+      "desktop.js",
+      "preload.js",
       "icon.png",
       "icon.ico"
     ],
