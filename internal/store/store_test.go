@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -223,10 +224,13 @@ func TestAccountsLifecycleIsolationAndPermissions(t *testing.T) {
 		t.Fatal("expected 409 duplicate username")
 	}
 
-	// Verify 0600 permissions on accounts.sqlite3
+	// Verify 0600 permissions on accounts.sqlite3 (Unix only)
 	info, err := os.Stat(filepath.Join(cfg.CacheDir, "accounts.sqlite3"))
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("expected 0600 on accounts.sqlite3, got %v (err=%v)", info.Mode().Perm(), err)
+	if err != nil {
+		t.Fatalf("stat accounts.sqlite3: %v", err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Fatalf("expected 0600 on accounts.sqlite3, got %v", info.Mode().Perm())
 	}
 
 	acctAlice, stale, err := st.CurrentAccount(ctx, tokAlice)

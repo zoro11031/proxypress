@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -35,7 +36,8 @@ func TestLazySessionSecretAndCookies(t *testing.T) {
 	if err != nil {
 		t.Fatalf("session.key missing after MakeSession: %v", err)
 	}
-	if st.Mode().Perm() != 0o600 {
+	// Windows does not report Unix permission bits.
+	if runtime.GOOS != "windows" && st.Mode().Perm() != 0o600 {
 		t.Fatalf("expected 0600 perms on session.key, got %v", st.Mode().Perm())
 	}
 	if !mgr.ValidSession(tok) {
