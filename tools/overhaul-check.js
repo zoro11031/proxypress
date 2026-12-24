@@ -47,6 +47,7 @@ const core=[
   ['sheet-exports','sheet-export-probe.js'],
   ['printed-cards','printed-cards-probe.js'],
   ['printed-cards-phone','printed-cards-probe.js',390,844],
+  ['print-accuracy','print-accuracy-probe.js'],
   ['cut-exports','cut-sheet-export-probe.js'],
   ['foil-isolation','foil-export-isolation-probe.js'],
   ['actionable-warnings','actionable-warnings-probe.js'],
