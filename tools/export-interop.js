@@ -1,7 +1,7 @@
 // Offline geometry exports from the actual application functions. No browser/PDF claim.
 const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '../proxy-press.html'), 'utf8');
-const names = ['layout', 'slotPos', 'turnAngle', 'turnPt', 'makeT', 'registrationFrame', 'regArm', 'regArmCap',
+const names = ['layout', 'slotPos', 'slotBleed', 'turnAngle', 'turnPt', 'makeT', 'registrationFrame', 'regArm', 'regArmCap',
   'regMarks', 'studio3Key', 'cutSheetCards', 'cutterCardRect', 'cutSvg'];
 const functions = names.map(name => {
   const start = html.indexOf(`function ${name}(`), end = html.indexOf('\n}', start);
@@ -11,8 +11,10 @@ const functions = names.map(name => {
 const defaults = html.slice(html.indexOf('const DEFAULTS ='), html.indexOf('const BUILTIN_PRESETS ='));
 const markConstants = html.slice(html.indexOf('const REG_MIN_LEN'), html.indexOf('function registrationFrame'));
 const studioBases = html.slice(html.indexOf('const STUDIO3_BASES'), html.indexOf('const STUDIO3_MARKS_MISMATCH'));
+const helpers = html.slice(html.indexOf('let _layoutCacheKey'), html.indexOf('function layout('))
+  + html.slice(html.indexOf('const pageShift ='), html.indexOf('function calibrationScope('));
 const context = vm.createContext({});
-vm.runInContext(defaults + markConstants + studioBases + `\nconst PAGE_SIZES={letter:[215.9,279.4],a4:[210,297]}; const S={settings:{}}; let count=0; function buildSlots(){return Array(count);} function buildPrintJob(){return {settings:S.settings,layout:layout(),slots:buildSlots()};}\n` + functions, context);
+vm.runInContext(defaults + markConstants + studioBases + helpers + `\nconst PAGE_SIZES={letter:[215.9,279.4],a4:[210,297]}; const S={settings:{}}; let count=0; function buildSlots(){return Array(count);} function buildPrintJob(){return {settings:S.settings,layout:layout(),slots:buildSlots()};}\n` + functions, context);
 const artifacts = vm.runInContext(`(() => { const out=[];
 for(const [orientation, per, counts, sets] of [
   ['landscape', 8, [1, 8, 9, 16], {orientation:'landscape', cols:4, rows:2, margin:10, bleed:0.625}],
