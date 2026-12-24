@@ -15148,7 +15148,6 @@ async function exportWhiteBasePDF() {
   if (!totalFaces) return toast('Add cards before downloading a white base PDF.');
   const release = retainImageKeys(printDeckKeys(job.project, s));
   const maskDpi = Math.min(s.dpi || 600, 600);
-  let done = false;
   busy(true, 'Preparing white base…');
   const encoder = printFaceEncoder(s, {dpi:maskDpi, quality:0.95, whiteMask:true});
   try {
@@ -15193,7 +15192,7 @@ async function exportWhiteBasePDF() {
     const scopeSuffix = scopeVal === 'current' ? `-sheet-${sheets[0].index + 1}` : scopeVal === 'range' ? `-sheets-${sheets.map(x => x.index + 1).join('-')}` : '';
     const base = `${job.project.name.replace(/[^\w\- ]+/g, '').trim() || 'proxies'}${skipsPrinted(job.project) && printedTotals(job.project).printed ? '-not-printed' : ''}${scopeSuffix}`;
     doc.save(`${base}-white-base.pdf`);
-    done = true;
+    downloaded('Downloaded white base PDF. Pass 1: print Mono with white toner in K; let cool, then print the regular color PDF in the same orientation.', 9000);
   } catch (e) {
     console.error(e);
     toast('White base export failed: ' + e.message, 8000);
@@ -15202,7 +15201,6 @@ async function exportWhiteBasePDF() {
     await release();
     busy(false);
   }
-  if (done) downloaded('Downloaded white base PDF. Pass 1: print Mono with white toner in K; let cool, then print the regular color PDF in the same orientation.', 9000);
 }
 
 // A test page with the cutter's registration marks, drawn by the same code and
@@ -17480,7 +17478,8 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 // Say that a download finished. The desktop app asks where to save the file first,
-// so there the message waits, and is dropped if the person cancels.
+// so there the message waits, and is dropped if the person cancels. Call this in the
+// same task as the download: the next file the app starts to save takes the message.
 let awaitingSave = null;
 function downloaded(message, ms, action, done) {
   if (window.proxyPressDesktop) { awaitingSave = {message, ms, action, done}; return; }
@@ -19723,6 +19722,8 @@ function connectDesktop() {
     export: () => press($('#btnExport'), 'Add cards before downloading.'),
     help: () => $('#btnHelp').click()
   };
+  const saves = new Map(); // Two saves can overlap, so each keeps its own message.
+  const endSave = id => { const save = saves.get(id); saves.delete(id); return save || {}; };
   shell.connect({
     command: name => {
       if ($('#busy').classList.contains('on')) return;
@@ -19732,11 +19733,12 @@ function connectDesktop() {
     openFiles: files => openFiles(files.map(f => new File([f.data], f.name, {type:f.type}))),
     notice: message => toast(message, 9000),
     saved: file => {
-      const {message = `Saved ${file.name}`, ms = 8000, action, done} = awaitingSave || {};
-      awaitingSave = null; done?.();
+      const {message = `Saved ${file.name}`, ms = 8000, action, done} = endSave(file.id);
+      done?.();
       toast(message, ms, !file.opens && action || {label:file.opens ? 'Open PDF' : 'Show in folder', fn:() => shell.showSaved(file.id)});
     },
-    notSaved: () => { awaitingSave = null; },
+    saving: id => { saves.set(id, awaitingSave); awaitingSave = null; },
+    notSaved: endSave,
     // Runs before the window closes or reloads. Leaving a field commits what was typed in it.
     flush: async () => {
       document.activeElement?.blur?.();

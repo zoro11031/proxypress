@@ -280,6 +280,7 @@ function runDesktop() {
   let pendingFiles = filesFromArgs(process.argv.slice(1));
   let flushId = 0;
   const flushes = new Map();
+  let downloadId = 0;
   let savedId = 0;
   let savedPath = null;
 
@@ -522,15 +523,18 @@ function runDesktop() {
       defaultPath: path.join(folder, suggested),
       filters: ext ? [{ name: `${ext.toUpperCase()} file`, extensions: [ext] }, { name: 'All files', extensions: ['*'] }] : undefined
     });
+    const id = ++downloadId;
+    send('desktop:saving', id);
     item.once('done', (_done, result) => {
       if (result === 'completed') {
         savedPath = item.getSavePath();
+        savedId = id;
         saveState({ saveFolder: path.dirname(savedPath) });
         const name = path.basename(savedPath);
-        send('desktop:saved', { id: ++savedId, name, opens: /\.pdf$/i.test(name) });
+        send('desktop:saved', { id, name, opens: /\.pdf$/i.test(name) });
         return;
       }
-      send('desktop:not-saved');
+      send('desktop:not-saved', id);
       if (result === 'interrupted') {
         send('desktop:notice', `Could not save ${suggested}. Check that the folder is writable and has free space.`);
       }
