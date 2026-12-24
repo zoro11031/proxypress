@@ -1,7 +1,7 @@
 // What reaches the paper: the auto grid, the artwork's trim edge on every card
 // size, and the white base PDF lining up with the fronts it goes under.
 (async () => {
-  const failed = [], original = {decks:S.decks, deckId:S.deckId, settings:S.settings, mode:S.mode}, oldDoc = newDoc, scope = $('#exportScope').value;
+  const failed = [], original = {decks:S.decks, deckId:S.deckId, settings:S.settings, mode:S.mode}, oldDoc = newDoc, scope = $('#exportScope').value, oldFetch = window.fetch;
   const images = [];
   const check = (name, ok, detail = '') => { if (!ok) failed.push(detail ? `${name}: ${detail}` : name); };
   try {
@@ -40,6 +40,22 @@
       check(`artwork made for ${cardPreset} keeps its own bleed`, err < 0.2, `${err.toFixed(2)} mm off`);
     }
 
+    // The picker outlines the trim the PDF will use, for both kinds of artwork.
+    // The picker searches for art as it opens; keep that off the network.
+    window.fetch = async () => new Response('{}', {status:200, headers:{'Content-Type':'application/json'}});
+    S.mode = 'print'; applyMode();
+    const [mw, mh] = CARD_SIZES.mini;
+    for (const [name, face, bw] of [['artwork made for mini', await art(mw, mh, MPC_BLEED), MPC_BLEED], ['MTG artwork on mini', mtg, MPC_BLEED * mw / 63]]) {
+      const e = {uid:uid(), qty:1, name, faces:[face], tokens:[]}, pick = {id:uid(), name, entries:[e], updated:Date.now()};
+      S.decks = [pick]; S.deckId = pick.id; S.settings = {...DEFAULTS, cardPreset:'mini', cardW:mw, cardH:mh}; renderAll();
+      openMpcPicker({e, i:0});
+      const want = bw / (mw + 2*bw) * 100, side = () => parseFloat($('#cmpCurrentCrop .card-trim-overlay')?.style.inset.split(' ')[1]);
+      for (let t = 0; t < 100 && !(Math.abs(side() - want) < 0.02 && $('#cmpCurrentImg')?.naturalWidth); t++) await sleep(20);
+      check(`picker outlines the trim of ${name}`, Math.abs(side() - want) < 0.02, `${side()}% want ${want.toFixed(2)}%`);
+      closeModal(true);
+    }
+    await sleep(300); window.fetch = oldFetch;
+
     // The white base goes under the fronts, so both PDFs place every card alike.
     const placed = [];
     newDoc = (...args) => {
@@ -59,7 +75,7 @@
     check('white base covers every front', placed[1]?.cards.length === 5 && placed[1].cards.join('|') === placed[0].cards.join('|'));
   } catch (e) { failed.push(e.stack || e.message); }
   finally {
-    newDoc = oldDoc; closeModal(true); Object.assign(S, original); $('#exportScope').value = scope;
+    newDoc = oldDoc; window.fetch = oldFetch; closeModal(true); Object.assign(S, original); $('#exportScope').value = scope;
     for (const key of images) await removeImageIfUnused(key);
     applyMode(); renderAll();
   }

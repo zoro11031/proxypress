@@ -6704,7 +6704,13 @@ async function openMpcPicker(target) {
     if (f.custom && !f.scryArt) return S.settings.customSrcBleed || 0;
     return 0;
   };
-  setTrimOverlay(find('#cmpCurrentCrop .card-trim-overlay'), faceBleedMm(curFace));
+  // Which trim applies depends on the artwork's shape, known once it has loaded.
+  const drawCurrentTrim = f => {
+    const im = find('#cmpCurrentImg');
+    setTrimOverlay(find('#cmpCurrentCrop .card-trim-overlay'), faceBleedMm(f), im.naturalWidth, im.naturalHeight);
+  };
+  find('#cmpCurrentImg').addEventListener('load', () => drawCurrentTrim(face()));
+  drawCurrentTrim(curFace);
 
   function selectCandidate(cand) {
     if (applying) return;
@@ -6894,7 +6900,7 @@ async function openMpcPicker(target) {
     const currentFace = face();
     currentImage.removeAttribute('src');
     find('#cmpCurrentMeta').innerHTML = currentArtworkInfo(currentFace);
-    setTrimOverlay(find('#cmpCurrentCrop .card-trim-overlay'), faceBleedMm(currentFace));
+    drawCurrentTrim(currentFace);
     if (currentFace) thumbSrc(currentFace).then(url=>{ if (active() && url) currentImage.src = url; });
     thumbs.forEach(u => URL.revokeObjectURL(u)); thumbs = [];
     localHits = !isBack && localIndex.length ? localSearch(query).slice(0, 30) : [];
