@@ -182,6 +182,48 @@ func (h *Handler) send(w http.ResponseWriter, r *http.Request, status int, body 
 	}
 }
 
+func acceptsGzip(r *http.Request) bool {
+	for _, part := range strings.Split(strings.Join(r.Header.Values("Accept-Encoding"), ","), ",") {
+		coding, params, _ := strings.Cut(part, ";")
+		if !strings.EqualFold(strings.TrimSpace(coding), "gzip") {
+			continue
+		}
+		name, q, ok := strings.Cut(strings.TrimSpace(params), "=")
+		if !ok || !strings.EqualFold(strings.TrimSpace(name), "q") {
+			return true
+		}
+		weight, err := strconv.ParseFloat(strings.TrimSpace(q), 64)
+		return err == nil && weight > 0
+	}
+	return false
+}
+
+func compressible(ctype string) bool {
+	base, _, _ := strings.Cut(ctype, ";")
+	switch base {
+	case "text/html", "text/plain", "application/javascript", "application/json", "image/svg+xml", "font/ttf", "font/otf":
+		return true
+	}
+	return false
+}
+
+// sendAppFile sends the page or an asset, gzipped when the browser accepts it.
+// The gzipped copy has a weak ETag because its bytes differ from the plain one.
+// Never use it for responses that hold account data.
+func (h *Handler) sendAppFile(w http.ResponseWriter, r *http.Request, name, etag string, body []byte, ctype string, extra ...[2]string) {
+	if compressible(ctype) {
+		extra = append(extra, [2]string{"Vary", "Accept-Encoding"})
+		if acceptsGzip(r) {
+			if !auth.ETagMatches(r.Header.Get("If-None-Match"), etag) {
+				body = h.assets.Gzipped(name, body)
+				extra = append(extra, [2]string{"Content-Encoding", "gzip"})
+			}
+			etag = "W/" + etag
+		}
+	}
+	h.send(w, r, http.StatusOK, body, ctype, append(extra, [2]string{"ETag", etag})...)
+}
+
 func (h *Handler) sendJSON(w http.ResponseWriter, r *http.Request, status int, data any, extra ...[2]string) {
 	encoded, err := json.Marshal(data)
 	if err != nil {
@@ -420,10 +462,9 @@ func (h *Handler) handleGetOrHead(w http.ResponseWriter, r *http.Request) {
 			h.send(w, r, http.StatusInternalServerError, []byte("Error loading proxy-press.html"), "text/plain")
 			return
 		}
-		h.send(w, r, http.StatusOK, body, "text/html; charset=utf-8",
+		h.sendAppFile(w, r, "/", etag, body, "text/html; charset=utf-8",
 			[2]string{"Content-Security-Policy", csp},
 			[2]string{"Cache-Control", "no-cache"},
-			[2]string{"ETag", etag},
 		)
 	default:
 		h.send(w, r, http.StatusNotFound, []byte("Not found"), "text/plain")
@@ -487,8 +528,7 @@ func (h *Handler) handlePost(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) serveAsset(w http.ResponseWriter, r *http.Request, route string) {
 	if route == "/assets/manifest.json" {
 		body, etag := h.assets.AssetManifestData()
-		h.send(w, r, http.StatusOK, body, "application/json",
-			[2]string{"ETag", etag},
+		h.sendAppFile(w, r, route, etag, body, "application/json",
 			[2]string{"Cache-Control", "private, max-age=3600"},
 		)
 		return
@@ -505,12 +545,9 @@ func (h *Handler) serveAsset(w http.ResponseWriter, r *http.Request, route strin
 			return
 		}
 		etag := fmt.Sprintf(`"%x-%x"`, st.ModTime().Unix(), st.Size())
-		headers := [][2]string{
-			{"ETag", etag},
-			{"Cache-Control", "private, max-age=86400"},
-		}
+		headers := [][2]string{{"Cache-Control", "private, max-age=86400"}}
 		if auth.ETagMatches(r.Header.Get("If-None-Match"), etag) {
-			h.send304(w, headers...)
+			h.send304(w, append(headers, [2]string{"ETag", etag}, [2]string{"Vary", "Accept-Encoding"})...)
 			return
 		}
 		if !strings.HasPrefix(ctype, "application/javascript") {
@@ -521,7 +558,7 @@ func (h *Handler) serveAsset(w http.ResponseWriter, r *http.Request, route strin
 			h.send(w, r, http.StatusNotFound, []byte("Not found"), "text/plain")
 			return
 		}
-		h.send(w, r, http.StatusOK, data, ctype, headers...)
+		h.sendAppFile(w, r, full, etag, data, ctype, headers...)
 		return
 	}
 	h.send(w, r, http.StatusNotFound, []byte("Not found"), "text/plain")
