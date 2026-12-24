@@ -48,10 +48,22 @@
     check(`${what} matches the page`, jpeg instanceof Uint8Array && same(jpeg, page));
   }
 
+  // White base masks come out of a worker the same as on the page.
+  for (const whiteBase of ['smart', 'uniform']) for (const rot of [0, 90]) {
+    const s = cleanSettings({...foil, whiteBase, whiteBaseStrength:60});
+    const encoder = printFaceEncoder(s, {dpi:200, quality:0.95, whiteMask:true}), jpeg = await encoder.encode(face, rot, false);
+    encoder.stop();
+    const page = bytes((await renderWhiteMaskFace(face, 200, rot, s)).toDataURL('image/jpeg', 0.95));
+    check(`${whiteBase} white base at ${rot} degrees matches the page`, jpeg instanceof Uint8Array && same(jpeg, page));
+  }
+
   // A blocked or failing worker must not lose the export.
   try {
     window.Worker = function () { throw new Error('blocked'); };
     check('export still encodes when workers are blocked', typeof await printFaceEncoder(foil).encode(face, 0, false) === 'string');
+    const mask = {...foil, whiteBase:'smart'};
+    check('white base still encodes when workers are blocked', await printFaceEncoder(mask, {dpi:200, quality:0.95, whiteMask:true}).encode(face, 0, false)
+      === (await renderWhiteMaskFace(face, 200, 0, mask)).toDataURL('image/jpeg', 0.95));
     window.Worker = class {
       constructor() { setTimeout(() => this.onerror({preventDefault() {}}), 5); }
       postMessage() {}
