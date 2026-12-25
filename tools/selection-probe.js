@@ -105,6 +105,16 @@
     document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
     eq('Escape clears selection', selectedCopies.size, 0);
 
+    // A card chosen in the list is focused on its sheet even when the sheet is drawn
+    // again meanwhile, and keeps that focus through later redraws.
+    const focused = () => [document.activeElement?.closest('#pages') ? 'sheet' : 'elsewhere', document.activeElement?.dataset.uid === other.uid];
+    revealQueueCard(other); await sleep(0); drawPreview(); await sleep(0); drawPreview();
+    await sleep(700);
+    eq('a redraw does not cancel focusing a card', focused(), ['sheet', true]);
+    await drawPreview();
+    eq('a redraw keeps the focused card', focused(), ['sheet', true]);
+    selectedCopies.clear(); document.activeElement.blur(); syncCardSelection();
+
     // Order gallery range selection & deck switch cleanup
     S.mode = 'order'; applyMode(); renderAll(); await drawPreview();
     eq('order gallery shows each copy', $$('#pages .tile').length, 5);

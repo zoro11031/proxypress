@@ -59,11 +59,11 @@ const core=[
   ['quick-print','quick-print-probe.js'],
   ['color-calibration','color-calibration-probe.js'],
   ['cube','cube-performance-probe.js'],
-  ['large-deck','large-deck-probe.js']
+  ['large-deck','large-deck-probe.js'],
+  ['workspace-flow','workspace-flow-probe.js'],
+  ['workspace-flow-phone','workspace-flow-probe.js',390,844]
 ];
 const full=[
-  ['workspace-flow','workspace-flow-probe.js'],
-  ['workspace-flow-phone','workspace-flow-probe.js',390,844],
   ['workflow','workflow-probe.js'],
   ['dxf','dxf-probe.js'],
   ['studio3','studio3-probe.js'],

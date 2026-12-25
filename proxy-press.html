@@ -9218,9 +9218,10 @@ $('#cardList').addEventListener('keydown', ev => {
     dragCardUid = null;
   });
 })();
+let revealGen = 0;
 async function revealQueueCard(entry) {
   if (!entry?.qty) return;
-  const order = S.mode === 'order', project = S.deckId;
+  const order = S.mode === 'order', project = S.deckId, gen = ++revealGen;
   // With printed cards left out, the first copy on the sheets may not be the first copy.
   const copy = skipsPrinted() ? printedCopies(entry) : 0;
   if (copy >= entry.qty) return toast(`${entry.name} is printed, so it is not on these sheets.`, 6000, {label:'Show all cards', fn:() => { setSkipPrinted(false); revealQueueCard(entry); }});
@@ -9235,7 +9236,8 @@ async function revealQueueCard(entry) {
   } else {
     await showSheet(sheet, 'front');
   }
-  if (S.deckId !== project) return;
+  await previewSettled();
+  if (S.deckId !== project || gen !== revealGen) return;
   const uid = CSS.escape(entry.uid);
   const card = $(`#pages [data-uid="${uid}"][data-copy="${copy}"][data-face="0"]`)
     || $(`#pages [data-order-issue="${uid}"][data-order-copy="0"]`);
@@ -14435,7 +14437,13 @@ function emptySheetHtml(L, z, s, content = emptyWorkspaceHtml()) {
     ${content}
   </div>`;
 }
-async function drawPreview() {
+let previewDraw = null;
+function drawPreview() { return previewDraw = paintPreview(); }
+// A newer draw makes an older one stop early. Wait until the newest is on screen.
+async function previewSettled() {
+  for (let draw = null; draw !== previewDraw;) { draw = previewDraw; await draw; }
+}
+async function paintPreview() {
   clearTimeout(previewTimer);
   const gen = ++previewGen, job = buildPrintJob(), s = job.settings, L = job.layout;
   const backButton = $('#btnProofBack');
@@ -14580,7 +14588,10 @@ async function drawPreview() {
   }
   const shown = wrap.querySelector('.pg[data-sheet]'), was = shown ? +shown.dataset.sheet : null, side = shown?.dataset.side;
   el.dataset.sheet = S.activeSheet; el.dataset.side = back ? 'back' : 'front'; el.dataset.zoom = z;
+  const held = document.activeElement?.closest('#pages img[data-copy]')?.dataset;
   wrap.replaceChildren(frag); syncCardSelection(); alignMat(el);
+  // A redraw replaces every card, so keep keyboard focus on the one that had it.
+  if (held) el.querySelector(`img[data-uid="${CSS.escape(held.uid)}"][data-copy="${held.copy}"][data-face="${held.face}"]`)?.focus({preventScroll:true});
   if (zoomAnchor) {
     // Keep the point that was under the pointer under it at the new zoom.
     const a = zoomAnchor, r = el.getBoundingClientRect(), scroller = $('#pages'); zoomAnchor = null;
