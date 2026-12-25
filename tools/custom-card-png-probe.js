@@ -22,6 +22,9 @@
     check('Bleed checkbox checked by default', $('#ccPngBleed').checked === true);
     closeModal(true);
 
+    // Encoding a 600 DPI PNG takes longer on a busy machine, so wait for the file.
+    const downloaded = async () => { for (let i = 0; i < 200 && !downloads.length; i++) await sleep(50); };
+
     // 2. Add a custom-created card and verify deck menu, context menu, and maker PNG export.
     const d = deck();
     const e1 = {
@@ -42,7 +45,7 @@
     const ctxBtn = document.querySelector('#ctx [data-c="exportpng"]');
     check('ctx menu shows Export PNG for custom card', Boolean(ctxBtn));
     ctxBtn.click();
-    await sleep(200);
+    await downloaded();
     check('ctx Export PNG downloaded Test Pony.png', downloads.length === 1 && downloads[0].name === 'Test Pony.png' && downloads[0].type === 'image/png', JSON.stringify(downloads.map(x => ({name: x.name, type: x.type, size: x.size}))));
 
     // Open Card Maker on e1, export WITH bleed and WITHOUT bleed.
@@ -50,14 +53,14 @@
     check('Export PNG enabled when art exists', $('#ccExportPng').disabled === false);
     downloads.length = 0;
     $('#ccExportPng').click();
-    await sleep(400);
+    await downloaded();
     check('maker Export PNG with bleed downloaded', downloads.length === 1 && downloads[0].name === 'Test Pony.png' && downloads[0].type === 'image/png');
     const bmpBleed = await createImageBitmap(downloads[0].blob);
 
     $('#ccPngBleed').checked = false;
     downloads.length = 0;
     $('#ccExportPng').click();
-    await sleep(400);
+    await downloaded();
     check('maker Export PNG trimmed downloaded', downloads.length === 1 && downloads[0].name === 'Test Pony.png' && downloads[0].type === 'image/png');
     const bmpTrim = await createImageBitmap(downloads[0].blob);
     check('with-bleed PNG is larger than trimmed PNG', bmpBleed.width > bmpTrim.width && bmpBleed.height > bmpTrim.height, `${bmpBleed.width}x${bmpBleed.height} vs ${bmpTrim.width}x${bmpTrim.height}`);
