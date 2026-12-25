@@ -11,6 +11,7 @@
 - Quick print keeps its cards across reloads until you discard them or save them as a deck.
 - Decklist import reads more formats: Magic Online `.dek` files, CSV files that are dropped or pasted, and more ways of writing set codes and counts. Section headings no longer become cards, and accented and flavor names match.
 - **Fill missing art** no longer skips cards in large decks.
+- Clicking a card in the list reliably shows and focuses it on its sheet.
 
 ## Fixes for lost work
 
