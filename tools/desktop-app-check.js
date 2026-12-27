@@ -13,7 +13,8 @@ const binary = path.resolve(process.argv[2] || 'electron/dist/linux-unpacked/pro
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pp-desktop-app-'));
 const running = new Set();
-let nextPort = 20000 + process.pid % 1000 * 20;
+// Below 32768, where Linux starts handing out ports to outgoing connections.
+let nextPort = 20000 + process.pid % 600 * 20;
 
 async function until(what, probe, ms = 15000) {
   const end = Date.now() + ms;

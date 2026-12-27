@@ -4864,27 +4864,41 @@ function regContacts(L, s, occupied, clearance = 0) {
 }
 
 /* ---------- printed cards ---------- */
-// An entry remembers how many of its copies are already on card stock, and which
+// An entry remembers which of its copies are already on card stock, and which
 // artwork they were printed with. New artwork makes the mark stop counting, so the
 // card is due again; going back to the old artwork brings the mark back.
 const printedArt = e => e.faces.map(f => artworkKey(f) || '');
-function printedCopies(e) {
-  const mark = e?.printed;
-  if (!mark?.n || !Array.isArray(mark.art)) return 0;
-  const art = printedArt(e);
-  return art.length === mark.art.length && art.every((key, i) => key === mark.art[i]) ? Math.min(mark.n, e.qty) : 0;
+// A mark is {n, art, at}: how many copies, their artwork, and which copies they are.
+// `at` is left out when they are simply the first n, as in marks saved before it existed.
+function printedMark(copies, art) {
+  const at = [...copies].sort((a, b) => a - b);
+  return {n:at.length, art:[...art], ...(at.some((q, i) => q !== i) ? {at} : {})};
 }
-// Copies of one entry are identical, so the first n stand for the printed ones.
+// Lowering a quantity does not unprint cards that are already on paper, so marks on
+// copies past the end move to the first copies without one.
+function markPositions(mark, qty) {
+  const n = Math.min(mark?.n || 0, qty), marked = new Set((mark?.at || []).filter(q => q < qty));
+  for (let q = 0; marked.size < n; q++) marked.add(q);
+  return marked;
+}
+// The copies printed with the artwork the entry has now.
+function markedCopies(e) {
+  const mark = e?.printed;
+  if (!mark?.n || !Array.isArray(mark.art)) return new Set();
+  const art = printedArt(e);
+  return art.length === mark.art.length && art.every((key, i) => key === mark.art[i]) ? markPositions(mark, e.qty) : new Set();
+}
+const printedCopies = e => markedCopies(e).size;
 function setCopiesPrinted(e, copies, on) {
-  const marked = new Set(Array.from({length:printedCopies(e)}, (_, q) => q));
+  const marked = markedCopies(e);
   for (const q of copies) if (q < e.qty) { if (on) marked.add(q); else marked.delete(q); }
-  if (marked.size) e.printed = {n:marked.size, art:printedArt(e)};
+  if (marked.size) e.printed = printedMark(marked, printedArt(e));
   else delete e.printed;
 }
 // When an entry is split, each part keeps the marks of the copies it took.
-function splitPrinted(marks, part, copies) {
-  const n = copies.filter(q => q < (marks?.n || 0)).length;
-  if (n) part.printed = {n, art:[...marks.art]}; else delete part.printed;
+function splitPrinted(mark, qty, part, copies) {
+  const marked = markPositions(mark, qty), kept = copies.flatMap((q, i) => marked.has(q) ? [i] : []);
+  if (kept.length) part.printed = printedMark(kept, mark.art); else delete part.printed;
 }
 // Orders always hold the whole deck; only sheets printed at home leave cards out.
 const skipsPrinted = (d = deck()) => !!d?.skipPrinted && S.mode !== 'order';
@@ -4935,9 +4949,9 @@ function carryPrinted(oldEntries, staged) {
     for (const old of same) {
       if (!left) break;
       used.add(old);
-      const copy = structuredClone(old), marked = printedCopies(old);
+      const copy = structuredClone(old);
       copy.qty = Math.min(old.qty, left); left -= copy.qty;
-      copy.printed.n = Math.min(marked, copy.qty); kept += copy.printed.n;
+      copy.printed = printedMark(markedCopies(copy), copy.printed.art); kept += copy.printed.n;
       out.push(copy);
     }
     out[0].qty += left;
@@ -4951,10 +4965,10 @@ let printedAsk = null;
 function askPrinted(job, slots) {
   const count = list => { const n = new Map(); for (const slot of list) { const key = copyKey(slot.e, slot.copy); n.set(key, (n.get(key) || 0) + 1); } return n; };
   // Faces printed as separate cards can fall on different sheets; a copy counts when all of it is there.
-  const all = count(job.slots), here = count(slots), items = new Map();
+  const all = count(job.slots), here = count(slots), items = new Map(), done = new Map(job.project.entries.map(e => [e.uid, markedCopies(e)]));
   for (const {e, copy} of slots) {
     const key = copyKey(e, copy);
-    if (here.get(key) !== all.get(key) || copy < printedCopies(e)) continue;
+    if (here.get(key) !== all.get(key) || done.get(e.uid)?.has(copy)) continue;
     if (!items.has(e.uid)) items.set(e.uid, {art:JSON.stringify(printedArt(e)), copies:new Set()});
     items.get(e.uid).copies.add(copy);
   }
@@ -4967,7 +4981,7 @@ function printedAskPending(d = deck()) {
   return d.entries.flatMap(e => {
     const item = printedAsk.items.get(e.uid);
     if (!item || item.art !== JSON.stringify(printedArt(e))) return [];
-    const done = printedCopies(e), copies = [...item.copies].filter(q => q < e.qty && q >= done);
+    const done = markedCopies(e), copies = [...item.copies].filter(q => q < e.qty && !done.has(q));
     return copies.length ? [{e, copies}] : [];
   });
 }
@@ -4996,7 +5010,9 @@ function buildSlots(d = deck(), s = S.settings) {
   const backFace = !s.backs ? null : s.backImage ? {name:'Card back', custom:s.backImage, ...(s.backImageBleed != null ? {srcBleed:s.backImageBleed} : {})} : d.cardback || null;
   for (const e of d.entries) {
     if (!e.faces.length) continue;
-    for (let q = skip ? printedCopies(e) : 0; q < e.qty; q++) {
+    const done = skip ? markedCopies(e) : new Set();
+    for (let q = 0; q < e.qty; q++) {
+      if (done.has(q)) continue;
       if (e.faces.length > 1) {
         const mode=e.kind==='TOKEN'?'duplex':s.dfcMode;
         if (mode === 'separate') e.faces.forEach((f, i) => out.push({e, copy:q, fi:i, front:f, back:backFace}));
@@ -8385,8 +8401,8 @@ function updateProofCardSummary(slots = buildSlots(), settings = S.settings) {
 }
 // The copies of an entry that are on the sheets: all of them, unless printed ones are left out.
 function sheetCopyKeys(e) {
-  const first = skipsPrinted() ? printedCopies(e) : 0;
-  return Array.from({length:e.qty}, (_, q) => copyKey(e, q)).slice(first);
+  const done = skipsPrinted() ? markedCopies(e) : new Set();
+  return Array.from({length:e.qty}, (_, q) => q).filter(q => !done.has(q)).map(q => copyKey(e, q));
 }
 // Copies that leave the sheets must not stay selected, or Delete would remove cards nobody can see.
 function deselectHiddenCopies() {
@@ -8500,7 +8516,7 @@ async function applyArtChoice(target, i, update) {
     runs.forEach(r => r.qty = r.copies.length);
     const entries = runs.map((run, n) => {
       const entry = JSON.parse(JSON.stringify(e)); entry.uid = n ? uid() : e.uid; entry.qty = run.qty;
-      splitPrinted(e.printed, entry, run.copies);
+      splitPrinted(e.printed, e.qty, entry, run.copies);
       if (run.chosen) entry.faces[i] = JSON.parse(JSON.stringify(change.face));
       run.copies.forEach((q, index) => { if (run.chosen || previousSelection.has(copyKey(e,q))) remappedSelection.add(copyKey(entry,index)); });
       return entry;
@@ -9223,7 +9239,8 @@ async function revealQueueCard(entry) {
   if (!entry?.qty) return;
   const order = S.mode === 'order', project = S.deckId, gen = ++revealGen;
   // With printed cards left out, the first copy on the sheets may not be the first copy.
-  const copy = skipsPrinted() ? printedCopies(entry) : 0;
+  const done = skipsPrinted() ? markedCopies(entry) : new Set();
+  let copy = 0; while (done.has(copy)) copy++;
   if (copy >= entry.qty) return toast(`${entry.name} is printed, so it is not on these sheets.`, 6000, {label:'Show all cards', fn:() => { setSkipPrinted(false); revealQueueCard(entry); }});
   const sheet = order ? 0 : buildPrintJob().sheets.findIndex(page =>
     page.slots.some(slot => slot.e.uid === entry.uid && slot.copy === copy && slot.fi === 0));
@@ -11369,15 +11386,13 @@ async function removeSelectedCopiesWithUndo() {
   let removedCopies = 0, removedName = '', partialSingle = false;
   const nextEntries = [];
   for (const e of d.entries) {
-    let drop = 0;
-    for (let q = 0; q < e.qty; q++) {
-      if (selectedCopies.has(copyKey(e, q))) drop++;
-    }
+    const stay = Array.from({length:e.qty}, (_, q) => q).filter(q => !selectedCopies.has(copyKey(e, q))), drop = e.qty - stay.length;
     if (!drop) { nextEntries.push(e); continue; }
     removedCopies += drop;
     if (!removedName) removedName = e.name;
     if (drop < e.qty) {
-      e.qty -= drop;
+      splitPrinted(e.printed, e.qty, e, stay);
+      e.qty = stay.length;
       partialSingle = true;
       nextEntries.push(e);
     }
@@ -11456,7 +11471,7 @@ async function applyCardMatch(target, card, keepArt, tokenFace = null) {
     parts.push({...replacement, uid:copy ? uid() : e.uid, qty:1});
     if (copy < e.qty - 1) parts.push({...JSON.parse(JSON.stringify(e)), uid:uid(), qty:e.qty-copy-1});
     let first = 0;
-    for (const part of parts) { splitPrinted(e.printed, part, Array.from({length:part.qty}, (_, q) => first + q)); first += part.qty; }
+    for (const part of parts) { splitPrinted(e.printed, e.qty, part, Array.from({length:part.qty}, (_, q) => first + q)); first += part.qty; }
     deck().entries.splice(at, 1, ...parts);
     matched=parts[copy>0?1:0];
   } else Object.assign(e, replacement, {uid:e.uid});
@@ -11607,7 +11622,7 @@ function openCtx(x, y, e, i, copy) {
     ? deck().entries.map(x => [x, Array.from({length:x.qty}, (_, q) => q).filter(q => selectedCopies.has(copyKey(x, q)))]).filter(([, copies]) => copies.length)
     : e.qty ? [[e, copy === undefined ? Array.from({length:e.qty}, (_, q) => q) : [copy]]] : []);
   const markCount = [...markCopies.values()].reduce((n, copies) => n + copies.length, 0);
-  const markOn = [...markCopies].some(([x, copies]) => copies.some(q => q >= printedCopies(x)));
+  const markOn = [...markCopies].some(([x, copies]) => { const done = markedCopies(x); return copies.some(q => !done.has(q)); });
   const showCornerColor = S.mode === 'print' && !S.settings.silhouette && activeGuides(S.settings).corners;
   m.innerHTML = cardback
     ? `<div class="ttl">Card back</div><button data-c="back" role="menuitem">Change card back…</button>`
@@ -11986,8 +12001,11 @@ function cleanDeck(raw) {
     color:CC_COLORS.some(c => c[0] === t.color) ? t.color : undefined, artKey:key(t.artKey), zoom:num(t.zoom), ox:num(t.ox), oy:num(t.oy),
     fullArt:!!t.fullArt, artMode:['normal', 'extended', 'borderless', 'full', 'textless'].includes(t.artMode) ? t.artMode : undefined, style:['retro', 'custom'].includes(t.style) || /^set:[\w-]{1,64}$/.test(t.style) ? t.style : 'modern', frameKey:key(t.frameKey), colors:Array.isArray(t.colors) ? t.colors.filter(c => /^[WUBRGC]$/.test(c)) : []
   }) : undefined;
-  const printed = mark => mark && Number.isInteger(mark.n) && mark.n > 0 && Array.isArray(mark.art)
-    ? {n:Math.min(999, mark.n), art:mark.art.slice(0, 8).map(value => str(value) ?? '')} : undefined;
+  const printed = mark => {
+    if (!mark || !Number.isInteger(mark.n) || mark.n <= 0 || !Array.isArray(mark.art)) return undefined;
+    const n = Math.min(999, mark.n), at = Array.isArray(mark.at) ? new Set(mark.at.filter(q => Number.isInteger(q) && q >= 0 && q < 999)) : new Set();
+    return printedMark(at.size === n && mark.at.length === n ? at : Array.from({length:n}, (_, q) => q), mark.art.slice(0, 8).map(value => str(value) ?? ''));
+  };
   const face = f => f && typeof f === 'object' ? pick({
     name:str(f.name) ?? '', png:url(f.png), normal:url(f.normal), custom:key(f.custom), drive:id(f.drive), file:str(f.file),
     mpcName:str(f.mpcName), mpcSource:str(f.mpcSource), mpcDpi:num(f.mpcDpi), localName:str(f.localName), srcBleed:num(f.srcBleed),
