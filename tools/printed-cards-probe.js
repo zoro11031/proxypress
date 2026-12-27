@@ -66,6 +66,34 @@
     eq('order keeps every card', [buildSlots().length, buildMpcOrder(true).slot], [10, 10]);
     S.mode = 'print'; applyMode(); renderAll();
 
+    // Sheets can be marked in any order: copies on two sheets are each counted once.
+    d = start([card('a', 'Alpha', 6, red), card('b', 'Beta', 4, blue)]);
+    S.activeSheet = 1; await exportOneSheet(); $('#printedAskYes').click();
+    eq('the second sheet marks its own copies', d.entries.map(e => [...markedCopies(e)]), [[], [2, 3]]);
+    setSkipPrinted(true);
+    eq('the first sheet is what is left', names(), ['Alpha0', 'Alpha1', 'Alpha2', 'Alpha3', 'Alpha4', 'Alpha5', 'Beta0', 'Beta1']);
+    eq('and what can be selected', deck().entries.flatMap(sheetCopyKeys).slice(6), ['b:0', 'b:1']);
+    setSkipPrinted(false);
+    eq('stored marks keep which copies', [...markedCopies(cleanDeck(JSON.parse(JSON.stringify(d))).entries[1])], [2, 3]);
+    eq('copies that make no sense fall back to the count', [[2, 2], [2], [-1, 3], ['2', 3], 'x'].map(at => [...markedCopies(cleanDeck({entries:[{...d.entries[1], printed:{...d.entries[1].printed, at}}]}).entries[0])]), Array(5).fill([0, 1]));
+    d.entries[1].qty = 3; eq('one copy fewer keeps the count', printedCopies(d.entries[1]), 2); d.entries[1].qty = 4;
+    openCtx(50, 50, d.entries[1], 0, 0); eq('an unprinted copy before printed ones', $('#ctx [data-c="printed"]').textContent, 'Mark as printed');
+    openCtx(50, 50, d.entries[1], 0, 3); eq('a printed copy after unprinted ones', $('#ctx [data-c="printed"]').textContent, 'Mark as not printed'); closeCtx();
+    S.activeSheet = 0; await exportOneSheet();
+    eq('the first sheet asks about all of its copies', $('#printedBarText').textContent, 'Did the 8 downloaded cards print well?');
+    $('#printedAskYes').click();
+    eq('both sheets add up', printedTotals(), {total:10, printed:10});
+
+    // Deleting chosen copies removes their marks and leaves the others.
+    d = start([card('b', 'Beta', 4, blue)]);
+    setCopiesPrinted(d.entries[0], [1, 3], true);
+    selectCardCopy('b', 1, 0); await removeSelectedCopiesWithUndo();
+    eq('a deleted printed copy takes its mark along', [d.entries[0].qty, [...markedCopies(d.entries[0])]], [3, [2]]);
+    $('#toastAction').click();
+    eq('undo brings it back', [deck().entries[0].qty, [...markedCopies(deck().entries[0])]], [4, [1, 3]]);
+    d = start([card('a', 'Alpha', 6, red), card('b', 'Beta', 4, blue)]);
+    $('#btnMarkAllPrinted').click(); setSkipPrinted(true);
+
     // More copies and new artwork are due; the old artwork brings the mark back.
     d.entries[0].qty = 7;
     eq('an added copy is due', names(), ['Alpha6']);
