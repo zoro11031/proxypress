@@ -9916,8 +9916,32 @@ async function ccFonts() {
 }
 let symbolMapP = null, symbolMapCache = null;
 const symbolImgCache = new Map();
+function normalizeSymbolSvg(svg) {
+  return svg.replace(/<svg\b([^>]*)>/i, (tag, attrs) => {
+    const hasW = /(?:^|\s)width\s*=/i.test(attrs), hasH = /(?:^|\s)height\s*=/i.test(attrs);
+    if (hasW && hasH) return tag;
+    const vb = attrs.match(/(?:^|\s)viewBox\s*=\s*["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*["']/i);
+    if (!vb) return tag;
+    return `<svg${attrs}${hasW ? '' : ` width="${vb[1]}"`}${hasH ? '' : ` height="${vb[2]}"`}>`;
+  });
+}
 function loadSymbol(src) {
-  if (!symbolImgCache.has(src)) symbolImgCache.set(src, loadImage(src).catch(() => loadImage(src + (src.includes('?') ? '&' : '?') + 'cors')));
+  if (!symbolImgCache.has(src)) {
+    const p = (async () => {
+      try {
+        const res = await fetch(src);
+        if (res.ok) {
+          const text = await res.text();
+          if (/<svg\b/i.test(text)) return await decodeImageUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(normalizeSymbolSvg(text)), false);
+        }
+      } catch {}
+      return loadImage(src).catch(() => loadImage(src + (src.includes('?') ? '&' : '?') + 'cors'));
+    })().catch(err => {
+      if (symbolImgCache.get(src) === p) symbolImgCache.delete(src);
+      throw err;
+    });
+    symbolImgCache.set(src, p);
+  }
   return symbolImgCache.get(src);
 }
 function symbolMap() {

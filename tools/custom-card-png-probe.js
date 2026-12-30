@@ -137,6 +137,11 @@
     // 4. Verify custom card mana symbol drop shadow wraps cleanly below the bottom of {B},
     //    appears on borderless/dark frames, and preserves aspect ratio for wide symbols like {100}.
     await loadServerAssets();
+    const symMap = await symbolMap();
+    if (symMap['{B}']) {
+      const symB = await loadSymbol(symMap['{B}']);
+      check('{B} symbol SVG exposes explicit viewBox dimensions for Firefox canvas', symB.naturalWidth === 100 && symB.naturalHeight === 100, `${symB.naturalWidth}x${symB.naturalHeight}`);
+    }
     const m15 = allSets().find(s => s.name === 'magic-m15');
     if (m15) {
       const k = 20, b = MPC_BLEED;
