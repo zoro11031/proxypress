@@ -9701,7 +9701,7 @@ ERA_TYPE.m15.footer = true;
 // Classic-texture M15 variants have their own geometry and no P/T box image.
 ERA_TYPE.m15classic = {...ERA_TYPE.m15, ptBox:null, ptBoxDy:0, title:{...ERA_TYPE.m15.title, dy:0}, type:{...ERA_TYPE.m15.type, dy:0},
   rules:{size:9.2, min:6.5, divGap:3.5}, pt:{slot:'name', size:11.25, min:9.5}};
-// Skinned (nickname) cards: the nickname takes the title bar and the real name sits in a bar beneath it.
+// Skinned cards: the skin name takes the title bar and the card name sits in a bar beneath it.
 const isSkinned = t => !!(t.skin && t.skin.trim() && t.skin.trim() !== (t.name || '').trim());
 const shortName = n => (n.match(/^([^,]+),/) || n.match(/^(.+?)\s+(?:the|of)\s/i) || [])[1] || '';
 function skinRules(t) {
@@ -9983,7 +9983,7 @@ function fromScryfall(c, faceIdx) {
   const src = f || (combined ? faces[0] : c);
   const pt = o => o.power != null ? `${o.power}/${o.toughness}` : o.loyalty != null ? `Loyalty ${o.loyalty}` : o.defense != null ? `Defense ${o.defense}` : '';
   return {
-    name:combined ? c.name : src.name,
+    name:combined ? c.name : src.name, skin:src.flavor_name || (!faceIdx && c.flavor_name) || '',
     mana:combined ? faces.map(x => x.mana_cost).filter(Boolean).join(' // ') : src.mana_cost ?? c.mana_cost ?? '',
     type:src.type_line || c.type_line || '',
     text:combined ? faces.map((x, n) => n ? `${x.name} ${x.mana_cost || ''} — ${x.type_line}\n${x.oracle_text || ''}` : x.oracle_text || '').join('\n\n') : src.oracle_text || '',
@@ -9991,11 +9991,16 @@ function fromScryfall(c, faceIdx) {
     colors:src.colors || c.colors || c.color_identity || [], cset:c.set || '', cnum:c.collector_number || '', rarity:c.rarity || ''
   };
 }
+// A lookup by skin name should give the skinned printing; a lookup by card name should not.
+const askedForSkin = (data, q) => !!data.skin && cardNameKey(data.skin).includes(cardNameKey(q)) && !cardNameKey(data.name).includes(cardNameKey(q));
 async function ccData(e, i) {
   const name = e?.faces[i]?.name || e?.name || '';
   try {
     if (e?.scryId) return fromScryfall(await sf(`${SF}/cards/${e.scryId}`), e.scryFace ?? (e.faces.length > 1 ? i : null));
-    if (name && !/^Custom card$/i.test(name)) return fromScryfall(await sf(`${SF}/cards/named?fuzzy=${encodeURIComponent(name)}`), null);
+    if (name && !/^Custom card$/i.test(name)) {
+      const data = fromScryfall(await sf(`${SF}/cards/named?fuzzy=${encodeURIComponent(name)}`), null);
+      return {...data, skin:askedForSkin(data, name) ? data.skin : ''};
+    }
   } catch {}
   return {name, mana:'', type:'', text:'', flavor:'', pt:'', artist:'', colors:[]};
 }
@@ -10076,7 +10081,7 @@ async function renderCustomCard(t, art, k) {
   };
   const geo = ccGeom(t);
   let E = ERA_TYPE[eraOf(t)];
-  let ink, textColor = null, textShadow = null, ptCut = null, pwRows = null, skipRules = false, stampTop = null;
+  let ink, textColor = null, textShadow = null, ptCut = null, pwRows = null, skipRules = false, stampTop = null, drawPt = null;
   // One line of title / type / P/T / footer text, fitted to maxW by the era's compress-or-shrink order.
   const fitLine = (str, X, cy, maxW, spec, color, shadow, align = 'left') => {
     if (!str) return 0;
@@ -10142,6 +10147,11 @@ async function renderCustomCard(t, art, k) {
     const pwCode = {W:'w', U:'u', B:'b', R:'r', G:'g', M:'m', C:'a', L:'c'}[key] || 'c';
     const frameUrl = pwInfo ? set.images[pwCode + 'card' + (pwInfo.four ? '2' : '')] || setImageKey(set, key, false, false) : setImageKey(set, key, land, false);
     const pwMask = pwInfo && set.files?.[pwInfo.four ? 'imagemask_4abil.png' : 'imagemask.png'];
+    // Where the P/T box is drawn: the frame's own image, or a plate centered on the printed number,
+    // which measures 0.4 mm below the middle of its text line.
+    const pb = R(L.pt.box), ptAt = pb && [pb[0] + pb[2] / 2, pb[1] + pb[3] / 2], [ptSw, ptSh] = E.ptBox || [1, 1], pr = R(L.ptbox);
+    const ptRect = pr && [pr[0] + pr[2] * (1 - ptSw), pr[1] + (E.ptBoxDy || 0), pr[2] * ptSw, pr[3] * ptSh];
+    const ptPlate = dark && mode !== 'full' && t.pt && ptAt && !pwInfo ? [ptAt[0] + (E.pt.dx || 0) * PT_MM - 5, ptAt[1] + (E.pt.dy || 0) * PT_MM - 1.95, 10, 4.7] : null;
     const frameImg = framed ? await img(frameUrl) : null, ptImg = t.pt && L.ptbox && framed ? await img(setImageKey(set, key, land, true)) : null;
     // Some styles (Revised) inset the frame image inside a plain white border.
     const inset = L.bg && (L.bg.l > 0 || L.bg.t > 0), FR = inset ? R(L.bg) : [0, 0, 63, 88];
@@ -10200,11 +10210,11 @@ async function renderCustomCard(t, art, k) {
       if (mode !== 'full') {
         glass(nameBar, 1.6, 'rgba(15,15,15,.6)');
         if (mode === 'borderless') { glass(typeBar, 1.4, 'rgba(15,15,15,.6)'); if (!pwInfo) glass(textBox, 1, 'rgba(10,10,10,.58)'); }
-        if (t.pt && !pwInfo && L.pt.box) glass(R({l:L.pt.box.l - 5, t:L.pt.box.t - 2, w:L.pt.box.w + 10, h:L.pt.box.h + 4}), 1, 'rgba(20,20,20,.75)');
+        if (ptPlate) glass(ptPlate, 1, 'rgba(20,20,20,.9)');
       }
       skipRules = mode === 'textless';
     }
-    if (ptImg) { const pr = R(L.ptbox), [sw, sh] = E.ptBox || [1, 1]; x.drawImage(ptImg, pr[0] + pr[2] * (1 - sw), pr[1] + (E.ptBoxDy || 0), pr[2] * sw, pr[3] * sh); }
+    if (ptImg) x.drawImage(ptImg, ...ptRect);
     if (t.popKey && mode !== 'normal') { const pop = await img(t.popKey); if (pop) paintArt(x, geo.art, pop, true); }
     if (t.stamp && !pwInfo) {
       const cx = 31.5, cy = 229 * PT_MM, metal = x.createLinearGradient(cx - 4, cy - 2, cx + 4, cy + 2);
@@ -10230,9 +10240,14 @@ async function renderCustomCard(t, art, k) {
     if (skinned && nameBar) {
       // Real-name bar tucked under the title bar.
       const nr = R(nameBar), style = t.skinBar || (E.shadow === 'hard' ? 'retro' : 'ikoria'), P = PT_MM, retroBar = style === 'retro';
-      const x0 = nr[0] + (retroBar ? 8 : 6) * P, x1 = nr[0] + nr[2] - (retroBar ? 8 : 6) * P, y0 = nr[1] + nr[3] - (retroBar ? 1 : 0.5) * P, h = (retroBar ? 10 : 11) * P, c = retroBar ? 0 : 3 * P;
+      const x0 = nr[0] + (retroBar ? 8 : 6) * P, x1 = nr[0] + nr[2] - (retroBar ? 8 : 6) * P, y0 = nr[1] + nr[3] - (retroBar ? 1 : 0.5) * P, curved = style === 'ikoria', h = (retroBar ? 10 : curved ? 9.5 : 11) * P, c = retroBar ? 0 : (curved ? 6 : 3) * P;
       const barPin = key === 'M' ? '#C5A059' : key === 'C' ? '#B8B8B8' : pin;
-      const path = () => { x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y0); x.lineTo(x1, y0 + h - c); x.lineTo(x1 - c, y0 + h); x.lineTo(x0 + c, y0 + h); x.lineTo(x0, y0 + h - c); x.closePath(); };
+      const path = () => {
+        x.beginPath(); x.moveTo(x0, y0);
+        // Printed skins: the sides curve in below the title bar, and the top edge is the title bar itself.
+        if (curved) { x.quadraticCurveTo(x0 + c, y0, x0 + c, y0 + h); x.lineTo(x1 - c, y0 + h); x.quadraticCurveTo(x1 - c, y0, x1, y0); if (mode === 'full') x.closePath(); return; }
+         x.lineTo(x1, y0); x.lineTo(x1, y0 + h - c); x.lineTo(x1 - c, y0 + h); x.lineTo(x0 + c, y0 + h); x.lineTo(x0, y0 + h - c); x.closePath();
+      };
       x.save();
       if (retroBar) {
         const g = x.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, 'rgba(38,27,17,.9)'); g.addColorStop(1, 'rgba(72,54,35,.9)');
@@ -10243,7 +10258,7 @@ async function renderCustomCard(t, art, k) {
         let fill = 'rgba(20,18,22,.85)';
         if (style === 'ikoria') { fill = x.createLinearGradient(x0, 0, x1, 0); fill.addColorStop(0, 'rgba(10,10,10,.65)'); fill.addColorStop(0.5, 'rgba(35,35,35,.8)'); fill.addColorStop(1, 'rgba(10,10,10,.65)'); }
         path(); x.fillStyle = fill; x.fill(); x.shadowColor = 'transparent';
-        x.lineWidth = 0.85 * P; x.strokeStyle = barPin; x.stroke();
+        x.lineWidth = (curved ? 1.25 : 0.85) * P; x.strokeStyle = barPin; x.stroke();
         if (style === 'dracula') {
           const cy = y0 + h / 2, d = 1.1 * P;
           for (const [ex, dir] of [[x0 + 4 * P, 1], [x1 - 4 * P, -1]]) {
@@ -10253,16 +10268,20 @@ async function renderCustomCard(t, art, k) {
         }
       }
       x.restore();
-      const caps = t.aliasFont === 'caps', inset = (retroBar ? 4 : 4) * P + (style === 'dracula' ? 6 * P : 0);
-      const aliasSpec = caps ? {slot:'type', size:6.75, min:5.25, track:0.18, trackMin:0.06, order:'size', sx:0.9} : {slot:'italic', size:7.5, min:5.75, sx:0.9, order:'size', track:0.02, italic:true};
+      const caps = t.aliasFont === 'caps', inset = (retroBar ? 4 : 4) * P + (style === 'dracula' ? 6 * P : curved ? c : 0);
+      const aliasSpec = caps ? {slot:'type', size:6.75, min:5.25, track:0.18, trackMin:0.06, order:'size', sx:0.9} : {slot:'italic', size:curved ? 6.9 : 7.5, min:5.75, sx:0.9, order:'size', track:0.02, italic:true};
       fitLine(caps ? t.name.toUpperCase() : t.name || '', (x0 + x1) / 2, y0 + h / 2, x1 - x0 - inset * 2, aliasSpec, caps ? '#fff' : '#F0EDE6', caps ? {oy:1, blur:1.5, a:0.95} : {oy:0.75, blur:1, a:0.95, stroke:0.25}, 'center');
     }
     const tb = R(tb0), typeInk = rgb(L.type.font, light ? '#fff' : '#111');
     if (tb && mode !== 'textless') fitLine(t.type || '', tb[0], tb[1] + tb[3] / 2, tb[2], E.type, typeInk, shadowFor(typeInk));
-    const pb = R(L.pt.box), ptInk = rgb(L.pt.font, light ? '#fff' : '#111');
-    if (t.pt && L.split && !pwInfo && /\//.test(t.pt)) t.pt.split('/').forEach((v, i) => { const r = R(L.split[i]); fitLine(v.trim(), r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] * 1.4, {slot:'modpt', size:13, min:8}, '#111', null, 'center'); });
-    else if (t.pt && pb && !pwInfo) fitLine(t.pt, pb[0] + pb[2] / 2, pb[1] + pb[3] / 2, pb[2], E.pt, ptInk, shadowFor(ptInk), 'center');
-    ptCut = t.pt && !pwInfo ? R(L.ptbox) || pb : null;
+    const ptInk = rgb(L.pt.font, light ? '#fff' : '#111');
+    drawPt = () => {
+      if (t.pt && L.split && !pwInfo && /\//.test(t.pt)) t.pt.split('/').forEach((v, i) => { const r = R(L.split[i]); fitLine(v.trim(), r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] * 1.4, {slot:'modpt', size:13, min:8}, dark ? '#fff' : '#111', dark ? 'glass' : null, 'center'); });
+      else if (t.pt && pb && !pwInfo) fitLine(t.pt, ...ptAt, pb[2] - 1, E.pt, ptInk, shadowFor(ptInk), 'center');
+    };
+    // Full art shades the rules text; its P/T is drawn after that shade.
+    if (mode !== 'full') { drawPt(); drawPt = null; }
+    ptCut = t.pt && !pwInfo ? ptPlate || ptRect || pb : null;
     if (pwInfo) {
       const U = (l, tp, w, h) => setRect(set, {l, t:tp, w, h}, null), four = pwInfo.four, n = four ? 4 : 3;
       const tops = four ? [295, 342, 389, 436] : [329, 376, 424], textTop = four ? 289 : 325, bandH = (four ? 183 : 141) / n;
@@ -10295,7 +10314,7 @@ async function renderCustomCard(t, art, k) {
         x.moveTo(0, -0.3); x.lineTo(0.35, -0.3); x.lineTo(0.5, -0.17); x.lineTo(1.95, 0); x.lineTo(0.5, 0.17); x.lineTo(0.35, 0.3); x.lineTo(0, 0.3); x.lineTo(0.22, 0); x.closePath(); x.fill(); x.restore();
         fitLine(t.artist, X + 2.35, y2, 30, E.artist, credit, creditShadow);
       }
-      const nr = !E.ptBox && t.pt && pb ? pb[0] + pb[2] / 2 - t.pt.length - 1.2 : 58.5;
+      const nr = ptPlate && ptPlate[1] + ptPlate[3] > y2 - 0.8 ? ptPlate[0] - 1 : !E.ptBox && t.pt && pb ? pb[0] + pb[2] / 2 - t.pt.length - 1.2 : 58.5;
       fitLine('Proxy · not for sale', nr, y2, 24, E.notice, credit, creditShadow, 'right');
     } else {
       const artistText = E.illus ? `Illus. ${t.artist}` : t.artist;
@@ -10462,6 +10481,7 @@ async function renderCustomCard(t, art, k) {
     x.save(); x.shadowColor = 'rgba(0,0,0,.65)'; x.shadowBlur = 8 * PT_MM * k; x.shadowOffsetX = off; x.fillStyle = '#000';
     x.fillRect(bx - off / k, y0 - 1, bw, T.height + 2); x.restore();
   }
+  drawPt?.();
   // Alpha centres the left-aligned block in the box.
   drawBlock(T, bx + pad + (RS.centerBlock && !T.center ? Math.max(0, (maxW - Math.max(...T.lines.map(l => l.w || 0))) / 2) : 0), y0);
   if ('letterSpacing' in x) x.letterSpacing = '0px';
@@ -10620,13 +10640,14 @@ async function openCardMaker(target) {
   const STAMPS = [['', 'None'], ['oval', 'Oval'], ['ub', 'Universes Beyond']];
   const SYM_BTNS = ['{W}', '{U}', '{B}', '{R}', '{G}', '{C}', '{1}', '{X}', '{T}', '—', '•'];
   const manaColors = s => [...'WUBRG'].filter(c => new RegExp(`\\{[^}]*${c}[^}]*\\}`, 'i').test(s || ''));
-  const opts = (k, list) => `<select data-cc="${k}" aria-label="${({selfRef:'Name in rules text', skinBar:'Nickname bar', aliasFont:'Real name font', stamp:'Stamp'})[k] || k}">${list.map(([v, n]) => `<option value="${v}" ${(t[k] || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-  const skinField = () => `<div class="field"><label for="cc-skin">Nickname (alt title)</label><input id="cc-skin" type="text" data-cc="skin" value="${esc(t.skin || '')}" placeholder="Optional, e.g. Godzilla, King of the Monsters">
-    <div class="row" id="ccSkinOpts" style="margin-top:8px;flex-wrap:wrap;gap:6px" ${isSkinned(t) ? '' : 'hidden'}>
-      ${opts('selfRef', [['', 'Rules text: real name'], ['skin', 'Rules text: nickname'], ['dual', 'Rules text: both']])}
+  const opts = (k, list) => `<select data-cc="${k}" aria-label="${({selfRef:'Name in rules text', skinBar:'Card name bar', aliasFont:'Card name font', stamp:'Stamp'})[k] || k}">${list.map(([v, n]) => `<option value="${v}" ${(t[k] || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+  const skinField = () => `<div class="field"><label for="cc-skin">Skin name</label><input id="cc-skin" type="text" data-cc="skin" value="${esc(t.skin || '')}" placeholder="Optional, e.g. Godzilla, King of the Monsters" aria-describedby="ccSkinHint">
+    <p class="hint" id="ccSkinHint" style="margin:4px 0 0">Printed as the title. The card name is printed in a smaller bar below it.</p>
+    <div id="ccSkinOpts" ${isSkinned(t) ? '' : 'hidden'}><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
+      ${opts('selfRef', [['', 'Rules text: card name'], ['skin', 'Rules text: skin name'], ['dual', 'Rules text: both names']])}
       ${opts('skinBar', [['', 'Name bar: auto'], ['ikoria', 'Name bar: smoked'], ['dracula', 'Name bar: ornate'], ['retro', 'Name bar: retro']])}
-      ${opts('aliasFont', [['', 'Italic'], ['caps', 'Spaced capitals']])}
-      <input type="text" data-cc="skinShort" value="${esc(t.skinShort || '')}" placeholder="Short nickname" style="width:140px" aria-label="Short nickname"></div></div>`;
+      ${opts('aliasFont', [['', 'Card name: italic'], ['caps', 'Card name: capitals']])}
+      <input type="text" data-cc="skinShort" value="${esc(t.skinShort || '')}" placeholder="Short skin name" aria-label="Short skin name"></div></div></div>`;
   const mc = manaCounts(t.mana), manaAdv = !mc.simple || !!S.manaAdv;
   const manaField = () => `<div class="field"><div class="cc-sec-hd"><label>Mana cost</label><button type="button" class="icon" id="ccManaClear" ${t.mana ? '' : 'hidden'} style="min-height:24px;padding:1px 8px;font-size:12px">Clear</button></div>
     <div class="mana-grid" id="ccManaGrid" ${manaAdv ? 'hidden' : ''}>${MANA_KEYS.map(([k, label]) => `<div class="mg${mc.c[k] ? ' has' : ''}" data-mg="${k}" title="${label}">
@@ -10729,6 +10750,7 @@ async function openCardMaker(target) {
           </div>
           <div class="cc-pane" id="ccPane-text" aria-labelledby="ccTab-text" data-cc-pane="text" role="tabpanel" hidden>
             <div class="field"><label for="cc-name">Name</label><input id="cc-name" type="text" data-cc="name" value="${esc(t.name || '')}" placeholder="Card name"></div>
+            ${skinField()}
             ${manaField()}
             <div class="cc-row2">
               <div class="field"><label for="cc-type">Type line</label><input id="cc-type" type="text" data-cc="type" value="${esc(t.type || '')}" placeholder="e.g. Legendary Creature — Wizard"></div>
@@ -10742,7 +10764,6 @@ async function openCardMaker(target) {
             <div class="field"><label for="cc-artist">Artist credit</label><input id="cc-artist" type="text" data-cc="artist" value="${esc(t.artist || '')}" placeholder="Illustrator name"></div>
           </div>
           <div class="cc-pane" id="ccPane-extras" aria-labelledby="ccTab-extras" data-cc-pane="extras" role="tabpanel" hidden>
-            <div class="cc-sec">${skinField()}</div>
             <div class="cc-sec">
               <div class="cc-sec-hd"><span class="cc-sec-title">Holo stamp</span></div>
               <div class="cc-pills" id="ccStampPills" role="radiogroup" aria-label="Holo stamp">${STAMPS.map(([v, n]) => `<button type="button" class="cc-pill${(t.stamp || '') === v ? ' on' : ''}" data-cc-stamp="${v}" aria-checked="${(t.stamp || '') === v}" role="radio">${n}</button>`).join('')}</div>
@@ -10790,6 +10811,7 @@ async function openCardMaker(target) {
   };
   const bd = $('#modal .bd'), ccTitleEl = $('#modal .hd b');
   const syncTitle = () => { if (ccTitleEl) ccTitleEl.textContent = titleText(); };
+  const syncSkin = () => { $('#ccSkinOpts').hidden = !isSkinned(t); };
   const syncDots = () => {};
   const syncZoomUI = () => {
     const z = t.zoom || 1, pct = `${Math.round(z * 100)}%`;
@@ -10830,7 +10852,7 @@ async function openCardMaker(target) {
     $$('[data-cc]', bd).forEach(el => { el.value = t[el.dataset.cc] || ''; });
     if ($('#ccManaText')) $('#ccManaText').value = t.mana || '';
     if ($('#ccStyle')) $('#ccStyle').value = t.style || '';
-    syncManaGrid(); syncTitle(); syncColorUI(); syncCcUndo(); draw();
+    syncManaGrid(); syncTitle(); syncSkin(); syncColorUI(); syncCcUndo(); draw();
   };
   $('#ccUndo')?.addEventListener('click', popCcUndo);
   const onCcKeydown = ev => {
@@ -10938,8 +10960,7 @@ async function openCardMaker(target) {
     if (k) {
       if (k === 'skin' && ccSkinUndoArmed) { pushCcUndo(); ccSkinUndoArmed = false; }
       t[k] = ev.target.value;
-      if (k === 'skin') { $('#ccSkinOpts').hidden = !isSkinned(t); syncTitle(); syncDots(); }
-      else if (k === 'name') syncTitle();
+      if (k === 'skin' || k === 'name') { syncSkin(); syncTitle(); }
       else if (k === 'stamp') syncDots();
     } else if (ev.target.id === 'ccZoom') { t.zoom = +ev.target.value; syncZoomUI(); }
     else return;
@@ -11187,14 +11208,14 @@ async function openCardMaker(target) {
       // Prefer a regular printing over promos, Universes Beyond and showcase treatments.
       const regular = p => !p.promo && !p.digital && !['plst', 'sld', 'spg', 'mul'].includes(p.set) && !(p.promo_types || []).includes('universesbeyond') && ['core', 'expansion', 'masters', 'draft_innovation', 'commander', 'starter'].includes(p.set_type)
         && !p.full_art && p.border_color !== 'borderless' && !(p.frame_effects || []).some(f => ['showcase', 'extendedart', 'inverted', 'etched'].includes(f));
-      if (!num && !regular(c)) { const r = prints.find(regular); if (r) { c = r; fillFrom(c); } }
+      if (!num && !regular(c) && !askedForSkin(fromScryfall(c, null), q)) { const r = prints.find(regular); if (r) { c = r; fillFrom(c); } }
       if (!cv.isConnected) return;
       printing.innerHTML = prints.map(p => `<option value="${esc(p.id)}" ${p.id === c.id ? 'selected' : ''}>${esc(p.set_name)} (${esc(p.set.toUpperCase())}) · #${esc(p.collector_number)} · ${esc((p.released_at || '').slice(0, 4))}</option>`).join('');
       $('#ccSet').hidden = false; $('#ccLookupMeta').hidden = false; ccPrints = prints;
     } catch (err) { if (cv.isConnected) toast('Card not found: ' + err.message, 5000); }
     finally { fill.disabled = false; fill.textContent = 'Load'; }
   };
-  let ccPrints = [], ccCard = null, ccFaceIndex = i;
+  let ccPrints = [], ccCard = null, ccFaceIndex = i, loadedSkin = face?.template ? '' : t.skin || '';
   $('#ccSet').onchange = ev => { const c = ccPrints.find(p => p.id === ev.target.value); if (c) { fillFrom(c); $('#ccNum').value = c.collector_number; } };
   const fillFrom = c => {
     ccCard = c;
@@ -11203,11 +11224,14 @@ async function openCardMaker(target) {
     $('#ccFace').hidden = !faces.length;
     $('#ccFace').innerHTML = faces.map((f, j) => `<option value="${j}" ${j === ccFaceIndex ? 'selected' : ''}>${esc(f.name)}</option>`).join('');
     $('#ccLookupMeta').hidden = $('#ccSet').hidden && $('#ccFace').hidden;
-    Object.assign(t, fromScryfall(c, faces.length ? ccFaceIndex : null));
+    // A skin name the user typed stays; one that came with the last printing is replaced.
+    const data = fromScryfall(c, faces.length ? ccFaceIndex : null), typed = t.skin && t.skin !== loadedSkin ? t.skin : '';
+    loadedSkin = data.skin; data.skin = typed || data.skin;
+    Object.assign(t, data);
     const want = pwSet && isPw(t.type) ? setStyle(pwSet) : setOf(t)?.layout.pw ? fallback : null;
     if (want && want !== t.style && [...$('#ccStyle').options].some(o => o.value === want)) { $('#ccStyle').value = want; $('#ccStyle').onchange({target:$('#ccStyle')}); }
     $$('[data-cc]', bd).forEach(el => { el.value = t[el.dataset.cc] || ''; });
-    $('#ccManaText').value = t.mana || ''; syncManaGrid(); syncTitle(); syncColorUI();
+    $('#ccManaText').value = t.mana || ''; syncManaGrid(); syncTitle(); syncSkin(); syncColorUI();
     if (!manaCounts(t.mana).simple && !$('#ccManaAdv').checked) { $('#ccManaAdv').checked = true; $('#ccManaGrid').hidden = true; $('#ccManaText').hidden = false; }
     draw();
   };

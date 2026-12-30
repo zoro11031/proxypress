@@ -173,7 +173,31 @@
       const cvDark = await renderCustomCard({style: 'set:' + m15.id, artMode: 'borderless', name: 'Demonic Tutor', mana: '{1}{B}', type: 'Sorcery', text: 'Search.', color: 'B'}, null, k);
       const shDarkBottom = sample(cvDark)(bCx, bTop + d + d * 0.045);
       check('borderless {B} keeps black drop shadow below bottom', shDarkBottom < 20, `lum=${shDarkBottom.toFixed(1)}`);
+
+      // P/T: the borderless plate is centered on the number, and full art does not shade the number.
+      const ptArea = async (artMode, pt) => {
+        const cv = await renderCustomCard({style: 'set:' + m15.id, artMode, name: 'Test', type: 'Creature', text: 'Flying', color: 'M', pt}, null, k);
+        const x0 = Math.round((b + 45) * k), y0 = Math.round((b + 76) * k), w = Math.round(17 * k), h = Math.round(7.4 * k);
+        return {w, data: cv.getContext('2d').getImageData(x0, y0, w, h).data};
+      };
+      for (const artMode of ['borderless', 'full']) {
+        const on = await ptArea(artMode, '8/8'), off = await ptArea(artMode, '');
+        const plate = [1e9, 1e9, -1, -1], text = [1e9, 1e9, -1, -1];
+        const grow = (r, x, y) => { r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); };
+        for (let i = 0; i < on.data.length; i += 4) {
+          const px = (i / 4) % on.w, py = Math.floor(i / 4 / on.w), [R, G, B] = on.data.slice(i, i + 3);
+          if (Math.abs(R - off.data[i]) + Math.abs(G - off.data[i + 1]) + Math.abs(B - off.data[i + 2]) > 12) grow(plate, px, py);
+          if (Math.min(R, G, B) > 235) grow(text, px, py);
+        }
+        check(`${artMode} P/T prints in full white`, text[2] > 0);
+        const dx = (text[0] + text[2] - plate[0] - plate[2]) / 2 / k, dy = (text[1] + text[3] - plate[1] - plate[3]) / 2 / k;
+        if (artMode === 'borderless') check('borderless P/T is centered in its plate', Math.abs(dx) < 0.4 && Math.abs(dy) < 0.4, `dx=${dx.toFixed(2)} dy=${dy.toFixed(2)} mm`);
+      }
     }
+
+    const skinned = fromScryfall({name: 'Titanoth Rex', flavor_name: 'Godzilla, Primeval Champion', type_line: 'Creature'}, null);
+    check('a skinned printing fills in the skin name', skinned.name === 'Titanoth Rex' && skinned.skin === 'Godzilla, Primeval Champion', JSON.stringify(skinned));
+    check('a card-name lookup does not ask for the skin', askedForSkin(skinned, 'godzilla primeval') && !askedForSkin(skinned, 'Titanoth Rex'));
 
     // 5. Verify overhauled Card Maker workbench interactions.
     await openCardMaker({});
@@ -199,6 +223,10 @@
     $('#cc-name').value = 'Demonic Tutor';
     $('#cc-name').dispatchEvent(new Event('input', {bubbles: true}));
     check('Modal header title updates live with card name', $('#modal .hd b').textContent.includes('Demonic Tutor'), $('#modal .hd b').textContent);
+    check('Skin name options stay hidden without a skin', $('#ccSkinOpts').hidden);
+    $('#cc-skin').value = 'Test Skin';
+    $('#cc-skin').dispatchEvent(new Event('input', {bubbles: true}));
+    check('Skin name is on the Card Text tab and shows its options', $('[data-cc-pane="text"]').contains($('#cc-skin')) && !$('#ccSkinOpts').hidden);
     $('[data-mana-bump="N"]').click();
     $('[data-mana-bump="B"]').click();
     check('Mana icon clicks bump counts and reveal Clear', $('[data-mana="N"]').value === '1' && $('[data-mana="B"]').value === '1' && !$('#ccManaClear').hidden);
