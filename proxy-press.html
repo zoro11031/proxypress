@@ -10110,6 +10110,7 @@ async function renderCustomCard(t, art, k) {
     }
     else if (shadow === 'glow') { x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 0.5 * PT_MM * 2 * k; }
     else if (shadow) { x.fillStyle = 'rgba(0,0,0,.8)'; x.fillText(str, pt * PT_MM * 0.05 / sx, pt * PT_MM * 0.06); }
+    if (spec.bold) { x.lineJoin = 'round'; x.lineWidth = spec.bold * PT_MM; x.strokeStyle = color; x.strokeText(str, 0, 0); }
     x.fillStyle = color; x.fillText(str, 0, 0); const drawn = x.measureText(str).width * sx; x.restore();
     if ('letterSpacing' in x) x.letterSpacing = '0px';
     if ('fontVariantCaps' in x) x.fontVariantCaps = 'normal';
@@ -10161,11 +10162,24 @@ async function renderCustomCard(t, art, k) {
     const typeBar = tb0 && {l:tb0.l - 12, t:tb0.t - 5, w:set.w - 2 * (tb0.l - 12), h:tb0.h + 9};
     const textBox = xb0 && {l:xb0.l - 6, t:xb0.t - 4, w:xb0.w + 12, h:xb0.h + 8};
     const shade = (x0, y0, x1, y1, rect, a0, a1) => { const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(0,0,0,${a0})`); g.addColorStop(1, `rgba(0,0,0,${a1})`); x.fillStyle = g; x.fillRect(...rect); };
-    const pin = {W:'#efe7c8', U:'#3d8fd9', B:'#8c8580', R:'#e2492f', G:'#33a05a', M:'#D4AF37', C:'#C0C5CE', L:'#b59c70'}[key] || '#C0C5CE';
+    const pin = {W:'#efe7c8', U:'#3d8fd9', B:isSkinned(t) ? '#4f4a46' : '#8c8580', R:'#e2492f', G:'#33a05a', M:'#D4AF37', C:'#C0C5CE', L:'#b59c70'}[key] || '#C0C5CE';
     // Smoked-glass plate: translucent fill, colour pinline, thin black outer stroke.
     const glass = (box, r, fill) => {
       if (!box) return; const rc = Array.isArray(box) ? box : R(box);
-      x.save(); rr(...rc, r); x.fillStyle = fill; x.fill(); x.lineWidth = 3.25 * PT_MM; x.strokeStyle = 'rgba(0,0,0,.9)'; x.stroke(); x.lineWidth = 1.25 * PT_MM; x.strokeStyle = pin; x.stroke(); x.restore();
+      x.save(); rr(...rc, r); x.fillStyle = fill; x.fill(); x.lineWidth = 2.5 * PT_MM; x.strokeStyle = 'rgba(0,0,0,.9)'; x.stroke(); x.lineWidth = 1.4 * PT_MM; x.strokeStyle = pin; x.stroke(); x.restore();
+    };
+    // Title and type boxes of a printed skinned card: bowed ends and a sheen that fades downward.
+    const skinTop = nb0 && {...nameBar, h:nameBar.h - 0.45 * set.h / 88};
+    const skinStyle = isSkinned(t) ? t.skinBar || (E.shadow === 'hard' ? 'retro' : 'ikoria') : '';
+    const outline = path => {
+      x.lineJoin = 'round'; path(); x.lineWidth = 2.5 * PT_MM; x.strokeStyle = 'rgba(0,0,0,.9)'; x.stroke();
+      path(); x.lineWidth = 1.4 * PT_MM; x.strokeStyle = pin; x.stroke();
+    };
+    const bowed = box => {
+      if (!box) return; const [X, Y, w, h] = R(box), e = 3.5 * PT_MM, g = x.createLinearGradient(0, Y, 0, Y + h);
+      g.addColorStop(0, 'rgba(125,127,132,.66)'); g.addColorStop(0.45, 'rgba(60,62,66,.66)'); g.addColorStop(1, 'rgba(20,20,23,.76)');
+      const path = () => { x.beginPath(); x.moveTo(X + e, Y); x.lineTo(X + w - e, Y); x.bezierCurveTo(X + w + e / 3, Y + h * 0.22, X + w + e / 3, Y + h * 0.78, X + w - e, Y + h); x.lineTo(X + e, Y + h); x.bezierCurveTo(X - e / 3, Y + h * 0.78, X - e / 3, Y + h * 0.22, X + e, Y); x.closePath(); };
+      x.save(); path(); x.fillStyle = g; x.fill(); outline(path); x.restore();
     };
     // Floating frame bar with a dark bezel shadow so it detaches from the art behind it.
     const floatBar = (box, r) => {
@@ -10207,10 +10221,18 @@ async function renderCustomCard(t, art, k) {
       drawArt(geo.art);
       if (mode === 'full') { shade(0, 0, 0, 16, [-b, -b, W, 16 + b], 0.55, 0); }
       shade(0, 222 * PT_MM, 0, 88, [-b, 222 * PT_MM, W, 88 - 222 * PT_MM + b], 0, 0.85);
+      // The card name bar hangs from the title box, so full art cards with a skin name have one too.
+      if (skinStyle === 'ikoria') bowed(skinTop); else if (skinStyle && mode === 'full') glass(nameBar, 1.6, 'rgba(15,15,15,.6)');
       if (mode !== 'full') {
-        glass(nameBar, 1.6, 'rgba(15,15,15,.6)');
-        if (mode === 'borderless') { glass(typeBar, 1.4, 'rgba(15,15,15,.6)'); if (!pwInfo) glass(textBox, 1, 'rgba(10,10,10,.58)'); }
-        if (ptPlate) glass(ptPlate, 1, 'rgba(20,20,20,.9)');
+        if (skinStyle !== 'ikoria') glass(nameBar, 1.6, 'rgba(15,15,15,.6)');
+        if (mode === 'borderless') { 
+          // The type box and the text box of a skinned card share an edge.
+          const skinText = textBox && typeBar && {...textBox, t:typeBar.t + typeBar.h, h:textBox.t + textBox.h - typeBar.t - typeBar.h};
+          if (skinStyle !== 'ikoria') glass(typeBar, 1.4, 'rgba(15,15,15,.6)');
+          if (!pwInfo) glass(skinStyle === 'ikoria' ? skinText : textBox, skinStyle === 'ikoria' ? 0.3 : 1, 'rgba(10,10,10,.58)');
+          if (skinStyle === 'ikoria') bowed(typeBar);
+        }
+        if (ptPlate) glass(ptPlate, 1, `rgb(${[1, 3, 5].map(i => Math.round(parseInt(pin.slice(i, i + 2), 16) * 0.5)).join(',')})`);
       }
       skipRules = mode === 'textless';
     }
@@ -10230,22 +10252,23 @@ async function renderCustomCard(t, art, k) {
     const light = dark || !!E.ink || (L.whiteText && key !== 'W'), rgb = (f, d) => dark ? '#fff' : E.ink || (f?.color ? `rgb(${f.color.join(',')})` : d);
     const isDark = c => /^#1|rgb\((\d{1,2}|1[0-2]\d),/.test(c), shadowFor = c => dark ? 'glass' : E.shadow && !isDark(c) ? E.shadow : null;
     ink = () => rgb(L.name.font, light ? '#fff' : '#111');
+    const lift = skinStyle === 'ikoria' && dark ? 0.4 : 0;
     let right = 57.5;
     // Future Sight stacks the cost down the left edge of the art.
     if (L.cost?.vertical) [...(t.mana || '').matchAll(/\{[^}]+\}/g)].forEach((m, i) => { const d = 27 * 63 / set.w; sym(m[0], 59 * 63 / set.w - symW(m[0], d) / 2, (74 + i * 30) * 88 / set.h, d, true); });
-    else if (L.cost?.right != null) right = manaRow(L.cost.right * 63 / set.w, ((L.cost.top || 0) + (L.cost.h || 22) / 2) * 88 / set.h, Math.min(3.4, (L.cost.h || 22) * 88 / set.h * 0.8), true);
+    else if (L.cost?.right != null) right = manaRow(L.cost.right * 63 / set.w, ((L.cost.top || 0) + (L.cost.h || 22) / 2) * 88 / set.h - lift * 0.7, Math.min(3.4, (L.cost.h || 22) * 88 / set.h * 0.8), true);
     const nb = R(L.name.box), nameInk = rgb(L.name.font, light ? '#fff' : '#111');
     const skinned = isSkinned(t), titleSpec = skinned ? {...E.title, order:'size', min:Math.min(E.title.min, 8.5), sx:0.84, floor:8, floorSx:0.84} : E.title;
-    if (nb) fitLine(skinned ? t.skin.trim() : t.name || '', nb[0], nb[1] + nb[3] / 2, Math.min(nb[2], right - nb[0] - 0.8), titleSpec, nameInk, shadowFor(nameInk));
+    if (nb) fitLine(skinned ? t.skin.trim() : t.name || '', nb[0], nb[1] + nb[3] / 2 - lift, Math.min(nb[2], right - nb[0] - 0.8), titleSpec, nameInk, shadowFor(nameInk));
     if (skinned && nameBar) {
       // Real-name bar tucked under the title bar.
-      const nr = R(nameBar), style = t.skinBar || (E.shadow === 'hard' ? 'retro' : 'ikoria'), P = PT_MM, retroBar = style === 'retro';
-      const x0 = nr[0] + (retroBar ? 8 : 6) * P, x1 = nr[0] + nr[2] - (retroBar ? 8 : 6) * P, y0 = nr[1] + nr[3] - (retroBar ? 1 : 0.5) * P, curved = style === 'ikoria', h = (retroBar ? 10 : curved ? 9.5 : 11) * P, c = retroBar ? 0 : (curved ? 6 : 3) * P;
+      const nr = R(dark && skinStyle === 'ikoria' ? skinTop : nameBar), style = skinStyle, P = PT_MM, retroBar = style === 'retro';
+      const curved = style === 'ikoria', side = curved ? 9 : retroBar ? 8 : 6, x0 = nr[0] + side * P, x1 = nr[0] + nr[2] - side * P, y0 = nr[1] + nr[3] - (retroBar ? 1 : curved ? 0 : 0.5) * P, h = (retroBar ? 10 : curved ? 8.8 : 11) * P, c = retroBar ? 0 : (curved ? 6.5 : 3) * P;
       const barPin = key === 'M' ? '#C5A059' : key === 'C' ? '#B8B8B8' : pin;
       const path = () => {
         x.beginPath(); x.moveTo(x0, y0);
         // Printed skins: the sides curve in below the title bar, and the top edge is the title bar itself.
-        if (curved) { x.quadraticCurveTo(x0 + c, y0, x0 + c, y0 + h); x.lineTo(x1 - c, y0 + h); x.quadraticCurveTo(x1 - c, y0, x1, y0); if (mode === 'full') x.closePath(); return; }
+        if (curved) { x.quadraticCurveTo(x0 + c * 0.8, y0 + h * 0.12, x0 + c, y0 + h); x.lineTo(x1 - c, y0 + h); x.quadraticCurveTo(x1 - c * 0.8, y0 + h * 0.12, x1, y0); return; }
          x.lineTo(x1, y0); x.lineTo(x1, y0 + h - c); x.lineTo(x1 - c, y0 + h); x.lineTo(x0 + c, y0 + h); x.lineTo(x0, y0 + h - c); x.closePath();
       };
       x.save();
@@ -10253,12 +10276,16 @@ async function renderCustomCard(t, art, k) {
         const g = x.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, 'rgba(38,27,17,.9)'); g.addColorStop(1, 'rgba(72,54,35,.9)');
         path(); x.fillStyle = g; x.fill();
         x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(x0, y0, x1 - x0, 0.3 * P); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(x0, y0 + h - 0.3 * P, x1 - x0, 0.3 * P);
+      } else if (curved) {
+        // Everything stays below the title box's own border.
+        x.beginPath(); x.rect(-b, y0 + (dark ? 1.2 : 0.3) * P, W, 30); x.clip();
+        const g = x.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0, 'rgba(14,14,16,.74)'); g.addColorStop(1, 'rgba(58,59,63,.7)');
+        path(); x.fillStyle = g; x.fill(); outline(path);
       } else {
         x.shadowColor = 'rgba(0,0,0,.85)'; x.shadowOffsetY = 1.5 * P * k; x.shadowBlur = 2 * P * k;
-        let fill = 'rgba(20,18,22,.85)';
-        if (style === 'ikoria') { fill = x.createLinearGradient(x0, 0, x1, 0); fill.addColorStop(0, 'rgba(10,10,10,.65)'); fill.addColorStop(0.5, 'rgba(35,35,35,.8)'); fill.addColorStop(1, 'rgba(10,10,10,.65)'); }
+        const fill = 'rgba(20,18,22,.85)';
         path(); x.fillStyle = fill; x.fill(); x.shadowColor = 'transparent';
-        x.lineWidth = (curved ? 1.25 : 0.85) * P; x.strokeStyle = barPin; x.stroke();
+        x.lineWidth = 0.85 * P; x.strokeStyle = barPin; x.stroke();
         if (style === 'dracula') {
           const cy = y0 + h / 2, d = 1.1 * P;
           for (const [ex, dir] of [[x0 + 4 * P, 1], [x1 - 4 * P, -1]]) {
@@ -10269,8 +10296,8 @@ async function renderCustomCard(t, art, k) {
       }
       x.restore();
       const caps = t.aliasFont === 'caps', inset = (retroBar ? 4 : 4) * P + (style === 'dracula' ? 6 * P : curved ? c : 0);
-      const aliasSpec = caps ? {slot:'type', size:6.75, min:5.25, track:0.18, trackMin:0.06, order:'size', sx:0.9} : {slot:'italic', size:curved ? 6.9 : 7.5, min:5.75, sx:0.9, order:'size', track:0.02, italic:true};
-      fitLine(caps ? t.name.toUpperCase() : t.name || '', (x0 + x1) / 2, y0 + h / 2, x1 - x0 - inset * 2, aliasSpec, caps ? '#fff' : '#F0EDE6', caps ? {oy:1, blur:1.5, a:0.95} : {oy:0.75, blur:1, a:0.95, stroke:0.25}, 'center');
+      const aliasSpec = caps ? {slot:'type', size:6.75, min:5.25, track:0.18, trackMin:0.06, order:'size', sx:0.9} : {slot:'italic', size:curved ? 6 : 7.5, min:curved ? 5 : 5.75, sx:0.9, order:'size', track:curved ? 0.045 : 0.02, bold:curved ? 0.18 : 0, italic:true};
+      fitLine(caps ? t.name.toUpperCase() : t.name || '', (x0 + x1) / 2, y0 + h / 2 + (curved ? -1.1 * P : 0), x1 - x0 - inset * 2, aliasSpec, caps ? '#fff' : '#F0EDE6', caps ? {oy:1, blur:1.5, a:0.95} : {oy:0.75, blur:1, a:0.95, stroke:0.25}, 'center');
     }
     const tb = R(tb0), typeInk = rgb(L.type.font, light ? '#fff' : '#111');
     if (tb && mode !== 'textless') fitLine(t.type || '', tb[0], tb[1] + tb[3] / 2, tb[2], E.type, typeInk, shadowFor(typeInk));
