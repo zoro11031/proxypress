@@ -5,6 +5,7 @@
   const eq=(name,a,b)=>{if(a!==b)failed.push(`${name}: got ${JSON.stringify(a)} want ${JSON.stringify(b)}`);};
   const wait=async fn=>{for(let i=0;i<200;i++){if(fn())return;await sleep(25);}throw Error('Timed out waiting for instance artwork');};
   const remember=()=>{for(const e of deck().entries)for(const f of e.faces)if(f.custom)local.add(f.custom);};
+  const upload=async files=>{await uploadImages(files);remember();$('#toastAction').click();};
   const search=async q=>(await shareRequest('/art?q='+encodeURIComponent(q))).art;
   try{
     closeModal(true);cardRecommendations=async()=>[];window.confirm=()=>true;S.mode='print';S.settings={...DEFAULTS};applyMode();
@@ -21,8 +22,8 @@
     mpcApi=async()=>({languages:[]});mpcSearch=async()=>new Map();mpcCards=async()=>[];
     const d={id:uid(),name:'Upload matching',entries:[],updated:Date.now()};S.decks.push(d);S.deckId=d.id;renderAll();
     const file=new File([blob],'Lightning Bolt.png',{type:blob.type});
-    await uploadImages([file]);remember();
-    eq('upload opens optional matching',!!$('#matchSkip'),true);
+    await upload([file]);
+    eq('upload offers optional matching',!!$('#matchSkip'),true);
     eq('upload matches card identities without duplicate printings',new URL(queries.at(-1)).searchParams.get('unique'),'cards');
     eq('upload preview is available',!!$('#matchUploadPreview'),true);
     eq('prompt explains server visibility',$('#modal .hint').textContent.includes('everyone on this server'),true);
@@ -31,11 +32,11 @@
     eq('skip leaves identity unmatched',d.entries[0].scryId,undefined);
     eq('skip does not publish artwork',(await search('Lightning Bolt')).length,0);
     openCardMatch(d.entries[0]);eq('skipped uploads can be matched later',!!$('#matchSkip'),true);$('#matchSkip').click();
-    await uploadImages([file,file]);remember();
+    await upload([file,file]);
     eq('batch match shows position',$('#modal .hd b').textContent.includes('1 of 2'),true);
     $('#matchSkipAll').click();eq('skip remaining closes matching',$('#overlay').classList.contains('on'),false);
-    await uploadImages([file]);remember();const matched=d.entries.at(-1), original=matched.faces[0].custom;
-    await wait(()=>!!$('[data-match="0"]'));$('[data-match="0"]').click();
+    await upload([file]);const matched=d.entries.at(-1), original=matched.faces[0].custom;
+    await wait(()=>!!$('#modal [data-match="0"]'));$('#modal [data-match="0"]').click();
     await wait(()=>!$('#overlay').classList.contains('on'));
     eq('match keeps uploaded image',matched.faces[0].custom,original);
     eq('match stores canonical card',matched.scryId,card.id);
@@ -43,17 +44,24 @@
     eq('matched upload uses server-verified name',hits[0].name,'Lightning Bolt');
     await removeEntry(matched);
     eq('deleting source deck entry retains shared artwork',(await search('Lightning Bolt')).length,1);
+    await uploadImages([file]);remember();
+    const listed=d.entries.at(-1);listed.qty=2;renderAll();
+    $$('#cardList [data-act="match-upload"]').at(-1).click();
+    await wait(()=>!!$('#modal [data-match="0"]'));$('#modal [data-match="0"]').click();
+    await wait(()=>!$('#overlay').classList.contains('on') || /no longer/.test($('#matchStatus')?.textContent));
+    eq('card list Match button matches every copy',[listed.scryId,listed.qty].join(),card.id+',2');
     const other={id:uid(),name:'Another user deck',entries:[toEntry(card,1)],updated:Date.now()};S.decks.push(other);S.deckId=other.id;renderAll();
-    await openMpcPicker({e:other.entries[0],i:0});await wait(()=>!!$('#mpcGrid [data-instance]'));
-    const result=$('#mpcGrid [data-instance]');eq('shared art is labeled',result.textContent.includes('Uploaded here'),true);
+    await openMpcPicker({e:other.entries[0],i:0});await wait(()=>!!$('#sharedArt [data-instance]'));
+    const result=$('#sharedArt [data-instance]');eq('shared art is labeled',result.textContent.includes('Uploaded here'),true);
     result.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+    await wait(()=>!$('#btnApplyCandidate').disabled);$('#btnApplyCandidate').click();
     await wait(()=>!!other.entries[0].faces[0].custom);remember();
     eq('shared selection keeps a local image',(await store.get('images',other.entries[0].faces[0].custom)).size,blob.size);
     eq('shared selection uses independent storage',other.entries[0].faces[0].custom!==original,true);
     const dt=new DataTransfer();dt.items.add(file);const input=$('#fileFace');input.files=dt.files;faceTarget={e:other.entries[0],i:0};
     await input.onchange({target:input});remember();
     eq('uploading to a matched card deduplicates search entries',(await search('Lightning Bolt')).length,1);
-    await uploadImages([new File([blob],'Back.png',{type:blob.type})]);remember();const back=other.entries.at(-1);
+    await upload([new File([blob],'Back.png',{type:blob.type})]);const back=other.entries.at(-1);
     await wait(()=>!!$('[data-token-face="1"]'));
     eq('paired face choices fit the dialog',$('.token-printing').getBoundingClientRect().right<=$('#modal').getBoundingClientRect().right,true);
     $('[data-token-face="1"]').click();await wait(()=>!$('#overlay').classList.contains('on'));
@@ -61,8 +69,8 @@
     eq('face choice survives saved-data cleaning',cleanDeck(other).entries.at(-1).scryFace,1);
     hits=await search('Back');eq('back artwork is discoverable',hits[0]?.face,'Back');for(const hit of hits)uploaded.add(hit.id);
     eq('back upload does not pollute front search',(await search('Front')).length,0);
-    await openMpcPicker({e:other.entries[0],i:0});await wait(()=>!!$('#mpcGrid [data-remove-art]'));
-    $('#mpcGrid [data-remove-art]').click();await wait(()=>!$('#mpcGrid [data-instance]'));
+    await openMpcPicker({e:other.entries[0],i:0});await wait(()=>!!$('#sharedArt [data-remove-art]'));
+    const removing=$('#sharedArt [data-remove-art]');uploaded.delete(+removing.dataset.removeArt);removing.click();await wait(()=>!$('#sharedArt [data-instance]'));
     eq('removed upload leaves search',(await search('Lightning Bolt')).length,0);
     eq('removing shared art keeps selected local copies',!!(await store.get('images',other.entries[0].faces[0].custom)),true);
   }catch(e){failed.push(e.stack||e.message);}
