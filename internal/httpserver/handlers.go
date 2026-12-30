@@ -28,6 +28,7 @@ import (
 
 var (
 	shareRouteRe      = regexp.MustCompile(`^/share/(` + config.ShareTokenPattern + `)(?:/(.*))?$`)
+	shareTokenRe      = regexp.MustCompile(`^` + config.ShareTokenPattern + `$`)
 	sharePostRouteRe  = regexp.MustCompile(`^/share/` + config.ShareTokenPattern + `/(mpc|sf)/.*$`)
 	sharesManageRe    = regexp.MustCompile(`^/shares/(` + config.ShareTokenPattern + `)(/images|/delete)?$`)
 	artIDRouteRe      = regexp.MustCompile(`^/art/([1-9][0-9]{0,12})/(image|thumb|delete)$`)
@@ -259,7 +260,7 @@ func (h *Handler) refuse(w http.ResponseWriter, r *http.Request, rateLimited boo
 		}
 	}
 	if h.auth.HasPassword() {
-		body := h.assets.LoginPage(r.Host, h.isHTTPS(r), "")
+		body := h.assets.LoginPage(r.Host, h.isHTTPS(r), "", r.URL.Query().Get("share"))
 		h.send(w, r, http.StatusOK, body, "text/html; charset=utf-8", [2]string{"Content-Security-Policy", LoginCSP})
 		return
 	}
@@ -294,6 +295,17 @@ func (h *Handler) publicShare(w http.ResponseWriter, r *http.Request, route stri
 	if !found {
 		h.send(w, r, http.StatusNotFound, []byte("This share link was removed or is not ready."), "text/plain")
 		return "", "", false, true
+	}
+	// Share pages are served without site access, so accounts are unavailable there.
+	// Visitors who do have access open the deck in the full app instead.
+	if subPath == "" {
+		if ok, _ := h.auth.SignedIn(r, h.failureKey(r)); ok {
+			h.send(w, r, http.StatusSeeOther, nil, "text/plain",
+				[2]string{"Location", "/?share=" + token},
+				[2]string{"Cache-Control", "no-store"},
+			)
+			return "", "", false, true
+		}
 	}
 	if subPath == "deck.json" {
 		sum := sha256.Sum256([]byte(doc))
@@ -571,7 +583,7 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	ip := h.failureKey(r)
 	if h.auth.Failures.TooMany(ip) {
-		body := h.assets.LoginPage(r.Host, h.isHTTPS(r), `<p class="err" role="alert">Too many wrong passwords. Try again in 15 minutes.</p>`)
+		body := h.assets.LoginPage(r.Host, h.isHTTPS(r), `<p class="err" role="alert">Too many wrong passwords. Try again in 15 minutes.</p>`, "")
 		h.send(w, r, http.StatusTooManyRequests, body, "text/html; charset=utf-8", [2]string{"Content-Security-Policy", LoginCSP})
 		return
 	}
@@ -623,11 +635,15 @@ func (h *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 			h.send(w, r, http.StatusInternalServerError, []byte("Session error"), "text/plain")
 			return
 		}
-		h.send(w, r, http.StatusSeeOther, nil, "text/plain", [2]string{"Location", "/"}, [2]string{"Set-Cookie", cookie})
+		location := "/"
+		if token := form.Get("share"); shareTokenRe.MatchString(token) {
+			location = "/?share=" + token
+		}
+		h.send(w, r, http.StatusSeeOther, nil, "text/plain", [2]string{"Location", location}, [2]string{"Set-Cookie", cookie})
 		return
 	}
 	h.auth.Failures.Record(ip)
-	body := h.assets.LoginPage(r.Host, h.isHTTPS(r), `<p class="err" role="alert">Wrong password.</p>`)
+	body := h.assets.LoginPage(r.Host, h.isHTTPS(r), `<p class="err" role="alert">Wrong password.</p>`, form.Get("share"))
 	h.send(w, r, http.StatusUnauthorized, body, "text/html; charset=utf-8", [2]string{"Content-Security-Policy", LoginCSP})
 }
 

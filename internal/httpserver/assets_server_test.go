@@ -75,7 +75,7 @@ func TestAssetManagerPageAndCSP(t *testing.T) {
 	}
 
 	// LoginPage includes favicon, preview tags, graphite/cerulean theme, and inline SVG logo.
-	loginHTML := string(am.LoginPage("example.com", false, `<p class="err">Bad</p>`))
+	loginHTML := string(am.LoginPage("example.com", false, `<p class="err">Bad</p>`, ""))
 	if !strings.Contains(loginHTML, `<link rel="icon" href="/og.png">`) || !strings.Contains(loginHTML, `<p class="err">Bad</p>`) {
 		t.Fatalf("LoginPage missing expected fragments: %s", loginHTML)
 	}

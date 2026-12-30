@@ -2981,6 +2981,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const SHARE_TOKEN = location.pathname.match(/^\/share\/([A-Za-z0-9_-]{32})(?:\/|$)/)?.[1];
 const serverPath = path => (SHARE_TOKEN ? '/share/' + SHARE_TOKEN : '') + path;
 const isDesktop = () => !SHARE_TOKEN && (location.search.includes('desktop=1') || /Electron\//i.test(navigator.userAgent) || /ProxyPress/i.test(navigator.userAgent) || !location.protocol.startsWith('http'));
+// The same deck opened in the full app, where accounts and saved settings work.
+const OPEN_SHARE_TOKEN = SHARE_TOKEN || (isDesktop() ? null : new URLSearchParams(location.search).get('share')?.match(/^[A-Za-z0-9_-]{32}$/)?.[0]);
 const serverAvailable = () => !isDesktop() && !SHARE_TOKEN && location.protocol.startsWith('http');
 
 const PAGE_SIZES = {letter:[215.9,279.4], legal:[215.9,355.6], tabloid:[279.4,431.8], a4:[210,297], a3:[297,420], arch_b:[304.8,457.2], a5:[148,210], a6:[105,148]};
@@ -9303,7 +9305,7 @@ $('#cardList').addEventListener('click', async ev => {
     return;
   }
   else if (act === 'match-upload') {
-    openCardMatch(e, {uid:e.uid, copies:Array.from({length:e.qty}, (_, q) => q)}, 0, {upload:true});
+    openCardMatch(e, undefined, 0, {upload:true});
     return;
   }
   else if (act === 'art' || act === 'row-art') { if (e.faces[0]?.template) openCardMaker({e, i:0}); else if (e.custom && !e.mpc) { faceTarget = {e, i:0}; $('#fileFace').click(); } else openMpcPicker({e, i:0}); return; }
@@ -18028,24 +18030,30 @@ function syncSharedDeckBanner() {
   txt.textContent = `Shared deck: ${name} (${count} card${count === 1 ? '' : 's'})`;
   banner.hidden = false;
 }
+function dismissSharedDeck() {
+  pendingShareDeck = null;
+  syncSharedDeckBanner();
+  // Reloading the full app should not offer a deck that was already handled.
+  if (!SHARE_TOKEN && OPEN_SHARE_TOKEN) history.replaceState(history.state, '', '/');
+}
 function showSharedDeckModal() {
   if (!pendingShareDeck) return;
-  const {token, data, name, count} = pendingShareDeck;
-  openModal(`<div class="hd"><b>Open shared deck</b><button data-close>Close</button></div><div class="bd"><p><b>${esc(name)}</b> · ${count} cards</p><p class="hint">Save a copy of the deck and its artwork.</p><label class="check"><input type="checkbox" id="serverShareLayout"> Use the shared paper and layout settings</label><button id="serverShareOpen" class="primary" style="margin-top:12px">Save to my decks</button><p class="hint" id="serverShareStatus" role="status"></p></div>`);
+  const {token, data, name, count} = pendingShareDeck, canSignIn = !ACC.user && (ACC.available || !!SHARE_TOKEN);
+  openModal(`<div class="hd"><b>Open shared deck</b><button data-close>Close</button></div><div class="bd"><p><b>${esc(name)}</b> · ${count} cards</p><p class="hint">Save a copy of the deck and its artwork.</p><label class="check"><input type="checkbox" id="serverShareLayout"> Use the shared paper and layout settings</label><button id="serverShareOpen" class="primary" style="margin-top:12px">Save to my decks</button>${canSignIn ? '<p class="hint">Sign in first to use the print and alignment settings in your account.</p><button type="button" id="serverShareSignIn">Sign in</button>' : ''}<p class="hint" id="serverShareStatus" role="status"></p></div>`);
   const button = $('#serverShareOpen'), useLayout = $('#serverShareLayout'), status = $('#serverShareStatus');
+  if (canSignIn) $('#serverShareSignIn').onclick = startSignIn;
   button.onclick = async () => {
     button.disabled = true; busy(true, 'Loading shared artwork…');
     try {
       await importServerDeck(token, data, useLayout.checked);
-      pendingShareDeck = null;
-      syncSharedDeckBanner();
+      dismissSharedDeck();
       closeModal(true);
     } catch (err) { status.textContent = err.message; button.disabled = false; }
     finally { busy(false); }
   };
 }
 $('#sharedDeckBannerSave')?.addEventListener('click', showSharedDeckModal);
-$('#sharedDeckBannerDismiss')?.addEventListener('click', () => { pendingShareDeck = null; syncSharedDeckBanner(); });
+$('#sharedDeckBannerDismiss')?.addEventListener('click', dismissSharedDeck);
 async function openServerDeck(token) {
   try {
     const data = await shareRequest(`/share/${token}/deck.json`), d = cleanDeck(data.deck);
@@ -18759,9 +18767,9 @@ function formatSyncTime(ts) {
 function renderAccountUi() {
   const btn = $('#btnAccount'), lbl = $('#btnAccountLabel'), mob = $('#mobAccount');
   if (!btn) return;
-  btn.hidden = !ACC.available;
-  if (mob) mob.hidden = !ACC.available;
-  if (!ACC.available) { renderAccountDataSection(); return; }
+  btn.hidden = !ACC.available && !SHARE_TOKEN;
+  if (mob) mob.hidden = btn.hidden;
+  if (btn.hidden) { renderAccountDataSection(); return; }
   const signedIn = !!ACC.user;
   btn.classList.toggle('signed-in', signedIn);
   btn.classList.toggle('syncing', signedIn && ACC.syncStatus === 'syncing');
@@ -19439,7 +19447,9 @@ async function initAccount() {
   }
 }
 
-$('#btnAccount').onclick = () => ACC.user ? openAccountModal() : openAuthModal('login');
+// A share page has no account access. Sign in on the full app, which reopens the deck.
+function startSignIn() { if (SHARE_TOKEN) location.href = '/?share=' + SHARE_TOKEN; else openAuthModal('login'); }
+$('#btnAccount').onclick = () => ACC.user ? openAccountModal() : startSignIn();
 $('#mobAccount').onclick = () => $('#btnAccount').click();
 $('#mobShare').onclick = () => $('#btnShare').click();
 
@@ -20449,7 +20459,7 @@ function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); render
   renderAll();
   renderAccountUi();
   if (ACC.dirty) scheduleAccountSync();
-  if (SHARE_TOKEN) await openServerDeck(SHARE_TOKEN);
+  if (OPEN_SHARE_TOKEN) await openServerDeck(OPEN_SHARE_TOKEN);
   connectDesktop();
   (window.requestIdleCallback || (cb => setTimeout(cb, 1000)))(precacheStaples);
 })();

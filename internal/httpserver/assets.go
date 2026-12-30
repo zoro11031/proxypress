@@ -46,7 +46,7 @@ button:hover{background:#5bc0f2;border-color:#5bc0f2}
 .err{color:#ff9c95;font-size:13px;margin:10px 0 0}</style></head><body>
 <form method="post" action="/login"><h1><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg transform='rotate%28-15 24 35%29'%3E%3Crect x='9' y='10' width='28' height='40' rx='3' fill='%235a5c61' stroke='%230F1115' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%28-6 29 34%29'%3E%3Crect x='15' y='10' width='28' height='40' rx='3' fill='%233c3e43' stroke='%230F1115' stroke-width='1.2'/%3E%3C/g%3E%3Cg transform='rotate%285 36 33%29'%3E%3Crect x='23' y='11' width='28' height='41' rx='3' fill='%231d1e20' stroke='%230F1115' stroke-width='1.2'/%3E%3Crect x='25.5' y='13.5' width='23' height='36' rx='2' fill='none' stroke='%233daee9' stroke-width='1.8'/%3E%3Cpath d='M 32 21 H 38 C 42.5 21 44.5 23 44.5 26.5 C 44.5 30 42.5 31.8 38 31.8 H 35 V 38.5 H 37 V 40 H 30.5 V 38.5 H 32 V 22.5 H 30.5 V 21 Z M 35 23 V 29.8 H 37.8 C 40.5 29.8 41.8 28.5 41.8 26.5 C 41.8 24.5 40.5 23 37.8 23 Z' fill='%23EDF7F8'/%3E%3C/g%3E%3C/svg%3E" alt="" width="24" height="24">Proxy<span>Press</span></h1><p>Enter the password to continue.</p>
 <input type="text" name="username" value="user" autocomplete="username" style="display:none" aria-hidden="true" tabindex="-1">
-<input type="hidden" name="remember_present" value="1">
+<input type="hidden" name="remember_present" value="1"><!--share-->
 <label for="password">Password</label>
 <input id="password" type="password" name="password" autocomplete="current-password" aria-label="Password" autofocus required>
 <label class="rem"><input type="checkbox" name="remember" value="1" checked> Remember me</label>
@@ -346,7 +346,8 @@ func (am *AssetManager) OGImageData() ([]byte, string, bool) {
 }
 
 // LoginPage renders the site password prompt HTML with Open Graph tags and favicon.
-func (am *AssetManager) LoginPage(host string, isHTTPS bool, errHTML string) []byte {
+// A valid shareToken is carried through the form so signing in returns to that deck.
+func (am *AssetManager) LoginPage(host string, isHTTPS bool, errHTML, shareToken string) []byte {
 	icon := ""
 	if f, err := os.Open(am.pagePath); err == nil {
 		buf := make([]byte, 8192)
@@ -357,6 +358,9 @@ func (am *AssetManager) LoginPage(host string, isHTTPS bool, errHTML string) []b
 		}
 	}
 	page := strings.Replace(loginPageTemplate, "<!--err-->", errHTML, 1)
+	if shareTokenRe.MatchString(shareToken) {
+		page = strings.Replace(page, "<!--share-->", `<input type="hidden" name="share" value="`+shareToken+`">`, 1)
+	}
 	page = strings.Replace(page, "<!--head-->", am.PreviewTags(host, isHTTPS)+icon, 1)
 	return []byte(page)
 }

@@ -107,6 +107,29 @@ def main():
             check(request('/shares')[0] == 200, 'management session survives server restart')
             if args.browser:
                 subprocess.run(['node', 'tools/console-check.js', '--url', f'http://127.0.0.1:{port}/share/{a}', '--probe', 'tools/shared-view-probe.js', '--width', '390', '--height', '844', '--screenshot', '/tmp/proxypress-public-share-mobile.png'], cwd=ROOT, check=True, timeout=170)
+                # Without a site password every visitor has access, so the same link opens in the full app.
+                with socket.socket() as sock:
+                    sock.bind(('127.0.0.1', 0))
+                    open_port = sock.getsockname()[1]
+                open_server = subprocess.Popen(server_cmd(open_port), cwd=args.server_root, env={**env, 'PASSWORD': ''}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                try:
+                    for _ in range(100):
+                        try:
+                            socket.create_connection(('127.0.0.1', open_port), 1).close()
+                            break
+                        except OSError:
+                            time.sleep(.05)
+                    subprocess.run(['node', 'tools/console-check.js', '--url', f'http://127.0.0.1:{open_port}/share/{a}', '--probe', 'tools/shared-view-probe.js'], cwd=ROOT, check=True, timeout=170)
+                finally:
+                    open_server.terminate()
+                    open_server.wait(timeout=10)
+            status, headers, _ = request('/share/'+a)
+            check(status == 303 and headers['Location'] == '/?share='+a, 'signed-in visitor gets the full app')
+            status, _, page = request('/?share='+a, auth=False)
+            check(b'name="share" value="'+a.encode()+b'"' in page, 'login page keeps the shared deck')
+            for given, location in ((a, '/?share='+a), ('//elsewhere.example', '/')):
+                status, headers, _ = request('/login', b'password=share-check&share='+given.encode(), auth=False, mime='application/x-www-form-urlencoded')
+                check(status == 303 and headers['Location'] == location, 'login returns only to a shared deck')
             status, headers, page = request('/share/'+a, auth=False)
             check(status == 200 and b'function layout' in page and b'public-url' in page, 'public app opens without password')
             check('https://proxy.example.com' in headers['Content-Security-Policy'], 'configured original origin allowed by CSP')

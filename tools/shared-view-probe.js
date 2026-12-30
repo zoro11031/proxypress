@@ -1,6 +1,34 @@
 // Run through shares-check.py --browser against a public, password-free link.
 (async()=>{
   const failed=[],eq=(name,a,b)=>{if(a!==b)failed.push(`${name}: got ${JSON.stringify(a)} want ${JSON.stringify(b)}`);};
+  // With site access, the share link opens in the full app and the account works.
+  if(!SHARE_TOKEN){
+    const until=async fn=>{for(let i=0;i<150&&!fn();i++)await sleep(40);return !!fn();};
+    eq('share link opens in the full app',location.pathname+location.search,'/?share='+OPEN_SHARE_TOKEN);
+    eq('account button is available',ACC.available&&!$('#btnAccount').hidden,true);
+    eq('share dialog is open',!!$('#serverShareOpen'),true);
+    S.settings={...S.settings,pageSize:'a4',offsetX:2,backOffsetX:-1.8};save(true);await saveQueue;
+    $('#serverShareSignIn').click();$('#acctTabReg').click();
+    $('#acctRegUser').value='share_'+Math.random().toString(36).slice(2,8);
+    $('#acctRegPass').value=$('#acctRegPass2').value='strongpass123';
+    $('#acctRegForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    eq('account signs in from a share link',await until(()=>ACC.user&&!$('#acctRegForm')),true);
+    await sleep(1000);closeAllModals();
+    S.settings={...S.settings,pageSize:'a4',offsetX:2,backOffsetX:-1.8};save(true);await saveQueue;
+    eq('account settings are saved',await syncAccountNow(),true);
+    S.settings={...S.settings,pageSize:'letter',offsetX:0,backOffsetX:0};
+    await pullAccountFromServer();
+    eq('shared deck is still offered after signing in',$('#sharedDeckBanner').hidden,false);
+    $('#sharedDeckBannerSave').click();
+    eq('signed-in dialog has no sign-in button',!!$('#serverShareSignIn'),false);
+    await $('#serverShareOpen').onclick();
+    eq('shared deck opens in the account',deck().entries.reduce((n,e)=>n+e.qty,0),100);
+    eq('account print settings apply',[S.settings.pageSize,S.settings.offsetX,S.settings.backOffsetX].join(),'a4,2,-1.8');
+    eq('saved deck syncs to the account',await syncAccountNow(),true);
+    eq('handled share leaves the address',location.search,'');
+    return failed.length?{failed}:true;
+  }
+  eq('guest can sign in from a share link',!$('#btnAccount').hidden&&!!$('#serverShareSignIn'),true);
   eq('public URL sets capability token',/^[A-Za-z0-9_-]{32}$/.test(SHARE_TOKEN||''),true);
   eq('public URL has no login form',!!$('input[type="password"]'),false);
   eq('opening shared deck asks before importing',!!$('#serverShareOpen'),true);
