@@ -61,7 +61,7 @@ Decks are saved in your browser by default. Quick print keeps its cards there to
 
 On a self-hosted server you can also **Sign in** or create an account to store your decks, custom artwork, and printing/alignment settings (including calibration profiles and presets) on the server across devices. Check **Remember me** to stay signed in for 30 days, or leave it unchecked for a browser-session login. When you create or sign into an account on a browser with existing stored decks or print/alignment settings, Proxy Press prompts you to migrate them into your account (or you can import stored browser decks and `.json` backup/deck files anytime from **Account → Import stored decks…**).
 
-You can also **Create share link**, and anyone with the link can open that copy. Artwork you upload and match to a card becomes searchable for other users on the same server.
+You can also **Create share link**, and anyone with the link can open that copy in Quick print or save it to their decks. Artwork you upload and match to a card becomes searchable for other users on the same server.
 
 ## Project docs
 

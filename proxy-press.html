@@ -2644,7 +2644,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
     <div id="sharedDeckBanner" class="shared-deck-banner" role="region" aria-label="Shared deck" hidden>
       <span id="sharedDeckBannerText"></span>
       <div class="shared-deck-banner-acts">
-        <button type="button" id="sharedDeckBannerSave" class="primary">Save to my decks</button>
+        <button type="button" id="sharedDeckBannerSave" class="primary">Open deck…</button>
         <button type="button" id="sharedDeckBannerDismiss">Dismiss</button>
       </div>
     </div>
@@ -17989,7 +17989,29 @@ $('#manageShares').onclick = async () => {
   } catch (err) { toast(err.message, 8000); }
   finally { busy(false); }
 };
-async function importServerDeck(token, data, useLayout) {
+// Puts a deck in Quick print. Undo brings back the cards it replaced.
+function openInQuickPrint(d) {
+  rememberProjectSetup();
+  const replaced = hasQuickCards(S.tempDeck) ? S.tempDeck : null;
+  if (tempUndo) { const prev = tempUndo; tempUndo = null; clearTimeout(tempUndoTimer); cleanupDeckImages(prev).catch(() => {}); }
+  S.tempDeck = {...d, id:TEMP_DECK_ID, name:'Quick print', temp:true};
+  activateDeck(TEMP_DECK_ID);
+  S.settings = settingsFromSetup();   // drops the card back settings of the previous deck
+  if (!replaced) return null;
+  tempUndo = replaced;
+  tempUndoTimer = setTimeout(() => { const stale = tempUndo; tempUndo = null; if (stale) cleanupDeckImages(stale).catch(() => {}); }, 10000);
+  return {label:'Undo', fn:() => {
+    if (tempUndo !== replaced) return;
+    clearTimeout(tempUndoTimer);
+    const opened = S.tempDeck;
+    if (isTempDeck()) S.settings = cleanSettings(replaced.printSettings);
+    S.tempDeck = replaced; tempUndo = null;
+    activateDeck(TEMP_DECK_ID);
+    save(); renderAll();
+    cleanupDeckImages(opened).catch(() => {});
+  }};
+}
+async function importServerDeck(token, data, useLayout, quick = false) {
   const d = cleanDeck(data.deck), settings = cleanSettings(data.settings), remapped = new Map(), written = [];
   const calibration = Object.fromEntries(CALIBRATION_KEYS.map(k => [k, S.settings[k]]));
   try {
@@ -18003,7 +18025,7 @@ async function importServerDeck(token, data, useLayout) {
         if (!response.ok) throw new Error('This share link or its artwork is no longer available.');
         const blob = await response.blob();
         if (!blob.size || blob.size > 20 * 1048576 || !blob.type.startsWith('image/')) throw new Error('A shared image is missing or too large.');
-        const local = await storeImage(blob); written.push(local); remapped.set(hash, local);
+        const local = await storeImage(blob); written.push(local); if (quick) noteTempImageKey(local); remapped.set(hash, local);
       }
       remapped.set(key, remapped.get(hash));
     }
@@ -18013,11 +18035,14 @@ async function importServerDeck(token, data, useLayout) {
     if (!useLayout && settings.backImage) d.cardback = {name:'Card back', custom:settings.backImage, srcBleed:settings.backImageBleed ?? settings.customSrcBleed};
     d.id = uid(); d.entries.forEach(e => e.uid = uid()); d.updated = Date.now();
     delete d.printSettings; delete d.orderSettings; delete d.importDraft; delete d.calibrationState;
-    S.decks.push(d); activateDeck(d.id);
+    let undo = null;
+    if (quick) undo = openInQuickPrint(d);
+    else { S.decks.push(d); activateDeck(d.id); }
     if (useLayout) { S.settings = {...settings, ...calibration}; S.showCuts = !!settings.showCuts; S.activePreset = null; }
     else S.settings.backImage = null;
     S.mode = 'print'; S.welcomed = true; save(); applyMode(); setWorkspaceView('proof'); renderAll();
-    toast(`Saved ${d.name} and its artwork to your decks on this device.`, 6000);
+    if (quick) toast(`Opened ${d.name} in Quick print.${undo ? ' Your previous Quick print cards were replaced.' : ''}`, 6000, undo);
+    else toast(`Saved ${d.name} and its artwork to your decks on this device.`, 6000);
     return d;
   } catch (err) { for (const key of written) await removeImageIfUnused(key); throw err; }
 }
@@ -18039,18 +18064,21 @@ function dismissSharedDeck() {
 function showSharedDeckModal() {
   if (!pendingShareDeck) return;
   const {token, data, name, count} = pendingShareDeck, canSignIn = !ACC.user && (ACC.available || !!SHARE_TOKEN);
-  openModal(`<div class="hd"><b>Open shared deck</b><button data-close>Close</button></div><div class="bd"><p><b>${esc(name)}</b> · ${count} cards</p><p class="hint">Save a copy of the deck and its artwork.</p><label class="check"><input type="checkbox" id="serverShareLayout"> Use the shared paper and layout settings</label><button id="serverShareOpen" class="primary" style="margin-top:12px">Save to my decks</button>${canSignIn ? '<p class="hint">Sign in first to use the print and alignment settings in your account.</p><button type="button" id="serverShareSignIn">Sign in</button>' : ''}<p class="hint" id="serverShareStatus" role="status"></p></div>`);
-  const button = $('#serverShareOpen'), useLayout = $('#serverShareLayout'), status = $('#serverShareStatus');
+  const quickCount = (S.tempDeck?.entries || []).reduce((n, e) => n + e.qty, 0);
+  openModal(`<div class="hd"><b>Open shared deck</b><button data-close>Close</button></div><div class="bd"><p><b>${esc(name)}</b> · ${count} cards</p><p class="hint">Open it in Quick print, or save a copy to your decks.${quickCount ? ` Quick print has ${quickCount} card${quickCount === 1 ? '' : 's'}. Opening this deck there replaces ${quickCount === 1 ? 'it' : 'them'}.` : ''}</p><label class="check"><input type="checkbox" id="serverShareLayout"> Use the shared paper and layout settings</label><div class="row" style="margin-top:12px"><button id="serverShareOpen" class="primary">Save to my decks</button><button type="button" id="serverShareQuick">Open in Quick print</button></div>${canSignIn ? '<p class="hint">Sign in first to use the print and alignment settings in your account.</p><button type="button" id="serverShareSignIn">Sign in</button>' : ''}<p class="hint" id="serverShareStatus" role="status"></p></div>`);
+  const button = $('#serverShareOpen'), quickButton = $('#serverShareQuick'), useLayout = $('#serverShareLayout'), status = $('#serverShareStatus');
   if (canSignIn) $('#serverShareSignIn').onclick = startSignIn;
-  button.onclick = async () => {
-    button.disabled = true; busy(true, 'Loading shared artwork…');
+  const open = async quick => {
+    button.disabled = quickButton.disabled = true; busy(true, 'Loading shared artwork…');
     try {
-      await importServerDeck(token, data, useLayout.checked);
+      await importServerDeck(token, data, useLayout.checked, quick);
       dismissSharedDeck();
       closeModal(true);
-    } catch (err) { status.textContent = err.message; button.disabled = false; }
+    } catch (err) { status.textContent = err.message; button.disabled = quickButton.disabled = false; }
     finally { busy(false); }
   };
+  button.onclick = () => open(false);
+  quickButton.onclick = () => open(true);
 }
 $('#sharedDeckBannerSave')?.addEventListener('click', showSharedDeckModal);
 $('#sharedDeckBannerDismiss')?.addEventListener('click', dismissSharedDeck);

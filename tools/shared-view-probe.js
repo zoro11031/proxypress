@@ -36,6 +36,22 @@
   eq('shared print settings are opt-in',$('#serverShareLayout')?.checked,false);
   const existing=S.decks.map(d=>d.id);
   S.settings={...S.settings,pageSize:'a4',orientation:'landscape',offsetX:2,scaleX:99};S.printer='mf753';
+  // Quick print opens the deck without saving it, and Undo restores the cards it replaced.
+  openTempWorkspace();
+  S.tempDeck.entries.push({uid:uid(),name:'Earlier card',qty:3,faces:[{name:'Earlier card'}],tokens:[]});
+  S.settings={...S.settings,pageSize:'a4',orientation:'landscape',offsetX:2,scaleX:99};
+  const shared=pendingShareDeck;showSharedDeckModal();
+  eq('dialog warns that Quick print cards are replaced',$('#modal .hint').textContent.includes('has 3 cards'),true);
+  await $('#serverShareQuick').onclick();
+  eq('shared deck opens in Quick print',[isTempDeck(),deck().entries.reduce((n,e)=>n+e.qty,0)].join(),'true,100');
+  eq('Quick print does not add a saved deck',S.decks.map(d=>d.id).join(),existing.join());
+  eq('Quick print uses my print settings',[S.settings.pageSize,S.settings.orientation,S.settings.offsetX,S.settings.scaleX].join(),'a4,landscape,2,99');
+  eq('Quick print stores the artwork',!!(await store.get('images',deck().entries[0].faces[0].custom)),true);
+  await saveQueue;save(true);await saveQueue;
+  eq('Quick print keeps the deck after a reload',(await store.get('kv',kvKey('quick')))?.entries[0].qty,100);
+  $('#toastAction').click();
+  eq('Undo restores the earlier Quick print cards',[deck().entries[0].name,S.settings.offsetX].join(),'Earlier card,2');
+  pendingShareDeck=shared;showSharedDeckModal();
   if($('#serverShareOpen'))await $('#serverShareOpen').onclick();
   eq('shared 100-card deck opens',deck().entries.reduce((n,e)=>n+e.qty,0),100);
   eq('copied artwork is stored locally',!!(await store.get('images',deck().entries[0].faces[0].custom)),true);
