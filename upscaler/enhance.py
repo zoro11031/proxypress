@@ -216,13 +216,16 @@ def sharpen_block(card, glyphs, x, y, light):
     region[:] = np.clip(np.rint(source + (crisp - source) * amount), 0, 255).astype(np.uint8)
 
 
-def enhance(data, dpi):
-    """Return a JPEG of the card at OUTPUT_DPI. dpi is the source's resolution on the card."""
+def enhance(data, dpi, upscale):
+    """Return a JPEG of the card at OUTPUT_DPI. dpi is the source's resolution on the card.
+
+    Without upscale, artwork is only resized, and the text is still sharpened.
+    """
     rgb = open_source(data)
     size = tuple(round(v * OUTPUT_DPI / dpi) for v in (rgb.shape[1], rgb.shape[0]))
     if size[0] * size[1] > MAX_OUTPUT_PIXELS:
         raise ValueError("Unsupported image size")
-    if dpi < ART_DPI:
+    if upscale:
         rgb = run_model(rgb)
     if (rgb.shape[1], rgb.shape[0]) != size:
         shrink = rgb.shape[1] > size[0]

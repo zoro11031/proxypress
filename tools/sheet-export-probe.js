@@ -40,12 +40,19 @@
     renderFace=async(...args)=>{const c=await realRender(...args);const t=document.createElement('canvas');t.width=t.height=1;const tx=t.getContext('2d',{willReadFrequently:true});tx.drawImage(c,-(c.width>>1),-(c.height>>1));seen.push([...tx.getImageData(0,0,1,1).data].slice(0,3).join());return c;};
     try{
       enhancerReady=false;renderSettings();check('checkbox is hidden without an upscaler',!$('#setting-enhanceArt'));
-      enhancerReady=true;renderSettings();check('checkbox is offered and off by default',$('#setting-enhanceArt')?.checked===false);
+      enhancerReady=true;renderSettings();check('checkbox is offered and off by default',$('#setting-enhanceArt')?.checked===false&&!$('#setting-enhanceMode'));
       d.entries=[{uid:'low',name:'Low',qty:2,faces:[{name:'Front',custom:key}]}];Object.assign(S.settings,{dpi:300,dfcMode:'duplex'});S.activeSheet=0;S.exportSheet=0;$('#exportScope').value='all';
       const before=outputs.length;await exportPDF(true);check('no enhancement while off',posts.length===0&&seen.every(c=>c==='0,0,0'));
-      S.settings.enhanceArt=true;seen=[];await exportPDF(true);
-      check('one request per image, with its resolution: '+posts,posts.join()==='/enhance?dpi=232');
+      await runPreflight();
+      const face=d.entries[0].faces[0],estimate=(mode,faces=[face,face])=>{enhanceable=listEnhanceable(faces,S.settings);return enhanceEstimate({...S.settings,enhanceMode:mode});};
+      enhanceSeconds={all:200,text:5};
+      check('estimates count each image once: '+estimate('all')+estimate('text'),estimate('all')==='(about 3 min for 1 image)'&&estimate('text')==='(under 1 min for 1 image)');
+      check('no estimate without low-resolution cards',estimate('all',[null])==='(no cards need to be enhanced)');
+      S.settings.enhanceArt=true;S.settings.enhanceMode='text';renderSettings();check('mode is offered when on',$('#setting-enhanceMode')?.value==='text');
+      seen=[];await exportPDF(true);
+      check('one request per image, with its resolution: '+posts,posts.join()==='/enhance?dpi=232&mode=text');
       check('PDF uses the enhanced image: '+seen,seen.length===1&&/^[0-5],25[0-5],[0-5]$/.test(seen[0]));
+      check('enhanced images leave the estimate, per mode: '+estimate('text')+estimate('all'),estimate('text')==='(these cards are already enhanced)'&&estimate('all')==='(about 3 min for 1 image)');
       check('enhanced art is dropped after the export',enhancedArt.size===0&&$('#busyCancel').hidden);
       mode='fail';seen=[];await exportPDF(true);
       check('a failed card keeps its original art',outputs.length===before+3&&seen.join()==='0,0,0');

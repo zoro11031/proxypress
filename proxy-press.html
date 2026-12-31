@@ -134,6 +134,7 @@ h3+.hint{margin-top:-6px}
 .field.full{grid-column:1/-1}
 .check{display:flex;align-items:center;gap:8px;grid-column:1/-1;font-size:14px}
 .check input{width:auto}
+.check-note{display:inline-block;color:var(--muted);font-size:12px}
 .hint{font-size:12px;line-height:1.5;color:var(--muted);margin:6px 0;max-width:68ch}
 .warn{font-size:12px;color:var(--warning);background:rgb(var(--warning-rgb) / .08);border:1px solid rgb(var(--warning-rgb) / .35);border-radius:var(--r-sm);padding:9px 12px;margin:8px 0;line-height:1.45}
 .warn b{color:inherit;font-weight:700}
@@ -3007,7 +3008,7 @@ const DEFAULTS = {
   bleed:2, bleedMode:'extend', gap:0, margin:4, cols:0, rows:0, backScaleRel:true,
   guides:'both', guideColor:'#ff331a', cornerGuideColor:'#ff331a', guideColorsSet:true, guideWidth:0.25, guideLen:6, guideShape:'brackets', guidePlacement:'inside', guidePlacementSet:true, guideStyle:'solid', guideHalo:false,
   offsetX:0, offsetY:0, backOffsetX:0, backOffsetY:0, backOffsetRel:true, backOffsetUnit:'mm', scaleX:100, scaleY:100, backScaleX:100, backScaleY:100, backRotate:0, printRotate:0,
-  dpi:1200, jpeg:92, enhanceArt:false, stock:'standard', brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0, whiteBase:'off', whiteBaseStrength:70, whiteBaseRegPads:false, customSrcBleed:3.048,
+  dpi:1200, jpeg:92, enhanceArt:false, enhanceMode:'all', stock:'standard', brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0, whiteBase:'off', whiteBaseStrength:70, whiteBaseRegPads:false, customSrcBleed:3.048,
   dfcMode:'duplex', dfcChosen:false, duplexMethod:'manual', duplexFlip:'long', backs:false, backImage:null, backImageBleed:null,
   silhouette:false, scmTemplate:'custom', scmCustomChosen:false, scmSkip:'', scmFit:'crop', scmStretchChosen:false, scmFitBack:'same', scmCrop:0, scmCropBack:0, scmLabel:'',
   regPattern:3, regOrientation:'auto', regInset:10, regLen:0, regThickness:1, showCuts:false
@@ -11921,8 +11922,10 @@ const FIELDS = [
   {sec:'PDF quality'},
   {k:'dpi', adv:true, label:'PDF image resolution', type:'select', num:true, opts:[[300,'300 DPI'],[600,'600 DPI'],[800,'800 DPI'],[1200,'1200 DPI'],[1440,'1440 DPI']]},
   {k:'jpeg', adv:true, label:'JPEG quality', type:'num', step:1, min:50, max:100},
-  {k:'enhanceArt', adv:true, label:'Enhance low-resolution cards', type:'check', show:() => enhancerReady,
-    hint:'Upscales artwork below 600 DPI and sharpens text below 1200 DPI. A new card can take over a minute.'},
+  {k:'enhanceArt', adv:true, label:'Enhance low-resolution cards', type:'check', show:() => enhancerReady, note:() => enhanceEstimate(),
+    hint:'The cards are enhanced when you download the PDF. The results are saved, so the next download of the same cards is faster.'},
+  {k:'enhanceMode', adv:true, label:'What to enhance', type:'select', show:s => enhancerReady && s.enhanceArt, opts:[['all','Whole card'],['text','Text only']],
+    hint:() => S.settings.enhanceMode === 'text' ? 'This sharpens the text and does not change the artwork.' : 'This upscales the artwork and sharpens the text. It takes much longer than sharpening only the text.'},
   {k:'brightness', adv:true, label:'Brightness (%)', type:'num', step:1, min:50, max:150},
   {k:'midtones', adv:true, label:'Midtones (%)', type:'num', step:1, min:50, max:200},
   {k:'shadows', adv:true, label:'Shadows (%)', type:'num', step:1, min:0, max:100},
@@ -11981,7 +11984,7 @@ const SELECT_OPTS = {
   regPattern: ['3', '4'],
   regOrientation: ['auto', 'portrait', 'landscape'],
   scmTemplate: ['standard', 'borderless', 'custom'],
-  scmFit: ['stretch', 'crop'], scmFitBack: ['same', 'stretch', 'crop'],
+  enhanceMode: ['all', 'text'], scmFit: ['stretch', 'crop'], scmFitBack: ['same', 'stretch', 'crop'],
   guides: ['all', 'both', 'lines', 'corners', 'outline', 'lines,outline', 'corners,outline', 'margin', 'none'],
   guideShape: ['brackets', 'ticks'], guidePlacement: ['outside', 'inside'], guideStyle: ['solid', 'dashed'],
   stock: ['standard', 'foil'],
@@ -13441,7 +13444,7 @@ function renderSettings() {
   const offsetValue = k => offsetUnit === 'in' ? s[k] / 25.4 : s[k];
   const fieldHtml = f => {
     const hint = typeof f.hint === 'function' ? f.hint() : f.hint;
-    if (f.type === 'check') return `<label class="check"><input type="checkbox" id="setting-${f.k}" data-k="${f.k}" ${s[f.k] ? 'checked' : ''} ${hint ? `aria-describedby="setting-${f.k}-hint"` : ''}> ${f.label}</label>${hint ? `<div class="hint full" id="setting-${f.k}-hint">${hint}</div>` : ''}`;
+    if (f.type === 'check') return `<label class="check"><input type="checkbox" id="setting-${f.k}" data-k="${f.k}" ${s[f.k] ? 'checked' : ''} ${hint ? `aria-describedby="setting-${f.k}-hint"` : ''}> <span>${f.label}${f.note ? ` <span class="check-note" id="setting-${f.k}-note">${f.note()}</span>` : ''}</span></label>${hint ? `<div class="hint full" id="setting-${f.k}-hint">${hint}</div>` : ''}`;
     if (f.type === 'backimg') {
       const has = s.backImage || deck().cardback;
       if (!s.backs && !has) return '';
@@ -13485,7 +13488,7 @@ function renderSettings() {
     + (L.scm ? `<p class="hint">The ${templateName(s)} template sets the card positions, spacing and bleed.</p>` : '')
     + `<div class="grid2">${fields(keys)}</div>${changed ? '<div class="row"><button type="button" data-advreset>Reset layout options</button></div>' : ''}</details>`;
   const out = $('#outputForm');
-  if (out) out.innerHTML = fields(['dpi', 'jpeg', 'enhanceArt']);
+  if (out) out.innerHTML = fields(['dpi', 'jpeg', 'enhanceArt', 'enhanceMode']);
 
   const sheetVal = $('#secVal-layout');
   if (sheetVal) {
@@ -15224,18 +15227,57 @@ function printFaceEncoder(s, {dpi = s.dpi, quality = s.jpeg/100, whiteMask = fal
 // The optional upscaler service makes 1200 DPI copies of low-resolution artwork.
 // They stand in for the source artwork while one PDF is made, before print colors
 // are applied. The service keeps its results, so a card is processed once.
-let enhancerReady = false;
-const ENHANCE_DPI = 1200, enhancedArt = new Map();
+let enhancerReady = false, enhanceSeconds = {all:67, text:5}, enhanceable = null;
+const ENHANCE_DPI = 1200, ENHANCE_ART_DPI = 600, enhancedArt = new Map();
 async function initEnhancer() {
   if (!serverAvailable()) return;
-  try { enhancerReady = (await accountRequest('/enhance')).data.available === true; } catch {}
+  try {
+    const {data} = await accountRequest('/enhance');
+    enhancerReady = data.available === true;
+    for (const mode of ['all', 'text']) if (data.seconds?.[mode] > 0) enhanceSeconds[mode] = data.seconds[mode];
+  } catch {}
   if (enhancerReady) renderSettings();
+}
+const needsEnhancing = (dpi, s) => dpi >= 50 && dpi < Math.min(s.dpi, ENHANCE_DPI) * 0.97;
+// The images one export would send, from the sizes the print check has read.
+function listEnhanceable(faces, s) {
+  const seen = new Set(), images = [];
+  for (const face of faces) {
+    const source = face && artworkKey(face), read = source && artValidationBySource.get(source);
+    if (!read?.ok || seen.has(source)) continue;
+    seen.add(source);
+    const {width:w, height:h} = read;
+    const dpi = !face.custom && !read.fullResolution && face.mpcDpi ? face.mpcDpi : Math.round(artDpi(w, h, printSourceBleed(face, s, Math.abs(w / h - 2.75 / 3.75) < 0.012), s));
+    if (needsEnhancing(dpi, s)) images.push({source, dpi});
+  }
+  return images;
+}
+// The service keeps its results, so images enhanced before are left out of the estimate.
+const enhanceWork = (dpi, s) => s.enhanceMode === 'text' || dpi >= ENHANCE_ART_DPI ? 'text' : 'all';
+function rememberEnhanced(faces, work) {
+  const old = recallUi('enhanced') || [], added = faces.map(face => `${work}:${artworkKey(face)}`);
+  rememberUi('enhanced', [...new Set([...old, ...added])].slice(-1000));
+}
+function enhanceEstimate(s = S.settings) {
+  if (!enhanceable) return '';
+  if (!enhanceable.length) return '(no cards need to be enhanced)';
+  const known = new Set(recallUi('enhanced'));
+  const work = enhanceable.map(({source, dpi}) => [enhanceWork(dpi, s), source]).filter(item => !known.has(item.join(':')));
+  if (!work.length) return '(these cards are already enhanced)';
+  const cards = work.length, seconds = work.reduce((sum, [kind]) => sum + enhanceSeconds[kind], 0);
+  const minutes = Math.round(seconds / 60), hours = Math.floor(minutes / 60);
+  const time = seconds < 60 ? 'under 1 min' : `about ${hours ? `${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`}`;
+  return `(${time} for ${cards} image${cards === 1 ? '' : 's'})`;
+}
+function refreshEnhanceEstimate() {
+  const note = $('#setting-enhanceArt-note');
+  if (note) note.textContent = enhanceEstimate();
 }
 function clearEnhancedArt() {
   for (const url of enhancedArt.values()) { imgCache.delete(url); URL.revokeObjectURL(url); }
   enhancedArt.clear();
 }
-async function enhanceImage(src, img, dpi, signal) {
+async function enhanceImage(src, img, dpi, mode, signal) {
   let blob = REMOTE_ART_RE.test(src) ? await fetchRemoteArtBlob(src) : null;
   blob ||= await (await fetch(src, {signal})).blob();
   if (!/^image\/(png|jpeg|webp)$/.test(blob.type)) {
@@ -15247,7 +15289,7 @@ async function enhanceImage(src, img, dpi, signal) {
   while (true) {
     signal.throwIfAborted();
     let res = null;
-    try { res = await (id ? fetch(`/enhance/${id}`, {signal}) : fetch(`/enhance?dpi=${dpi}`, {method:'POST', body:blob, signal})); }
+    try { res = await (id ? fetch(`/enhance/${id}`, {signal}) : fetch(`/enhance?dpi=${dpi}&mode=${mode}`, {method:'POST', body:blob, signal})); }
     catch (e) { if (signal.aborted) throw e; }
     if (id && res?.status === 200) return res.blob();
     if (!id && res?.ok) { id = (await res.json()).id; misses = 0; continue; }
@@ -15259,14 +15301,15 @@ async function enhanceImage(src, img, dpi, signal) {
   }
 }
 async function enhanceArtwork(faces, s) {
-  const jobs = new Map(), target = Math.min(s.dpi, ENHANCE_DPI);
+  const jobs = new Map();
   for (const face of faces) {
     const src = face && await faceSrc(face, true, s);
-    if (!src || jobs.has(src)) continue;
+    if (!src) continue;
+    if (jobs.has(src)) { jobs.get(src).faces.push(face); continue; }
     try {
       const img = await loadImage(src), iw = img.naturalWidth, ih = img.naturalHeight;
       const dpi = Math.round(artDpi(iw, ih, printSourceBleed(face, s, Math.abs(iw / ih - 2.75 / 3.75) < 0.012), s));
-      if (dpi >= 50 && dpi < target * 0.97) jobs.set(src, {img, dpi});
+      if (needsEnhancing(dpi, s)) jobs.set(src, {img, dpi, faces:[face]});
     } catch {} // The export reports artwork it cannot load.
   }
   const queue = [...jobs], total = queue.length, abort = new AbortController(), cancel = $('#busyCancel'), started = Date.now();
@@ -15282,14 +15325,17 @@ async function enhanceArtwork(faces, s) {
   // One image being processed and one waiting keeps the service busy.
   const run = async () => {
     for (let next; (next = queue.shift()) && !abort.signal.aborted;) {
-      const [src, {img, dpi}] = next;
-      try { enhancedArt.set(src, URL.createObjectURL(await enhanceImage(src, img, dpi, abort.signal))); }
+      const [src, {img, dpi, faces}] = next;
+      try {
+        enhancedArt.set(src, URL.createObjectURL(await enhanceImage(src, img, dpi, s.enhanceMode, abort.signal)));
+        rememberEnhanced(faces, enhanceWork(dpi, s));
+      }
       catch { if (abort.signal.aborted) return; failed++; }
       finished++;
       progress();
     }
   };
-  try { await Promise.all([run(), run()]); } finally { cancel.hidden = true; cancel.onclick = null; }
+  try { await Promise.all([run(), run()]); } finally { cancel.hidden = true; cancel.onclick = null; refreshEnhanceEstimate(); }
   return {failed, canceled:abort.signal.aborted};
 }
 async function exportPDF(skipWizard = true, withCut = false) {
@@ -15872,6 +15918,9 @@ function renderGuideTab() {
     if (pre.cancelled || generation !== guideGeneration || reviewKey() !== scopeKey) return;
     latestPrintReview = {key:job.key, scopeKey, issues:[...pre.errors,...pre.warnings]};
     refreshArtworkIssues();
+    const printed = job.hasBacks ? sidesSel?.value || 'both' : 'both';
+    enhanceable = !slots.length ? null : listEnhanceable(slots.flatMap(x => [printed.startsWith('backs') ? null : x.front, printed === 'fronts' ? null : x.back]), s);
+    refreshEnhanceEstimate();
     const sheetStatus = scope.value === 'current' ? `Sheet ${exportSheetIndex() + 1} of ${job.sheets.length}` : scope.value === 'range' ? `${scopedSheets.length} of ${job.sheets.length} sheet${job.sheets.length === 1 ? '' : 's'}` : `${pre.stats.sheets} sheet${pre.stats.sheets === 1 ? '' : 's'}`;
     const mobile = innerWidth <= 820;
     if (!job.sheets.length) setBarStatus([skipsPrinted() && printedTotals().total ? 'Nothing left to print.' : 'Add cards to start printing.']);

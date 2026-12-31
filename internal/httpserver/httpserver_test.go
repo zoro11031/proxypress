@@ -730,7 +730,8 @@ func TestEnhanceRelaysToUpscaler(t *testing.T) {
 		body, _ := io.ReadAll(r.Body)
 		switch r.Method + " " + r.URL.String() + " " + string(body) {
 		case "GET /healthz ":
-		case "POST /jobs?dpi=300 art":
+			_, _ = w.Write([]byte(`{"ok":true,"seconds":{"all":60.5,"text":5}}`))
+		case "POST /jobs?dpi=300&mode=text art":
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = w.Write([]byte(`{"id":"` + id + `"}`))
 		case "GET /jobs/" + id + " ":
@@ -752,15 +753,16 @@ func TestEnhanceRelaysToUpscaler(t *testing.T) {
 		status                  int
 		want                    string
 	}{
-		{"available", "GET", on.URL + "/enhance", "", nil, 200, `{"available":true}`},
-		{"queue", "POST", on.URL + "/enhance?dpi=300", "art", nil, 202, `{"id":"` + id + `"}`},
+		{"available", "GET", on.URL + "/enhance", "", nil, 200, `{"available":true,"seconds":{"all":60.5,"text":5}}`},
+		{"queue", "POST", on.URL + "/enhance?dpi=300&mode=text", "art", nil, 202, `{"id":"` + id + `"}`},
 		{"result", "GET", on.URL + "/enhance/" + id, "", nil, 200, "jpeg"},
-		{"bad resolution", "POST", on.URL + "/enhance?dpi=300%26x", "art", nil, 404, ""},
+		{"bad resolution", "POST", on.URL + "/enhance?dpi=300%26x&mode=text", "art", nil, 404, ""},
+		{"bad mode", "POST", on.URL + "/enhance?dpi=300&mode=x", "art", nil, 404, ""},
 		{"bad job", "GET", on.URL + "/enhance/../healthz", "", nil, 404, ""},
-		{"cross-origin", "POST", on.URL + "/enhance?dpi=300", "art", foreign, 403, ""},
+		{"cross-origin", "POST", on.URL + "/enhance?dpi=300&mode=all", "art", foreign, 403, ""},
 		{"not configured", "GET", off.URL + "/enhance", "", nil, 200, `{"available":false}`},
-		{"not configured queue", "POST", off.URL + "/enhance?dpi=300", "art", nil, 404, ""},
-		{"signed out", "POST", locked.URL + "/enhance?dpi=300", "art", nil, 401, ""},
+		{"not configured queue", "POST", off.URL + "/enhance?dpi=300&mode=all", "art", nil, 404, ""},
+		{"signed out", "POST", locked.URL + "/enhance?dpi=300&mode=all", "art", nil, 401, ""},
 	} {
 		resp, raw := doReq(t, http.DefaultClient, tc.method, tc.url, []byte(tc.body), tc.headers)
 		if resp.StatusCode != tc.status || (tc.want != "" && string(raw) != tc.want) {

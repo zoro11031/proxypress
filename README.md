@@ -15,7 +15,7 @@ git pull --ff-only
 docker compose up -d --build
 ```
 
-**Card enhancement (Docker, optional):** the upscaler service makes 1200 DPI copies of low-resolution cards while a PDF is exported. It needs a GPU with Vulkan. In `.env`, set `UPSCALER_URL=http://upscaler:8650` and `COMPOSE_PROFILES=upscaler`, then run the update commands above. **Enhance low-resolution cards** appears in **Print settings → Color → PDF quality**. On an Intel Iris Xe GPU, a 300 DPI card takes about a minute the first time.
+**Card enhancement (Docker, optional):** the upscaler service can make low-resolution cards sharper when you download a PDF. It needs a GPU that supports Vulkan. In `.env`, set `UPSCALER_URL=http://upscaler:8650` and `COMPOSE_PROFILES=upscaler`, then run the update commands above. You can then turn on **Enhance low-resolution cards** in **Print settings → Color → PDF quality**, and choose whether to enhance the whole card or only the text. On an Intel Iris Xe GPU, a 300 DPI card takes about a minute for the whole card, or about 5 seconds for only the text. The results are saved, so each card is only enhanced once. An estimate of the total time is shown next to the checkbox.
 
 ## Add cards
 

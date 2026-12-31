@@ -5,6 +5,7 @@ package httpserver
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"regexp"
@@ -24,18 +25,20 @@ const (
 var (
 	enhanceJobRe = regexp.MustCompile(`^/enhance/([a-f0-9]{64})$`)
 	enhanceDPIRe = regexp.MustCompile(`^[0-9]{2,4}$`)
+	enhanceModes = map[string]bool{"all": true, "text": true}
 )
 
 // handleEnhance passes card images to the optional upscaler service. A card can
 // take minutes, so the page queues an image and then asks for the result.
 //
-//	GET  /enhance          whether an upscaler is running
-//	POST /enhance?dpi=N    queue an image
-//	GET  /enhance/<id>     the finished JPEG, or 202 while it is being made
+//	GET  /enhance                  whether an upscaler is running, and its
+//	                               average seconds per image in each mode
+//	POST /enhance?dpi=N&mode=M     queue an image; mode is all or text
+//	GET  /enhance/<id>             the finished JPEG, or 202 while it is being made
 func (h *Handler) handleEnhance(w http.ResponseWriter, r *http.Request, route string) {
 	if r.Method == http.MethodPost {
-		dpi := r.URL.Query().Get("dpi")
-		if h.cfg.UpscalerURL == "" || route != "/enhance" || !enhanceDPIRe.MatchString(dpi) {
+		dpi, mode := r.URL.Query().Get("dpi"), r.URL.Query().Get("mode")
+		if h.cfg.UpscalerURL == "" || route != "/enhance" || !enhanceDPIRe.MatchString(dpi) || !enhanceModes[mode] {
 			h.sendJSON(w, r, http.StatusNotFound, map[string]string{"message": "Not found"})
 			return
 		}
@@ -48,18 +51,25 @@ func (h *Handler) handleEnhance(w http.ResponseWriter, r *http.Request, route st
 			h.sendBodyReadErr(w, r, berr)
 			return
 		}
-		h.relayUpscaler(w, r, http.MethodPost, "/jobs?dpi="+dpi, body)
+		h.relayUpscaler(w, r, http.MethodPost, "/jobs?dpi="+dpi+"&mode="+mode, body)
 		return
 	}
 	if route == "/enhance" {
-		available := false
+		var reply struct {
+			Available bool               `json:"available"`
+			Seconds   map[string]float64 `json:"seconds,omitempty"`
+		}
 		if h.cfg.UpscalerURL != "" {
 			ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 			defer cancel()
-			status, _, _, err := h.callUpscaler(ctx, http.MethodGet, "/healthz", nil)
-			available = err == nil && status == http.StatusOK
+			status, _, data, err := h.callUpscaler(ctx, http.MethodGet, "/healthz", nil)
+			reply.Available = err == nil && status == http.StatusOK
+			if reply.Available {
+				_ = json.Unmarshal(data, &reply) // Without times, the page uses its own.
+				reply.Available = true
+			}
 		}
-		h.sendJSON(w, r, http.StatusOK, map[string]bool{"available": available})
+		h.sendJSON(w, r, http.StatusOK, reply)
 		return
 	}
 	m := enhanceJobRe.FindStringSubmatch(route)
