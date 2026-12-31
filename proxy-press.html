@@ -15450,7 +15450,7 @@ async function exportPrintJob(job, withCut = false) {
   } catch (e) {
     console.error(e);
     toast('Export failed: ' + e.message, 8000);
-  } finally { encoder.stop(); clearEnhancedArt(); }
+  } finally { encoder.stop(); if (enhanced) clearEnhancedArt(); }
   busy(false);
   if (!done) return;
   // Fronts alone are half a card; the question waits for the backs.
