@@ -253,7 +253,7 @@ func (h *Handler) refuse(w http.ResponseWriter, r *http.Request, rateLimited boo
 		return
 	}
 	path := r.URL.Path
-	for _, p := range []string{"/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account", "/suggest/"} {
+	for _, p := range []string{"/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account", "/suggest/", "/enhance"} {
 		if strings.HasPrefix(path, p) {
 			h.send(w, r, http.StatusUnauthorized, []byte(`{"name":"Signed out","message":"Sign in again"}`), "application/json")
 			return
@@ -436,6 +436,8 @@ func (h *Handler) handleGetOrHead(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case route == "/art" || strings.HasPrefix(route, "/art/"):
 		h.handleArt(w, r, route)
+	case route == "/enhance" || strings.HasPrefix(route, "/enhance/"):
+		h.handleEnhance(w, r, route)
 	case route == "/shares":
 		h.handleShares(w, r, route)
 	case route == "/account" || strings.HasPrefix(route, "/account/"):
@@ -524,6 +526,8 @@ func (h *Handler) handlePost(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case route == "/art" || strings.HasPrefix(route, "/art/"):
 		h.handleArt(w, r, route)
+	case route == "/enhance" || strings.HasPrefix(route, "/enhance/"):
+		h.handleEnhance(w, r, route)
 	case route == "/shares" || strings.HasPrefix(route, "/shares/"):
 		h.handleShares(w, r, route)
 	case route == "/account" || strings.HasPrefix(route, "/account/"):

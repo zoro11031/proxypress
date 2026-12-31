@@ -27,6 +27,32 @@
       for(let side=0;side<2;side++) if(part.pages[side].split('\n').slice(2).join('\n')!==fullDuplex.pages[index*2+side].split('\n').slice(2).join('\n'))return {failed:['Duplex replacement differs at sheet '+(index+1)+' side '+side]};
     }
     window.__probeArtifacts=outputs;
+    // Enhanced artwork stands in for low-resolution art in the PDF, and only there.
+    const failed=[],check=(name,ok)=>{if(!ok)failed.push(name);},realFetch=window.fetch,realRender=renderFace,id='a'.repeat(64);
+    const big=document.createElement('canvas');big.width=1260;big.height=1760;const bx=big.getContext('2d');bx.fillStyle='#00ff00';bx.fillRect(0,0,1260,1760);
+    const green=await new Promise(r=>big.toBlob(r,'image/jpeg'));
+    let mode='ok',posts=[],seen=[];
+    window.fetch=async(url,opts)=>{
+      if(!String(url).startsWith('/enhance'))return realFetch(url,opts);
+      if(opts?.method==='POST'){posts.push(url);if(mode==='cancel')setTimeout(()=>$('#busyCancel').click());return mode==='fail'?new Response('{}',{status:400}):new Response(JSON.stringify({id}),{status:202});}
+      return mode==='cancel'?new Response('{}',{status:202}):new Response(green,{status:200});
+    };
+    renderFace=async(...args)=>{const c=await realRender(...args);const t=document.createElement('canvas');t.width=t.height=1;const tx=t.getContext('2d',{willReadFrequently:true});tx.drawImage(c,-(c.width>>1),-(c.height>>1));seen.push([...tx.getImageData(0,0,1,1).data].slice(0,3).join());return c;};
+    try{
+      enhancerReady=false;renderSettings();check('checkbox is hidden without an upscaler',!$('#setting-enhanceArt'));
+      enhancerReady=true;renderSettings();check('checkbox is offered and off by default',$('#setting-enhanceArt')?.checked===false);
+      d.entries=[{uid:'low',name:'Low',qty:2,faces:[{name:'Front',custom:key}]}];Object.assign(S.settings,{dpi:300,dfcMode:'duplex'});S.activeSheet=0;S.exportSheet=0;$('#exportScope').value='all';
+      const before=outputs.length;await exportPDF(true);check('no enhancement while off',posts.length===0&&seen.every(c=>c==='0,0,0'));
+      S.settings.enhanceArt=true;seen=[];await exportPDF(true);
+      check('one request per image, with its resolution: '+posts,posts.join()==='/enhance?dpi=232');
+      check('PDF uses the enhanced image: '+seen,seen.length===1&&/^[0-5],25[0-5],[0-5]$/.test(seen[0]));
+      check('enhanced art is dropped after the export',enhancedArt.size===0&&$('#busyCancel').hidden);
+      mode='fail';seen=[];await exportPDF(true);
+      check('a failed card keeps its original art',outputs.length===before+3&&seen.join()==='0,0,0');
+      check('the failure is reported',$('#toastMessage').textContent.includes('1 card image could not be enhanced'));
+      mode='cancel';await exportPDF(true);check('cancel stops the export',outputs.length===before+3&&!$('#busy').classList.contains('on'));
+    }finally{window.fetch=realFetch;renderFace=realRender;enhancerReady=false;}
+    if(failed.length)return {failed};
     return true;
   } finally {window.jspdf={...window.jspdf,jsPDF:Real};Object.assign(S,saved);$('#exportScope').value='all';renderAll();}
 })();

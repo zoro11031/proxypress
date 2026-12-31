@@ -67,7 +67,7 @@ func TierForRoute(route, method string) Tier {
 // IsAPIRoute reports whether a 429 response for route should be JSON-formatted.
 func IsAPIRoute(route string) bool {
 	route = normalizeShareRoute(route)
-	for _, prefix := range []string{"/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account", "/suggest/"} {
+	for _, prefix := range []string{"/mpc/", "/assets/", "/deck", "/sym/", "/sf/", "/shares", "/art", "/account", "/suggest/", "/enhance"} {
 		if strings.HasPrefix(route, prefix) {
 			return true
 		}

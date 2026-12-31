@@ -15,6 +15,8 @@ git pull --ff-only
 docker compose up -d --build
 ```
 
+**Card enhancement (Docker, optional):** the upscaler service makes 1200 DPI copies of low-resolution cards while a PDF is exported. It needs a GPU with Vulkan. In `.env`, set `UPSCALER_URL=http://upscaler:8650` and `COMPOSE_PROFILES=upscaler`, then run the update commands above. **Enhance low-resolution cards** appears in **Print settings → Color → PDF quality**. On an Intel Iris Xe GPU, a 300 DPI card takes about a minute the first time.
+
 ## Add cards
 
 Choose **Add cards** to paste a decklist, import a Moxfield or Archidekt link, or upload images. To swap artwork, choose **Change art** from a card's menu and pick a printing or community art. **Create a card** puts your own art in a card frame.

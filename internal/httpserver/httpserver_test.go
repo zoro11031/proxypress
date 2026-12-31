@@ -723,3 +723,48 @@ func TestGzippedFollowsContent(t *testing.T) {
 		}
 	}
 }
+
+func TestEnhanceRelaysToUpscaler(t *testing.T) {
+	id := strings.Repeat("ab", 32)
+	upscaler := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		switch r.Method + " " + r.URL.String() + " " + string(body) {
+		case "GET /healthz ":
+		case "POST /jobs?dpi=300 art":
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte(`{"id":"` + id + `"}`))
+		case "GET /jobs/" + id + " ":
+			w.Header().Set("Content-Type", "image/jpeg")
+			_, _ = w.Write([]byte("jpeg"))
+		default:
+			t.Errorf("unexpected upscaler request %s %s %q", r.Method, r.URL, body)
+		}
+	}))
+	t.Cleanup(upscaler.Close)
+	_, on := setupTestEnv(t, func(c *config.Config) { c.UpscalerURL = upscaler.URL })
+	_, off := setupTestEnv(t, nil)
+	_, locked := setupTestEnv(t, func(c *config.Config) { c.UpscalerURL = upscaler.URL; c.Password = "secret" })
+
+	foreign := map[string]string{"Origin": "https://evil.example"}
+	for _, tc := range []struct {
+		name, method, url, body string
+		headers                 map[string]string
+		status                  int
+		want                    string
+	}{
+		{"available", "GET", on.URL + "/enhance", "", nil, 200, `{"available":true}`},
+		{"queue", "POST", on.URL + "/enhance?dpi=300", "art", nil, 202, `{"id":"` + id + `"}`},
+		{"result", "GET", on.URL + "/enhance/" + id, "", nil, 200, "jpeg"},
+		{"bad resolution", "POST", on.URL + "/enhance?dpi=300%26x", "art", nil, 404, ""},
+		{"bad job", "GET", on.URL + "/enhance/../healthz", "", nil, 404, ""},
+		{"cross-origin", "POST", on.URL + "/enhance?dpi=300", "art", foreign, 403, ""},
+		{"not configured", "GET", off.URL + "/enhance", "", nil, 200, `{"available":false}`},
+		{"not configured queue", "POST", off.URL + "/enhance?dpi=300", "art", nil, 404, ""},
+		{"signed out", "POST", locked.URL + "/enhance?dpi=300", "art", nil, 401, ""},
+	} {
+		resp, raw := doReq(t, http.DefaultClient, tc.method, tc.url, []byte(tc.body), tc.headers)
+		if resp.StatusCode != tc.status || (tc.want != "" && string(raw) != tc.want) {
+			t.Errorf("%s: got %d %q, want %d %q", tc.name, resp.StatusCode, raw, tc.status, tc.want)
+		}
+	}
+}

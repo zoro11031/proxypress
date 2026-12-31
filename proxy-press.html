@@ -2959,7 +2959,7 @@ button.primary:disabled,#btnExport:disabled,#btnExport:disabled+.split-menu>summ
       <div id="tabGuidePaneCut" role="tabpanel" aria-labelledby="tabGuideBtnCut" class="ptab-content" style="display:none"></div></div>
 </div>
 <div id="overlay"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
-<div id="busy" tabindex="-1"><div id="busyText" role="status" aria-live="polite">Working…</div><div class="bar"><i id="busyBar"></i></div></div>
+<div id="busy" tabindex="-1"><div id="busyText" role="status" aria-live="polite">Working…</div><div class="bar"><i id="busyBar"></i></div><button type="button" id="busyCancel" hidden>Cancel export</button></div>
 <div id="toast"><span id="toastMessage" role="status" aria-live="polite"></span><button type="button" id="toastAction" hidden></button><button type="button" id="toastClose" class="toast-close" aria-label="Dismiss">&times;</button></div>
 <div id="drop">Drop a shared deck, card images, or a decklist here</div>
 <div id="ctx" role="menu"></div>
@@ -3007,7 +3007,7 @@ const DEFAULTS = {
   bleed:2, bleedMode:'extend', gap:0, margin:4, cols:0, rows:0, backScaleRel:true,
   guides:'both', guideColor:'#ff331a', cornerGuideColor:'#ff331a', guideColorsSet:true, guideWidth:0.25, guideLen:6, guideShape:'brackets', guidePlacement:'inside', guidePlacementSet:true, guideStyle:'solid', guideHalo:false,
   offsetX:0, offsetY:0, backOffsetX:0, backOffsetY:0, backOffsetRel:true, backOffsetUnit:'mm', scaleX:100, scaleY:100, backScaleX:100, backScaleY:100, backRotate:0, printRotate:0,
-  dpi:1200, jpeg:92, stock:'standard', brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0, whiteBase:'off', whiteBaseStrength:70, whiteBaseRegPads:false, customSrcBleed:3.048,
+  dpi:1200, jpeg:92, enhanceArt:false, stock:'standard', brightness:100, midtones:100, shadows:0, saturation:100, contrast:100, foilTint:0, whiteBase:'off', whiteBaseStrength:70, whiteBaseRegPads:false, customSrcBleed:3.048,
   dfcMode:'duplex', dfcChosen:false, duplexMethod:'manual', duplexFlip:'long', backs:false, backImage:null, backImageBleed:null,
   silhouette:false, scmTemplate:'custom', scmCustomChosen:false, scmSkip:'', scmFit:'crop', scmStretchChosen:false, scmFitBack:'same', scmCrop:0, scmCropBack:0, scmLabel:'',
   regPattern:3, regOrientation:'auto', regInset:10, regLen:0, regThickness:1, showCuts:false
@@ -3861,7 +3861,7 @@ function scmArtworkPlacement(iw, ih, s, sourceBleed, back) {
 }
 async function renderFace(face, dpi, hi, rot = 0, settings = S.settings, back = false, sharedCardback = false) {
   const s = {...settings};
-  const url = await faceSrc(face, hi, s);
+  const src = await faceSrc(face, hi, s), url = hi && enhancedArt.get(src) || src;
   if (!url) throw new Error(`No image for "${face.name}"`);
   const img = await loadImage(url);
   const k = dpi / 25.4, b = s.bleed, B = cardBleed(s);
@@ -11921,6 +11921,8 @@ const FIELDS = [
   {sec:'PDF quality'},
   {k:'dpi', adv:true, label:'PDF image resolution', type:'select', num:true, opts:[[300,'300 DPI'],[600,'600 DPI'],[800,'800 DPI'],[1200,'1200 DPI'],[1440,'1440 DPI']]},
   {k:'jpeg', adv:true, label:'JPEG quality', type:'num', step:1, min:50, max:100},
+  {k:'enhanceArt', adv:true, label:'Enhance low-resolution cards', type:'check', show:() => enhancerReady,
+    hint:'Upscales artwork below 600 DPI and sharpens text below 1200 DPI. A new card can take over a minute.'},
   {k:'brightness', adv:true, label:'Brightness (%)', type:'num', step:1, min:50, max:150},
   {k:'midtones', adv:true, label:'Midtones (%)', type:'num', step:1, min:50, max:200},
   {k:'shadows', adv:true, label:'Shadows (%)', type:'num', step:1, min:0, max:100},
@@ -13439,7 +13441,7 @@ function renderSettings() {
   const offsetValue = k => offsetUnit === 'in' ? s[k] / 25.4 : s[k];
   const fieldHtml = f => {
     const hint = typeof f.hint === 'function' ? f.hint() : f.hint;
-    if (f.type === 'check') return `<label class="check"><input type="checkbox" id="setting-${f.k}" data-k="${f.k}" ${s[f.k] ? 'checked' : ''}> ${f.label}</label>`;
+    if (f.type === 'check') return `<label class="check"><input type="checkbox" id="setting-${f.k}" data-k="${f.k}" ${s[f.k] ? 'checked' : ''} ${hint ? `aria-describedby="setting-${f.k}-hint"` : ''}> ${f.label}</label>${hint ? `<div class="hint full" id="setting-${f.k}-hint">${hint}</div>` : ''}`;
     if (f.type === 'backimg') {
       const has = s.backImage || deck().cardback;
       if (!s.backs && !has) return '';
@@ -13483,7 +13485,7 @@ function renderSettings() {
     + (L.scm ? `<p class="hint">The ${templateName(s)} template sets the card positions, spacing and bleed.</p>` : '')
     + `<div class="grid2">${fields(keys)}</div>${changed ? '<div class="row"><button type="button" data-advreset>Reset layout options</button></div>' : ''}</details>`;
   const out = $('#outputForm');
-  if (out) out.innerHTML = fields(['dpi', 'jpeg']);
+  if (out) out.innerHTML = fields(['dpi', 'jpeg', 'enhanceArt']);
 
   const sheetVal = $('#secVal-layout');
   if (sheetVal) {
@@ -15219,6 +15221,77 @@ function printFaceEncoder(s, {dpi = s.dpi, quality = s.jpeg/100, whiteMask = fal
     }
   };
 }
+// The optional upscaler service makes 1200 DPI copies of low-resolution artwork.
+// They stand in for the source artwork while one PDF is made, before print colors
+// are applied. The service keeps its results, so a card is processed once.
+let enhancerReady = false;
+const ENHANCE_DPI = 1200, enhancedArt = new Map();
+async function initEnhancer() {
+  if (!serverAvailable()) return;
+  try { enhancerReady = (await accountRequest('/enhance')).data.available === true; } catch {}
+  if (enhancerReady) renderSettings();
+}
+function clearEnhancedArt() {
+  for (const url of enhancedArt.values()) { imgCache.delete(url); URL.revokeObjectURL(url); }
+  enhancedArt.clear();
+}
+async function enhanceImage(src, img, dpi, signal) {
+  let blob = REMOTE_ART_RE.test(src) ? await fetchRemoteArtBlob(src) : null;
+  blob ||= await (await fetch(src, {signal})).blob();
+  if (!/^image\/(png|jpeg|webp)$/.test(blob.type)) {
+    const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext('2d').drawImage(img, 0, 0);
+    blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  }
+  let id = null, misses = 0;
+  while (true) {
+    signal.throwIfAborted();
+    let res = null;
+    try { res = await (id ? fetch(`/enhance/${id}`, {signal}) : fetch(`/enhance?dpi=${dpi}`, {method:'POST', body:blob, signal})); }
+    catch (e) { if (signal.aborted) throw e; }
+    if (id && res?.status === 200) return res.blob();
+    if (!id && res?.ok) { id = (await res.json()).id; misses = 0; continue; }
+    if (res?.status === 202) misses = 0;
+    else if (res?.status === 404 && id && misses < 5) { id = null; misses++; } // The service restarted and lost its queue.
+    else if ((!res || res.status === 429 || res.status >= 500) && misses < 5) misses++;
+    else throw new Error('Could not enhance ' + src);
+    await sleep(3000);
+  }
+}
+async function enhanceArtwork(faces, s) {
+  const jobs = new Map(), target = Math.min(s.dpi, ENHANCE_DPI);
+  for (const face of faces) {
+    const src = face && await faceSrc(face, true, s);
+    if (!src || jobs.has(src)) continue;
+    try {
+      const img = await loadImage(src), iw = img.naturalWidth, ih = img.naturalHeight;
+      const dpi = Math.round(artDpi(iw, ih, printSourceBleed(face, s, Math.abs(iw / ih - 2.75 / 3.75) < 0.012), s));
+      if (dpi >= 50 && dpi < target * 0.97) jobs.set(src, {img, dpi});
+    } catch {} // The export reports artwork it cannot load.
+  }
+  const queue = [...jobs], total = queue.length, abort = new AbortController(), cancel = $('#busyCancel'), started = Date.now();
+  let finished = 0, failed = 0;
+  if (!total) return {failed};
+  const progress = () => {
+    const minutes = Math.ceil((Date.now() - started) / (finished || 1) * (total - finished) / 60000);
+    busyProgress(finished / total, `Enhancing image ${Math.min(finished + 1, total)} of ${total}…${finished && finished < total ? ` About ${minutes} min left.` : ''}`);
+  };
+  cancel.onclick = () => abort.abort();
+  cancel.hidden = false;
+  progress();
+  // One image being processed and one waiting keeps the service busy.
+  const run = async () => {
+    for (let next; (next = queue.shift()) && !abort.signal.aborted;) {
+      const [src, {img, dpi}] = next;
+      try { enhancedArt.set(src, URL.createObjectURL(await enhanceImage(src, img, dpi, abort.signal))); }
+      catch { if (abort.signal.aborted) return; failed++; }
+      finished++;
+      progress();
+    }
+  };
+  try { await Promise.all([run(), run()]); } finally { cancel.hidden = true; cancel.onclick = null; }
+  return {failed, canceled:abort.signal.aborted};
+}
 async function exportPDF(skipWizard = true, withCut = false) {
   if (!skipWizard) { switchTab('guide'); return; }
   const job = buildPrintJob(), release = retainImageKeys(printDeckKeys(job.project,job.settings));
@@ -15286,6 +15359,8 @@ async function exportPrintJob(job, withCut = false) {
   }
   let done = false;
   busy(true, 'Preparing cards…');
+  const enhanced = s.enhanceArt && enhancerReady ? await enhanceArtwork(slots.flatMap(x => sidePass.map(back => back ? x.back : x.front)), s) : null;
+  if (enhanced?.canceled) { clearEnhancedArt(); return busy(false); }
   const encoder = printFaceEncoder(s);
   try {
     const doc = newDoc(L), cache = new Map(); let rendered = 0, first = true;
@@ -15375,12 +15450,12 @@ async function exportPrintJob(job, withCut = false) {
   } catch (e) {
     console.error(e);
     toast('Export failed: ' + e.message, 8000);
-  } finally { encoder.stop(); }
+  } finally { encoder.stop(); clearEnhancedArt(); }
   busy(false);
   if (!done) return;
   // Fronts alone are half a card; the question waits for the backs.
   const ask = !hasBacks || sidesMode !== 'fronts';
-  showPostExportInstructions(pages.length, withCut, () => { if (ask) askPrinted(job, slots); });
+  showPostExportInstructions(pages.length, withCut, () => { if (ask) askPrinted(job, slots); }, enhanced?.failed);
 }
 
 // Compute padded bounding boxes around each registration mark corner (3 or 4 corners)
@@ -15542,8 +15617,8 @@ function openExportWizard(initialStep = 1) {
   else switchTab('guide');
 }
 
-function showPostExportInstructions(sheets, withCut, done) {
-  downloaded(`${withCut ? 'Print & cut ZIP' : 'PDF'} downloaded for ${sheets} sheet${sheets === 1 ? '' : 's'}. Print at Actual size (100%).`, 9000, {label:'Instructions', fn:openExportHelp}, done);
+function showPostExportInstructions(sheets, withCut, done, unenhanced = 0) {
+  downloaded(`${withCut ? 'Print & cut ZIP' : 'PDF'} downloaded for ${sheets} sheet${sheets === 1 ? '' : 's'}. Print at Actual size (100%).${unenhanced ? ` ${unenhanced} card image${unenhanced === 1 ? '' : 's'} could not be enhanced and kept the original artwork.` : ''}`, 9000, {label:'Instructions', fn:openExportHelp}, done);
 }
 
 function showBackSteps(sheets) {
@@ -20476,6 +20551,7 @@ $('#dfcSeparate').onclick = () => { S.settings.dfcMode = 'separate'; S.settings.
 function renderAll() { renderOrder(); renderCutStatus(); renderDeckSel(); renderCards(); renderSuggestions(); renderSettings(); renderPresets(); renderPrinter(); renderGuideTab(); renderPreview(); renderStats(); }
 
 (async () => {
+  initEnhancer();
   const acctBoot = await initAccount();
   await load({openSavedDeck: acctBoot.openSavedDeck});
   restoreDeckImport();

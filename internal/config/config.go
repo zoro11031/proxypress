@@ -237,6 +237,7 @@ type Config struct {
 	AssetsDir           string
 	CacheDir            string
 	PublicURL           string
+	UpscalerURL         string // Optional service from upscaler/. Empty turns card enhancement off.
 	TrustProxy          ProxyTrust
 	ShareStorageBytes   int64
 	ShareDeckBytes      int64
@@ -329,6 +330,7 @@ func Load(args []string, getenv func(string) string) (Config, error) {
 	if v := getenv("PUBLIC_URL"); v != "" {
 		cfg.PublicURL = strings.TrimRight(strings.TrimSpace(v), "/")
 	}
+	cfg.UpscalerURL = strings.TrimSpace(getenv("UPSCALER_URL"))
 	if v := getenv("TRUST_PROXY"); v != "" {
 		cfg.TrustProxy = ParseProxyTrust(v)
 	}
